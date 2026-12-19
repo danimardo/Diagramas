@@ -55,7 +55,6 @@ test("T039: un paquete válido enviado por otra instancia aparece en el explorad
   const paquete = join(datos(), "recibido-valido.diagramas");
   copyFileSync(join(hostiles, "valido.diagramas"), paquete);
   await segundaInstancia([paquete]);
-  await page.getByRole("button", { name: "Explorador" }).click().catch(() => {});
   await expect(page.getByRole("treeitem").first()).toBeVisible();
   await expect(page.getByText(/ruta\(s\) recibidas no se pudieron abrir/)).toHaveCount(0);
 });

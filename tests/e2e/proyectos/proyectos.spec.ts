@@ -117,6 +117,24 @@ test("UI-TEST-007: cerrar con cambios pide decidir y mantener borradores no toca
   expect(readFileSync(documento, "utf8")).toBe(original);
 });
 
+test("PAR-027: cancelar el cierre de una pestaña con cambios conserva el texto y el estado", async ({ page }) => {
+  const { carpeta, documento } = copiaProyecto("Cancelar");
+  const original = readFileSync(documento, "utf8");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "Cancelar", { escritura: true });
+  await abrirDocumento(page, "Cancelar");
+  await editor(page).fill("Table pendiente {}\n");
+
+  await page.getByRole("button", { name: /^Cerrar ventas\.dbml/ }).click();
+  const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
+  await expect(dialogo).toBeVisible();
+  await dialogo.getByRole("button", { name: "Cancelar" }).last().click();
+  await expect(dialogo).toBeHidden();
+  await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toHaveCount(1);
+  await expect(editor(page)).toHaveValue("Table pendiente {}\n");
+  expect(readFileSync(documento, "utf8")).toBe(original);
+});
+
 test("PAR-024: cambiar de pestaña y volver recupera la selección del documento", async ({ page }) => {
   const a = copiaProyecto("Este");
   const b = copiaProyecto("Oeste");

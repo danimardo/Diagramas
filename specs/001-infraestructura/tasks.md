@@ -168,7 +168,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T050 En T004: prueba de humo de `svelte-check`, ESLint y Vitest sobre un componente Svelte 5 estricto con TypeScript 7.1.2. Si falla, fijar la versión compatible anterior y registrarla en `docs/versiones.md` (R1-30).
 - [x] T051 Antes de T013: añadir al catálogo `ARR-PROCESO` (inicio del proceso, instante monótono) y `ARR-VENTANA-UTIL` (primera vista interactiva) y emitirlos; prueba primero. Los usa 017 para el arranque en frío (R1-35).
 - [x] T052 Antes de T014: guardar las preferencias en `preferencias.db`, separado del historial de 002 (`historial.db`). Restablecer unas preferencias ilegibles solo renombra `preferencias.db`; prueba primero de «preferencias ilegibles, historial intacto»; actualizar `data-model.md` (R1-05).
-- [ ] T053 Decidido por el promotor el 19-12-2026. Prueba primero (TST-002).
+- [x] T053 Decidido por el promotor el 19-12-2026. Prueba primero (TST-002).
   - Crear la barra de menú nativa de la ventana con lo que ya existe:
     - Archivo: nuevo, abrir, guardar y salir;
     - Ayuda: Preferencias (la entrada que pide el ui-spec, T2) y Acerca de.
