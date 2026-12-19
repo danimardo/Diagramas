@@ -85,7 +85,7 @@ type Atributo struct {
 type Nodo struct {
 	// Espacio es el URI resuelto; Prefijo, el prefijo tal como se escribió.
 	Espacio, Prefijo, Local string
-	Atributos              []Atributo
+	Atributos               []Atributo
 	// Desde es el byte de «<»; FinApertura, el byte siguiente al «>» de la
 	// etiqueta de apertura; Hasta, el siguiente al de cierre.
 	Desde, FinApertura, Hasta int
@@ -252,7 +252,7 @@ func Revisar(fuente string, t Topes) (*Documento, error) {
 		return nil, d.error(MotivoCodificacion, i, i, 0)
 	}
 	d.lineas = append(d.lineas, 0)
-	for i := 0; i < len(fuente); i++ {
+	for i := range len(fuente) {
 		if fuente[i] == '\n' {
 			d.lineas = append(d.lineas, i+1)
 		}
@@ -286,7 +286,7 @@ func (d *Documento) recorrer(t Topes) error {
 		antes := int(dec.InputOffset())
 		tok, err := dec.Token()
 		despues := int(dec.InputOffset())
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

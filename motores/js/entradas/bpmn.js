@@ -111,13 +111,14 @@ function aviso(w) {
     tipo = "elemento";
     nombre = etiqueta[1];
   }
-  return { tipo, nombre, linea: pos ? Number(pos[1]) : 0, columna: pos ? Number(pos[2]) : 0, elemento: id(w.element) };
+  // saxen cuenta líneas y columnas desde 0; aquí pasan a base 1.
+  return { tipo, nombre, linea: pos ? Number(pos[1]) + 1 : 0, columna: pos ? Number(pos[2]) + 1 : 0, elemento: id(w.element) };
 }
 
 function posicion(e) {
   const m = e && typeof e.message === "string" ? e.message : "";
   const pos = /line: (\d+)\s+column: (\d+)/.exec(m);
-  return pos ? { linea: Number(pos[1]), columna: Number(pos[2]) } : { linea: 0, columna: 0 };
+  return pos ? { linea: Number(pos[1]) + 1, columna: Number(pos[2]) + 1 } : { linea: 0, columna: 0 };
 }
 
 const vacio = () => ({ error: null, procesos: [], colaboraciones: [], formas: [], aristas: [], avisos: [] });

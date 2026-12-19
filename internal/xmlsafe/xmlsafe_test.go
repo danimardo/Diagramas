@@ -11,11 +11,11 @@ import (
 	"diagramas/internal/text"
 )
 
-func corpus(t testing.TB, nombre string) string {
-	t.Helper()
+func corpus(tb testing.TB, nombre string) string {
+	tb.Helper()
 	b, err := os.ReadFile(filepath.Join("..", "..", "tests", "corpus", "bpmn", filepath.FromSlash(nombre)))
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return string(b)
 }
