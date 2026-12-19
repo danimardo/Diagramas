@@ -10,8 +10,10 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"diagramas/internal/clock"
 	"diagramas/internal/storage"
@@ -37,18 +39,28 @@ type Preferencias struct {
 	Idioma     string
 	Apariencia string
 	Efectos    string
+	// Autoguardado y IntervaloGuardado: RF-002 y RF-004. El intervalo son
+	// segundos de inactividad.
+	Autoguardado      string
+	IntervaloGuardado string
 }
 
-// Admitidos: valores de cada clave conocida. El primero es el inicial.
+// Admitidos: valores de cada clave conocida. Los iniciales los fija Iniciales.
 var Admitidos = map[string][]string{
-	"idioma":     {"sistema", "es", "en", "pt", "fr"},
-	"apariencia": {"sistema", "claro", "oscuro"},
-	"efectos":    {"automatico", "reducidos", "sin-efectos"},
+	"idioma":            {"sistema", "es", "en", "pt", "fr"},
+	"apariencia":        {"sistema", "claro", "oscuro"},
+	"efectos":           {"automatico", "reducidos", "sin-efectos"},
+	"autoguardado":      {"desactivado", "activado"},
+	"intervaloGuardado": {"5", "10", "30", "60", "120"},
 }
+
+// IntervaloInicialGuardado son los segundos de inactividad iniciales (RF-004).
+const IntervaloInicialGuardado = "30"
 
 // Iniciales devuelve los valores iniciales.
 func Iniciales() Preferencias {
-	return Preferencias{Idioma: "sistema", Apariencia: "sistema", Efectos: "automatico"}
+	return Preferencias{Idioma: "sistema", Apariencia: "sistema", Efectos: "automatico",
+		Autoguardado: "desactivado", IntervaloGuardado: IntervaloInicialGuardado}
 }
 
 var migraciones = []storage.Migracion{
@@ -138,9 +150,28 @@ func (s *Servicio) leer() (Preferencias, error) {
 			p.Apariencia = valor
 		case "efectos":
 			p.Efectos = valor
+		case "autoguardado":
+			p.Autoguardado = valor
+		case "intervaloGuardado":
+			p.IntervaloGuardado = valor
 		}
 	}
 	return p, filas.Err()
+}
+
+// Autoguardado devuelve si el guardado automático está activo y la
+// inactividad que exige (RF-002, RF-004). Si no se pueden leer las
+// preferencias, vale lo inicial: desactivado.
+func (s *Servicio) Autoguardado() (bool, time.Duration) {
+	p, err := s.Obtener()
+	if err != nil {
+		p = Iniciales()
+	}
+	seg, err := strconv.Atoi(p.IntervaloGuardado)
+	if err != nil {
+		seg, _ = strconv.Atoi(IntervaloInicialGuardado)
+	}
+	return p.Autoguardado == "activado", time.Duration(seg) * time.Second
 }
 
 func admitido(clave, valor string) bool {
@@ -212,7 +243,7 @@ func (s *Servicio) Restablecer() (Preferencias, error) {
 	if s.base == nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos')`); err != nil {
+	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado')`); err != nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
 	return s.leer()

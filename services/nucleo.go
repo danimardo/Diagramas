@@ -20,6 +20,7 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
+	"diagramas/internal/preferences"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
 	"diagramas/internal/rendering"
@@ -60,6 +61,9 @@ type OpcionesNucleo struct {
 	// SinProteccion indica que Base es una base temporal porque la del
 	// historial no abrió (RF-008): el aviso de almacén degradado se repite.
 	SinProteccion bool
+	// Preferencias decide el guardado automático (RF-002, RF-004). Sin ellas
+	// el guardado automático queda desactivado.
+	Preferencias *preferences.Servicio
 }
 
 type proyectoAbierto struct {
@@ -510,7 +514,14 @@ func (n *Nucleo) Tic(ctx context.Context) {
 	planes := make(map[string]*documents.Planificador, len(n.planes))
 	maps.Copy(planes, n.planes)
 	n.mu.Unlock()
+	// RF-002: el guardado automático está desactivado por omisión; el borrador
+	// y el punto automático no dependen de él.
+	autoguardado, intervalo := false, documents.IntervaloInicial
+	if n.op.Preferencias != nil && len(planes) > 0 {
+		autoguardado, intervalo = n.op.Preferencias.Autoguardado()
+	}
 	for id, p := range planes {
+		_ = p.FijarIntervalo(intervalo) // los valores de preferencias ya están validados
 		inst, err := n.docs.Instantanea(id)
 		if err != nil {
 			continue
@@ -518,7 +529,7 @@ func (n *Nucleo) Tic(ctx context.Context) {
 		acc := p.Tic(ahora, documents.Situacion{
 			Modificado:   inst.Estado == documents.Modificado || inst.Estado == documents.FalloAlGuardar,
 			TieneRuta:    inst.Ruta != "" && !inst.SoloLectura,
-			Autoguardado: true,
+			Autoguardado: autoguardado,
 			EnConflicto:  inst.Estado == documents.EnConflicto,
 		})
 		if acc.Borrador {

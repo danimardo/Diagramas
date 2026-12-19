@@ -375,6 +375,13 @@ export interface PreferenciasDTO {
     "idioma": string;
     "apariencia": string;
     "efectos": string;
+
+    /**
+     * Guardado y recuperación (RF-002, RF-004): `desactivado` o `activado` y
+     * segundos de inactividad (5, 10, 30, 60 o 120).
+     */
+    "autoguardado": string;
+    "intervaloGuardado": string;
 }
 
 /**

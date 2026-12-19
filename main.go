@@ -124,7 +124,7 @@ func ejecutar() error {
 		}
 	}()
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
-		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "",
+		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 	})
 
 	c := services.Nuevos(d)
