@@ -34,10 +34,14 @@ func conexionDe(b *bases.Base) func(u bases.Usuario) connectors.Conexion {
 }
 
 func TestPostgresReal(t *testing.T) {
+	t.Helper()
 	b := bases.Postgres(t)
 	bases.ProbarMotor(t, bases.Motor{
 		Base: b, Conector: Nuevo(), Conexion: conexionDe(b), Esquema: "ventas", Prefijo: "postgres",
-		Sentencias: func(t *testing.T) []string { return b.SentenciasPostgres(t, "escritor") },
+		Sentencias: func(t *testing.T) []string {
+			t.Helper()
+			return b.SentenciasPostgres(t, "escritor")
+		},
 		Sesion: []*regexp.Regexp{
 			regexp.MustCompile(`(?i)^begin( isolation level [a-z ]+)?( read only)?$`),
 			regexp.MustCompile(`(?i)^rollback$`),
@@ -51,7 +55,7 @@ func TestPostgresReal(t *testing.T) {
 func TestSesionRechazaEscrituras(t *testing.T) { // T023, R2-20
 	b := bases.Postgres(t)
 	cx := conexionDe(b)(b.Escritor)
-	db, f := abrir(cx, connectors.NuevoSecreto(b.Escritor.Contrasena))
+	db, v, f := abrir(cx, connectors.NuevoSecreto(b.Escritor.Contrasena))
 	if f != nil {
 		t.Fatal(f)
 	}
@@ -68,7 +72,7 @@ func TestSesionRechazaEscrituras(t *testing.T) { // T023, R2-20
 		t.Fatalf("la sesión aceptó DDL: %v", err)
 	}
 	// Dentro de la transacción de la sesión del conector.
-	f = connectors.Sesion(t.Context(), cx.Tiempos, db, true, traducir, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
+	f = connectors.Sesion(t.Context(), cx.Tiempos, db, true, traducir, v, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
 		tx := c.(*sql.Tx)
 		if _, err := tx.ExecContext(ctx, "DELETE FROM ventas.cliente"); !solo(err) {
 			t.Errorf("la transacción aceptó una escritura: %v", err)
@@ -85,6 +89,7 @@ func TestSesionRechazaEscrituras(t *testing.T) { // T023, R2-20
 }
 
 func TestTLSExigidoSinTLS(t *testing.T) {
+	t.Helper()
 	b := bases.Postgres(t)
 	cx := conexionDe(b)(b.Escritor)
 	cx.Parametros.Opciones = map[string]string{"sslmode": "require"}

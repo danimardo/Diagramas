@@ -11,7 +11,8 @@ type Traductor func(ctx context.Context, err error) *Fallo
 // Sesion abre una conexión con el plazo de conexión, inicia una transacción
 // de solo lectura cuando el motor la admite y ejecuta fn con el plazo de
 // catálogo. Al terminar o agotar un plazo cierra la conexión (CA-CRED-01).
-func Sesion(ctx context.Context, t Tiempos, db *sql.DB, soloLectura bool, traducir Traductor,
+// Si v no es nil, sus conexiones se cortan al vencer cada plazo.
+func Sesion(ctx context.Context, t Tiempos, db *sql.DB, soloLectura bool, traducir Traductor, v *Vigia,
 	fn func(ctx context.Context, c Consultor) *Fallo) *Fallo {
 	defer db.Close()
 	if err := ctx.Err(); err != nil {
@@ -20,6 +21,7 @@ func Sesion(ctx context.Context, t Tiempos, db *sql.DB, soloLectura bool, traduc
 	t = t.Efectivos()
 	db.SetMaxOpenConns(1)
 	ctxConectar, cancelarConectar := context.WithTimeout(ctx, t.Conectar)
+	detener := context.AfterFunc(ctxConectar, v.Cortar)
 	conn, err := db.Conn(ctxConectar)
 	if err == nil {
 		err = conn.PingContext(ctxConectar)
@@ -32,11 +34,13 @@ func Sesion(ctx context.Context, t Tiempos, db *sql.DB, soloLectura bool, traduc
 		}
 		return f
 	}
+	detener()
 	cancelarConectar()
 	defer conn.Close()
 
 	ctxLeer, cancelarLeer := context.WithTimeout(ctx, t.Catalogo)
 	defer cancelarLeer()
+	defer context.AfterFunc(ctxLeer, v.Cortar)()
 	if !soloLectura {
 		return fn(ctxLeer, conn)
 	}

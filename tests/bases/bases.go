@@ -88,8 +88,7 @@ func init() {
 }
 
 // EtiquetaSuite marca los contenedores de esta suite.
-const EtiquetaSuite = "diagramas.suite" 
-
+const EtiquetaSuite = "diagramas.suite"
 
 // Contrasena genera una contraseña aleatoria válida para los cuatro motores.
 func Contrasena() string {
@@ -220,7 +219,9 @@ func usuarios(b *Base) {
 
 // Postgres arranca (una vez por proceso) PostgreSQL con log_statement=all.
 func Postgres(t *testing.T) *Base {
+	t.Helper()
 	return compartida(t, "postgres", func(t *testing.T) *Base {
+		t.Helper()
 		b := &Base{Motor: "postgres", Imagen: ImagenPostgres, NombreBase: "prueba", admin: Usuario{"postgres", Contrasena()}}
 		usuarios(b)
 		arrancar(t, b, "5432/tcp",
@@ -302,15 +303,24 @@ func (b *Base) SentenciasPostgres(t *testing.T, usuario string) []string {
 
 // MySQL arranca MySQL 8.4 con el registro general.
 func MySQL(t *testing.T) *Base {
-	return compartida(t, "mysql", func(t *testing.T) *Base { return mysqlComun(t, "mysql", ImagenMySQL) })
+	t.Helper()
+	return compartida(t, "mysql", func(t *testing.T) *Base {
+		t.Helper()
+		return mysqlComun(t, "mysql", ImagenMySQL)
+	})
 }
 
 // MariaDB arranca MariaDB 11.8 con el registro general.
 func MariaDB(t *testing.T) *Base {
-	return compartida(t, "mariadb", func(t *testing.T) *Base { return mysqlComun(t, "mariadb", ImagenMariaDB) })
+	t.Helper()
+	return compartida(t, "mariadb", func(t *testing.T) *Base {
+		t.Helper()
+		return mysqlComun(t, "mariadb", ImagenMariaDB)
+	})
 }
 
 func mysqlComun(t *testing.T, motor, imagen string) *Base {
+	t.Helper()
 	b := &Base{Motor: motor, Imagen: imagen, NombreBase: "prueba", admin: Usuario{"root", Contrasena()}}
 	usuarios(b)
 	env := map[string]string{"MYSQL_ROOT_PASSWORD": b.admin.Contrasena, "MYSQL_DATABASE": b.NombreBase}
@@ -386,7 +396,9 @@ func (b *Base) SentenciasMySQL(t *testing.T, usuario string) []string {
 // SQLServer arranca SQL Server 2022 con una sesión de Extended Events que
 // registra los lotes y llamadas del usuario escritor.
 func SQLServer(t *testing.T) *Base {
+	t.Helper()
 	return compartida(t, "sqlserver", func(t *testing.T) *Base {
+		t.Helper()
 		b := &Base{Motor: "sqlserver", Imagen: ImagenSQLServer, NombreBase: "prueba", admin: Usuario{"sa", Contrasena()}}
 		usuarios(b)
 		arrancar(t, b, "1433/tcp", testcontainers.WithEnv(map[string]string{

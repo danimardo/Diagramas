@@ -10,7 +10,7 @@ import (
 // un servidor que no contesta (CA-122). Devuelve el puerto.
 func ServidorMudo(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,5 +35,9 @@ func ServidorMudo(t *testing.T) int {
 			_ = c.Close()
 		}
 	})
-	return l.Addr().(*net.TCPAddr).Port
+	dir, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatal("dirección no TCP")
+	}
+	return dir.Port
 }

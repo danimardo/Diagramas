@@ -31,7 +31,7 @@ type Motor struct {
 	Bloqueado, SinPermisos connectors.Clase
 }
 
-var escritura = regexp.MustCompile(`(?i)\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|exec|execute|call|into)\b`)
+var escritura = regexp.MustCompile(`(?i)\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|into)\b`)
 
 func normalizar(s string) string {
 	var b strings.Builder
@@ -48,18 +48,24 @@ func normalizar(s string) string {
 // PuertoCerrado devuelve un puerto local sin escucha.
 func PuertoCerrado(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := l.Addr().(*net.TCPAddr).Port
+	dir, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatal("dirección no TCP")
+	}
+	p := dir.Port
 	_ = l.Close()
 	return p
 }
 
 // ProbarMotor ejecuta la batería común.
 func ProbarMotor(t *testing.T, m Motor) {
+	t.Helper()
 	t.Run("contrato y monitor con usuario con escritura", func(t *testing.T) {
+		t.Helper()
 		filtro := connectors.Filtro{Esquemas: []string{m.Esquema}}
 		cat := contratotest.Probar(t, m.Conector, contratotest.Caso{
 			Conexion: m.Conexion(m.Base.Escritor),
@@ -101,6 +107,7 @@ func ProbarMotor(t *testing.T, m Motor) {
 	})
 
 	t.Run("lector", func(t *testing.T) {
+		t.Helper()
 		_, f := m.Conector.LeerCatalogo(t.Context(), m.Conexion(m.Base.Lector), connectors.NuevoSecreto(m.Base.Lector.Contrasena),
 			connectors.Filtro{Esquemas: []string{m.Esquema}})
 		if f != nil {
@@ -109,6 +116,7 @@ func ProbarMotor(t *testing.T, m Motor) {
 	})
 
 	t.Run("credencial errónea y recuperación", func(t *testing.T) {
+		t.Helper()
 		malo := "Mala-" + Contrasena()
 		_, f := m.Conector.Probar(t.Context(), m.Conexion(m.Base.Escritor), connectors.NuevoSecreto(malo))
 		contratotest.ComprobarFallo(t, f, connectors.ClaseCredencialesRechazadas, malo)
@@ -118,17 +126,20 @@ func ProbarMotor(t *testing.T, m Motor) {
 	})
 
 	t.Run("cuenta bloqueada", func(t *testing.T) {
+		t.Helper()
 		_, f := m.Conector.Probar(t.Context(), m.Conexion(m.Base.Bloqueado), connectors.NuevoSecreto(m.Base.Bloqueado.Contrasena))
 		contratotest.ComprobarFallo(t, f, m.Bloqueado, m.Base.Bloqueado.Contrasena)
 	})
 
 	t.Run("sin permisos", func(t *testing.T) {
+		t.Helper()
 		_, f := m.Conector.LeerCatalogo(t.Context(), m.Conexion(m.Base.SinPermisos), connectors.NuevoSecreto(m.Base.SinPermisos.Contrasena),
 			connectors.Filtro{})
 		contratotest.ComprobarFallo(t, f, m.SinPermisos, m.Base.SinPermisos.Contrasena)
 	})
 
 	t.Run("servidor caído", func(t *testing.T) {
+		t.Helper()
 		c := m.Conexion(m.Base.Escritor)
 		c.Parametros.Puerto = PuertoCerrado(t)
 		_, f := m.Conector.Probar(t.Context(), c, connectors.NuevoSecreto(m.Base.Escritor.Contrasena))

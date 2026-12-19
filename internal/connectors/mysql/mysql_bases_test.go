@@ -39,19 +39,24 @@ var sesion = []*regexp.Regexp{
 }
 
 func probar(t *testing.T, b *bases.Base, c *Conector, motor connectors.Motor) {
+	t.Helper()
 	bases.ProbarMotor(t, bases.Motor{
 		Base: b, Conector: c, Conexion: conexionDe(b, motor), Esquema: "prueba", Prefijo: "mysql",
-		Sentencias: func(t *testing.T) []string { return b.SentenciasMySQL(t, "escritor") },
-		Sesion:     sesion,
-		Bloqueado:  connectors.ClaseCuentaBloqueada, SinPermisos: connectors.ClasePermisos,
+		Sentencias: func(t *testing.T) []string {
+			t.Helper()
+			return b.SentenciasMySQL(t, "escritor")
+		},
+		Sesion:    sesion,
+		Bloqueado: connectors.ClaseCuentaBloqueada, SinPermisos: connectors.ClasePermisos,
 	})
 	t.Run("la transacción rechaza escrituras", func(t *testing.T) {
+		t.Helper()
 		cx := conexionDe(b, motor)(b.Escritor)
-		db, f := abrir(cx, connectors.NuevoSecreto(b.Escritor.Contrasena))
+		db, v, f := abrir(cx, connectors.NuevoSecreto(b.Escritor.Contrasena))
 		if f != nil {
 			t.Fatal(f)
 		}
-		f = connectors.Sesion(t.Context(), cx.Tiempos, db, true, traducir, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
+		f = connectors.Sesion(t.Context(), cx.Tiempos, db, true, traducir, v, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
 			_, err := c.(*sql.Tx).ExecContext(ctx, "DELETE FROM prueba.cliente")
 			var me *driver.MySQLError
 			if !errors.As(err, &me) || me.Number != 1792 { // ER_CANT_EXECUTE_IN_READ_ONLY_TRANSACTION
@@ -70,9 +75,11 @@ func probar(t *testing.T, b *bases.Base, c *Conector, motor connectors.Motor) {
 }
 
 func TestMySQLReal(t *testing.T) {
+	t.Helper()
 	probar(t, bases.MySQL(t), Nuevo(), connectors.MotorMySQL)
 }
 
 func TestMariaDBReal(t *testing.T) {
+	t.Helper()
 	probar(t, bases.MariaDB(t), NuevoMariaDB(), connectors.MotorMariaDB)
 }

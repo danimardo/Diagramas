@@ -54,7 +54,7 @@ func configuracion(cx connectors.Conexion, s *connectors.Secreto) (*pgx.ConnConf
 		partes = append(partes, "sslmode="+v)
 	}
 	cfg, err := pgx.ParseConfigWithOptions(strings.Join(partes, " "), pgx.ParseConfigOptions{
-		ParseConfigOptions: pgconn.ParseConfigOptions{ConnStringAllowedKeys: clavesAdmitidas},
+		ConnStringAllowedKeys: clavesAdmitidas,
 	})
 	if err != nil {
 		return nil, errors.New("configuración no válida")
@@ -85,8 +85,7 @@ var porSQLState = map[string]connectors.Clase{
 
 // traducir clasifica un error (research.md R-003) sin su mensaje.
 func traducir(ctx context.Context, err error) *connectors.Fallo {
-	var pe *pgconn.PgError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*pgconn.PgError](err); ok {
 		if c, ok := porSQLState[pe.Code]; ok {
 			return connectors.NuevoFallo(c, pe.Code)
 		}
@@ -104,12 +103,14 @@ func traducir(ctx context.Context, err error) *connectors.Fallo {
 	return connectors.NuevoFallo(connectors.ClaseDesconocido, "PG")
 }
 
-func abrir(cx connectors.Conexion, s *connectors.Secreto) (*sql.DB, *connectors.Fallo) {
+func abrir(cx connectors.Conexion, s *connectors.Secreto) (*sql.DB, *connectors.Vigia, *connectors.Fallo) {
+	v := &connectors.Vigia{}
 	cfg, err := configuracion(cx, s)
 	if err != nil {
-		return nil, connectors.NuevoFallo(connectors.ClaseDesconocido, connectors.CodigoNoValida)
+		return nil, nil, connectors.NuevoFallo(connectors.ClaseDesconocido, connectors.CodigoNoValida)
 	}
-	return stdlib.OpenDB(*cfg), nil
+	cfg.DialFunc = v.DialContext
+	return stdlib.OpenDB(*cfg), v, nil
 }
 
 func version(ctx context.Context, c connectors.Consultor) (connectors.InfoServidor, *connectors.Fallo) {
@@ -123,12 +124,12 @@ func version(ctx context.Context, c connectors.Consultor) (connectors.InfoServid
 
 // Probar conecta y lee la versión.
 func (*Conector) Probar(ctx context.Context, cx connectors.Conexion, s *connectors.Secreto) (connectors.InfoServidor, *connectors.Fallo) {
-	db, f := abrir(cx, s)
+	db, v, f := abrir(cx, s)
 	if f != nil {
 		return connectors.InfoServidor{}, f
 	}
 	var info connectors.InfoServidor
-	f = connectors.Sesion(ctx, cx.Tiempos, db, true, traducir, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
+	f = connectors.Sesion(ctx, cx.Tiempos, db, true, traducir, v, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
 		var fv *connectors.Fallo
 		info, fv = version(ctx, c)
 		return fv
@@ -138,12 +139,12 @@ func (*Conector) Probar(ctx context.Context, cx connectors.Conexion, s *connecto
 
 // LeerCatalogo lee el catálogo de la base de datos de la conexión.
 func (*Conector) LeerCatalogo(ctx context.Context, cx connectors.Conexion, s *connectors.Secreto, filtro connectors.Filtro) (connectors.Catalogo, *connectors.Fallo) {
-	db, f := abrir(cx, s)
+	db, v, f := abrir(cx, s)
 	if f != nil {
 		return connectors.Catalogo{}, f
 	}
 	var cat connectors.Catalogo
-	f = connectors.Sesion(ctx, cx.Tiempos, db, true, traducir, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
+	f = connectors.Sesion(ctx, cx.Tiempos, db, true, traducir, v, func(ctx context.Context, c connectors.Consultor) *connectors.Fallo {
 		info, fv := version(ctx, c)
 		if fv != nil {
 			return fv
