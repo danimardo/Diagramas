@@ -1,0 +1,6 @@
+architecture
+  %% 009 · familia architecture
+  group app(cloud)[Aplicación]
+  service api(server)[API] in app
+  service db(database)[Base] in app
+  api:R -- L:db
