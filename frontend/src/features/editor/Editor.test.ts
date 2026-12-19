@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import ContextoEditor from "../../aislado/ContextoEditor.svelte";
 import { crearDoblesEditor, type DoblesEditor } from "../../aislado/dobles-editor";
 import type { DiagnosticoDTO } from "../../shared/contratos-escena";
+import type { Espacio } from "../proyectos/espacio.svelte";
 import { diagnosticosDe } from "./diagnosticos";
 
 const TEXTO = "Table a {\n  id int\n}\n";
@@ -70,6 +71,24 @@ describe("Editor enlazado a Go (T009)", () => {
     await asentar(dobles, `ba${TEXTO}`);
   });
 
+  it("guardar espera a lo pendiente: el texto tecleado llega a Go antes de guardar", async () => {
+    const { r, dobles } = montar();
+    let listo!: { espacio: Espacio };
+    r.unmount();
+    document.body.replaceChildren();
+    const x = render(ContextoEditor, { props: { puertosEspacio: dobles.espacio, puertosEditor: dobles.editor, documentoId: "d1", alListo: (l: { espacio: Espacio }) => (listo = l) } });
+    const v = await editorListo(x.container);
+    await waitFor(() => expect(listo).toBeDefined());
+    dobles.servidor.retener = true;
+    v.dispatch({ changes: { from: 0, insert: "pendiente " } });
+    const guardado = listo.espacio.guardar("d1");
+    dobles.servidor.retener = false;
+    dobles.servidor.liberar();
+    await guardado;
+    expect(dobles.servidor.texto).toBe(`pendiente ${TEXTO}`);
+    expect(dobles.servidor.guardados).toEqual([`pendiente ${TEXTO}`]);
+  });
+
   it("Ctrl+Z deshace con el historial de Go y la vista sigue a la fuente", async () => {
     const { r, dobles } = montar();
     const v = await editorListo(r.container);
@@ -78,6 +97,22 @@ describe("Editor enlazado a Go (T009)", () => {
     v.contentDOM.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
     await waitFor(() => expect(v.state.doc.toString()).toBe(TEXTO));
     expect(dobles.servidor.texto).toBe(TEXTO);
+  });
+});
+
+describe("Solo lectura", () => {
+  it("sigue siendo enfocable y navegable pero no admite cambios ni envía nada a Go", async () => {
+    const dobles = crearDoblesEditor("d1", TEXTO, "dbml", true);
+    const r = render(ContextoEditor, { props: { puertosEspacio: dobles.espacio, puertosEditor: dobles.editor, documentoId: "d1" } });
+    const v = await editorListo(r.container);
+    const contenido = r.container.querySelector(".cm-content")!;
+    expect(contenido.getAttribute("contenteditable")).toBe("true");
+    expect(contenido.getAttribute("aria-readonly")).toBe("true");
+    v.dispatch({ changes: { from: 0, insert: "no" } });
+    expect(v.state.doc.toString()).toBe(TEXTO);
+    v.dispatch({ selection: { anchor: 0, head: 5 } });
+    expect(v.state.selection.main.to).toBe(5);
+    expect(dobles.servidor.peticiones).toHaveLength(0);
   });
 });
 

@@ -109,6 +109,9 @@
     ".cm-tooltip": { color: "var(--text-primary)" },
   });
 
+  /** Solo lectura: ninguna edición del usuario ni programática; los cambios que llegan de Go sí pasan. */
+  const soloLectura = (ro: boolean) => [EditorState.readOnly.of(ro), EditorState.changeFilter.of((tr) => !ro || tr.annotation(remoto) === true)];
+
   function vistaDeDiagnosticos(): DiagnosticoVista[] {
     return diagnosticos
       .filter((d) => d.rango && !inactivas?.has(d.codigo))
@@ -147,7 +150,7 @@
 
   $effect(() => {
     const ro = documento.soloLectura;
-    untrack(() => view?.dispatch({ effects: solo.reconfigure([EditorState.readOnly.of(ro), EditorView.editable.of(!ro)]) }));
+    untrack(() => view?.dispatch({ effects: solo.reconfigure(soloLectura(ro)) }));
   });
 
   $effect(() => {
@@ -297,6 +300,7 @@
       },
     });
     sync = s;
+    const soltarVaciado = espacio.registrarVaciado(id, () => s.vaciar());
 
     const sel = espacio.seleccion(id);
     const max = documento.texto.length;
@@ -333,7 +337,8 @@
             codigoEtiqueta: (d) => d.codigo,
             alClicMargen: (pos) => void abrirMenuCorrecciones(pos),
           }),
-          solo.of([EditorState.readOnly.of(documento.soloLectura), EditorView.editable.of(!documento.soloLectura)]),
+          // Solo lectura sin quitar `editable`: el texto sigue enfocable, con cursor y selección por teclado (accesibilidad).
+          solo.of(soloLectura(documento.soloLectura)),
           etiqueta.of(EditorView.contentAttributes.of({ "aria-label": t("documento.texto", { nombre: documento.nombre }) })),
           frases.of(EditorState.phrases.of(FRASES[i18n.idioma] ?? {})),
           tema,
@@ -351,7 +356,12 @@
     if (sel) v.dispatch({ effects: EditorView.scrollIntoView(Math.min(sel.hasta, max), { y: "center" }) });
     v.dispatch({ effects: fijarDiagnosticos.of(trasladar(vistaDeDiagnosticos(), untrack(() => revisionDiagnosticos))) });
     return () => {
-      s.cerrar();
+      // Al cambiar de pestaña la vista se destruye: lo pendiente se envía antes de cerrar el sincronizador,
+      // y guardar o cerrar el documento esperan a ese envío.
+      soltarVaciado();
+      const fin = s.vaciar().catch(() => {}).then(() => s.cerrar());
+      const soltarFin = espacio.registrarVaciado(id, () => fin);
+      void fin.then(soltarFin);
       clearTimeout(temporizadorConfirmacion);
       v.destroy();
       view = undefined;

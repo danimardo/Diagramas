@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { abrir } from "../ayuda";
-import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol, renombrar } from "./ayuda";
+import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol, renombrar, seleccionar, textoSeleccionado } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
@@ -21,14 +21,14 @@ test("UI-TEST-012: un proyecto ajeno abre restringido y conceder lectura no conc
   const avisos = page.getByRole("region", { name: "Avisos" });
   await expect(avisos).toContainText("Proyecto recibido");
   await expect(avisos).toContainText("No se ejecuta nada");
-  await expect(editor(page)).toHaveAttribute("readonly", "");
+  await expect(editor(page)).toHaveAttribute("aria-readonly", "true");
   await expect(page.locator("[data-indicador='solo-lectura']")).toContainText("proyecto recibido");
 
   await conceder(page, "Recibido", { lectura: true });
-  await expect(editor(page)).toHaveAttribute("readonly", "");
+  await expect(editor(page)).toHaveAttribute("aria-readonly", "true");
 
   await conceder(page, "Recibido", { escritura: true });
-  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(editor(page)).not.toHaveAttribute("aria-readonly", "true");
   await expect(page.getByText("No se ejecuta nada")).toHaveCount(0);
 });
 
@@ -50,7 +50,7 @@ test("UI-TEST-008: un cambio externo abre una sola banda que persiste hasta deci
 
   await page.getByRole("button", { name: "Recargar" }).click();
   await expect(banda).toHaveCount(0);
-  await expect(editor(page)).toHaveValue("Table externa {}\n");
+  await expect(editor(page)).toContainText("Table externa {}");
 });
 
 test("UI-TEST-010: dos documentos homónimos muestran su proyecto en la pestaña", async ({ page }) => {
@@ -123,19 +123,17 @@ test("PAR-024: cambiar de pestaña y volver recupera la selección del documento
   await abrirCarpeta(page, a.carpeta);
   await abrirCarpeta(page, b.carpeta);
   await abrirDocumento(page, "Este");
-  await editor(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(6, 14));
-  await editor(page).dispatchEvent("select");
+  await seleccionar(page, 6, 8);
   await abrirDocumento(page, "Oeste");
   await page.getByRole("tab", { name: /^ventas\.dbml — Este/ }).click();
-  await expect.poll(() => editor(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([6, 14]);
+  await expect.poll(() => textoSeleccionado(page)).toBe("clientes");
 });
 
 test("UI-TEST-013 y PAR-028: al recargar vuelven las pestañas, la activa, la selección y el «Sin título» sin guardar", async ({ page }) => {
   const { carpeta } = copiaProyecto("Sesion");
   await abrirCarpeta(page, carpeta);
   await abrirDocumento(page, "Sesion");
-  await editor(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(3, 9));
-  await editor(page).dispatchEvent("select");
+  await seleccionar(page, 3, 6);
   await page.getByRole("tab", { name: "Bienvenida" }).click();
   await page.getByRole("button", { name: "Nuevo documento…" }).click();
   await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
@@ -147,9 +145,9 @@ test("UI-TEST-013 y PAR-028: al recargar vuelven las pestañas, la activa, la se
 
   await page.reload();
   await expect(page.getByRole("tab", { name: new RegExp(`^${nombre}`) })).toHaveAttribute("aria-selected", "true");
-  await expect(editor(page)).toHaveValue("Table borrador {}\n");
+  await expect(editor(page)).toContainText("Table borrador {}");
   await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
-  await expect.poll(() => editor(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([3, 9]);
+  await expect.poll(() => textoSeleccionado(page)).toBe("le cli");
 });
 
 test("Escenario 10: abrir, editar, guardar, cerrar con cambios y reabrir la sesión", async ({ page }) => {
@@ -173,5 +171,5 @@ test("Escenario 10: abrir, editar, guardar, cerrar con cambios y reabrir la sesi
   await page.waitForTimeout(1000);
   await page.reload();
   await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toBeVisible();
-  await expect(editor(page)).toHaveValue("Table segunda {}\n");
+  await expect(editor(page)).toContainText("Table segunda {}");
 });

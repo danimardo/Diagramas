@@ -56,6 +56,23 @@ export function editor(page: Page) {
   return page.getByRole("textbox", { name: /^Texto de / });
 }
 
+/** Selecciona con el teclado desde el inicio del documento: `desde` caracteres y `largo` más (editor de 004). */
+export async function seleccionar(page: Page, desde: number, largo: number): Promise<void> {
+  await editor(page).click();
+  await page.keyboard.press("Control+Home");
+  for (let i = 0; i < desde; i++) await page.keyboard.press("ArrowRight");
+  for (let i = 0; i < largo; i++) await page.keyboard.press("Shift+ArrowRight");
+}
+
+/** Texto seleccionado en el editor, con el foco puesto en él (se reintenta: el editor se recrea al cambiar de pestaña). */
+export async function textoSeleccionado(page: Page): Promise<string> {
+  await expect(async () => {
+    await editor(page).focus();
+    await expect(editor(page)).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  return page.evaluate(() => window.getSelection()?.toString() ?? "");
+}
+
 /** Renombra con reintentos: en Windows el antivirus puede retener un momento la carpeta recién copiada. */
 export async function renombrar(origen: string, destino: string): Promise<void> {
   for (let i = 0; ; i++) {

@@ -67,6 +67,13 @@ export function crearEspacio(p: PuertosEspacio) {
   // Mapa no reactivo a propósito: solo ordena las peticiones.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const colas = new Map<string, Promise<void>>();
+  // Vaciadores de las vistas con edición propia (editor de 004): envían a Go lo que aún no ha confirmado.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- registro no reactivo
+  const vaciadores = new Map<string, () => Promise<void>>();
+  async function vaciar(id: string): Promise<void> {
+    await vaciadores.get(id)?.();
+    await colas.get(id);
+  }
   // Selección por documento para recuperarla al volver a su pestaña (PAR-024).
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const selecciones = new Map<string, { desde: number; hasta: number }>();
@@ -236,6 +243,13 @@ export function crearEspacio(p: PuertosEspacio) {
       d.revision = revision;
       if (propio && d.estado === "limpio") d.estado = "modificado";
     },
+    /** La vista registra cómo enviar a Go sus cambios pendientes; guardar, cerrar y salir lo esperan. */
+    registrarVaciado(id: string, vaciado: () => Promise<void>): () => void {
+      vaciadores.set(id, vaciado);
+      return () => {
+        if (vaciadores.get(id) === vaciado) vaciadores.delete(id);
+      };
+    },
     /** Vuelve a leer el documento de Go (tras una corrección, por ejemplo). */
     recargar: (id: string) => refrescar(id).catch(() => {}),
     proyecto: (id?: string) => proyectos.find((x) => x.id === id),
@@ -315,7 +329,7 @@ export function crearEspacio(p: PuertosEspacio) {
       if (r) await refrescar(id);
     },
     async guardar(id: string): Promise<ResultadoGuardadoDTO | undefined> {
-      await colas.get(id);
+      await vaciar(id);
       actualizar(id, { error: undefined });
       try {
         const r = await p.documentos.guardar(id);
@@ -327,6 +341,7 @@ export function crearEspacio(p: PuertosEspacio) {
       }
     },
     async guardarComo(id: string, destino: string) {
+      await vaciar(id);
       const r = await intentar(() => p.documentos.guardarComo(id, destino));
       if (r && !buscar(id)?.proyectoId) rutasDocumento.set(id, destino);
       if (r) await refrescar(id);
@@ -334,6 +349,7 @@ export function crearEspacio(p: PuertosEspacio) {
       return r;
     },
     async guardarTodo() {
+      await Promise.all([...vaciadores.keys()].map(vaciar));
       await Promise.all([...colas.values()]);
       const res = (await intentar(() => p.documentos.guardarAlcance("todo"))) ?? [];
       for (const r of res) actualizar(r.documentoId, { ...(r.estado ? { estado: r.estado } : {}), error: r.codigo });
@@ -396,12 +412,13 @@ export function crearEspacio(p: PuertosEspacio) {
     },
     /** Guarda la sesión sin lo descartado y autoriza cerrar la ventana. */
     async salir() {
+      await Promise.all([...vaciadores.keys()].map(vaciar));
       const docs = (pestanasAlCerrar ?? documentos).filter((d) => !descartadas.has(d.id));
       await guardarSesion(docs);
       await p.sesion.permitirCierre().catch(() => {});
     },
     async cerrar(ids: string[], decision: DecisionCierre): Promise<ResultadoCierreDTO> {
-      await Promise.all(ids.map((id) => colas.get(id)));
+      await Promise.all(ids.map(vaciar));
       if (pestanasAlCerrar && decision === "descartar") for (const d of this.conCambios(ids)) descartadas.add(d.id);
       const r = (await intentar(() => p.documentos.cerrar(ids, decision))) ?? { cerrados: [], abiertos: [] };
       documentos = documentos.filter((d) => !r.cerrados.includes(d.id));

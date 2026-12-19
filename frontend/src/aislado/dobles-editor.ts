@@ -23,6 +23,8 @@ export interface DoblesEditor {
     texto: string;
     revision: number;
     peticiones: PeticionAplicar[];
+    /** Texto que había en cada guardado. */
+    guardados: string[];
     /** Mientras es true, las respuestas de AplicarCambios quedan retenidas. */
     retener: boolean;
     /** Libera las respuestas retenidas, en orden. */
@@ -41,7 +43,7 @@ export interface DoblesEditor {
 
 const noUsado = () => Promise.reject(new Error("puerto no usado por esta prueba"));
 
-export function crearDoblesEditor(documentoId: string, texto: string, tipo = "dbml"): DoblesEditor {
+export function crearDoblesEditor(documentoId: string, texto: string, tipo = "dbml", soloLectura = false): DoblesEditor {
   let oyenteRevision: ((e: RevisionEvento) => void) | null = null;
   let oyenteEstado: ((e: EstadoEvento) => void) | null = null;
   let retenidas: (() => void)[] = [];
@@ -54,6 +56,7 @@ export function crearDoblesEditor(documentoId: string, texto: string, tipo = "db
     texto,
     revision: 0,
     peticiones: [],
+    guardados: [],
     retener: false,
     liberar() {
       const r = retenidas;
@@ -70,7 +73,7 @@ export function crearDoblesEditor(documentoId: string, texto: string, tipo = "db
     },
   };
 
-  const dto = (): DocumentoDTO => ({ id: documentoId, nombre: `doc.${tipo}`, tipo, revision: s.revision, texto: s.texto, estado: "modificado", soloLectura: false });
+  const dto = (): DocumentoDTO => ({ id: documentoId, nombre: `doc.${tipo}`, tipo, revision: s.revision, texto: s.texto, estado: "modificado", soloLectura });
 
   const aplicarCambios = async (c: SolicitudCambios): Promise<RevisionDTO> => {
     s.peticiones.push({ revisionBase: c.revisionBase, cambios: c.cambios, grupo: c.grupo });
@@ -113,7 +116,10 @@ export function crearDoblesEditor(documentoId: string, texto: string, tipo = "db
       aplicarCambios,
       deshacer: () => mover(false),
       rehacer: () => mover(true),
-      guardar: noUsado,
+      guardar: async (id: string) => {
+        s.guardados.push(s.texto);
+        return { documentoId: id, revision: s.revision, estado: "limpio" as const };
+      },
       guardarComo: noUsado,
       guardarAlcance: async () => [],
       resolverConflicto: noUsado,
