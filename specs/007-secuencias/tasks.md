@@ -56,10 +56,10 @@ description: "Tareas de 007 Secuencias"
 
 ### Escena, conversión y edición
 
-- [ ] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la escena de secuencia en Go, el `Motor` de 003 y la interfaz `Lenguaje` de 004 en `internal/languages/sequence/`.
-- [ ] T012 [P] [US1] Escribir en rojo en `internal/convert/sequence/conversion_test.go` la prueba de tabla de las seis direcciones de conversión (RF-108a). Coinciden participantes, orden y construcciones conservadas, y cada degradación o pérdida figura en el informe (`Clasificacion.estado` y `AvisoConversion.efecto` de `data-model.md`).
-- [ ] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar los tres emisores, la conversión y el `InformeConversion` en `internal/convert/sequence/`, hasta pasar T012.
-- [ ] T014 [US1] Generar la matriz de clasificación sin celdas «a confirmar», cada una enlazada a su caso (CA-109), en `tests/corpus/secuencias/clasificacion.md`.
+- [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la escena de secuencia en Go, el `Motor` de 003 y la interfaz `Lenguaje` de 004 en `internal/languages/sequence/`.
+- [x] T012 [P] [US1] Escribir en rojo en `internal/convert/sequence/conversion_test.go` la prueba de tabla de las seis direcciones de conversión (RF-108a). Coinciden participantes, orden y construcciones conservadas, y cada degradación o pérdida figura en el informe (`Clasificacion.estado` y `AvisoConversion.efecto` de `data-model.md`).
+- [x] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar los tres emisores, la conversión y el `InformeConversion` en `internal/convert/sequence/`, hasta pasar T012.
+- [x] T014 [US1] Generar la matriz de clasificación sin celdas «a confirmar», cada una enlazada a su caso (CA-109), en `tests/corpus/secuencias/clasificacion.md`.
 - [ ] T015 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de edición de D-007-3 en `internal/languages/sequence/matriz.go`, con la prueba que compara la fuente.
 - [ ] T016 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/conversion.go` (`Previsualizar` y `Crear`): cancelar deja la fuente idéntica byte a byte (CA-108).
 
@@ -111,4 +111,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 ## Paridad añadida por el promotor (19-12-2026)
 
-- [ ] T023 Prueba primero (TST-002). Verificar PAR-032: los fragmentos `opt` y `par` se distinguen en la escena y se conservan al reabrir, con un caso en el corpus de secuencias de cada sintaxis que los admita (RF-108, RF-109).
+- [x] T023 Prueba primero (TST-002). Verificar PAR-032: los fragmentos `opt` y `par` se distinguen en la escena y se conservan al reabrir, con un caso en el corpus de secuencias de cada sintaxis que los admita (RF-108, RF-109).
