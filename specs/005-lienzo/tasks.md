@@ -28,11 +28,11 @@ description: "Tareas de 005 Lienzo, estilos y distribución"
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T004 [P] Escribir en rojo en `internal/styles/styles_test.go` las pruebas de precedencia (vista manual > manual > regla > estilo > tipo > tema) y del origen de cada valor:
+- [x] T004 [P] Escribir en rojo en `internal/styles/styles_test.go` las pruebas de precedencia (vista manual > manual > regla > estilo > tipo > tema) y del origen de cada valor:
   - `ValorResuelto.origen` según `data-model.md`;
   - un color libre exige contraste validado (`AjusteEstilo.valor`).
   - `ReglaCondicional.orden` (gana la primera) y `EstiloReutilizable.propiedades` según `data-model.md`.
-- [ ] T005 Implementar `internal/styles/` hasta pasar T004.
+- [x] T005 Implementar `internal/styles/` hasta pasar T004.
 
 ---
 
