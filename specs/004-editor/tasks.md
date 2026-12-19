@@ -59,12 +59,12 @@ description: "Tareas de 004 Editor de código"
 ### Diagnósticos y reglas (RF-050)
 
 - [ ] T011 [P] [US1] Escribir y pasar en Vitest la prueba del componente de diagnósticos con escenas simuladas, en `frontend/src/features/editor/diagnosticos.test.ts`: subrayado por gravedad, retirada con una revisión nueva y texto por idioma.
-- [ ] T012 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/reglas.go` (`ReglasService`) con la activación y desactivación por lenguaje según `data-model.md` (`ReglaCalidad.gravedadPorDefecto` y `ReglaCalidad.desactivable`).
+- [x] T012 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/reglas.go` (`ReglasService`) con la activación y desactivación por lenguaje según `data-model.md` (`ReglaCalidad.gravedadPorDefecto` y `ReglaCalidad.desactivable`).
 
 ### Correcciones (RF-051)
 
-- [ ] T013 [P] [US1] Escribir en rojo en `internal/corrections/corrections_test.go` las pruebas de composición. Solo se ofrece una corrección con una única solución, y caduca si cambia `Correccion.revisionBase` (`data-model.md`).
-- [ ] T014 [US1] Implementar `internal/corrections/` y `services/correcciones.go` (`CorreccionesService`), con aplicación individual o colectiva, diferencias y un deshacer en un paso, hasta pasar T013.
+- [x] T013 [P] [US1] Escribir en rojo en `internal/corrections/corrections_test.go` las pruebas de composición. Solo se ofrece una corrección con una única solución, y caduca si cambia `Correccion.revisionBase` (`data-model.md`).
+- [x] T014 [US1] Implementar `internal/corrections/` y `services/correcciones.go` (`CorreccionesService`), con aplicación individual o colectiva, diferencias y un deshacer en un paso, hasta pasar T013.
 
 ### Interfaz
 
@@ -103,7 +103,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
 - [ ] T019 Antes de T009: cola por documento con una sola petición `AplicarCambios` en vuelo; ante `DOC-REVISION-OBSOLETA`, rebasar los cambios pendientes con `ChangeSet.map` de `@codemirror/state` sobre los recibidos (002 T032) y reintentar; prueba Vitest y e2e con dos vistas (R1-03).
-- [ ] T020 Antes de T014: prueba en rojo de superficie y contrato de `CorreccionesService` en `services/correcciones_test.go` (R1-20).
+- [x] T020 Antes de T014: prueba en rojo de superficie y contrato de `CorreccionesService` en `services/correcciones_test.go` (R1-20).
 - [ ] T021 Antes de T010: comprobar si `mermaid` publica gramáticas de resaltado para CodeMirror; si no, escribir un tokenizador propio en `frontend/src/features/editor/lenguajes/mermaid.ts` con su prueba (R1-31).
 
 ## Paridad añadida por el promotor (19-12-2026)

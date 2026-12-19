@@ -49,6 +49,11 @@ type Dependencias struct {
 	// Lenguajes registra los adaptadores de 006 a 009 (004); la búsqueda
 	// estructural usa sus símbolos. Nil crea un registro vacío.
 	Lenguajes *languages.Registro
+
+	// reglas es la activación de reglas de calidad compartida por ReglasService
+	// y CorreccionesService (004).
+	onceReglas sync.Once
+	reglas     *activacionReglas
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -66,18 +71,20 @@ type Conjunto struct {
 	Sesion       *SesionService
 	Renderizado  *RenderizadoService
 	Busqueda     *BusquedaService
+	Reglas       *ReglasService
+	Correcciones *CorreccionesService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoReglas(d), NuevoCorrecciones(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Reglas, c.Correcciones}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

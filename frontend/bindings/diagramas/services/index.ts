@@ -4,24 +4,28 @@
 import * as AplicacionService from "./aplicacionservice.js";
 import * as BusquedaService from "./busquedaservice.js";
 import * as CopiasService from "./copiasservice.js";
+import * as CorreccionesService from "./correccionesservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
 import * as PreferenciasService from "./preferenciasservice.js";
 import * as ProyectosService from "./proyectosservice.js";
 import * as RecuperacionService from "./recuperacionservice.js";
 import * as RegistroService from "./registroservice.js";
+import * as ReglasService from "./reglasservice.js";
 import * as RenderizadoService from "./renderizadoservice.js";
 import * as SesionService from "./sesionservice.js";
 export {
     AplicacionService,
     BusquedaService,
     CopiasService,
+    CorreccionesService,
     DocumentosService,
     HistorialService,
     PreferenciasService,
     ProyectosService,
     RecuperacionService,
     RegistroService,
+    ReglasService,
     RenderizadoService,
     SesionService
 };
@@ -30,9 +34,11 @@ export type {
     AbrirDTO,
     AbrirEventoDTO,
     AccesoDTO,
+    ActivarReglaDTO,
     AlcanceDTO,
     AlmacenEstadoEventoDTO,
     AparienciaEventoDTO,
+    AplicarCorreccionesDTO,
     BorradorDTO,
     BusquedaProgresoEventoDTO,
     CambioDTO,
@@ -47,9 +53,11 @@ export type {
     ConvertirDTO,
     CopiaDTO,
     CopiaRefDTO,
+    CorreccionDTO,
     CrearCopiaDTO,
     CrearPuntoDTO,
     DiagnosticoDTO,
+    DiferenciaDTO,
     DocumentoDTO,
     DocumentoEstadoEventoDTO,
     DocumentoProyectoDTO,
@@ -62,6 +70,7 @@ export type {
     EventoFrontendDTO,
     GrupoBusquedaDTO,
     GuardarComoDTO,
+    LenguajeReglasDTO,
     MotorDTO,
     NuevoDTO,
     OpcionesEscenaDTO,
@@ -71,6 +80,7 @@ export type {
     PestanaSesionDTO,
     PreferenciasDTO,
     PrevisualizacionDTO,
+    ProponerDTO,
     ProyectoDTO,
     ProyectoRefDTO,
     PuntoDTO,
@@ -82,6 +92,7 @@ export type {
     RecuperacionPendienteEventoDTO,
     RefDocumentoDTO,
     RegistroEventoDTO,
+    ReglaCalidadDTO,
     RelacionDTO,
     RelocalizarDTO,
     ResolverDTO,
