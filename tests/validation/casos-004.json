@@ -1,0 +1,23 @@
+{
+  "descripcion": "Casos compartidos de VAL-001 para 004 (T006): la consulta de búsqueda. Los usan internal/search (Go, que decide) y, cuando exista el formulario de Buscar, frontend/src/shared/contratos (Zod, que solo da el mensaje inmediato). 'repetirTexto' sustituye el texto por esa cantidad de letras 'a'. 'codigo' vacío significa válida. 'soloGo' marca los casos en que RE2 y las expresiones de JavaScript discrepan: Zod puede aceptar la expresión, pero Go la rechaza y su decisión prevalece.",
+  "consultaBusqueda": [
+    {"nombre": "texto literal", "texto": "IdCliente", "modo": "texto", "ambito": "proyecto", "codigo": ""},
+    {"nombre": "texto con caracteres de expresión sin regex", "texto": "a(b", "modo": "texto", "ambito": "abiertos", "codigo": ""},
+    {"nombre": "expresión válida", "texto": "Id[A-Z]\\w+", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": ""},
+    {"nombre": "expresión con grupo sin cerrar", "texto": "(abc", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": "BUS-REGEX-NO-VALIDA"},
+    {"nombre": "corchete sin cerrar", "texto": "[a-", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": "BUS-REGEX-NO-VALIDA"},
+    {"nombre": "repetición sin operando", "texto": "*a", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": "BUS-REGEX-NO-VALIDA"},
+    {"nombre": "anticipación no admitida por RE2", "texto": "a(?=b)", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": "BUS-REGEX-NO-VALIDA", "soloGo": true},
+    {"nombre": "referencia hacia atrás no admitida por RE2", "texto": "(a)\\1", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": "BUS-REGEX-NO-VALIDA", "soloGo": true},
+    {"nombre": "expresión catastrófica en otros motores, válida en RE2", "texto": "(a+)+$", "regex": true, "modo": "texto", "ambito": "proyecto", "codigo": ""},
+    {"nombre": "texto vacío", "texto": "", "modo": "texto", "ambito": "proyecto", "codigo": "BUS-CONSULTA-NO-VALIDA"},
+    {"nombre": "texto en el tope", "repetirTexto": 1024, "modo": "texto", "ambito": "proyecto", "codigo": ""},
+    {"nombre": "texto sobre el tope", "repetirTexto": 1025, "modo": "texto", "ambito": "proyecto", "codigo": "VAL-TOPE-SUPERADO"},
+    {"nombre": "modo de definiciones", "texto": "Cliente", "modo": "definicion", "ambito": "abiertos", "codigo": ""},
+    {"nombre": "modo de referencias", "texto": "Cliente", "modo": "referencias", "ambito": "abiertos", "codigo": ""},
+    {"nombre": "modo desconocido", "texto": "Cliente", "modo": "estructura", "ambito": "abiertos", "codigo": "BUS-CONSULTA-NO-VALIDA"},
+    {"nombre": "ámbito desconocido", "texto": "Cliente", "modo": "texto", "ambito": "todo", "codigo": "BUS-CONSULTA-NO-VALIDA"},
+    {"nombre": "ámbito de documento con documento", "texto": "Cliente", "modo": "texto", "ambito": "documento", "documentoId": "doc-1", "codigo": ""},
+    {"nombre": "ámbito de documento sin documento", "texto": "Cliente", "modo": "texto", "ambito": "documento", "codigo": "BUS-CONSULTA-NO-VALIDA"}
+  ]
+}

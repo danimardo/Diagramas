@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"diagramas/internal/languages"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
 	"diagramas/internal/validation"
@@ -45,6 +46,9 @@ type Dependencias struct {
 	DesdeProceso func() time.Duration
 	// Nucleo compone los casos de uso de 002.
 	Nucleo *Nucleo
+	// Lenguajes registra los adaptadores de 006 a 009 (004); la búsqueda
+	// estructural usa sus símbolos. Nil crea un registro vacío.
+	Lenguajes *languages.Registro
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -61,18 +65,19 @@ type Conjunto struct {
 	Copias       *CopiasService
 	Sesion       *SesionService
 	Renderizado  *RenderizadoService
+	Busqueda     *BusquedaService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

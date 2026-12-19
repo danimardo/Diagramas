@@ -14,6 +14,7 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "almacen:estado": services$0.AlmacenEstadoEventoDTO;
             "aplicacion:abrir": services$0.AbrirEventoDTO;
+            "busqueda:progreso": services$0.BusquedaProgresoEventoDTO;
             "documento:estado": services$0.DocumentoEstadoEventoDTO;
             "documento:revision": services$0.DocumentoRevisionEventoDTO;
             "escena:lista": services$0.EscenaListaEventoDTO;
