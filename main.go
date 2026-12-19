@@ -5,8 +5,10 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -109,13 +111,18 @@ func ejecutar() error {
 	d.Preferencias = prefs
 
 	// 002: base interna del historial, el diario y la confianza local.
-	hist, err := storage.Abrir(context.Background(), filepath.Join(ent.rutas.Datos, "historial.db"), storage.MigracionesHistorial)
+	hist, temporal, err := abrirHistorial(context.Background(), ent.rutas.Datos)
 	if err != nil {
 		return fmt.Errorf("historial: %w", err)
 	}
-	defer func() { _ = hist.Cerrar() }()
+	defer func() {
+		_ = hist.Cerrar()
+		if temporal != "" {
+			_ = os.RemoveAll(temporal)
+		}
+	}()
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
-		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em,
+		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "",
 	})
 
 	c := services.Nuevos(d)
@@ -171,4 +178,24 @@ func nucleoEnMarcha(ctx context.Context, n *services.Nucleo) {
 			n.Tic(ctx)
 		}
 	}
+}
+
+// abrirHistorial abre la base interna de 002. Si falla, sigue con una base
+// temporal en la carpeta que devuelve, que se borra al salir, para no impedir
+// la edición (RF-008). temporal vacío indica la base protegida.
+func abrirHistorial(ctx context.Context, datos string) (b *storage.Base, temporal string, err error) {
+	b, err = storage.Abrir(ctx, filepath.Join(datos, "historial.db"), storage.MigracionesHistorial)
+	if err == nil {
+		return b, "", nil
+	}
+	temporal, errTmp := os.MkdirTemp("", "diagramas-historial-*")
+	if errTmp != nil {
+		return nil, "", errors.Join(err, errTmp)
+	}
+	b, errTmp = storage.Abrir(ctx, filepath.Join(temporal, "historial.db"), storage.MigracionesHistorial)
+	if errTmp != nil {
+		_ = os.RemoveAll(temporal)
+		return nil, "", errors.Join(err, errTmp)
+	}
+	return b, temporal, nil
 }

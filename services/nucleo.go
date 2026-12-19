@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"diagramas/internal/backups"
 	"diagramas/internal/clock"
@@ -51,6 +52,9 @@ type OpcionesNucleo struct {
 	Emisor       Emisor
 	// Parametros de Argon2id; vacío usa los de R-008. Solo las pruebas lo cambian.
 	Parametros backups.Parametros
+	// SinProteccion indica que Base es una base temporal porque la del
+	// historial no abrió (RF-008): el aviso de almacén degradado se repite.
+	SinProteccion bool
 }
 
 type proyectoAbierto struct {
@@ -67,15 +71,17 @@ type instantanea struct {
 
 // Nucleo compone los casos de uso de internal/ para los servicios de 002.
 type Nucleo struct {
-	op        OpcionesNucleo
-	docs      *documents.Almacen
-	hist      *history.Historial
-	diario    *recovery.Diario
-	confianza *trust.Confianza
-	recientes *trust.Recientes
-	vinculos  *projects.Vinculos
-	copias    *backups.Copias
-	sesion    *session.Almacen
+	op OpcionesNucleo
+	// ultimoAviso solo lo tocan AlArrancar y Tic, en la misma gorrutina.
+	ultimoAviso time.Time
+	docs        *documents.Almacen
+	hist        *history.Historial
+	diario      *recovery.Diario
+	confianza   *trust.Confianza
+	recientes   *trust.Recientes
+	vinculos    *projects.Vinculos
+	copias      *backups.Copias
+	sesion      *session.Almacen
 
 	mu          sync.Mutex
 	proyectos   map[string]*proyectoAbierto
@@ -155,6 +161,15 @@ func (n *Nucleo) notificar(e documents.Evento) {
 	case documents.EventoEstado:
 		n.emitir(EventoDocumentoEstado, DocumentoEstadoEventoDTO{DocumentoID: e.DocumentoID, Estado: string(e.Estado), SoloLectura: e.SoloLectura, Motivo: e.Motivo})
 	}
+}
+
+// intervaloAviso repite el aviso sin protección para que la banda aparezca
+// aunque la interfaz se conecte después del arranque.
+const intervaloAviso = 5 * time.Second
+
+func (n *Nucleo) avisarSinProteccion() {
+	n.ultimoAviso = n.op.Reloj.Ahora()
+	n.emitir(EventoAlmacenEstado, AlmacenEstadoEventoDTO{Estado: "degradado"})
 }
 
 // degradado avisa de que la base interna no protege los cambios (RF-008).
@@ -458,6 +473,9 @@ func (n *Nucleo) AbrirRecibidas(ctx context.Context, rutas []string) ResultadoRe
 
 // AlArrancar avisa de operaciones interrumpidas y purga el historial.
 func (n *Nucleo) AlArrancar(ctx context.Context) {
+	if n.op.SinProteccion {
+		n.avisarSinProteccion()
+	}
 	if ids := n.refrescarRecuperacion(ctx); len(ids) > 0 {
 		n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: ids})
 	}
@@ -469,6 +487,9 @@ func (n *Nucleo) AlArrancar(ctx context.Context) {
 // La composición lo llama cada segundo.
 func (n *Nucleo) Tic(ctx context.Context) {
 	ahora := n.op.Reloj.Ahora()
+	if n.op.SinProteccion && ahora.Sub(n.ultimoAviso) >= intervaloAviso {
+		n.avisarSinProteccion()
+	}
 	n.mu.Lock()
 	planes := make(map[string]*documents.Planificador, len(n.planes))
 	maps.Copy(planes, n.planes)

@@ -438,3 +438,41 @@ func TestSesionRestauraPestanasYBorradores(t *testing.T) {
 		t.Fatalf("vista no objeto: %v", err)
 	}
 }
+
+// RF-008: con la base del historial sustituida por una temporal, el núcleo
+// avisa al arrancar y repite el aviso cada 5 s para la banda persistente.
+func TestNucleoSinProteccionAvisa(t *testing.T) {
+	em := &emisorEventos{}
+	b, err := storage.Abrir(t.Context(), filepath.Join(t.TempDir(), "historial.db"), storage.MigracionesHistorial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = b.Cerrar() })
+	reloj := clock.NuevoFijo(time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC))
+	n := NuevoNucleo(OpcionesNucleo{Base: b.DB(), Datos: t.TempDir(), Reloj: reloj, Credenciales: credentials.NuevaMemoria(), Emisor: em, SinProteccion: true})
+	contar := func() int {
+		em.mu.Lock()
+		defer em.mu.Unlock()
+		c := 0
+		for i, e := range em.eventos {
+			if e == EventoAlmacenEstado && em.datos[i].(AlmacenEstadoEventoDTO).Estado == "degradado" {
+				c++
+			}
+		}
+		return c
+	}
+	n.AlArrancar(t.Context())
+	if contar() != 1 {
+		t.Fatalf("al arrancar: %d", contar())
+	}
+	reloj.Avanzar(time.Second)
+	n.Tic(t.Context())
+	if contar() != 1 {
+		t.Fatalf("antes de 5 s: %d", contar())
+	}
+	reloj.Avanzar(5 * time.Second)
+	n.Tic(t.Context())
+	if contar() != 2 {
+		t.Fatalf("a los 5 s: %d", contar())
+	}
+}
