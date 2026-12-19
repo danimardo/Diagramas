@@ -20,13 +20,18 @@
   import Cierre from "../guardado/Cierre.svelte";
   import { marcaDe } from "../guardado/marca";
   import Recuperacion from "../recuperacion/Recuperacion.svelte";
+  import Lienzo from "../escena/Lienzo.svelte";
+  import PanelEscena from "../escena/PanelEscena.svelte";
+  import type { EstadoEscena } from "../escena/escena.svelte";
+  import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
 
   interface Props {
     estado: EstadoVentana;
     espacio: Espacio;
+    escena: EstadoEscena;
   }
 
-  let { estado, espacio }: Props = $props();
+  let { estado, espacio, escena }: Props = $props();
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
@@ -36,6 +41,33 @@
   const claveDoc = (id: string) => `doc:${id}`;
   const docActivo = $derived(pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined);
   const proyectoActivo = $derived(docActivo ? espacio.proyecto(docActivo.proyectoId) : undefined);
+
+  // 003 · Escena del documento activo. El lenguaje sale del tipo del documento
+  // (decidido por delegación: plantuml se dibuja como secuencias). Se pide una
+  // escena tras una pausa en la edición; la nueva solicitud cancela la anterior.
+  const LENGUAJE_ESCENA: Record<string, SolicitudEscenaDTO["lenguaje"]> = { dbml: "dbml", mermaid: "mermaid", plantuml: "secuencias", bpmn: "bpmn" };
+  const PAUSA_ESCENA_MS = 300;
+  const lenguajeActivo = $derived(docActivo ? LENGUAJE_ESCENA[docActivo.tipo] : undefined);
+  const vistaEscena = $derived(docActivo ? escena.de(docActivo.id) : undefined);
+  $effect(() => {
+    const d = docActivo;
+    const lenguaje = lenguajeActivo;
+    if (!d || !lenguaje) return;
+    const documentoId = d.id;
+    const revision = d.revision;
+    const h = setTimeout(() => void escena.solicitar({ documentoId, revision, lenguaje }), PAUSA_ESCENA_MS);
+    return () => clearTimeout(h);
+  });
+  const hayLienzo = $derived(Boolean(vistaEscena && (vistaEscena.escena || vistaEscena.progreso || vistaEscena.demasiadoGrande)));
+  const hayPanelEscena = $derived(Boolean(vistaEscena && (vistaEscena.actividad !== "inactiva" || vistaEscena.diagnosticos.length > 0 || vistaEscena.fallo)));
+
+  // Conexión pendiente con el editor de 004: por ahora deja la selección
+  // recordada del documento y devuelve el foco a su región.
+  function irARango(rango: { desde: number; hasta: number }) {
+    if (!docActivo) return;
+    espacio.recordarSeleccion(docActivo.id, rango.desde, rango.hasta);
+    foco.enfocarRegion("documento");
+  }
 
   function mostrar(p: Pantalla) {
     if (!pantallas.includes(p)) pantallas.push(p);
@@ -224,7 +256,7 @@
   class="ds-workbench"
   class:ds-workbench--sin-lateral={!lateralVisible}
   class:ds-workbench--sin-inspector={!inspectorVisible}
-  class:ds-workbench--sin-inferior={true}
+  class:ds-workbench--sin-inferior={!hayPanelEscena}
   data-region-contrato="ventana"
 >
   <nav class="ds-workbench__actividades ds-glass-inline" aria-label={t("region.actividades")} use:region={{ id: "actividades", orden: 1 }} data-region="UI-REG-002">
@@ -410,9 +442,16 @@
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
       <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
     {:else if docActivo}
-      {#key docActivo.id}
-        <VistaTexto {espacio} documento={docActivo} />
-      {/key}
+      <div class="doc" class:doc--con-lienzo={hayLienzo}>
+        {#key docActivo.id}
+          <VistaTexto {espacio} documento={docActivo} />
+        {/key}
+        {#if hayLienzo && vistaEscena}
+          <div class="doc__lienzo" data-region="UI-REG-006-lienzo">
+            <Lienzo vista={vistaEscena} onIrAlError={irARango} />
+          </div>
+        {/if}
+      </div>
     {:else}
       <div class="ds-vacio" data-estado="UI-EST-002">
         <h1 class="vacio__titulo">{t("vacio.titulo")}</h1>
@@ -431,8 +470,12 @@
     <p class="panel__texto">{t("inspector.vacio")}</p>
   </aside>
 
-  <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden data-region="UI-REG-009">
-    <p class="panel__texto">{t("inferior.vacio")}</p>
+  <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden={!hayPanelEscena} data-region="UI-REG-009">
+    {#if hayPanelEscena && vistaEscena && docActivo}
+      <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
+    {:else}
+      <p class="panel__texto">{t("inferior.vacio")}</p>
+    {/if}
   </section>
 
   <footer class="ds-workbench__estado" aria-label={t("region.estado")} use:region={{ id: "estado", orden: 5 }} data-region="UI-REG-010">
@@ -488,6 +531,19 @@
     padding: var(--space-3) var(--space-4);
     color: var(--text-secondary);
     font-size: var(--text-body-sm-size);
+  }
+  .doc {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+  }
+  .doc--con-lienzo {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .doc__lienzo {
+    min-height: 0;
+    border-top: 1px solid var(--border);
   }
   .aviso__texto {
     margin: 0 0 var(--space-2);
