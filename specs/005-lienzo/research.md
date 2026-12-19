@@ -67,6 +67,38 @@ Lectura:
 
 **Resultado para T003.** Con la regla de delegación (45 FPS o más para confirmar), D-005-2 **no queda confirmada**: queda abierta y bloqueada para el promotor. No se elige alternativa.
 
+## R-009 · FPS con niveles de detalle
+
+Segunda medición del banco HALL-005 (`tests/piloto-dibujo`), para que el promotor decida T003 con la regla de D-005-2 (**≥ 45 FPS**). No elige alternativa.
+
+**Qué cambia respecto a R-008.** Se añaden variantes con los niveles de detalle por zoom de RF-054 (006) y RNF-072 (017). Por debajo de zoom 0,4 cada tabla se dibuja esquemática (cabecera con nombre, sin campos) y las relaciones son líneas rectas sin marcadores ni animación; por encima, el dibujo de R-008. Variantes nuevas: `xyflow-detalle` (nodos con contenido condicional a `useViewport().current.zoom` mediante un booleano derivado, y aristas de tipo `straight` bajo el umbral), `xyflow-detalle-visibles` (lo anterior con `onlyRenderVisibleElements`), `konva-detalle` (sin eventos, campos ocultos y relaciones rectas bajo el umbral, sin recorte) y `konva-detalle-recorte` (lo anterior con recorte propio). En konva se mantuvieron `listening: false` y `perfectDrawEnabled(false)` (recomendados por la documentación); no se probó `cache()`.
+
+**Condiciones.** Edge 156 con ventana (Playwright, `channel: "msedge"`), 1280x800, escala 1, 60 Hz, 1 s de calentamiento y 5 s medidos, 1.000 tablas y 3.000 relaciones. Tres ejecuciones completas (`resultados/fps-detalle-1..3.json`, resumen en `resultados/agregado.txt`, calculado con `agregar.mjs`). La tabla muestra la mediana de las tres y, entre paréntesis, el peor caso. «✔» = mediana y peor caso ≥ 45.
+
+| Variante | Desplazar, escena completa (zoom 0,126) | Zoom 0,126 → 0,5 | Desplazar a zoom 1 | Zoom 0,3 → 1,5 |
+|---|---|---|---|---|
+| xyflow-todo (R-008) | 17,6 (17,6) | 35,2 (33,5) | 59,9 (59,7) ✔ | 55,9 (49,7) ✔ |
+| xyflow-visibles | 11,2 (9,8) | 17,9 (16,7) | 58,9 (57,9) ✔ | 41,4 (37,2) |
+| xyflow-recto | 16,7 (15,5) | 29,9 (28,3) | 57,5 (56,1) ✔ | 51,4 (44,8) |
+| **xyflow-detalle** | 23,8 (20,5) | 16,0 (12,9) | 48,7 (39,4) | 30,3 (21,2) |
+| **xyflow-detalle-visibles** | 19,1 (12,0) | 16,1 (15,5) | 58,3 (57,7) ✔ | 36,0 (34,0) |
+| konva-eventos | 6,6 (6,3) | 6,7 (6,5) | 9,9 (8,3) | 8,3 (7,9) |
+| konva-sin-eventos | 7,7 (7,5) | 7,8 (7,7) | 9,8 (9,1) | 8,2 (8,0) |
+| konva-recorte (R-008) | 9,0 (8,5) | 22,9 (18,3) | 59,9 (59,9) ✔ | 44,4 (41,6) |
+| **konva-detalle** | 16,7 (16,5) | 14,0 (13,0) | 10,3 (9,2) | 9,9 (9,0) |
+| **konva-detalle-recorte** | 20,0 (17,3) | 23,9 (21,0) | 59,9 (59,7) ✔ | 34,8 (31,0) |
+
+**Carga de la máquina durante la medida (no fue una máquina libre).** Se muestreó la CPU del sistema (`os.cpus()`) durante cada medida de 5 s. Mediana 90,2 %, mínimo 31,8 %, máximo 100 %; los máximos de cada ejecución llegaron a 100 %. Por variante la mediana fue de 84 % a 97 %. Procesos visibles al inicio de cada ejecución (`tasklist`): unos 71–77 `node`, 50 `chrome`, 20–30 `msedge`, 6 `cargo`, 6–8 `rustc` y 3–8 `link`; en la ejecución 2 también un `go`. Es decir, otras copias compilaban y probaban a la vez. Las cifras absolutas son por tanto un límite inferior pesimista y la dispersión entre ejecuciones es grande (p. ej. `xyflow-detalle` en desplazamiento: 23,8 / 43,0 / 20,5).
+
+**Resultado.**
+
+- Ninguna variante alcanza 45 FPS con la escena completa visible (desplazamiento ni zoom desde 0,126). La mejor mediana es 35,2 (`xyflow-todo`, zoom).
+- Con zoom cercano (desplazar a zoom 1) alcanzan ≥ 45 con mediana y peor caso: `xyflow-todo`, `xyflow-visibles`, `xyflow-recto`, `xyflow-detalle-visibles`, `konva-recorte` y `konva-detalle-recorte`. En el zoom 0,3 → 1,5 solo `xyflow-todo` (55,9; peor 49,7).
+- Con esta medida, los niveles de detalle no mejoraron las cifras de forma consistente: en @xyflow mejoraron algo el desplazamiento de escena completa (17,6 → 23,8) pero empeoraron el zoom (35,2 → 16,0), probablemente por el coste de rerenderizar 1.000 nodos y cambiar 3.000 aristas al cruzar el umbral. En konva con recorte el detalle mejoró el desplazamiento de escena completa (9,0 → 20,0) pero empeoró el zoom medio.
+- **@xyflow con nivel de detalle no cumple la regla de D-005-2 para grafos** (no llega a 45 FPS en la escena completa). **konva con nivel de detalle no cumple la regla para secuencias** en las mismas condiciones.
+
+**Límites.** Máquina ocupada (ver arriba); sin repetir en reposo. Una sola máquina, un solo motor (Edge 156), 60 Hz. Nivel de detalle mínimo: solo esquemático y rectas, sin los cinco niveles de RF-054 ni sus transiciones. Escena sintética en cuadrícula; no se midió el coste de cruzar el umbral por separado ni `cache()` en konva. El banco mide dibujo y navegación, no edición. Recomendación neutral para el promotor: repetir la medición con la máquina libre antes de decidir T003, o decidir la alternativa (p. ej. dibujo en canvas propio o recorte/instancias) sin que este informe elija una.
+
 ## Decisiones pendientes del promotor
 
 | ID | Pregunta | Recomendación |

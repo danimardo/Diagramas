@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import os from "node:os";
+import { execSync } from "node:child_process";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const dist = join(aqui, "dist");
@@ -18,6 +19,27 @@ const headless = process.argv.includes("--headless");
 const segundos = Number((process.argv.find((a) => a.startsWith("--segundos=")) ?? "--segundos=5").split("=")[1]);
 const VIEWPORT = { width: 1280, height: 800 };
 const OBJETIVO = 45;
+// --salida=nombre escribe resultados/<nombre>.json; --variantes=a,b filtra.
+const argv = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
+const salida = argv("salida");
+const filtro = argv("variantes")?.split(",");
+
+// Carga de CPU del sistema (todos los procesos) entre dos instantes, en %.
+const tiempos = () => os.cpus().reduce((a, c) => { const t = c.times; a.t += t.user + t.nice + t.sys + t.idle + t.irq; a.i += t.idle; return a; }, { t: 0, i: 0 });
+const cargaCpu = (a, b) => +(100 * (1 - (b.i - a.i) / Math.max(1, b.t - a.t))).toFixed(1);
+// Procesos pesados visibles (los que compiten por CPU con la medida).
+function procesosPesados() {
+  try {
+    const out = execSync('tasklist /FO CSV /NH', { encoding: "utf8" });
+    const cuenta = {};
+    for (const l of out.split(/\r?\n/)) {
+      const m = /^"([^"]+)"/.exec(l); if (!m) continue;
+      const n = m[1].toLowerCase().replace(/\.exe$/, "");
+      if (["node", "go", "msedge", "playwright", "chrome", "wails3", "cargo", "rustc", "vite", "esbuild", "gopls", "tsserver"].includes(n) || /^(compile|link|cgo|vet|asm)$/.test(n) || n.endsWith(".test")) cuenta[n] = (cuenta[n] ?? 0) + 1;
+    }
+    return cuenta;
+  } catch { return { error: "tasklist no disponible" }; }
+}
 
 const req = createRequire(join(aqui, "..", "..", "frontend", "package.json"));
 const pw = await import(pathToFileURL(req.resolve("playwright-core")).href);
@@ -101,14 +123,19 @@ function resumen(dts) {
   };
 }
 
-const variantes = [
+const todasVariantes = [
   { id: "xyflow-todo", biblioteca: "@xyflow/svelte", url: "xyflow/index.html", descripcion: "todos los nodos y aristas en el DOM (valor por omisión)" },
   { id: "xyflow-visibles", biblioteca: "@xyflow/svelte", url: "xyflow/index.html?visibles=1", descripcion: "onlyRenderVisibleElements=true" },
   { id: "xyflow-recto", biblioteca: "@xyflow/svelte", url: "xyflow/index.html?relacion=straight", descripcion: "relaciones rectas (más baratas que la bezier por omisión)" },
   { id: "konva-eventos", biblioteca: "konva", url: "konva/index.html", descripcion: "capa de tablas con eventos (hit graph)" },
   { id: "konva-sin-eventos", biblioteca: "konva", url: "konva/index.html?escuchar=0", descripcion: "capa de tablas sin eventos (listening=false)" },
   { id: "konva-recorte", biblioteca: "konva", url: "konva/index.html?escuchar=0&recorte=1", descripcion: "sin eventos y con recorte a la ventana" },
+  { id: "xyflow-detalle", biblioteca: "@xyflow/svelte", url: "xyflow/index.html?detalle=1", descripcion: "niveles de detalle por zoom (< 0,4 esquemático y relaciones rectas)" },
+  { id: "xyflow-detalle-visibles", biblioteca: "@xyflow/svelte", url: "xyflow/index.html?detalle=1&visibles=1", descripcion: "niveles de detalle + onlyRenderVisibleElements" },
+  { id: "konva-detalle", biblioteca: "konva", url: "konva/index.html?escuchar=0&detalle=1", descripcion: "sin eventos + niveles de detalle (sin recorte)" },
+  { id: "konva-detalle-recorte", biblioteca: "konva", url: "konva/index.html?escuchar=0&recorte=1&detalle=1", descripcion: "sin eventos + recorte + niveles de detalle" },
 ];
+const variantes = filtro ? todasVariantes.filter((v) => filtro.includes(v.id)) : todasVariantes;
 const escenarios = [
   { id: "pan-escena-completa", titulo: "Desplazamiento con toda la escena visible (zoom 0,126)", guion: { tipo: "pan", zoom0: 0.126, amplitud: 300 } },
   { id: "zoom-escena-completa", titulo: "Zoom 0,126 a 0,5 (centro de la escena)", guion: { tipo: "zoom", zoom0: 0.126, factor: 4 } },
@@ -119,6 +146,8 @@ const escenarios = [
 const browser = await chromium.launch({ channel: "msedge", headless });
 const version = browser.version();
 const resultados = [];
+const procesosInicio = procesosPesados();
+let cpuMaxGlobal = 0;
 try {
   for (const v of variantes) {
     const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
@@ -138,11 +167,19 @@ try {
       await page.waitForTimeout(500);
       // Calentamiento de 1 s y medición.
       await page.evaluate(medirEnPagina, { guion: e.guion, segundos: 1, vp: VIEWPORT });
+      // Muestreo de CPU del sistema cada 1 s durante la medida.
+      const muestras = []; let prev = tiempos();
+      const iv = setInterval(() => { const n = tiempos(); muestras.push(cargaCpu(prev, n)); prev = n; }, 1000);
+      const cpu0 = tiempos();
       const dts = await page.evaluate(medirEnPagina, { guion: e.guion, segundos, vp: VIEWPORT });
+      clearInterval(iv);
+      const cpuMedia = cargaCpu(cpu0, tiempos());
       const r = { variante: v.id, biblioteca: v.biblioteca, escenario: e.id, ...resumen(dts) };
       r.cumple_45 = r.fps_medio >= OBJETIVO;
+      r.cpu_sistema_pct = cpuMedia; r.cpu_sistema_max_pct = muestras.length ? Math.max(...muestras) : cpuMedia;
+      cpuMaxGlobal = Math.max(cpuMaxGlobal, r.cpu_sistema_max_pct);
       resultados.push(r);
-      console.log(`${v.id.padEnd(18)} ${e.id.padEnd(22)} ${String(r.fps_medio).padStart(6)} FPS  (peor 1 s: ${r.fps_peor_segundo}, p95 ${r.ms_p95} ms)`);
+      console.log(`${v.id.padEnd(18)} ${e.id.padEnd(22)} ${String(r.fps_medio).padStart(6)} FPS  (peor 1 s: ${r.fps_peor_segundo}, p95 ${r.ms_p95} ms, CPU sistema ${r.cpu_sistema_pct}%)`);
     }
     const dom = await page.evaluate(() => ({ nodos: window.banco.nodosEnDom?.(), aristas: window.banco.aristasEnDom?.(), formas: window.banco.formas?.() }));
     v.ocio = ocio; v.cargaMs = cargaMs; v.dom = dom; v.errores = errores;
@@ -161,11 +198,14 @@ const informe = {
   deviceScaleFactor: 1,
   maquina: { cpu: os.cpus()[0]?.model, nucleos: os.cpus().length, ram_gb: +(os.totalmem() / 2 ** 30).toFixed(1), so: `${os.type()} ${os.release()}` },
   escena: { tablas: 1000, relaciones: 3000, campos_por_tabla: 4 },
+  procesos_pesados_al_inicio: procesosInicio,
+  procesos_pesados_al_final: procesosPesados(),
+  cpu_sistema_max_pct: cpuMaxGlobal,
   segundos_medidos: segundos,
   objetivo_fps: OBJETIVO,
   variantes: variantes.map(({ id, biblioteca, descripcion, ocio, cargaMs, dom, errores }) => ({ id, biblioteca, descripcion, ocio_fps: ocio.fps_medio, carga_ms: cargaMs, dom, errores })),
   resultados,
 };
 mkdirSync(join(aqui, "resultados"), { recursive: true });
-writeFileSync(join(aqui, "resultados", headless ? "fps-headless.json" : "fps.json"), JSON.stringify(informe, null, 2));
+writeFileSync(join(aqui, "resultados", salida ? `${salida}.json` : headless ? "fps-headless.json" : "fps.json"), JSON.stringify(informe, null, 2));
 console.log("informe escrito:", headless ? "resultados/fps-headless.json" : "resultados/fps.json");
