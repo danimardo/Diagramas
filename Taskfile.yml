@@ -144,6 +144,15 @@ tasks:
       - task: test:e2e
       - task: verify:paquete
 
+  piloto:motor-js:
+    summary: Piloto HALL-003 (003 T002), desechable tras D-003-2. Compara QuickJS (qjs) con Node.js sobre tests/corpus, sin red. No forma parte de ninguna puerta.
+    dir: tests/piloto-motor-js
+    cmds:
+      - npm ci --no-audit --no-fund
+      - node construir.mjs
+      - go build -o dist/qjs.exe .
+      - node informe.mjs
+
   mutacion:
     summary: Piloto no bloqueante de mutaciones (TST-003, T029). No forma parte de ninguna puerta.
     cmds:
