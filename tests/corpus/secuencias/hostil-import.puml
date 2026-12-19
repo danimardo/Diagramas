@@ -1,0 +1,4 @@
+@startuml
+!import C:/Windows/biblioteca.zip
+A -> B : hola
+@enduml

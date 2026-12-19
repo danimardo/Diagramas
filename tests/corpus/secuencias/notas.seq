@@ -1,0 +1,6 @@
+participant A
+participant B
+note over A: sobre uno
+Note over A,B: sobre dos
+note left of A: a la izquierda
+note right of B: línea 1\nlínea 2

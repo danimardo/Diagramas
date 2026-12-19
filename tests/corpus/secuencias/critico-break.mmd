@@ -1,0 +1,11 @@
+sequenceDiagram
+  participant S
+  participant D
+  critical conectar
+    S->>D: abrir
+  option tiempo agotado
+    S->>S: registrar
+  end
+  break fallo
+    S-->>D: cancelar
+  end

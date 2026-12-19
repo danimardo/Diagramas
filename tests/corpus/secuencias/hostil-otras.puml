@@ -1,0 +1,6 @@
+@startuml
+!define X 1
+!$v = %filename()
+!pragma teoz true
+A -> B : %date()
+@enduml

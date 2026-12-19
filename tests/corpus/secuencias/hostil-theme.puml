@@ -1,0 +1,4 @@
+@startuml
+!theme cerulean from https://ejemplo.invalid/temas
+A -> B : hola
+@enduml

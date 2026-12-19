@@ -3,11 +3,13 @@
 
 import * as AplicacionService from "./aplicacionservice.js";
 import * as BusquedaService from "./busquedaservice.js";
+import * as ConversionService from "./conversionservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as CorreccionesService from "./correccionesservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
 import * as ModeloService from "./modeloservice.js";
+import * as MotorPlantUMLService from "./motorplantumlservice.js";
 import * as PreferenciasService from "./preferenciasservice.js";
 import * as ProyectosService from "./proyectosservice.js";
 import * as RecuperacionService from "./recuperacionservice.js";
@@ -18,11 +20,13 @@ import * as SesionService from "./sesionservice.js";
 export {
     AplicacionService,
     BusquedaService,
+    ConversionService,
     CopiasService,
     CorreccionesService,
     DocumentosService,
     HistorialService,
     ModeloService,
+    MotorPlantUMLService,
     PreferenciasService,
     ProyectosService,
     RecuperacionService,
@@ -41,6 +45,7 @@ export type {
     AlmacenEstadoEventoDTO,
     AparienciaEventoDTO,
     AplicarCorreccionesDTO,
+    AvisoConversionDTO,
     BorradorDTO,
     BusquedaProgresoEventoDTO,
     CambioDTO,
@@ -51,11 +56,14 @@ export type {
     ClaveDTO,
     CoincidenciaDTO,
     ConcederDTO,
+    ConfigurarMotorDTO,
     ConsultaBusquedaDTO,
+    ConversionDTO,
     ConvertirDTO,
     CopiaDTO,
     CopiaRefDTO,
     CorreccionDTO,
+    CrearConversionDTO,
     CrearCopiaDTO,
     CrearPuntoDTO,
     DecisionSugerenciaDTO,
@@ -77,9 +85,11 @@ export type {
     ExtremoDTO,
     GrupoBusquedaDTO,
     GuardarComoDTO,
+    InformeConversionDTO,
     LenguajeReglasDTO,
     MenuAccionEventoDTO,
     MotorDTO,
+    MotorPlantUMLDTO,
     NodoExploracionDTO,
     NuevoDTO,
     OpcionesEscenaDTO,

@@ -1,0 +1,17 @@
+@startuml
+participant A
+actor U
+database D
+queue Q
+entity E
+boundary L
+control K
+collections S
+U -> A : pedir
+A -> D : leer
+A ->> Q : publicar
+A -> E : tocar
+A -> L : límite
+A -> K : control
+A -> S : colección
+@enduml

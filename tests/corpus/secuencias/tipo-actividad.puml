@@ -1,0 +1,8 @@
+@startuml
+start
+:Pedir;
+if (válido) then (sí)
+  :Guardar;
+endif
+stop
+@enduml

@@ -1,0 +1,9 @@
+@startuml
+box "Interno"
+participant A
+participant B
+end box
+participant C
+A -> B : dentro
+B -> C : fuera
+@enduml

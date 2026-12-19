@@ -1,0 +1,4 @@
+@startuml
+!includeurl https://ejemplo.invalid/x.puml
+A -> B : hola
+@enduml

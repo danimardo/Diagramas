@@ -1,0 +1,10 @@
+participant A
+participant B
+alt válido
+  A->>B: sí
+else inválido
+  A->>B: no
+end
+loop cada línea
+  A->>B: línea
+end

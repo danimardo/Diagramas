@@ -1,0 +1,6 @@
+@startuml
+class Pedido {
+  +id : int
+}
+Pedido --> Linea
+@enduml

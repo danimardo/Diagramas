@@ -72,6 +72,16 @@ export interface AplicarCorreccionesDTO {
 }
 
 /**
+ * AvisoConversionDTO es una degradación o pérdida con su línea de origen.
+ */
+export interface AvisoConversionDTO {
+    "construccion": string;
+    "lineaOrigen": number;
+    "estado": string;
+    "efecto": string;
+}
+
+/**
  * BorradorDTO identifica un «Sin título» que recuperar.
  */
 export interface BorradorDTO {
@@ -159,6 +169,14 @@ export interface ConcederDTO {
 }
 
 /**
+ * ConfigurarMotorDTO son las rutas que la persona elige.
+ */
+export interface ConfigurarMotorDTO {
+    "javaRuta": string;
+    "motorRuta": string;
+}
+
+/**
  * ConsultaBusquedaDTO es la entrada de Buscar. Go valida la expresión y los
  * topes (VAL-001); Zod solo da el mensaje inmediato. DocumentoID identifica el
  * documento del ámbito «documento».
@@ -172,6 +190,16 @@ export interface ConsultaBusquedaDTO {
     "mayusculas": boolean;
     "regex": boolean;
     "tipos": string[] | null;
+}
+
+/**
+ * ConversionDTO pide el informe de conversión de una revisión (007,
+ * contracts/servicios.md).
+ */
+export interface ConversionDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "destino": string;
 }
 
 /**
@@ -212,6 +240,16 @@ export interface CorreccionDTO {
     "documentoId": string;
     "revisionBase": number;
     "diferencias": DiferenciaDTO[] | null;
+}
+
+/**
+ * CrearConversionDTO añade la huella del informe aceptado (T022, R1-13).
+ */
+export interface CrearConversionDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "destino": string;
+    "huella"?: string;
 }
 
 /**
@@ -435,6 +473,17 @@ export interface GuardarComoDTO {
 }
 
 /**
+ * InformeConversionDTO lo comparten la revisión de conversión y la CLI.
+ */
+export interface InformeConversionDTO {
+    "origen": string;
+    "destino": string;
+    "avisos": AvisoConversionDTO[] | null;
+    "textoResultado": string;
+    "huella": string;
+}
+
+/**
  * LenguajeReglasDTO es la entrada de Listar.
  */
 export interface LenguajeReglasDTO {
@@ -454,6 +503,20 @@ export interface MenuAccionEventoDTO {
 export interface MotorDTO {
     "nombre": string;
     "version": string;
+}
+
+/**
+ * MotorPlantUMLDTO es el estado del motor oficial opcional.
+ */
+export interface MotorPlantUMLDTO {
+    "javaRuta"?: string;
+    "motorRuta"?: string;
+
+    /**
+     * no-configurado, disponible o no-disponible
+     */
+    "estado": string;
+    "motivo"?: string;
 }
 
 /**

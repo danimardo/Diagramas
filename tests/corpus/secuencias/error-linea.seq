@@ -1,0 +1,4 @@
+participant A
+esto no es una construcción
+A->>B: sigue
+end

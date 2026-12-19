@@ -22,6 +22,7 @@ import (
 	"diagramas/internal/instance"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
 	"diagramas/internal/storage"
@@ -160,6 +161,8 @@ func ejecutar() error {
 		application.NewService(c.Modelo),
 		application.NewService(c.Reglas),
 		application.NewService(c.Correcciones),
+		application.NewService(c.Conversion),
+		application.NewService(c.MotorPlantUML),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -215,14 +218,19 @@ func recibirDeOtraInstancia(d *services.Dependencias, reg *logging.Registrador, 
 // paquete JS generado, ese lenguaje queda sin motor y el error se devuelve
 // para registrarlo; los demás siguen disponibles.
 func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) ([]diagrams.Motor, *dbml.Analizador, error) {
+	// 007: secuencias en Go puro, sin depender del anfitrión JS.
+	motores := []diagrams.Motor{adaptador.NuevoMotor()}
+	if err := lenguajes.Registrar(diagrams.LenguajeSecuencias, adaptador.Lenguaje{}); err != nil {
+		return motores, nil, err
+	}
 	an, err := dbml.NuevoAnalizador(anfitrion)
 	if err != nil {
-		return nil, nil, err
+		return motores, nil, err
 	}
 	if err := lenguajes.Registrar(diagrams.LenguajeDBML, dbml.NuevoLenguaje(an)); err != nil {
-		return nil, nil, err
+		return motores, nil, err
 	}
-	return []diagrams.Motor{dbml.NuevoMotor(an)}, an, nil
+	return append(motores, dbml.NuevoMotor(an)), an, nil
 }
 
 // nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el

@@ -1,0 +1,10 @@
+@startuml
+skinparam sequenceMessageAlign center
+participant A #LightBlue
+participant B
+A -[#red]> B : en rojo
+box "Coloreada" #LightGreen
+participant C
+end box
+B -> C : sigue
+@enduml
