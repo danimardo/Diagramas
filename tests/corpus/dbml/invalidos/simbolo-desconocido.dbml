@@ -1,0 +1,4 @@
+Table t {
+  id integer [pk]
+}
+Ref: t.id > @x.id

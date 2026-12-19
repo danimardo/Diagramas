@@ -1,0 +1,12 @@
+// Sin claves foráneas declaradas: base de las sugerencias de RF-055.
+Table clientes {
+  id integer [pk]
+  nombre varchar
+}
+
+Table pedidos {
+  id integer [pk]
+  clientes_id integer
+  id_clientes integer
+  nota text
+}

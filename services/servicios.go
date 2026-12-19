@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"diagramas/internal/languages"
+	"diagramas/internal/languages/dbml"
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
 	"diagramas/internal/preferences"
@@ -56,6 +57,9 @@ type Dependencias struct {
 	// CerrarVentana cierra la ventana principal por el mismo camino que su
 	// botón de cierre, de modo que RF-007 sigue protegiendo los cambios.
 	CerrarVentana func()
+	// ModeloDBML analiza fuentes DBML para ModeloService (006). Nil deja el
+	// servicio sin modelo: responde REN-LENGUAJE-NO-ADMITIDO.
+	ModeloDBML *dbml.Analizador
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -73,18 +77,19 @@ type Conjunto struct {
 	Sesion       *SesionService
 	Renderizado  *RenderizadoService
 	Busqueda     *BusquedaService
+	Modelo       *ModeloService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

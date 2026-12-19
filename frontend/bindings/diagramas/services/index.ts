@@ -6,6 +6,7 @@ import * as BusquedaService from "./busquedaservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
+import * as ModeloService from "./modeloservice.js";
 import * as PreferenciasService from "./preferenciasservice.js";
 import * as ProyectosService from "./proyectosservice.js";
 import * as RecuperacionService from "./recuperacionservice.js";
@@ -18,6 +19,7 @@ export {
     CopiasService,
     DocumentosService,
     HistorialService,
+    ModeloService,
     PreferenciasService,
     ProyectosService,
     RecuperacionService,
@@ -49,10 +51,12 @@ export type {
     CopiaRefDTO,
     CrearCopiaDTO,
     CrearPuntoDTO,
+    DecisionSugerenciaDTO,
     DiagnosticoDTO,
     DocumentoDTO,
     DocumentoEstadoEventoDTO,
     DocumentoProyectoDTO,
+    DocumentoRevisionDTO,
     DocumentoRevisionEventoDTO,
     ElementoDTO,
     ElementoRecuperacionDTO,
@@ -60,10 +64,14 @@ export type {
     EscenaListaEventoDTO,
     EstadoAplicacionDTO,
     EventoFrontendDTO,
+    ExploracionDTO,
+    ExploracionPreviaDTO,
+    ExtremoDTO,
     GrupoBusquedaDTO,
     GuardarComoDTO,
     MenuAccionEventoDTO,
     MotorDTO,
+    NodoExploracionDTO,
     NuevoDTO,
     OpcionesEscenaDTO,
     OperacionDTO,
@@ -96,5 +104,6 @@ export type {
     RevisionDTO,
     RutaDTO,
     SesionDTO,
-    SolicitudEscenaDTO
+    SolicitudEscenaDTO,
+    SugerenciaDTO
 } from "./models.js";

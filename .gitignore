@@ -19,6 +19,8 @@ bin/
 .task/
 .wails/
 frontend/dist/
+# Paquetes JS generados por `wails3 task motores:js` (006, R-006)
+/internal/engines/js/paquetes/generados/*.js
 *.syso
 test-results/
 playwright-report/

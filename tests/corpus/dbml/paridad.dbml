@@ -1,0 +1,31 @@
+// PAR-033, PAR-034 y PAR-035: grupos de tablas, enumeraciones y notas.
+Enum estado_cuenta {
+  activa
+  bloqueada [note: 'Por impago']
+}
+
+Table cuentas {
+  id integer [pk]
+  estado estado_cuenta [not null, default: 'activa']
+  Note: 'Cuentas de cliente'
+}
+
+Table movimientos {
+  id integer [pk]
+  cuenta_id integer [not null, ref: > cuentas.id]
+  importe decimal(12,2)
+}
+
+Table auditoria {
+  id integer [pk]
+  detalle text
+}
+
+TableGroup contabilidad [color: #3a6ea5, note: 'Núcleo contable'] {
+  cuentas
+  movimientos
+}
+
+Note revision {
+  'Revisar los importes negativos antes del cierre.'
+}

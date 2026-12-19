@@ -204,6 +204,16 @@ export interface CrearPuntoDTO {
 }
 
 /**
+ * DecisionSugerenciaDTO decide sobre una sugerencia: aceptar, rechazar u
+ * ocultar.
+ */
+export interface DecisionSugerenciaDTO {
+    "documentoId": string;
+    "id": string;
+    "decision": string;
+}
+
+/**
  * DiagnosticoDTO sin texto libre: la interfaz compone el texto (RF-101).
  */
 export interface DiagnosticoDTO {
@@ -253,6 +263,14 @@ export interface DocumentoProyectoDTO {
      * Pendiente: falta el archivo o el vínculo local.
      */
     "pendiente": boolean;
+}
+
+/**
+ * DocumentoRevisionDTO referencia la revisión vigente de un documento.
+ */
+export interface DocumentoRevisionDTO {
+    "documentoId": string;
+    "revision": number | null;
 }
 
 /**
@@ -331,6 +349,36 @@ export interface EventoFrontendDTO {
 }
 
 /**
+ * ExploracionDTO pide una previsualización de dependencias (RF-055b).
+ */
+export interface ExploracionDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "origen": string;
+    "profundidad": number;
+    "direccion": string;
+    "tipos"?: string[] | null;
+    "esquemas"?: string[] | null;
+}
+
+/**
+ * ExploracionPreviaDTO es el resultado de Explorar, sin efectos sobre la
+ * vista.
+ */
+export interface ExploracionPreviaDTO {
+    "tablas": NodoExploracionDTO[] | null;
+    "relaciones": string[] | null;
+}
+
+/**
+ * ExtremoDTO de una relación.
+ */
+export interface ExtremoDTO {
+    "tabla": string;
+    "columnas": string[] | null;
+}
+
+/**
  * GrupoBusquedaDTO reúne las coincidencias de un documento de un proyecto.
  */
 export interface GrupoBusquedaDTO {
@@ -360,6 +408,14 @@ export interface MenuAccionEventoDTO {
 export interface MotorDTO {
     "nombre": string;
     "version": string;
+}
+
+/**
+ * NodoExploracionDTO es una tabla de la previsualización y su nivel.
+ */
+export interface NodoExploracionDTO {
+    "id": string;
+    "nivel": number;
 }
 
 /**
@@ -678,4 +734,15 @@ export interface SolicitudEscenaDTO {
     "revision": number | null;
     "lenguaje": string;
     "opciones": OpcionesEscenaDTO;
+}
+
+/**
+ * SugerenciaDTO es una relación sugerida con su motivo y su estado.
+ */
+export interface SugerenciaDTO {
+    "id": string;
+    "origen": ExtremoDTO;
+    "destino": ExtremoDTO;
+    "motivo": string;
+    "estado": string;
 }

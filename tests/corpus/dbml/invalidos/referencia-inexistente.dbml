@@ -1,0 +1,6 @@
+Table pedidos {
+  id integer [pk]
+  cliente_id integer
+}
+
+Ref: pedidos.cliente_id > clientes.id

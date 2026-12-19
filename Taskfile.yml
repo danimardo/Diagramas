@@ -23,11 +23,13 @@ env:
 tasks:
   build:
     summary: Compila la aplicación de escritorio.
+    deps: [motores:js]
     cmds:
       - task: windows:build
 
   package:
     summary: Empaqueta una compilación de producción.
+    deps: [motores:js]
     cmds:
       - task: windows:package
 
@@ -65,6 +67,7 @@ tasks:
 
   go:pruebas:
     internal: true
+    deps: [motores:js]
     cmds:
       - go test -count=1 {{.PAQUETES_GO}}
       - go test -count=1 -tags server -run 'Proteccion|Secreto' .
@@ -85,6 +88,15 @@ tasks:
     cmds:
       - npm run build
 
+  motores:js:
+    summary: Construye los paquetes JS de producción (motores/js) en internal/engines/js/paquetes/generados, que Go incrusta (006, R-006). Necesita frontend/node_modules para rolldown.
+    dir: motores/js
+    sources: ["entradas/**/*", "construir.mjs", "package-lock.json"]
+    generates: ["../../internal/engines/js/paquetes/generados/dbml.js"]
+    cmds:
+      - npm ci --no-audit --no-fund
+      - node construir.mjs
+
   bindings:estables:
     summary: Regenera los bindings y falla si cambian (T023, contratos).
     cmds:
@@ -96,7 +108,7 @@ tasks:
 
   build:server:
     summary: Server build solo para pruebas de extremo a extremo (TST-001). Nunca se distribuye.
-    deps: [frontend:dist]
+    deps: [frontend:dist, motores:js]
     cmds:
       - go build -tags server -o {{.SERVIDOR}} .
 
@@ -119,7 +131,7 @@ tasks:
 
   verify:paquete:
     summary: Comprueba que el binario de escritorio no contiene el modo servidor.
-    deps: [frontend:dist]
+    deps: [frontend:dist, motores:js]
     cmds:
       - go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o .task/diagramas-paquete.exe .
       - cmd: |
