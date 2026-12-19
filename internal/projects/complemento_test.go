@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -55,5 +56,37 @@ func TestComplementoNoValido(t *testing.T) {
 	}
 	if _, err = c.Serializar(); !validation.Es(err, CodigoFormatoPosterior) {
 		t.Fatalf("no se reescribe un formato posterior: %v", err)
+	}
+}
+
+// 002 T018 (RF-046, CA-046): comparar el complemento local con el compartido.
+func TestCompararYElegirComplemento(t *testing.T) {
+	local, _ := LeerComplemento([]byte(`{"formato":1,"posiciones":{"a":{"x":1,"y":1}},"estilos":{"a":{"color":"rojo"}}}`))
+	compartido, _ := LeerComplemento([]byte(`{"formato":1,"posiciones":{"a":{"x":9,"y":9}},"estilos":{"a":{"color":"azul"}}}`))
+	if Iguales(local, local) == false || Iguales(local, compartido) {
+		t.Fatal("si coinciden no hay diálogo")
+	}
+	huellaLocal, huellaCompartido := local.Huella(), compartido.Huella()
+	casos := map[Eleccion][2]string{
+		ElegirLocal:          {"1", "rojo"},
+		ElegirCompartido:     {"9", "azul"},
+		ElegirSoloEstilos:    {"1", "azul"},
+		ElegirSoloPosiciones: {"9", "rojo"},
+	}
+	for e, esperado := range casos {
+		r, err := Elegir(local, compartido, e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		x := fmt.Sprint(r.Posiciones["a"].X)
+		if x != esperado[0] || !strings.Contains(string(r.Estilos["a"]), esperado[1]) {
+			t.Fatalf("%s: x=%s estilos=%s", e, x, r.Estilos["a"])
+		}
+	}
+	if _, err := Elegir(local, compartido, ElegirCancelar); !validation.Es(err, CodigoEleccionCancelada) {
+		t.Fatalf("cancelar: %v", err)
+	}
+	if local.Huella() != huellaLocal || compartido.Huella() != huellaCompartido {
+		t.Fatal("elegir preserva el estado anterior de ambos")
 	}
 }

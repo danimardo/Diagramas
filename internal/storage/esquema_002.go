@@ -106,7 +106,7 @@ var esquema002 = []string{
 		usada INTEGER NOT NULL
 	)`,
 	`CREATE TABLE reciente(
-		clave TEXT PRIMARY KEY,
+		clave TEXT PRIMARY KEY COLLATE NOCASE,
 		tipo TEXT NOT NULL,
 		nombre TEXT NOT NULL,
 		ultimo_uso TEXT NOT NULL

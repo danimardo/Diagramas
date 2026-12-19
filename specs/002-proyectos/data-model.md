@@ -35,7 +35,7 @@ Contrato en [manifiesto](contracts/manifiesto.md). Campos: `formato`, `producto`
 | sesion | ventana, orden, documento_id, activo, disposicion | Se reescribe al cerrar y cada 30 s con cambios. |
 | ventana | id PK, orden, estado (JSON: marco y maximizada) | Ventanas de la sesión en orden; `sesion.disposicion` guarda el estado de navegación de cada pestaña como objeto JSON de hasta 64 KiB. |
 | distribucion | configuracion PK (huella de los monitores), ventanas (JSON: marco por ventana), usada | Una por configuración de monitores, hasta 10. Permite recuperar la distribución al reconectar (CA-018). |
-| reciente | clave PK, tipo, nombre, ultimo_uso | Sin rutas en registros ni diagnósticos. |
+| reciente | clave PK (ruta local, sin distinguir mayúsculas), tipo, nombre, ultimo_uso | Sin rutas en registros ni diagnósticos. Hasta 30 por tipo (`proyecto`, `documento`). |
 | confianza | proyecto_id, recurso, lectura, escritura, concedida | Nunca viaja (RF-022). |
 | vinculo | documento_id, ruta_local | Solo local (RF-098). |
 | copia | id PK, proyecto_id, destino, creada, huella, estado | Diez por proyecto por defecto (RF-081). |

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"unicode/utf8"
 
 	"diagramas/internal/validation"
@@ -146,4 +147,61 @@ func (c *Complemento) Huella() string {
 	}
 	s := sha256.Sum256(datos)
 	return hex.EncodeToString(s[:])
+}
+
+// Eleccion entre el complemento local y el compartido (RF-046).
+type Eleccion string
+
+// Elecciones admitidas.
+const (
+	ElegirLocal          Eleccion = "local"
+	ElegirCompartido     Eleccion = "compartido"
+	ElegirSoloEstilos    Eleccion = "solo-estilos"
+	ElegirSoloPosiciones Eleccion = "solo-posiciones"
+	ElegirCancelar       Eleccion = "cancelar"
+)
+
+// Códigos de la elección.
+const (
+	CodigoEleccionCancelada = "PRY-ELECCION-CANCELADA"
+	CodigoEleccionNoValida  = "PRY-ELECCION-NO-VALIDA"
+)
+
+// Iguales indica que no hace falta preguntar: misma huella canónica.
+func Iguales(a, b *Complemento) bool { return a.Huella() == b.Huella() }
+
+func clonar(c *Complemento) *Complemento {
+	n := &Complemento{Formato: c.Formato, Posiciones: make(map[string]Posicion, len(c.Posiciones)),
+		Estilos: make(map[string]json.RawMessage, len(c.Estilos)), resto: make(resto, len(c.resto))}
+	for k, v := range c.Posiciones {
+		p := Posicion{X: v.X, Y: v.Y, resto: make(resto, len(v.resto))}
+		maps.Copy(p.resto, v.resto)
+		n.Posiciones[k] = p
+	}
+	maps.Copy(n.Estilos, c.Estilos)
+	maps.Copy(n.resto, c.resto)
+	return n
+}
+
+// Elegir construye el complemento resultante sin cambiar ninguno de los dos
+// de partida, que se conservan para deshacer la elección.
+func Elegir(local, compartido *Complemento, e Eleccion) (*Complemento, error) {
+	switch e {
+	case ElegirLocal:
+		return clonar(local), nil
+	case ElegirCompartido:
+		return clonar(compartido), nil
+	case ElegirSoloEstilos:
+		r := clonar(local)
+		r.Estilos = clonar(compartido).Estilos
+		return r, nil
+	case ElegirSoloPosiciones:
+		r := clonar(local)
+		r.Posiciones = clonar(compartido).Posiciones
+		return r, nil
+	case ElegirCancelar:
+		return nil, validation.Nuevo(CodigoEleccionCancelada, nil)
+	default:
+		return nil, validation.Nuevo(CodigoEleccionNoValida, nil)
+	}
 }
