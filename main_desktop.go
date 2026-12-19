@@ -59,8 +59,8 @@ func nuevoEntorno() (entorno, error) {
 				Title:            "Diagramas",
 				Width:            1280,
 				Height:           800,
-				MinWidth:         960,
-				MinHeight:        600,
+				MinWidth:         1024,
+				MinHeight:        640,
 				BackgroundColour: application.NewRGB(245, 244, 241),
 				URL:              "/",
 			})

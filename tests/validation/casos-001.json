@@ -1,0 +1,20 @@
+{
+  "descripcion": "Casos compartidos de VAL-001 para 001 (T033). Los usan internal/preferences (Go) y frontend/src/shared/contratos (Zod). 'repetirClave' y 'repetirValor' sustituyen la clave o el valor por esa cantidad de letras 'a' (en el valor, 'a' ocupa un byte). 'codigo' vacío significa válido.",
+  "cambioPreferencia": [
+    {"nombre": "idioma admitido", "clave": "idioma", "valor": "en", "codigo": ""},
+    {"nombre": "idioma del sistema", "clave": "idioma", "valor": "sistema", "codigo": ""},
+    {"nombre": "idioma no admitido", "clave": "idioma", "valor": "de", "codigo": "PRF-VALOR-NO-ADMITIDO"},
+    {"nombre": "idioma en mayúsculas", "clave": "idioma", "valor": "EN", "codigo": "PRF-VALOR-NO-ADMITIDO"},
+    {"nombre": "apariencia oscura", "clave": "apariencia", "valor": "oscuro", "codigo": ""},
+    {"nombre": "apariencia no admitida", "clave": "apariencia", "valor": "azul", "codigo": "PRF-VALOR-NO-ADMITIDO"},
+    {"nombre": "efectos reducidos", "clave": "efectos", "valor": "reducidos", "codigo": ""},
+    {"nombre": "efectos sin efectos", "clave": "efectos", "valor": "sin-efectos", "codigo": ""},
+    {"nombre": "efectos vacío", "clave": "efectos", "valor": "", "codigo": "PRF-VALOR-NO-ADMITIDO"},
+    {"nombre": "clave desconocida", "clave": "tema", "valor": "claro", "codigo": "PRF-CLAVE-DESCONOCIDA"},
+    {"nombre": "clave vacía", "clave": "", "valor": "claro", "codigo": "PRF-CLAVE-DESCONOCIDA"},
+    {"nombre": "clave en el tope", "repetirClave": 64, "valor": "x", "codigo": "PRF-CLAVE-DESCONOCIDA"},
+    {"nombre": "clave sobre el tope", "repetirClave": 65, "valor": "x", "codigo": "VAL-TOPE-SUPERADO"},
+    {"nombre": "valor sobre el tope", "clave": "idioma", "repetirValor": 4097, "codigo": "VAL-TOPE-SUPERADO"},
+    {"nombre": "valor en el tope", "clave": "idioma", "repetirValor": 4096, "codigo": "PRF-VALOR-NO-ADMITIDO"}
+  ]
+}

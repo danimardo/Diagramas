@@ -36,6 +36,8 @@
 		trailingIcon?: Snippet;
 		class?: string;
 		style?: string;
+		/** Elemento <input> real, para enfocarlo desde fuera. */
+		ref?: HTMLInputElement | undefined;
 	}
 
 	let {
@@ -50,6 +52,7 @@
 		class: className = "",
 		style: styleProp = "",
 		id,
+		ref = $bindable(),
 		...rest
 	}: Props = $props();
 
@@ -70,6 +73,7 @@
 		<span class="gg-input__icon" aria-hidden="true">{@render leadingIcon()}</span>
 	{/if}
 	<input
+		bind:this={ref}
 		{id}
 		{type}
 		bind:value

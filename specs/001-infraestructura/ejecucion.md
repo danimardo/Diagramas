@@ -14,8 +14,16 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 | 19-12-2026 | T021, T035, T048 | `go test ./services` | FAIL: `undefined: Registrados`, `NuevoAplicacion`, `CambioPreferenciaDTO`… | Servicios sin implementar. |
 | 19-12-2026 | T030 | `npx vitest run` en `frontend/` | FAIL: menciones de la marca en `buttons/types.ts`, `forms/types.ts` y los CSS; falta `INVENTARIO.md`; contraste del vidrio sutil sobre texto claro en tema oscuro 3,63 < 4,5 | Derivación aún sin limpiar ni documentar, y opacidad sutil insuficiente en oscuro (UI-DEU-004). |
 
+| 19-12-2026 | T033 (Zod) | `npx vitest run src/shared` | FAIL: «Failed to resolve import ./contratos» | Contratos de Zod sin escribir. Los mismos casos en Go (`TestCasosCompartidos`) pasan sobre `preferences.Validar` ya existente. |
+| 19-12-2026 | T036 | `npx vitest run src/shared/i18n` | FAIL: «Failed to resolve import ./index.svelte» | i18n sin implementar. |
+| 19-12-2026 | T037 | `npx vitest run src/shared/focus` | FAIL: «Failed to resolve import ./index» | Gestor de foco sin implementar. |
+| 19-12-2026 | Apariencia y estado (T038, T039) | `npx vitest run src/shared/apariencia.test.ts src/shared/estado.test.ts` | FAIL: módulos inexistentes | Sin implementar. |
+| 19-12-2026 | T051 | `go test ./services` | FAIL: `d.DesdeProceso undefined` | ARR-VENTANA-UTIL aún no se emitía. |
+
 ## Verde
 
 | Fecha | Tareas | Comando | Resultado |
 |---|---|---|---|
 | 19-12-2026 | T031 | `npx vitest run` y `npx svelte-check --fail-on-warnings` en `frontend/` | 8 de 8 pruebas; 0 errores y 0 avisos. Vidrio sutil en oscuro subido a 0,66. |
+| 19-12-2026 | T033, T036, T037, T038, T039, T051 | `npx vitest run`, `svelte-check`, `npm run build`, `go test -count=1 . ./internal/... ./services` | 55 pruebas de Vitest; 0 errores de tipos; compilación correcta; Go en verde. |
+| 19-12-2026 | Revisión en navegador (no nativa) | *server build* en 127.0.0.1:34115 con datos temporales, Playwright 1366×800 | Ventana vacía, Preferencias con Ctrl+,, tema oscuro al momento, idioma inglés conservado tras recargar. No sustituye a T040 ni a los recorridos nativos de T041. |

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -116,5 +117,38 @@ func TestEventoAparienciaYRegistro(t *testing.T) {
 	NotificarRegistro(d, logging.EstadoSuspendido)
 	if len(em.eventos) != 2 || em.eventos[0] != EventoApariencia || em.eventos[1] != EventoRegistro {
 		t.Fatalf("eventos %v", em.eventos)
+	}
+}
+
+// T051: la primera llamada a Estado, que el frontend hace con la vista ya
+// montada, registra ARR-VENTANA-UTIL una sola vez con el tiempo desde el proceso.
+func TestVentanaUtilUnaVez(t *testing.T) {
+	d, _ := entorno(t)
+	dir := t.TempDir()
+	reg, err := logging.Nuevo(logging.Opciones{Dir: dir, Reloj: clock.NuevoFijo(time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Registro = reg
+	d.DesdeProceso = func() time.Duration { return 1234 * time.Millisecond }
+	s := NuevoAplicacion(d)
+	s.Estado()
+	s.Estado()
+	reg.Cerrar()
+	archivos, _ := filepath.Glob(filepath.Join(dir, "*.log"))
+	n := 0
+	for _, a := range archivos {
+		datos, _ := os.ReadFile(a)
+		for _, l := range strings.Split(string(datos), "\n") {
+			if strings.Contains(l, `"ARR-VENTANA-UTIL"`) {
+				n++
+				if !strings.Contains(l, `"desdeProcesoMs":1234`) {
+					t.Fatalf("campo desdeProcesoMs ausente: %s", l)
+				}
+			}
+		}
+	}
+	if n != 1 {
+		t.Fatalf("ARR-VENTANA-UTIL registrado %d veces, se esperaba 1", n)
 	}
 }

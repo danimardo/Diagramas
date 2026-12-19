@@ -35,7 +35,8 @@ Leyenda: **copiado** sin cambios; **modificado** a partir del archivo de origen;
 | `core/focusTrap.ts`, `feedback/portal.ts`, `feedback/types.ts`, `feedback/EmptyState.svelte` | copiado | — |
 | `feedback/focusTrap.ts` | modificado | Ruta relativa a `core/`. |
 | `feedback/Alert.svelte`, `feedback/Dialog.svelte` | modificado | Prefijo `ds-`, icono lineal y `closeLabel` traducible. |
-| `forms/Checkbox.svelte`, `Radio`, `Input`, `Switch`, `FormField`, `FormLabel`, `FormDescription`, `FormError`, `RequiredIndicator` | copiado | — |
+| `forms/Input.svelte` | modificado | Prop `ref` enlazable para enfocar el campo. |
+| `forms/Checkbox.svelte`, `Radio`, `Switch`, `FormField`, `FormLabel`, `FormDescription`, `FormError`, `RequiredIndicator` | copiado | — |
 | `forms/Select.svelte` | modificado | Icono lineal. |
 | `navigation/Tabs.svelte`, `navigation/SegmentedControl.svelte` | modificado | Prefijo `ds-`. |
 | `navigation/TabPanel.svelte` | copiado | — |
@@ -48,13 +49,14 @@ Leyenda: **copiado** sin cambios; **modificado** a partir del archivo de origen;
 | `tokens/tokens.css` | nuevo | Mismos nombres de token; valores de la paleta D, Inter y JetBrains Mono. |
 | `tokens/appearance.css` | modificado | Material de vidrio y movimiento sin fondo ambiental ni degradado de marca; `data-motion="off"`. |
 | `index.ts` | nuevo | Punto de entrada, nombre y versión. |
+| `workbench/workbench.css` | nuevo | Extensión justificada (carencias previstas del ui-spec de 001): rejilla de regiones, barra de actividades, pestañas de documento, barra de estado y estado vacío. Sin división redimensionable todavía. |
 | `tests/*.test.ts` | nuevo | T030: marca, contraste (UI-TEST-006) y literales. |
 
 ## Terceros incluidos
 
 | Componente | Versión | Licencia | Uso |
 |---|---|---|---|
-| Lucide (trazos de 70 iconos) | Los del catálogo de origen | ISC | `icons/catalog.ts` |
+| Lucide (trazos de 77 iconos) | 70 del catálogo de origen y 7 de @lucide/svelte 1.49.0 | ISC | `icons/catalog.ts` |
 | Inter | `@fontsource/inter` 5.3.2 | SIL OFL 1.1 | Interfaz |
 | JetBrains Mono | `@fontsource/jetbrains-mono` 5.3.1 | SIL OFL 1.1 | Código y nombres técnicos |
 

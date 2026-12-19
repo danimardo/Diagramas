@@ -6,6 +6,8 @@ package services
 import (
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
@@ -38,6 +40,9 @@ type Dependencias struct {
 	Emisor        Emisor
 	IdiomaSistema func() string
 	Apariencia    func() AparienciaSistema
+	// DesdeProceso mide el tiempo monótono desde el inicio del proceso
+	// (ARR-VENTANA-UTIL, T051). Puede ser nil en pruebas.
+	DesdeProceso func() time.Duration
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -81,7 +86,10 @@ type EstadoAplicacionDTO struct {
 }
 
 // AplicacionService informa del estado de la aplicación.
-type AplicacionService struct{ d *Dependencias }
+type AplicacionService struct {
+	d         *Dependencias
+	ventanaUt sync.Once
+}
 
 // NuevoAplicacion crea el servicio.
 func NuevoAplicacion(d *Dependencias) *AplicacionService { return &AplicacionService{d: d} }
@@ -89,6 +97,13 @@ func NuevoAplicacion(d *Dependencias) *AplicacionService { return &AplicacionSer
 // Estado devuelve la versión, la depuración, el idioma y la apariencia del
 // sistema y si las preferencias son ilegibles.
 func (s *AplicacionService) Estado() EstadoAplicacionDTO {
+	// El frontend pide el estado al montar la primera vista: es el momento en
+	// que la ventana ya es útil (T051). Se registra una sola vez.
+	s.ventanaUt.Do(func() {
+		if s.d.DesdeProceso != nil && s.d.Registro != nil {
+			s.d.Registro.Registrar("ARR-VENTANA-UTIL", "", logging.Campos{"desdeProcesoMs": s.d.DesdeProceso().Milliseconds()})
+		}
+	})
 	a := s.d.Apariencia()
 	return EstadoAplicacionDTO{
 		Version:               s.d.Version,

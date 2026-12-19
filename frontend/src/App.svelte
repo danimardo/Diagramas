@@ -1,7 +1,60 @@
 <script lang="ts">
-  const titulo = "Diagramas";
+  // Raíz de la ventana: fija los puertos, la i18n y el foco, carga el estado y
+  // aplica tema, efectos e idioma a <html> (RF-069, RF-092, RF-093, RF-094).
+  import { onMount } from "svelte";
+  import Ventana from "./features/ventana/Ventana.svelte";
+  import { aplicarAtributos } from "./shared/apariencia";
+  import { crearEstado } from "./shared/estado.svelte";
+  import { crearGestorFoco, fijarGestorFoco } from "./shared/focus";
+  import { crearTraductor, fijarTraductor } from "./shared/i18n/index.svelte";
+  import { fijarPuertos, type Puertos } from "./shared/puertos";
+
+  interface Props {
+    puertos: Puertos;
+  }
+
+  let { puertos }: Props = $props();
+
+  // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
+  const p = (() => puertos)();
+  fijarPuertos(p);
+  const estado = crearEstado(p);
+  const i18n = crearTraductor("es");
+  fijarTraductor(i18n);
+  const foco = crearGestorFoco(document);
+  fijarGestorFoco(foco);
+
+  $effect(() => {
+    i18n.fijar(estado.idioma);
+    document.documentElement.lang = estado.idioma;
+  });
+
+  $effect(() => {
+    aplicarAtributos(document.documentElement, estado.atributos);
+  });
+
+  onMount(() => {
+    foco.conectar();
+    const liberar = [
+      p.sistema.alCambiarApariencia(() => void estado.refrescarSistema()),
+      p.sistema.alCambiarRegistro((e) => estado.fijarRegistro(e)),
+    ];
+    const alError = (e: ErrorEvent | PromiseRejectionEvent) => {
+      const codigo = "reason" in e ? "promesa-rechazada" : "error";
+      void p.registro.registrar("FRT-ERROR-NO-CONTROLADO", { componente: "ventana", codigo }).catch(() => {});
+    };
+    window.addEventListener("error", alError);
+    window.addEventListener("unhandledrejection", alError);
+    void estado.cargar();
+    return () => {
+      liberar.forEach((f) => f());
+      window.removeEventListener("error", alError);
+      window.removeEventListener("unhandledrejection", alError);
+      foco.desconectar();
+    };
+  });
 </script>
 
-<main>
-  <h1>{titulo}</h1>
-</main>
+{#if estado.cargado}
+  <Ventana {estado} />
+{/if}

@@ -86,6 +86,7 @@ func ejecutar() error {
 	}
 	defer reg.Cerrar()
 	d.Registro = reg
+	d.DesdeProceso = func() time.Duration { return time.Since(inicio) }
 	reg.Registrar("ARR-PROCESO", "", logging.Campos{"monotonicoMs": int64(0)})
 
 	prefs, err := preferences.Abrir(context.Background(), ent.rutas.Preferencias, reloj)
