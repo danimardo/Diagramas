@@ -125,9 +125,11 @@ func (d *Documento) PorID(id string) (int, bool) {
 }
 
 // UTF16 convierte un byte de la fuente (inicio de runa) en unidades UTF-16.
+// Es lineal en la distancia al byte pedido anteriormente: las llamadas en
+// orden creciente recorren la fuente una sola vez. No es seguro para uso
+// concurrente.
 func (d *Documento) UTF16(b int) int {
-	c := conversor{s: d.Fuente}
-	return c.a(b)
+	return d.conv.a(b)
 }
 
 // Linea devuelve la línea (base 1) de un byte de la fuente.
