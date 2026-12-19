@@ -30,8 +30,8 @@ Contrato en [manifiesto](contracts/manifiesto.md). Campos: `formato`, `producto`
 | contenido | hash PK (SHA-256), datos BLOB comprimido, tamano | Inmutable. Se borra cuando ningún punto ni grupo de deshacer lo referencia. |
 | punto | id PK, documento_id FK, contenido_hash FK, clase, creado, etiqueta? | Las clases `borrador`, `manual` y `emergencia` no se purgan automáticamente. |
 | deshacer | documento_id FK, secuencia, grupo, origen, ambito, huella_complemento?, contenido_hash FK, posicion_actual, usado | PK (documento_id, secuencia). `grupo` es global: un cambio en varios documentos comparte grupo y se deshace en todos o en ninguno (`HIS-GRUPO-DIVERGENTE` si alguno tiene un estado posterior). `origen` ∈ {codigo, lienzo, refactor}; `ambito` ∈ {documento, complemento}, con deshacer independiente por ámbito. Una fila por documento y ámbito tiene `posicion_actual = 1`. `usado` (UTC) marca el último uso. Retención según D-002-1: 500 grupos más el estado de partida y 90 días sin uso (T030, R1-02). |
-| operacion | id PK, proyecto_id?, tipo, estado, creada | Se registra antes de la primera escritura. |
-| elemento | operacion_id FK, documento_id FK, ruta_relativa, hash_previo?, hash_final, respaldo? | PK (operacion_id, documento_id). |
+| operacion | id PK, proyecto_id?, tipo, estado, raiz, creada | Se registra antes de la primera escritura. `raiz` es la carpeta local donde se resuelven las rutas relativas; solo vive en la base local. Un proyecto con una operación sin cerrar no admite otra (`REC-RECUPERACION-PENDIENTE`); los demás siguen disponibles. |
+| elemento | operacion_id FK, documento_id FK, orden, ruta_relativa, hash_previo?, hash_final, respaldo? | PK (operacion_id, documento_id). `orden` fija el orden de escritura. El respaldo y el resultado se guardan en `contenido` y la purga no los toca mientras la operación no esté `cerrada`. |
 | sesion | ventana, orden, documento_id, activo, disposicion | Se reescribe al cerrar y cada 30 s con cambios. |
 | reciente | clave PK, tipo, nombre, ultimo_uso | Sin rutas en registros ni diagnósticos. |
 | confianza | proyecto_id, recurso, lectura, escritura, concedida | Nunca viaja (RF-022). |

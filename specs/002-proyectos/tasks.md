@@ -76,8 +76,8 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Recuperación de operaciones (RF-008, RF-090)
 
-- [ ] T015 [P] [US1] Escribir en rojo en `internal/recovery/recovery_test.go` la prueba de interrupción tras 18 de 30 escrituras con un destino cambiado. Debe seguir los estados de operación de `data-model.md`: `preparada`, `aplicando`, `verificando`, `cerrada`, `revirtiendo` y `manual`.
-- [ ] T016 [US1] Implementar en `internal/recovery/` el diario previo a la primera escritura, la verificación al arrancar, las opciones verificables y la copia de emergencia si falla SQLite, hasta pasar T015.
+- [x] T015 [P] [US1] Escribir en rojo en `internal/recovery/recovery_test.go` la prueba de interrupción tras 18 de 30 escrituras con un destino cambiado. Debe seguir los estados de operación de `data-model.md`: `preparada`, `aplicando`, `verificando`, `cerrada`, `revirtiendo` y `manual`.
+- [x] T016 [US1] Implementar en `internal/recovery/` el diario previo a la primera escritura, la verificación al arrancar, las opciones verificables y la copia de emergencia si falla SQLite, hasta pasar T015.
 
 ### Sesión, confianza y recientes (RF-006, RF-018, RF-018a, RF-022, RF-046, RF-095)
 

@@ -155,6 +155,9 @@ func descomprimir(datos []byte) ([]byte, error) {
 	return io.ReadAll(flate.NewReader(bytes.NewReader(datos)))
 }
 
+// Ejecutor es una conexión o transacción donde guardar contenidos.
+type Ejecutor = ejecutor
+
 type ejecutor interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
@@ -172,6 +175,15 @@ func guardarContenido(ctx context.Context, ex ejecutor, datos []byte) (string, e
 }
 
 // GuardarContenido almacena datos una sola vez y devuelve su SHA-256.
+// GuardarContenidoEn guarda un contenido dentro de la transacción de quien
+// llama, por ejemplo el diario de recovery, y devuelve su huella.
+func GuardarContenidoEn(ctx context.Context, ex Ejecutor, datos []byte) (string, error) {
+	return guardarContenido(ctx, ex, datos)
+}
+
+// Huella devuelve la huella SHA-256 que usa el historial.
+func Huella(datos []byte) string { return huella(datos) }
+
 func (h *Historial) GuardarContenido(ctx context.Context, datos []byte) (string, error) {
 	hash, err := guardarContenido(ctx, h.db, datos)
 	return hash, noDisponible(err)
@@ -353,10 +365,18 @@ func (h *Historial) Purgar(ctx context.Context) (Informe, error) {
 	return inf, nil
 }
 
-// liberarContenidos borra los contenidos que ningún punto ni deshacer usa.
+// enOperacionAbierta excluye respaldos y resultados de operaciones sin cerrar.
+const enOperacionAbierta = `
+		AND hash NOT IN (SELECT e.respaldo FROM elemento e JOIN operacion o ON o.id = e.operacion_id
+			WHERE o.estado <> 'cerrada' AND e.respaldo IS NOT NULL)
+		AND hash NOT IN (SELECT e.hash_final FROM elemento e JOIN operacion o ON o.id = e.operacion_id
+			WHERE o.estado <> 'cerrada')`
+
+// liberarContenidos borra los contenidos que ningún punto, deshacer ni
+// operación abierta usa: los respaldos se liberan solo al cerrar (RF-090).
 func (h *Historial) liberarContenidos(ctx context.Context) (int64, error) {
 	r, err := h.db.ExecContext(ctx, `DELETE FROM contenido WHERE hash NOT IN (SELECT contenido_hash FROM punto)
-		AND hash NOT IN (SELECT contenido_hash FROM deshacer)`)
+		AND hash NOT IN (SELECT contenido_hash FROM deshacer)`+enOperacionAbierta)
 	if err != nil {
 		return 0, err
 	}
@@ -379,6 +399,6 @@ func (h *Historial) Consumo(ctx context.Context) (Consumo, error) {
 	err = h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(tamano), 0) FROM contenido
 		WHERE hash IN (SELECT contenido_hash FROM punto WHERE clase = 'automatico')
 		AND hash NOT IN (SELECT contenido_hash FROM punto WHERE clase <> 'automatico')
-		AND hash NOT IN (SELECT contenido_hash FROM deshacer)`).Scan(&c.Recuperable)
+		AND hash NOT IN (SELECT contenido_hash FROM deshacer)`+enOperacionAbierta).Scan(&c.Recuperable)
 	return c, noDisponible(err)
 }

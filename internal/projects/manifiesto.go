@@ -2,13 +2,12 @@ package projects
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"maps"
 	"regexp"
 	"unicode/utf8"
 
+	"diagramas/internal/ids"
 	"diagramas/internal/validation"
 )
 
@@ -21,7 +20,6 @@ const (
 )
 
 var (
-	reUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 	reTipo = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 )
 
@@ -151,7 +149,7 @@ func leerProyecto(datos json.RawMessage) (Proyecto, error) {
 	if err = validation.Comprobar(tomar(r, "id", &p.ID, true), tomar(r, "nombre", &p.Nombre, true)); err != nil {
 		return p, err
 	}
-	if !reUUID.MatchString(p.ID) || p.Nombre == "" || utf8.RuneCountInString(p.Nombre) > maxNombre {
+	if !ids.Valido(p.ID) || p.Nombre == "" || utf8.RuneCountInString(p.Nombre) > maxNombre {
 		return p, ilegible("proyecto")
 	}
 	p.resto = r
@@ -187,7 +185,7 @@ func leerVista(datos json.RawMessage) (Vista, error) {
 }
 
 func validarDocumento(d Documento) error {
-	if !reUUID.MatchString(d.ID) || !reTipo.MatchString(d.Tipo) {
+	if !ids.Valido(d.ID) || !reTipo.MatchString(d.Tipo) {
 		return ilegible("documento")
 	}
 	if d.Vinculado {
@@ -204,13 +202,13 @@ func validarDocumento(d Documento) error {
 
 // validar comprueba identificadores, rutas y referencias.
 func (m *Manifiesto) validar() error {
-	ids := map[string]bool{}
+	vistos := map[string]bool{}
 	rutas := map[string]bool{clave("manifest.json"): true}
 	unico := func(id, ruta string) error {
-		if ids[clave(id)] {
+		if vistos[clave(id)] {
 			return validation.Nuevo(CodigoDuplicado, map[string]string{"campo": "id"})
 		}
-		ids[clave(id)] = true
+		vistos[clave(id)] = true
 		if ruta != "" {
 			if rutas[clave(ruta)] {
 				return validation.Nuevo(CodigoDuplicado, map[string]string{"campo": "ruta"})
@@ -230,7 +228,7 @@ func (m *Manifiesto) validar() error {
 		docs[d.ID] = true
 	}
 	for _, v := range m.Vistas {
-		if !reUUID.MatchString(v.ID) || !docs[v.Documento] {
+		if !ids.Valido(v.ID) || !docs[v.Documento] {
 			return ilegible("vista")
 		}
 		if err := ValidarRuta(v.Ruta); err != nil {
@@ -249,19 +247,10 @@ func (m *Manifiesto) validar() error {
 // Posterior indica un formato más nuevo que el conocido: solo lectura.
 func (m *Manifiesto) Posterior() bool { return m.Formato > FormatoActual }
 
-func nuevoUUID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:]) // crypto/rand no falla en las plataformas admitidas
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	h := hex.EncodeToString(b[:])
-	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
-}
-
 // AgregarDocumento añade un documento con identificador nuevo. Un documento
 // vinculado no lleva ruta en el manifiesto (RF-098).
 func (m *Manifiesto) AgregarDocumento(ruta, tipo string, vinculado bool) (string, error) {
-	d := Documento{ID: nuevoUUID(), Ruta: ruta, Tipo: tipo, Vinculado: vinculado}
+	d := Documento{ID: ids.Nuevo(), Ruta: ruta, Tipo: tipo, Vinculado: vinculado}
 	m.Documentos = append(m.Documentos, d)
 	if err := m.validar(); err != nil {
 		m.Documentos = m.Documentos[:len(m.Documentos)-1]

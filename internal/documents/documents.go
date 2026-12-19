@@ -5,7 +5,6 @@
 package documents
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"diagramas/internal/clock"
+	"diagramas/internal/ids"
 	"diagramas/internal/text"
 	"diagramas/internal/validation"
 )
@@ -212,15 +212,6 @@ func (a *Almacen) notificar(eventos ...Evento) {
 	}
 }
 
-func nuevoUUID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:]) // crypto/rand no falla en las plataformas admitidas
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	h := hex.EncodeToString(b[:])
-	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
-}
-
 func huellaDe(datos []byte) string {
 	s := sha256.Sum256(datos)
 	return hex.EncodeToString(s[:])
@@ -260,7 +251,7 @@ func (a *Almacen) Abrir(ruta, tipo string) (Instantanea, error) {
 	if err != nil {
 		return Instantanea{}, err
 	}
-	d := &documento{id: nuevoUUID(), nombre: filepath.Base(ruta), ruta: ruta, tipo: tipo,
+	d := &documento{id: ids.Nuevo(), nombre: filepath.Base(ruta), ruta: ruta, tipo: tipo,
 		texto: string(datos), estado: Limpio, base: h}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -280,7 +271,7 @@ func (a *Almacen) Nuevo(tipo string) (Instantanea, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.nuevos++
-	d := &documento{id: nuevoUUID(), nombre: fmt.Sprintf("Sin título %d", a.nuevos), tipo: tipo, estado: Limpio}
+	d := &documento{id: ids.Nuevo(), nombre: fmt.Sprintf("Sin título %d", a.nuevos), tipo: tipo, estado: Limpio}
 	a.docs[d.id] = d
 	return d.instantanea(), nil
 }

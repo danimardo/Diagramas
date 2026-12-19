@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"diagramas/internal/ids"
 	"diagramas/internal/validation"
 )
 
@@ -32,7 +33,7 @@ func noDisponibles(err error) error {
 
 // Fijar guarda o relocaliza la ruta absoluta del archivo vinculado.
 func (v *Vinculos) Fijar(ctx context.Context, documentoID, rutaLocal string) error {
-	if !filepath.IsAbs(rutaLocal) || !reUUID.MatchString(documentoID) {
+	if !filepath.IsAbs(rutaLocal) || !ids.Valido(documentoID) {
 		return rutaNoValida("vinculo")
 	}
 	tx, err := v.db.BeginTx(ctx, nil)

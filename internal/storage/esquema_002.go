@@ -74,11 +74,13 @@ var esquema002 = []string{
 		proyecto_id TEXT,
 		tipo TEXT NOT NULL,
 		estado TEXT NOT NULL CHECK (estado IN ('preparada', 'aplicando', 'verificando', 'cerrada', 'revirtiendo', 'manual')),
+		raiz TEXT NOT NULL DEFAULT '',
 		creada TEXT NOT NULL
 	)`,
 	`CREATE TABLE elemento(
 		operacion_id TEXT NOT NULL REFERENCES operacion(id) ON DELETE CASCADE,
 		documento_id TEXT NOT NULL REFERENCES documento(id),
+		orden INTEGER NOT NULL DEFAULT 0,
 		ruta_relativa TEXT NOT NULL,
 		hash_previo TEXT,
 		hash_final TEXT NOT NULL,
