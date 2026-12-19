@@ -3,6 +3,7 @@
 
 import * as AplicacionService from "./aplicacionservice.js";
 import * as BusquedaService from "./busquedaservice.js";
+import * as ConversionService from "./conversionservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
@@ -15,6 +16,7 @@ import * as SesionService from "./sesionservice.js";
 export {
     AplicacionService,
     BusquedaService,
+    ConversionService,
     CopiasService,
     DocumentosService,
     HistorialService,
@@ -33,6 +35,7 @@ export type {
     AlcanceDTO,
     AlmacenEstadoEventoDTO,
     AparienciaEventoDTO,
+    AvisoConversionDTO,
     BorradorDTO,
     BusquedaProgresoEventoDTO,
     CambioDTO,
@@ -44,9 +47,11 @@ export type {
     CoincidenciaDTO,
     ConcederDTO,
     ConsultaBusquedaDTO,
+    ConversionDTO,
     ConvertirDTO,
     CopiaDTO,
     CopiaRefDTO,
+    CrearConversionDTO,
     CrearCopiaDTO,
     CrearPuntoDTO,
     DiagnosticoDTO,
@@ -62,6 +67,7 @@ export type {
     EventoFrontendDTO,
     GrupoBusquedaDTO,
     GuardarComoDTO,
+    InformeConversionDTO,
     MotorDTO,
     NuevoDTO,
     OpcionesEscenaDTO,

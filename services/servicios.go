@@ -66,18 +66,19 @@ type Conjunto struct {
 	Sesion       *SesionService
 	Renderizado  *RenderizadoService
 	Busqueda     *BusquedaService
+	Conversion   *ConversionService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoConversion(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Conversion}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

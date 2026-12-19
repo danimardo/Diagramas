@@ -54,6 +54,16 @@ export interface AparienciaEventoDTO {
 }
 
 /**
+ * AvisoConversionDTO es una degradación o pérdida con su línea de origen.
+ */
+export interface AvisoConversionDTO {
+    "construccion": string;
+    "lineaOrigen": number;
+    "estado": string;
+    "efecto": string;
+}
+
+/**
  * BorradorDTO identifica un «Sin título» que recuperar.
  */
 export interface BorradorDTO {
@@ -157,6 +167,16 @@ export interface ConsultaBusquedaDTO {
 }
 
 /**
+ * ConversionDTO pide el informe de conversión de una revisión (007,
+ * contracts/servicios.md).
+ */
+export interface ConversionDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "destino": string;
+}
+
+/**
  * ConvertirDTO convierte entre carpeta y paquete.
  */
 export interface ConvertirDTO {
@@ -183,6 +203,16 @@ export interface CopiaDTO {
 export interface CopiaRefDTO {
     "copiaId": string;
     "contrasena"?: string;
+}
+
+/**
+ * CrearConversionDTO añade la huella del informe aceptado (T022, R1-13).
+ */
+export interface CrearConversionDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "destino": string;
+    "huella"?: string;
 }
 
 /**
@@ -345,6 +375,17 @@ export interface GrupoBusquedaDTO {
 export interface GuardarComoDTO {
     "documentoId": string;
     "destino": string;
+}
+
+/**
+ * InformeConversionDTO lo comparten la revisión de conversión y la CLI.
+ */
+export interface InformeConversionDTO {
+    "origen": string;
+    "destino": string;
+    "avisos": AvisoConversionDTO[] | null;
+    "textoResultado": string;
+    "huella": string;
 }
 
 /**

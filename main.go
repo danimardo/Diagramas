@@ -17,7 +17,9 @@ import (
 
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
+	"diagramas/internal/diagrams"
 	"diagramas/internal/languages"
+	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
 	"diagramas/internal/storage"
@@ -127,9 +129,13 @@ func ejecutar() error {
 	}()
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
+		Motores: []diagrams.Motor{adaptador.NuevoMotor()}, // 007: secuencias en Go
 	})
 
 	d.Lenguajes = languages.NuevoRegistro() // 006 a 009 registran aquí sus adaptadores
+	if err = d.Lenguajes.Registrar(diagrams.LenguajeSecuencias, adaptador.Lenguaje{}); err != nil {
+		return fmt.Errorf("lenguajes: %w", err)
+	}
 	c := services.Nuevos(d)
 	servicios := []application.Service{
 		application.NewService(c.Aplicacion),
@@ -143,6 +149,7 @@ func ejecutar() error {
 		application.NewService(c.Sesion),
 		application.NewService(c.Renderizado),
 		application.NewService(c.Busqueda),
+		application.NewService(c.Conversion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
