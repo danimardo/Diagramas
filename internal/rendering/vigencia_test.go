@@ -11,7 +11,7 @@ import (
 
 // CA-102: el resultado tardío de la revisión 1 llega después del de la 2 y
 // se descarta; solo la 2 queda vigente.
-func TestResultadoTardioSeDescarta(t *testing.T) {
+func TestVigenciaResultadoTardioSeDescarta(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := &motorPrueba{retraso: map[int64]time.Duration{1: 3 * time.Second, 2: time.Second}, ignorarCancelacion: true}
 		var avisos []int64
@@ -42,7 +42,7 @@ func TestResultadoTardioSeDescarta(t *testing.T) {
 
 // Un resultado de una revisión que ya no es la vigente se descarta aunque no
 // se haya pedido otra escena.
-func TestRevisionSuperadaSinNuevaSolicitud(t *testing.T) {
+func TestVigenciaRevisionSuperadaSinNuevaSolicitud(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := &motorPrueba{retraso: map[int64]time.Duration{1: time.Second}}
 		p := Nuevo(m)
@@ -61,7 +61,7 @@ func TestRevisionSuperadaSinNuevaSolicitud(t *testing.T) {
 }
 
 // RF-102: cancelar libera los temporales y termina con estado cancelada.
-func TestCancelarLiberaTemporales(t *testing.T) {
+func TestVigenciaCancelarLiberaTemporales(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := &motorPrueba{retraso: map[int64]time.Duration{1: time.Hour}, escribirTemporal: true}
 		p := Nuevo(m)
@@ -85,7 +85,7 @@ func TestCancelarLiberaTemporales(t *testing.T) {
 
 // RF-052: un error de sintaxis deja la última escena válida como obsoleta;
 // una revisión válida posterior vuelve a vigente.
-func TestErrorDeSintaxisConservaLaUltimaValida(t *testing.T) {
+func TestVigenciaErrorDeSintaxisConservaLaUltimaValida(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := &motorPrueba{sintaxis: map[int64]bool{2: true}}
 		p := Nuevo(m)
@@ -111,7 +111,7 @@ func TestErrorDeSintaxisConservaLaUltimaValida(t *testing.T) {
 }
 
 // Un resultado duplicado (la misma revisión pedida dos veces) solo aplica una vez.
-func TestSolicitudDuplicada(t *testing.T) {
+func TestVigenciaSolicitudDuplicada(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := &motorPrueba{retraso: map[int64]time.Duration{1: time.Second}}
 		avisos := 0

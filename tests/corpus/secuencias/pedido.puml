@@ -1,0 +1,26 @@
+@startuml
+title Alta de un pedido
+actor Cliente as C
+participant "Tienda web" as W
+participant API as A
+database Base as B
+
+C -> W: Confirmar carrito
+activate W
+W -> A: POST /pedidos
+activate A
+alt carrito válido
+  A -> B: INSERT pedido
+  B --> A: id
+  A --> W: 201 Creado
+else carrito vacío
+  A --> W: 422
+end
+loop por cada línea
+  A -> B: INSERT línea
+end
+note right of B: Transacción única
+deactivate A
+W --> C: Pedido registrado
+deactivate W
+@enduml

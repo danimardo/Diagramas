@@ -1,0 +1,10 @@
+flowchart LR
+  %% Corpus de 003: nodos con forma, subgrafo y etiquetas en las aristas
+  inicio([Pedido recibido]) --> revisar[Revisar pedido]
+  revisar --> hay{¿Hay existencias?}
+  hay -- sí --> enviar[[Enviar]]
+  hay -- no --> rechazar[(Registrar rechazo)]
+  subgraph almacen [Almacén]
+    enviar --> fin((Fin))
+  end
+  rechazar --> fin

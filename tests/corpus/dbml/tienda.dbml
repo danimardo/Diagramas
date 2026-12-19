@@ -1,0 +1,44 @@
+Project tienda {
+  database_type: 'PostgreSQL'
+  Note: 'Corpus de 003: esquemas, enumerados, índices y relaciones de varios tipos.'
+}
+
+Enum ventas.estado_pedido {
+  pendiente
+  pagado
+  enviado [note: 'Salió del almacén']
+}
+
+Table ventas.clientes {
+  id integer [pk, increment]
+  correo varchar(255) [unique, not null]
+  creado timestamp [default: `now()`]
+}
+
+Table ventas.pedidos {
+  id integer [pk, increment]
+  cliente_id integer [not null, ref: > ventas.clientes.id]
+  estado ventas.estado_pedido [not null, default: 'pendiente']
+  total decimal(10,2)
+
+  indexes {
+    (cliente_id, estado) [name: 'pedidos_cliente_estado']
+  }
+}
+
+Table ventas.lineas {
+  pedido_id integer [ref: > ventas.pedidos.id]
+  producto_id integer
+  cantidad integer [not null, note: 'Mayor que cero']
+
+  indexes {
+    (pedido_id, producto_id) [pk]
+  }
+}
+
+Table catalogo.productos {
+  id integer [pk]
+  nombre varchar [not null]
+}
+
+Ref: ventas.lineas.producto_id > catalogo.productos.id [delete: restrict]
