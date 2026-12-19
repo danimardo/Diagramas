@@ -119,6 +119,13 @@ Estados posibles: Propuesta, Contrastada, Verificada (con evidencia ejecutada en
 | PAR-029 | HU-001 | Temas | Alternar claro y oscuro en cada familia sin modificar la fuente. | [E-PAR-029](paridad-v0.0.4.md#par-029) | Contrastada | — |
 | PAR-030 | HU-001 | Uso local | Abrir y editar sin red ni cuenta. | [E-PAR-030](paridad-v0.0.4.md#par-030) | Contrastada | — |
 | PAR-031 | HU-017 | Privacidad | Comprobar ausencia de telemetría y envío de documentos durante la edición local. | [E-PAR-031](paridad-v0.0.4.md#par-031) | Contrastada | — |
+| PAR-032 | HU-007 | Fragmentos opt y par | Distinguir fragmentos opt y par y conservarlos al reabrir. | [E-PAR-032](paridad-v0.0.4.md#par-032) | Contrastada | — |
+| PAR-033 | HU-006 | Grupos de tablas | Dibujar los grupos de tablas (TableGroup) de la fuente y conservarlos al reabrir. | [E-PAR-033](paridad-v0.0.4.md#par-033) | Contrastada | — |
+| PAR-034 | HU-006 | Enumeraciones | Dibujar las enumeraciones (Enum) con sus valores y su uso en columnas. | [E-PAR-034](paridad-v0.0.4.md#par-034) | Contrastada | — |
+| PAR-035 | HU-006 | Notas adhesivas | Dibujar las notas de la fuente DBML como notas en el lienzo y conservarlas al reabrir. | [E-PAR-035](paridad-v0.0.4.md#par-035) | Contrastada | — |
+| PAR-036 | HU-004 | Búsqueda de tablas | Buscar una tabla por nombre y llevarla a la vista. | [E-PAR-036](paridad-v0.0.4.md#par-036) | Contrastada | — |
+| PAR-037 | HU-004 | Autocompletado DBML | Sugerir palabras clave, tablas y columnas al escribir DBML. | [E-PAR-037](paridad-v0.0.4.md#par-037) | Contrastada | — |
+| PAR-038 | HU-004 | Plegado DBML | Plegar y desplegar bloques de tablas, enumeraciones y grupos en el editor. | [E-PAR-038](paridad-v0.0.4.md#par-038) | Contrastada | — |
 
 ## Diseño de interacción
 

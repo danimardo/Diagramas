@@ -108,3 +108,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [ ] T021 Con T017: lista blanca de directivas de PlantUML (todo `!` o `%` rechazado salvo los admitidos) y proceso Java con entorno vacío salvo `SystemRoot` y `TEMP`. `Configurar` solo acepta un `java.exe` que el usuario elija. Prueba real contra el motor de la propiedad de seguridad, cuyo nombre se contrasta al instalar (R1-12).
 - [ ] T022 Con T013: `ConversionService.Crear` recibe la huella del informe aceptado; Go rechaza con `CNV-PERDIDAS-SIN-CONFIRMAR` si hay avisos y la huella no coincide; prueba primero y contrato actualizado (R1-13).
+
+## Paridad añadida por el promotor (19-12-2026)
+
+- [ ] T023 Prueba primero (TST-002). Verificar PAR-032: los fragmentos `opt` y `par` se distinguen en la escena y se conservan al reabrir, con un caso en el corpus de secuencias de cada sintaxis que los admita (RF-108, RF-109).

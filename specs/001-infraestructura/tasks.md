@@ -126,7 +126,7 @@ description: "Tareas de 001 Infraestructura"
 - [ ] T041 Reserva humana: recorridos manuales guiados en Windows 11 de los escenarios 9 a 13 de la guía (ventana nativa, tema del sistema, transparencia, instancia única y preferencias ilegibles), con Narrador. Registrar la evidencia en `specs/001-infraestructura/quickstart.md`.
 - [x] T042 Registrar la primera medición de escucha, primera petición, compilación y ventana útil (escenario 14 de la guía) en `docs/mediciones/arranque.md`, fuera de `docs/governance/`.
 - [x] T043 Contrastar las 31 filas PAR de `specs/001-infraestructura/spec.md` con Diagrams v0.0.4 (093a4f9), con resultado, evidencia y estado por fila (RF-001, RF-001a).
-- [ ] T044 Reserva humana: el promotor aprueba las exclusiones de paridad propuestas en T043. Ninguna fila sigue en *Propuesta* (CA-001a).
+- [x] T044 Reserva humana: el promotor aprueba las exclusiones de paridad propuestas en T043. Ninguna fila sigue en *Propuesta* (CA-001a).
 - [x] T045 Crear `LICENSE` (Apache-2.0) y `NOTICE` en la raíz para el código propio (CON-015). Reserva humana: el promotor confirma por escrito su derecho a redistribuir los componentes derivados de `@becall/design-system` incluidos en T031 (ASM-002), y se registra en `frontend/src/design-system/INVENTARIO.md`. *Avance (19-12-2026): `LICENSE` y `NOTICE` creados; falta la confirmación escrita del promotor.*
 - [x] T046 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites según [TESTING](../../TESTING.md).
 

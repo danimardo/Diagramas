@@ -87,3 +87,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [ ] T016 Antes de T012: definir `contracts/modelo-proyecto.md` para relaciones lógicas, sugerencias rechazadas y vistas guardadas en `vistas/*.json` (versión, campos desconocidos conservados, topes) y probarlo primero en `internal/models/proyecto_test.go`; T012 lo implementa (R1-26).
 - [ ] T017 Con T006: `Tabla.id` codifica con `%XX` los caracteres `.`, `"`, `%` y espacio de esquema y nombre, y el esquema por defecto es `public`; casos en el corpus (R1-37).
+
+## Paridad añadida por el promotor (19-12-2026)
+
+- [ ] T018 Prueba primero (TST-002). Implementar y verificar PAR-033 (grupos de tablas), PAR-034 (enumeraciones) y PAR-035 (notas) en el modelo DBML, la escena y la vista ER. El corpus de prueba debe contener un ejemplo de cada uno.

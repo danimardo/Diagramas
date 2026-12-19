@@ -80,6 +80,9 @@ Escenarios propuestos, pendientes de contraste con la versión etiquetada según
 | ID | Responsable | Capacidad | Comprobación |
 |---|---|---|---|
 | PAR-001 | HU-006 | Cardinalidad ER | Comprobar ambos extremos de una relación uno a muchos tras reabrir. |
+| PAR-033 | HU-006 | Grupos de tablas | Dibujar los grupos de tablas (TableGroup) de la fuente y conservarlos al reabrir. |
+| PAR-034 | HU-006 | Enumeraciones | Dibujar las enumeraciones (Enum) con sus valores y su uso en columnas. |
+| PAR-035 | HU-006 | Notas adhesivas | Dibujar las notas de la fuente DBML como notas en el lienzo y conservarlas al reabrir. |
 
 ## Diseño de interacción
 

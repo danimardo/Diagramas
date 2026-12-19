@@ -44,6 +44,13 @@
 | <a id="par-029"></a>PAR-029 | Temas claro y oscuro en todos los tipos de diagrama sin tocar la fuente. | `src/lib/themes.ts`, `src/context/ThemeContext.tsx` | — |
 | <a id="par-030"></a>PAR-030 | Aplicación local sin cuenta; el DBML se analiza en Rust dentro del proceso. | `src-tauri/src/commands/parse.rs`, `src/hooks/useDbmlParser.ts` | — |
 | <a id="par-031"></a>PAR-031 | No hay cliente HTTP ni telemetría en `src` ni en `src-tauri/src`; los permisos no incluyen el complemento HTTP. | Búsqueda de `fetch(`, `http`, `telemetry`, `analytics` y `sentry`: solo aparecen el espacio de nombres SVG y un texto de ejemplo. `src-tauri/capabilities/default.json` | La referencia no declara CSP (`"csp": null` en `src-tauri/tauri.conf.json`). Diagramas sí la declara. |
+| <a id="par-032"></a>PAR-032 | Fragmentos `opt` y `par` en el lenguaje de secuencias. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Editor/sequenceLanguage.ts:18-19` | — |
+| <a id="par-033"></a>PAR-033 | Rectángulo de grupo de tablas en el lienzo ER. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Diagram/TableGroupRect.tsx` | — |
+| <a id="par-034"></a>PAR-034 | Nodo de enumeración en el lienzo ER. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Diagram/EnumNode.tsx` | — |
+| <a id="par-035"></a>PAR-035 | Notas adhesivas en el lienzo ER. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Diagram/StickyNoteNode.tsx` | — |
+| <a id="par-036"></a>PAR-036 | Barra de búsqueda de tablas. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Diagram/SearchBar.tsx` | — |
+| <a id="par-037"></a>PAR-037 | Autocompletado de DBML en el editor. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Editor/dbmlCompletion.ts` | — |
+| <a id="par-038"></a>PAR-038 | Plegado de bloques DBML en el editor. Fila añadida por decisión del promotor (T044, 19-12-2026). | `src/components/Editor/dbmlFolding.ts` | — |
 
 ## Hallazgos para decisión humana (RF-001)
 
@@ -59,4 +66,9 @@ Están en el código de la versión etiquetada y no tienen fila PAR. No se añad
   - el hallazgo 2, los fragmentos `opt` y `par`, que pertenecen a la funcionalidad de secuencias;
   - el hallazgo 3, los extras del editor y del lienzo ER, que corresponden a 004 y 006.
 - **Exclusión aprobada:** el hallazgo 1, el tipo de diagrama de arquitectura. Puede plantearse como funcionalidad futura.
-- **Pendiente:** dar a los hallazgos 2 y 3 filas PAR nuevas, sin renumerar las existentes, y propagarlos a las especificaciones afectadas con el flujo de Spec Kit.
+- **Filas añadidas** (propagación delegada):
+  - PAR-032 en 007;
+  - PAR-033 a PAR-035 en 006;
+  - PAR-036 a PAR-038 en 004.
+
+  Cada funcionalidad añade su tarea de implementación y prueba al empezar. Ninguna fila queda en *Propuesta*.
