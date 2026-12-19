@@ -79,6 +79,8 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 - **RF-015**. Abrir varios proyectos y archivos independientes en una o varias ventanas. Mostrar jerarquía lateral y pertenencia de cada pestaña. Restaurar el contexto.
 - **CA-015 · EV-015**. Abrir dos documentos homónimos de proyectos distintos y distinguirlos al cambiar de ventana y reiniciar.
+- **RF-015a**. Decidido por el promotor el 19-12-2026. Si se abre un proyecto cuyo identificador ya está abierto desde otra ruta, como una copia duplicada de la carpeta o del paquete, avisar y ofrecer dos opciones: abrir la segunda copia en solo lectura o cancelar. Nunca mezclar documentos, historial, pestañas ni recuperación entre las dos rutas. No se modifican los archivos de ninguna de las dos copias.
+- **CA-015a · EV-015a**. Abrir un proyecto y después una copia suya en otra ruta. Se muestra el aviso. Al cancelar no se abre nada más. Al elegir solo lectura, la copia se abre sin poder editarla, y sus documentos, historial y pestañas se distinguen de los del original y siguen así al reiniciar.
 
 ### DEC-037 · Vistas sincronizadas
 

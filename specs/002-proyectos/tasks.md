@@ -149,3 +149,13 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T038 Antes de T020: crear `internal/credentials` con la interfaz `Almacen` (`Guardar`, `Leer`, `Olvidar`), un adaptador del Administrador de credenciales de Windows y otro en memoria para pruebas; prueba primero de guardar, leer, olvidar que elimina el secreto, rechazo y revocación (ADR-004). La consumen 002 T020 y 013 T017 (R1-18, R2-23).
 - [ ] T039 Con T022: conectar las rutas que envía otra instancia (evento de 001) al flujo de apertura; prueba e2e (R1-18).
 - [x] T040 Antes de T022: `TextoDeRevision(documento, revision)` en `internal/documents` devuelve la revisión vigente o `REN-REVISION-DESCONOCIDA`; prueba primero. 003, 004 y 005 citan además 002 T022 como requisito previo (R1-22).
+
+## Decisiones del promotor (19-12-2026)
+
+- [ ] T041 Prueba primero (TST-002). Hacer configurable el guardado automático según RF-002 y RF-004, en la sección «Guardado y recuperación» de Preferencias (UI-DEC-004 del ui-spec de 001).
+  - Se compone de un interruptor, desactivado por omisión (RF-002), y un intervalo de 5, 10, 30, 60 o 120 s, con 30 s por omisión.
+  - El valor se valida en Go y se rechaza si está fuera de rango.
+  - El borrador cada 5 s (RF-004) y la recuperación siguen activos aunque el guardado automático esté desactivado.
+  - Hoy el guardado automático está siempre activo cada 30 s; esta tarea lo corrige.
+  - Pruebas: Go del planificador (activado, desactivado e intervalo), preferencias en Go y Zod, y Vitest de la sección. Además, la e2e de PAR-026 en `tests/e2e/proyectos/`.
+- [ ] T042 Prueba primero (TST-002). Implementar RF-015a y CA-015a: detectar en Go un proyecto ya abierto con el mismo identificador desde otra ruta, mostrar el aviso con «Abrir en solo lectura» o «Cancelar», y aislar la copia en solo lectura. Pruebas en Go y e2e.
