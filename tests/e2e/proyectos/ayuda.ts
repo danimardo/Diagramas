@@ -2,7 +2,7 @@
 // identificador propio y apertura desde la Bienvenida.
 import { expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { datos } from "../ayuda";
 
@@ -54,4 +54,17 @@ export async function conceder(page: Page, proyecto: string, permisos: { lectura
 
 export function editor(page: Page) {
   return page.getByRole("textbox", { name: /^Texto de / });
+}
+
+/** Renombra con reintentos: en Windows el antivirus puede retener un momento la carpeta recién copiada. */
+export async function renombrar(origen: string, destino: string): Promise<void> {
+  for (let i = 0; ; i++) {
+    try {
+      renameSync(origen, destino);
+      return;
+    } catch (e) {
+      if (i >= 20) throw e;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
 }

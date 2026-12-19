@@ -12,6 +12,17 @@
 
   let { espacio, documento }: Props = $props();
   const t = usarTraductor().t;
+  let area: HTMLTextAreaElement | undefined = $state();
+
+  // Al montar, recupera la selección del documento (PAR-024).
+  $effect(() => {
+    const s = espacio.seleccion(documento.id);
+    if (area && s) area.setSelectionRange(s.desde, s.hasta);
+  });
+
+  function recordar() {
+    if (area) espacio.recordarSeleccion(documento.id, area.selectionStart, area.selectionEnd);
+  }
 
   function teclear(e: KeyboardEvent) {
     if (!e.ctrlKey || e.altKey) return;
@@ -25,7 +36,12 @@
 
 <div class="vista">
   <textarea
+    bind:this={area}
     class="vista__texto"
+    onselect={recordar}
+    onkeyup={recordar}
+    onmouseup={recordar}
+    onblur={recordar}
     aria-label={t("documento.texto", { nombre: documento.nombre })}
     readonly={documento.soloLectura}
     spellcheck={false}

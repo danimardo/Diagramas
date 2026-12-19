@@ -2,9 +2,9 @@
 // UI-TEST-009 y 013 y la segunda instancia (T039) se cubren en Go: la server
 // build no simula cortes, reinicios ni instancias (ver ejecucion.md).
 import { expect, test } from "@playwright/test";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { abrir } from "../ayuda";
-import { abrirCarpeta, abrirDocumento, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
+import { abrirCarpeta, abrirDocumento, conceder, copiaProyecto, editor, proyectoEnArbol, renombrar } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
@@ -63,7 +63,7 @@ test("UI-TEST-010: dos documentos homónimos muestran su proyecto en la pestaña
 test("UI-TEST-011: un reciente movido muestra el motivo con Quitar y Relocalizar", async ({ page }) => {
   const { carpeta } = copiaProyecto("Movido");
   await abrirCarpeta(page, carpeta);
-  renameSync(carpeta, `${carpeta}-nuevo`);
+  await renombrar(carpeta, `${carpeta}-nuevo`);
   await page.reload();
   const fila = page.locator("[data-reciente]").filter({ hasText: "Movido" });
   await expect(fila).toHaveAttribute("data-reciente", "no-disponible");
@@ -111,4 +111,17 @@ test("UI-TEST-007: cerrar con cambios pide decidir y mantener borradores no toca
   await dialogo.getByRole("button", { name: "Descartar cambios" }).click();
   await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toHaveCount(0);
   expect(readFileSync(documento, "utf8")).toBe(original);
+});
+
+test("PAR-024: cambiar de pestaña y volver recupera la selección del documento", async ({ page }) => {
+  const a = copiaProyecto("Este");
+  const b = copiaProyecto("Oeste");
+  await abrirCarpeta(page, a.carpeta);
+  await abrirCarpeta(page, b.carpeta);
+  await abrirDocumento(page, "Este");
+  await editor(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(6, 14));
+  await editor(page).dispatchEvent("select");
+  await abrirDocumento(page, "Oeste");
+  await page.getByRole("tab", { name: /^ventas\.dbml — Este/ }).click();
+  await expect.poll(() => editor(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([6, 14]);
 });

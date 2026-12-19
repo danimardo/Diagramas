@@ -65,6 +65,9 @@ export function crearEspacio(p: PuertosEspacio) {
   // Mapa no reactivo a propósito: solo ordena las peticiones.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const colas = new Map<string, Promise<void>>();
+  // Selección por documento para recuperarla al volver a su pestaña (PAR-024).
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const selecciones = new Map<string, { desde: number; hasta: number }>();
 
   const buscar = (id: string) => documentos.find((d) => d.id === id);
 
@@ -247,6 +250,12 @@ export function crearEspacio(p: PuertosEspacio) {
       const dto = await intentar(() => p.documentos.resolverConflicto(id, accion, destino));
       if (dto) incorporar(dto);
       return dto;
+    },
+    recordarSeleccion(id: string, desde: number, hasta: number) {
+      selecciones.set(id, { desde, hasta });
+    },
+    seleccion(id: string) {
+      return selecciones.get(id);
     },
     conCambios(ids: string[]) {
       return documentos.filter((d) => ids.includes(d.id) && d.estado !== "limpio");
