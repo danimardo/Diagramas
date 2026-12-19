@@ -70,6 +70,8 @@ export interface PuertosEspacio {
     guardar(pestanas: PestanaSesionDTO[]): Promise<void>;
     cargar(): Promise<PestanaSesionDTO[]>;
     recuperarBorrador(documentoId: string, nombre: string, tipo: string): Promise<DocumentoDTO>;
+    /** Autoriza cerrar la ventana tras resolver el diálogo de cierre (RF-007). */
+    permitirCierre(): Promise<void>;
   };
   eventos: {
     alRevision(cb: (e: RevisionEvento) => void): Liberar;
@@ -77,6 +79,8 @@ export interface PuertosEspacio {
     alAlmacen(cb: (e: { estado: EstadoAlmacen }) => void): Liberar;
     alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
     alAbrir(cb: (e: AbrirEvento) => void): Liberar;
+    /** La ventana se quiso cerrar con cambios sin guardar. */
+    alCerrarVentana(cb: () => void): Liberar;
   };
   /** Diálogos nativos; devuelven null si se cancelan o no existen (server build). */
   dialogos: {

@@ -80,6 +80,12 @@ export function crearEspacio(p: PuertosEspacio) {
   const rutasDocumento = new Map<string, string>();
   let restaurando = false;
   let temporizadorSesion: ReturnType<typeof setTimeout> | undefined;
+  // Cierre de la ventana (RF-007): la sesión se fija con las pestañas que
+  // había y olvida las descartadas, para reabrir lo que se protegió.
+  let pestanasAlCerrar: DocumentoAbierto[] | null = null;
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const descartadas = new Set<string>();
+  let cierreVentanaPedido = $state(0);
 
   function vistaDe(d: DocumentoAbierto): string | null {
     let ref: VistaSesion["ref"];
@@ -95,17 +101,19 @@ export function crearEspacio(p: PuertosEspacio) {
     return JSON.stringify({ ref, ...(s ? { seleccion: [s.desde, s.hasta] } : {}) });
   }
 
+  function guardarSesion(docs: DocumentoAbierto[]) {
+    const pestanas = docs.flatMap((d) => {
+      const vista = vistaDe(d);
+      return vista ? [{ documentoId: d.id, vista, ...(d.id === activo ? { activa: true } : {}) }] : [];
+    });
+    return p.sesion.guardar(pestanas).catch(() => {});
+  }
+
   /** Guarda la sesión 500 ms después del último cambio de pestañas o selección. */
   function programarSesion() {
-    if (restaurando) return;
+    if (restaurando || pestanasAlCerrar) return;
     clearTimeout(temporizadorSesion);
-    temporizadorSesion = setTimeout(() => {
-      const pestanas = documentos.flatMap((d) => {
-        const vista = vistaDe(d);
-        return vista ? [{ documentoId: d.id, vista, ...(d.id === activo ? { activa: true } : {}) }] : [];
-      });
-      void p.sesion.guardar(pestanas).catch(() => {});
-    }, 500);
+    temporizadorSesion = setTimeout(() => void guardarSesion(documentos), 500);
   }
 
   async function reabrir(vista: VistaSesion, documentoId: string): Promise<DocumentoDTO> {
@@ -214,6 +222,10 @@ export function crearEspacio(p: PuertosEspacio) {
     get ultimoError() {
       return ultimoError;
     },
+    /** Cuenta las peticiones de cerrar la ventana con cambios. */
+    get cierreVentanaPedido() {
+      return cierreVentanaPedido;
+    },
     documento: buscar,
     proyecto: (id?: string) => proyectos.find((x) => x.id === id),
 
@@ -227,6 +239,7 @@ export function crearEspacio(p: PuertosEspacio) {
         }),
         p.eventos.alAlmacen((e) => (almacen = e.estado)),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
+        p.eventos.alCerrarVentana(() => cierreVentanaPedido++),
         p.eventos.alAbrir((e) => {
           e.proyectos.forEach(incorporarProyecto);
           avisoApertura = e.fallidas;
@@ -355,8 +368,25 @@ export function crearEspacio(p: PuertosEspacio) {
     conCambios(ids: string[]) {
       return documentos.filter((d) => ids.includes(d.id) && d.estado !== "limpio");
     },
+    /** Fija la sesión con las pestañas actuales mientras dura el cierre de la ventana. */
+    iniciarCierreVentana() {
+      clearTimeout(temporizadorSesion);
+      pestanasAlCerrar = [...documentos];
+      descartadas.clear();
+    },
+    cancelarCierreVentana() {
+      pestanasAlCerrar = null;
+      programarSesion();
+    },
+    /** Guarda la sesión sin lo descartado y autoriza cerrar la ventana. */
+    async salir() {
+      const docs = (pestanasAlCerrar ?? documentos).filter((d) => !descartadas.has(d.id));
+      await guardarSesion(docs);
+      await p.sesion.permitirCierre().catch(() => {});
+    },
     async cerrar(ids: string[], decision: DecisionCierre): Promise<ResultadoCierreDTO> {
       await Promise.all(ids.map((id) => colas.get(id)));
+      if (pestanasAlCerrar && decision === "descartar") for (const d of this.conCambios(ids)) descartadas.add(d.id);
       const r = (await intentar(() => p.documentos.cerrar(ids, decision))) ?? { cerrados: [], abiertos: [] };
       documentos = documentos.filter((d) => !r.cerrados.includes(d.id));
       for (const x of r.abiertos) actualizar(x.documentoId, { error: x.codigo });

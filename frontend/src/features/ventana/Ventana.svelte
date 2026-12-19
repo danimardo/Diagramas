@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ventana base (T038): regiones del contrato visual (docs/ui/arquitectura-visual.md),
   // estado vacío UI-EST-002, banda de avisos e indicador de depuración (LOG-002).
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { Alert, Button, Icon, type NombreIcono } from "../../design-system";
   import { usarGestorFoco } from "../../shared/focus";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
@@ -77,7 +77,30 @@
 
   function alCerrar() {
     pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
+    if (cerrandoVentana) {
+      cerrandoVentana = false;
+      void espacio.salir();
+    }
   }
+
+  // Cerrar la ventana con cambios (RF-007): Go cancela el cierre y pide el
+  // diálogo agrupado con todos los documentos; al resolverlo se sale.
+  let cerrandoVentana = false;
+  $effect(() => {
+    if (espacio.cierreVentanaPedido === 0) return;
+    untrack(() => {
+      cerrandoVentana = true;
+      espacio.iniciarCierreVentana();
+      cerrarDocumentos(espacio.documentos.map((d) => d.id));
+    });
+  });
+  $effect(() => {
+    // Cancelar el diálogo deja la ventana abierta y reanuda la sesión.
+    if (!pedirCierre && cerrandoVentana) {
+      cerrandoVentana = false;
+      espacio.cancelarCierreVentana();
+    }
+  });
 
   async function relocalizar(ruta: string) {
     const r = relocalizando;

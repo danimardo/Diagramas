@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"diagramas/internal/backups"
@@ -74,14 +75,17 @@ type Nucleo struct {
 	op OpcionesNucleo
 	// ultimoAviso solo lo tocan AlArrancar y Tic, en la misma gorrutina.
 	ultimoAviso time.Time
-	docs        *documents.Almacen
-	hist        *history.Historial
-	diario      *recovery.Diario
-	confianza   *trust.Confianza
-	recientes   *trust.Recientes
-	vinculos    *projects.Vinculos
-	copias      *backups.Copias
-	sesion      *session.Almacen
+	// cierreAutorizado deja cerrar la ventana tras resolver los cambios.
+	cierreAutorizado atomic.Bool
+	salir            func()
+	docs             *documents.Almacen
+	hist             *history.Historial
+	diario           *recovery.Diario
+	confianza        *trust.Confianza
+	recientes        *trust.Recientes
+	vinculos         *projects.Vinculos
+	copias           *backups.Copias
+	sesion           *session.Almacen
 
 	mu          sync.Mutex
 	proyectos   map[string]*proyectoAbierto
@@ -568,4 +572,61 @@ func (n *Nucleo) refrescarRecuperacion(ctx context.Context) []string {
 		n.restringir(ctx, p, doc)
 	}
 	return ids
+}
+
+// EventoCerrarVentana pide a la interfaz el diálogo de cierre agrupado
+// (RF-007) porque la ventana se cerró con cambios sin guardar.
+const EventoCerrarVentana = "ventana:cerrar"
+
+// CerrarVentanaEventoDTO es la carga de ventana:cerrar.
+type CerrarVentanaEventoDTO struct {
+	Documentos []string `json:"documentos"`
+}
+
+// conCambios devuelve los documentos abiertos que se perderían al salir.
+func (n *Nucleo) conCambios() []string {
+	var ids []string
+	for _, id := range n.docs.Abiertos() {
+		i, err := n.docs.Instantanea(id)
+		if err != nil {
+			continue
+		}
+		switch i.Estado {
+		case documents.Modificado, documents.FalloAlGuardar, documents.EnConflicto:
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// SolicitarCierre decide si la ventana puede cerrarse. Con cambios sin
+// guardar y sin permiso previo, emite ventana:cerrar y devuelve false para
+// que la composición cancele el cierre.
+func (n *Nucleo) SolicitarCierre() bool {
+	if n.cierreAutorizado.Load() {
+		return true
+	}
+	ids := n.conCambios()
+	if len(ids) == 0 {
+		return true
+	}
+	n.emitir(EventoCerrarVentana, CerrarVentanaEventoDTO{Documentos: ids})
+	return false
+}
+
+// AlSalir fija cómo cierra la composición la ventana tras PermitirCierre.
+func (n *Nucleo) AlSalir(f func()) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.salir = f
+}
+
+func (n *Nucleo) permitirCierre() {
+	n.cierreAutorizado.Store(true)
+	n.mu.Lock()
+	f := n.salir
+	n.mu.Unlock()
+	if f != nil {
+		f()
+	}
 }

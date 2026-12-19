@@ -99,6 +99,13 @@ export interface CerrarDTO {
 }
 
 /**
+ * CerrarVentanaEventoDTO es la carga de ventana:cerrar.
+ */
+export interface CerrarVentanaEventoDTO {
+    "documentos": string[] | null;
+}
+
+/**
  * ClaveDTO identifica un reciente.
  */
 export interface ClaveDTO {

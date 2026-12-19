@@ -476,3 +476,39 @@ func TestNucleoSinProteccionAvisa(t *testing.T) {
 		t.Fatalf("a los 5 s: %d", contar())
 	}
 }
+
+// RF-007: cerrar la ventana con cambios se cancela y pide el diálogo de
+// cierre agrupado; tras PermitirCierre la ventana se cierra.
+func TestCierreDeVentanaConCambios(t *testing.T) {
+	e := nuevo002(t)
+	if !e.n.SolicitarCierre() {
+		t.Fatal("sin documentos debe cerrar")
+	}
+	e.abrirVentas(t, true)
+	if !e.n.SolicitarCierre() {
+		t.Fatal("sin cambios debe cerrar")
+	}
+	nuevo, err := e.c.Documentos.Nuevo(NuevoDTO{Tipo: "dbml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reemplazarTodo(t, e, nuevo, "Table x {}", "g")
+	if e.n.SolicitarCierre() {
+		t.Fatal("con cambios no debe cerrar")
+	}
+	if !slices.Contains(e.em.nombres(), EventoCerrarVentana) {
+		t.Fatalf("eventos %v", e.em.nombres())
+	}
+	salidas := 0
+	e.n.AlSalir(func() { salidas++ })
+	e.c.Sesion.PermitirCierre()
+	if salidas != 1 || !e.n.SolicitarCierre() {
+		t.Fatalf("permitir: %d", salidas)
+	}
+}
+
+func (e *emisorEventos) nombres() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return slices.Clone(e.eventos)
+}

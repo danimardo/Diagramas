@@ -2,7 +2,7 @@
 // Valida cada respuesta con Zod y convierte los rechazos en FalloDominio.
 import { Dialogs, Events } from "@wailsio/runtime";
 import { CopiasService, DocumentosService, HistorialService, ProyectosService, RecuperacionService, SesionService } from "../../bindings/diagramas/services";
-import { AlmacenEstado, AplicacionAbrir, DocumentoEstado, DocumentoRevision, RecuperacionPendiente } from "../../bindings/events";
+import { AlmacenEstado, AplicacionAbrir, DocumentoEstado, DocumentoRevision, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
 import { aErrorDominio } from "../shared/contratos";
 import * as c from "../shared/contratos-espacio";
 import { FalloDominio } from "../shared/puertos";
@@ -90,6 +90,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       guardar: (pestanas) => llamar(SesionService.Guardar({ pestanas: pestanas.map((x) => ({ documentoId: x.documentoId, vista: x.vista, ...(x.activa ? { activa: true } : {}) })) }), null),
       cargar: () => llamar(SesionService.Cargar(), c.sesionDTO).then((r) => r.pestanas ?? []),
       recuperarBorrador: (documentoId, nombre, tipo) => llamar(SesionService.RecuperarBorrador({ documentoId, nombre, tipo }), c.documentoDTO),
+      permitirCierre: () => llamar(SesionService.PermitirCierre(), null),
     },
     eventos: {
       alRevision: (cb) => oir(DocumentoRevision, c.revisionEventoDTO, cb),
@@ -97,6 +98,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       alAlmacen: (cb) => oir(AlmacenEstado, c.almacenEventoDTO, cb),
       alRecuperacion: (cb) => oir(RecuperacionPendiente, c.recuperacionEventoDTO, cb),
       alAbrir: (cb) => oir(AplicacionAbrir, c.abrirEventoDTO, cb),
+      alCerrarVentana: (cb) => oir(VentanaCerrar, c.cerrarVentanaEventoDTO, () => cb()),
     },
     dialogos: {
       elegirArchivo: () => ruta(Dialogs.OpenFile({ CanChooseFiles: true, Filters: FILTROS })),

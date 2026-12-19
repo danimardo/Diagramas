@@ -18,7 +18,7 @@ var superficie = map[string][]string{
 	"HistorialService":    {"CrearPunto", "Previsualizar", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
 	"CopiasService":       {"Crear", "Listar", "Restaurar", "Verificar"},
-	"SesionService":       {"Cargar", "Guardar", "RecuperarBorrador"},
+	"SesionService":       {"Cargar", "Guardar", "PermitirCierre", "RecuperarBorrador"},
 }
 
 // ciclo son los métodos de ciclo de vida que Wails no expone como bindings.

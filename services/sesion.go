@@ -113,3 +113,7 @@ func (s *SesionService) RecuperarBorrador(b BorradorDTO) (DocumentoDTO, error) {
 	s.n.preparar(ctx, i)
 	return documentoDTO(i, ""), nil
 }
+
+// PermitirCierre autoriza cerrar la ventana cuando la interfaz ya resolvió
+// el diálogo de cierre agrupado, y la cierra (RF-007).
+func (s *SesionService) PermitirCierre() { s.n.permitirCierre() }

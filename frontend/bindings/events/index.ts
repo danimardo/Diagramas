@@ -43,3 +43,8 @@ export const RegistroEstado = "registro:estado";
  */
 export const SistemaApariencia = "sistema:apariencia";
 
+/**
+ * Name of the custom event "ventana:cerrar".
+ */
+export const VentanaCerrar = "ventana:cerrar";
+

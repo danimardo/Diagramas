@@ -34,6 +34,7 @@ export type {
     CambioPreferenciaDTO,
     CambiosDTO,
     CerrarDTO,
+    CerrarVentanaEventoDTO,
     ClaveDTO,
     ConcederDTO,
     ConvertirDTO,

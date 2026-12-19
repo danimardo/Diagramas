@@ -37,6 +37,7 @@ func init() {
 	application.RegisterEvent[services.AlmacenEstadoEventoDTO](services.EventoAlmacenEstado)
 	application.RegisterEvent[services.RecuperacionPendienteEventoDTO](services.EventoRecuperacionPendiente)
 	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
+	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -55,7 +56,7 @@ type entorno struct {
 	apariencia    func() services.AparienciaSistema
 	ajustar       func(op *application.Options, d *services.Dependencias, reg *logging.Registrador)
 	credenciales  credentials.Almacen
-	ventana       func(app *application.App)
+	ventana       func(app *application.App, d *services.Dependencias)
 }
 
 type rutas struct {
@@ -157,7 +158,7 @@ func ejecutar() error {
 		reg.Registrar("ARR-INICIO", "", logging.Campos{"version": version, "depuracion": services.Depuracion(version)})
 		go nucleoEnMarcha(app.Context(), d.Nucleo)
 	})
-	ent.ventana(app)
+	ent.ventana(app, d)
 
 	err = app.Run()
 	reg.Registrar("ARR-CIERRE", "", logging.Campos{"duracionMs": time.Since(inicio).Milliseconds()})

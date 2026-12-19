@@ -59,7 +59,7 @@ func nuevoEntorno() (entorno, error) {
 			}
 			op.Assets.Middleware = proteger(secreto, origen)
 		},
-		ventana: func(app *application.App) {
+		ventana: func(app *application.App, _ *services.Dependencias) {
 			go vigilarSistema(app.Context(), ficheroSistema, func() { services.NotificarApariencia(deps) })
 		},
 	}, nil

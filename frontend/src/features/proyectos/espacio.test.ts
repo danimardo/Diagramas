@@ -63,6 +63,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       guardar: vi.fn(async () => {}),
       cargar: vi.fn(async () => []),
       recuperarBorrador: vi.fn(async (id: string, nombre: string, tipo: string) => doc({ id, nombre, tipo, texto: "x", estado: "modificado" })),
+      permitirCierre: vi.fn(async () => {}),
     },
     eventos: {
       alRevision: (cb) => ((oyentes.revision = cb as (d: unknown) => void), () => {}),
@@ -70,6 +71,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       alAlmacen: (cb) => ((oyentes.almacen = cb as (d: unknown) => void), () => {}),
       alRecuperacion: (cb) => ((oyentes.recuperacion = cb as (d: unknown) => void), () => {}),
       alAbrir: (cb) => ((oyentes.abrir = cb as (d: unknown) => void), () => {}),
+      alCerrarVentana: (cb) => ((oyentes.cerrarVentana = cb as (d: unknown) => void), () => {}),
     },
     dialogos: { elegirArchivo: vi.fn(async () => null), elegirCarpeta: vi.fn(async () => null), elegirDestino: vi.fn(async () => null) },
     ...over,
@@ -240,6 +242,55 @@ describe("sesión (PAR-028, UI-TEST-013)", () => {
       expect(e.avisoApertura).toBe(2);
       await vi.advanceTimersByTimeAsync(600);
       expect(p.sesion.guardar).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("cierre de la ventana (RF-007)", () => {
+  it("la sesión conserva lo guardado o mantenido como borrador, olvida lo descartado y después autoriza salir", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p, emitir } = puertos();
+      p.documentos.abrir = vi.fn(async (ref) => doc({ id: ref.rutaLocal === "C:\\b.dbml" ? "b" : "a", estado: ref.rutaLocal === "C:\\b.dbml" ? "limpio" : "modificado" }));
+      p.documentos.nuevo = vi.fn(async () => doc({ id: "n1", nombre: "Sin título 1", texto: "x", estado: "modificado" }));
+      p.documentos.cerrar = vi.fn(async (ids: string[]) => ({ cerrados: ids, abiertos: [] }));
+      const e = crearEspacio(p);
+      e.conectar();
+      await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+      await e.abrirDocumento({ rutaLocal: "C:\\b.dbml" });
+      await e.nuevo("dbml");
+      await vi.advanceTimersByTimeAsync(600);
+      vi.mocked(p.sesion.guardar).mockClear();
+
+      emitir("cerrarVentana", { documentos: ["a", "n1"] });
+      expect(e.cierreVentanaPedido).toBe(1);
+      e.iniciarCierreVentana();
+      await e.cerrar(["a"], "mantener-borradores");
+      await e.cerrar(["n1", "b"], "descartar");
+      await vi.advanceTimersByTimeAsync(600);
+      expect(p.sesion.guardar).not.toHaveBeenCalled();
+      await e.salir();
+      const [pestanas] = vi.mocked(p.sesion.guardar).mock.calls[0]!;
+      expect(pestanas.map((x) => x.documentoId)).toEqual(["a", "b"]);
+      expect(p.sesion.permitirCierre).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancelar el cierre de la ventana vuelve a guardar la sesión con lo que sigue abierto", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p } = puertos();
+      const e = crearEspacio(p);
+      await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+      e.iniciarCierreVentana();
+      e.cancelarCierreVentana();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(p.sesion.guardar).toHaveBeenCalled();
+      expect(p.sesion.permitirCierre).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

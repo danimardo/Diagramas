@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"diagramas/internal/credentials"
 	"diagramas/internal/instance"
@@ -59,8 +60,8 @@ func nuevoEntorno() (entorno, error) {
 				},
 			}
 		},
-		ventana: func(app *application.App) {
-			ventanaPrincipal = app.Window.NewWithOptions(application.WebviewWindowOptions{
+		ventana: func(app *application.App, d *services.Dependencias) {
+			v := app.Window.NewWithOptions(application.WebviewWindowOptions{
 				Name:             "principal",
 				Title:            "Diagramas",
 				Width:            1280,
@@ -70,6 +71,17 @@ func nuevoEntorno() (entorno, error) {
 				BackgroundColour: application.NewRGB(245, 244, 241),
 				URL:              "/",
 			})
+			ventanaPrincipal = v
+			// RF-007: con cambios sin guardar, el cierre se cancela y la interfaz
+			// muestra el diálogo agrupado; PermitirCierre vuelve a cerrar.
+			if d.Nucleo != nil {
+				d.Nucleo.AlSalir(func() { v.Close() })
+				v.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+					if !d.Nucleo.SolicitarCierre() {
+						e.Cancel()
+					}
+				})
+			}
 		},
 	}, nil
 }

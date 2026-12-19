@@ -30,6 +30,14 @@ export function Guardar(x: $models.SesionDTO): $CancellablePromise<void> {
 }
 
 /**
+ * PermitirCierre autoriza cerrar la ventana cuando la interfaz ya resolvió
+ * el diálogo de cierre agrupado, y la cierra (RF-007).
+ */
+export function PermitirCierre(): $CancellablePromise<void> {
+    return $Call.ByID(820283995);
+}
+
+/**
  * RecuperarBorrador reabre un documento sin ruta con su borrador más reciente.
  */
 export function RecuperarBorrador(b: $models.BorradorDTO): $CancellablePromise<$models.DocumentoDTO> {

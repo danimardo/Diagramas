@@ -125,6 +125,7 @@ export type EstadoEvento = z.infer<typeof estadoEventoDTO>;
 export const almacenEventoDTO = z.strictObject({ estado: z.enum(["normal", "degradado", "recuperado"]) });
 export type EstadoAlmacen = z.infer<typeof almacenEventoDTO>["estado"];
 export const recuperacionEventoDTO = z.strictObject({ proyectos: z.array(id) });
+export const cerrarVentanaEventoDTO = z.strictObject({ documentos: z.array(id).nullable() });
 export const abrirEventoDTO = z.strictObject({ documentos: z.array(id), proyectos: z.array(proyectoDTO), fallidas: z.number().int().nonnegative() });
 export type AbrirEvento = z.infer<typeof abrirEventoDTO>;
 
