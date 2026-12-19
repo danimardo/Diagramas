@@ -1,0 +1,9 @@
+Table clientes {
+  id integer [pk]
+  nombre varchar
+}
+
+Table pedidos {
+  id integer [pk]
+  cliente_id integer [ref: > clientes.id]
+}

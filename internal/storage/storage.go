@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	_ "modernc.org/sqlite" // controlador SQLite sin CGO
 )
@@ -85,6 +86,9 @@ func Abrir(ctx context.Context, ruta string, migraciones []Migracion) (*Base, er
 		if m.Version != i+1 {
 			return nil, fmt.Errorf("migraciones no consecutivas: posición %d tiene versión %d", i, m.Version)
 		}
+	}
+	if err := recuperarMigracion(ctx, ruta); err != nil {
+		return nil, err
 	}
 	existe, err := comprobarCabecera(ruta)
 	if err != nil {
@@ -171,4 +175,49 @@ func copiarArchivo(ctx context.Context, db *sql.DB, destino string) error {
 	_ = os.Remove(destino) // VACUUM INTO exige que el destino no exista
 	_, err := db.ExecContext(ctx, `VACUUM INTO ?`, destino)
 	return err
+}
+
+// recuperarMigracion resuelve una copia `.antes-v<N>` que dejó una migración
+// interrumpida (R1-17, 002 T037). Si la base no se puede leer o su versión no
+// pasa de N, la migración no llegó a confirmarse: se restaura la copia. Si la
+// versión es mayor, la migración terminó y la copia sobra.
+func recuperarMigracion(ctx context.Context, ruta string) error {
+	copias, err := filepath.Glob(ruta + ".antes-v*")
+	if err != nil || len(copias) == 0 {
+		return err
+	}
+	for _, copia := range copias {
+		var n int
+		if _, err := fmt.Sscanf(strings.TrimPrefix(copia, ruta+".antes-v"), "%d", &n); err != nil {
+			continue // no es una copia de migración
+		}
+		version, legible := versionSinEscribir(ctx, ruta)
+		if legible && version > n {
+			if err := os.Remove(copia); err != nil {
+				return fmt.Errorf("borrar la copia sobrante: %w", err)
+			}
+			continue
+		}
+		if err := os.Rename(copia, ruta); err != nil {
+			return fmt.Errorf("restaurar la copia previa a la migración: %w", err)
+		}
+	}
+	return nil
+}
+
+// versionSinEscribir lee la versión del esquema en solo lectura.
+func versionSinEscribir(ctx context.Context, ruta string) (int, bool) {
+	if _, err := comprobarCabecera(ruta); err != nil {
+		return 0, false
+	}
+	db, err := sql.Open("sqlite", dsn(ruta, true))
+	if err != nil {
+		return 0, false
+	}
+	defer func() { _ = db.Close() }()
+	var v int
+	if err := db.QueryRowContext(ctx, `SELECT version FROM esquema LIMIT 1`).Scan(&v); err != nil {
+		return 0, false
+	}
+	return v, true
 }

@@ -1,0 +1,12 @@
+{
+  "formato": 1,
+  "producto": "0.1.0",
+  "proyecto": { "id": "5f0c7a52-3f7e-4c1e-9a55-0c6f4d2a9b11", "nombre": "Ventas" },
+  "documentos": [
+    { "id": "8a2d4b9e-61f0-4f73-b1c5-7e3a90d4c222", "ruta": "modelos/ventas.dbml", "tipo": "dbml", "vinculado": false }
+  ],
+  "vistas": [
+    { "id": "c3e19f40-2a6b-4d8e-8f17-5b2c6a7d8333", "documento": "8a2d4b9e-61f0-4f73-b1c5-7e3a90d4c222", "ruta": "vistas/ventas-resumen.json" }
+  ],
+  "extensionFutura": { "conservar": true }
+}
