@@ -21,8 +21,8 @@ export interface OpcionesSincronizacion {
   puerto: PuertoSincronizacion;
   /** Cambios que llegan de fuera, en coordenadas del documento que ve la vista. */
   alRemoto: (c: ChangeSet) => void;
-  /** Texto y revisión confirmados por Go tras cada petición o recepción. */
-  alConfirmar?: (texto: string, revision: number) => void;
+  /** Texto y revisión confirmados por Go; `propio` indica que son cambios de esta vista. */
+  alConfirmar?: (texto: string, revision: number, propio: boolean) => void;
   /** Código del último fallo que no es de revisión; null al recuperarse. */
   alError?: (codigo: string | null) => void;
   /** Texto y revisión que el espacio conoce, para ponerse al día tras una petición. */
@@ -158,7 +158,7 @@ export class Sincronizador {
     this.#doc = v.apply(this.#doc);
     this.#revision = revision;
     this.#vuelo = null;
-    this.#o.alConfirmar?.(this.#doc.toString(), revision);
+    this.#o.alConfirmar?.(this.#doc.toString(), revision, true);
   }
 
   #registrar(de: number, a: number, cambios: ChangeSet): void {
@@ -178,7 +178,7 @@ export class Sincronizador {
     this.#registrar(this.#revision, revision, x);
     this.#doc = Text.of(texto.split("\n"));
     this.#revision = revision;
-    this.#o.alConfirmar?.(texto, revision);
+    this.#o.alConfirmar?.(texto, revision, false);
   }
 
   async #bombear(): Promise<void> {

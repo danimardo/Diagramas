@@ -167,7 +167,8 @@ export function crearEspacio(p: PuertosEspacio) {
   async function refrescar(id: string) {
     const dto = await p.documentos.abrir({ documentoId: id });
     const d = buscar(id);
-    if (d) Object.assign(d, dto);
+    // Una lectura más antigua que lo que ya sabe el editor no retrocede el documento (004).
+    if (d && dto.revision >= d.revision) Object.assign(d, dto);
   }
 
   async function enviar(id: string, texto: string) {
@@ -227,6 +228,16 @@ export function crearEspacio(p: PuertosEspacio) {
       return cierreVentanaPedido;
     },
     documento: buscar,
+    /** El editor (004) confirma el texto y la revisión que Go aceptó; la fuente sigue siendo de Go. */
+    adoptar(id: string, texto: string, revision: number, propio = false) {
+      const d = buscar(id);
+      if (!d || revision < d.revision) return;
+      d.texto = texto;
+      d.revision = revision;
+      if (propio && d.estado === "limpio") d.estado = "modificado";
+    },
+    /** Vuelve a leer el documento de Go (tras una corrección, por ejemplo). */
+    recargar: (id: string) => refrescar(id).catch(() => {}),
     proyecto: (id?: string) => proyectos.find((x) => x.id === id),
 
     /** Suscribe los eventos de Go; devuelve la función que los libera. */

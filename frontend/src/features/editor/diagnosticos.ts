@@ -121,6 +121,8 @@ export interface OpcionesDiagnosticos {
   anunciar: (texto: string) => void;
   /** Texto de interfaz para el tooltip. */
   codigoEtiqueta: (d: DiagnosticoVista) => string;
+  /** Clic en el icono del margen: abre las correcciones de esa línea. */
+  alClicMargen?: (posicion: number) => void;
 }
 
 export const opcionesDiagnosticos = Facet.define<OpcionesDiagnosticos, OpcionesDiagnosticos | null>({
@@ -190,6 +192,12 @@ const margen = gutter({
   },
   lineMarkerChange: (u) => u.docChanged || u.transactions.some((t) => t.effects.some((e) => e.is(fijarDiagnosticos))),
   initialSpacer: () => new MarcaMargen("informacion", 0),
+  domEventHandlers: {
+    click(view, linea) {
+      view.state.facet(opcionesDiagnosticos)?.alClicMargen?.(linea.from);
+      return true;
+    },
+  },
 });
 
 // ---- Descripción al pasar el cursor ----
