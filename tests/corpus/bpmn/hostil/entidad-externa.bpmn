@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE bpmn:definitions [
+  <!ENTITY xxe SYSTEM "file:///C:/Windows/win.ini">
+]>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:process id="P" name="&xxe;" />
+</bpmn:definitions>
