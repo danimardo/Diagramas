@@ -148,7 +148,7 @@ T003, 19-12-2026. Arnés en [tests/piloto-motor-js](../../tests/piloto-motor-js/
 
 ## Decisiones del promotor (19-12-2026, en el chat)
 
-- **D-003-2 (T004).** Node.js empaquetado como proceso auxiliar, la opción recomendada en R-008. Desbloquea T011, T015, T016 y T017. La versión que se empaqueta queda abierta por decisión del promotor; en desarrollo se usa Node 24.22.2, la medida. T004 seguirá abierta hasta anotarla en `docs/versiones.md`.
+- **D-003-2 (T004).** Node.js empaquetado como proceso auxiliar, la opción recomendada en R-008. Desbloquea T011, T015, T016 y T017. La versión que se empaqueta es Node 24.24.0 (LTS «Krypton»), fijada por delegación el 19-12-2026 y anotada en `docs/versiones.md`; en desarrollo se usa Node 24.22.2, la medida.
 - **D-003-1.**
   - La distribución automática tiene un tope (propuesta: 200 tablas, a fijar en la revisión de 005).
   - Por encima del tope se usa el modo de rendimiento de 017, con aviso.

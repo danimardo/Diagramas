@@ -23,7 +23,7 @@ description: "Tareas de 003 Contrato de renderizado"
 - [x] T001 [P] Crear la estructura `tests/corpus/` con una carpeta por lenguaje (dbml, secuencias, bpmn y mermaid), compartida con 006 a 009 y 012.
 - [x] T002 Preparar el piloto HALL-003 en `tests/piloto-motor-js/`, desechable, con la tarea `piloto:motor-js` en `Taskfile.yml`. Debe medir fidelidad, duración, memoria y texto accesible por lenguaje, sin red.
 - [x] T003 Ejecutar el piloto y escribir el informe en `specs/003-renderizado/research.md` (HALL-003).
-- [ ] T004 Reserva humana (D-003-2): el promotor elige el motor JS a partir del informe de T003. Registrar la decisión y la versión en `docs/versiones.md`.
+- [x] T004 Reserva humana (D-003-2): el promotor elige el motor JS a partir del informe de T003. Registrar la decisión y la versión en `docs/versiones.md`.
 
 ---
 
@@ -56,7 +56,7 @@ description: "Tareas de 003 Contrato de renderizado"
 
   Según `data-model.md` (estados de la escena de un documento).
 - [x] T010 [US1] Implementar en `internal/rendering/` el planificador, la selección de motor, la vigencia y los topes de D-003-1 (25.000 elementos y 16 MiB), con los códigos `REN-*`, hasta pasar T008 y T009.
-- [ ] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/engines/js/` el anfitrión del motor elegido en T004, sin acceso a red ni a archivos, con cancelación por contexto.
+- [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/engines/js/` el anfitrión del motor elegido en T004, sin acceso a red ni a archivos, con cancelación por contexto.
 - [x] T012 [P] [US1] Escribir y pasar en Vitest la prueba del catálogo de diagnósticos en `frontend/src/shared/diagnosticos/`: el texto cambia con el idioma y el código no (CA-101).
 - [x] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/renderizado.go` (`Solicitar`, `Resultado` y `Cancelar`, y el evento `escena:lista`) con su prueba de superficie, y regenerar los bindings.
 - [ ] T014 [US1] Implementar en `frontend/src/features/escena/` los estados de progreso desde 500 ms, escena obsoleta y cancelada sin modal, y pasar UI-TEST-020 a UI-TEST-023 en `tests/e2e/escena.spec.ts`.
