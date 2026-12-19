@@ -106,7 +106,7 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 - [ ] T027 Reserva humana: recorrido nativo guiado del escenario 11 (dos ventanas y dos monitores desconectados y reconectados) y registro de la evidencia (CA-016, CA-018), y comprobación del corte real del proceso a mitad de un guardado (UI-TEST-009 nativa: la server build solo simula la operación interrumpida) y de la segunda instancia real (T039; la detección por el sistema se recorre también en 001 T041).
 - [x] T028 Recorrer PAR-024 a PAR-028 y anotar la evidencia en la tabla PAR de `specs/001-infraestructura/spec.md` (RF-001a).
-- [ ] T029 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
+- [x] T029 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
 
 ---
 
