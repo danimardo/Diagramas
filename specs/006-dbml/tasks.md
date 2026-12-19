@@ -19,22 +19,22 @@ description: "Tareas de 006 DBML y entidad-relación"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir @dbml/core 13.1.1 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
-- [ ] T002 [P] Crear el corpus válido e inválido en `tests/corpus/dbml/`.
-- [ ] T003 Piloto de rangos: comprobar que @dbml/core devuelve los rangos de fuente que necesita la escena, y registrar el resultado en `specs/006-dbml/research.md`.
+- [x] T001 Añadir @dbml/core 13.1.1 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
+- [x] T002 [P] Crear el corpus válido e inválido en `tests/corpus/dbml/`.
+- [x] T003 Piloto de rangos: comprobar que @dbml/core devuelve los rangos de fuente que necesita la escena, y registrar el resultado en `specs/006-dbml/research.md`.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T004 Escribir en rojo en `internal/languages/dbml/modelo_test.go` las pruebas y el fuzzing de la conversión al modelo semántico:
+- [x] T004 Escribir en rojo en `internal/languages/dbml/modelo_test.go` las pruebas y el fuzzing de la conversión al modelo semántico:
   - `Tabla.id` con el formato `tabla:<esquema>.<nombre>`;
   - `Columna.nulable` y `Columna.pk`;
   - `Relacion.tipo` y rangos presentes;
   - topes de D-003-1.
 
   Según `data-model.md`.
-- [ ] T005 Implementar en `internal/languages/dbml/` la conversión del resultado de @dbml/core al modelo en Go, hasta pasar T004.
+- [x] T005 Implementar en `internal/languages/dbml/` la conversión del resultado de @dbml/core al modelo en Go, hasta pasar T004.
 
 ---
 

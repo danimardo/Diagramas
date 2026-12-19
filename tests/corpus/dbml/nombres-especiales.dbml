@@ -1,0 +1,10 @@
+// T017: identificadores con punto, comillas, por ciento y espacio.
+Table "esquema raro"."tabla.con punto" {
+  "id%" integer [pk]
+  "con \"comillas\"" varchar
+}
+
+Table "año" {
+  id integer [pk]
+  ref_id integer [ref: > "esquema raro"."tabla.con punto"."id%"]
+}
