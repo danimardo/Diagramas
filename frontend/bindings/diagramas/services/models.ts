@@ -401,6 +401,11 @@ export interface ProyectoDTO {
     "paquete": boolean;
     "soloLectura": boolean;
     "ajeno": boolean;
+
+    /**
+     * Copia: duplicado abierto aislado y en solo lectura (RF-015a).
+     */
+    "copia": boolean;
     "documentos": DocumentoProyectoDTO[] | null;
 }
 
@@ -589,6 +594,12 @@ export interface RevisionDTO {
  */
 export interface RutaDTO {
     "ruta": string;
+
+    /**
+     * CopiaSoloLectura confirma abrir un duplicado como copia aislada y en
+     * solo lectura (RF-015a). Sin él, un duplicado responde PRY-DUPLICADO.
+     */
+    "copiaSoloLectura"?: boolean;
 }
 
 /**

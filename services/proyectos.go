@@ -16,6 +16,16 @@ import (
 // RutaDTO lleva una ruta absoluta elegida por el usuario.
 type RutaDTO struct {
 	Ruta string `json:"ruta"`
+	// CopiaSoloLectura confirma abrir un duplicado como copia aislada y en
+	// solo lectura (RF-015a). Sin él, un duplicado responde PRY-DUPLICADO.
+	CopiaSoloLectura bool `json:"copiaSoloLectura,omitempty"`
+}
+
+func (x RutaDTO) modo() modoApertura {
+	if x.CopiaSoloLectura {
+		return abrirComoCopia
+	}
+	return abrirAvisando
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -108,12 +118,14 @@ type DocumentoProyectoDTO struct {
 
 // ProyectoDTO describe un proyecto abierto.
 type ProyectoDTO struct {
-	ID          string                 `json:"id"`
-	Nombre      string                 `json:"nombre"`
-	Paquete     bool                   `json:"paquete"`
-	SoloLectura bool                   `json:"soloLectura"`
-	Ajeno       bool                   `json:"ajeno"`
-	Documentos  []DocumentoProyectoDTO `json:"documentos"`
+	ID          string `json:"id"`
+	Nombre      string `json:"nombre"`
+	Paquete     bool   `json:"paquete"`
+	SoloLectura bool   `json:"soloLectura"`
+	Ajeno       bool   `json:"ajeno"`
+	// Copia: duplicado abierto aislado y en solo lectura (RF-015a).
+	Copia      bool                   `json:"copia"`
+	Documentos []DocumentoProyectoDTO `json:"documentos"`
 }
 
 // RecienteDTO es un reciente con su disponibilidad.
@@ -161,7 +173,7 @@ func (n *Nucleo) proyectoDTO(ctx context.Context, p *proyectoAbierto) (ProyectoD
 		faltan[id] = true
 	}
 	out := ProyectoDTO{ID: p.id, Nombre: p.m.Proyecto.Nombre, Paquete: p.paquete != "", SoloLectura: p.soloLectura,
-		Ajeno: acc.Ajeno, Documentos: make([]DocumentoProyectoDTO, 0, len(p.m.Documentos))}
+		Ajeno: acc.Ajeno, Copia: p.copia, Documentos: make([]DocumentoProyectoDTO, 0, len(p.m.Documentos))}
 	for _, d := range p.m.Documentos {
 		out.Documentos = append(out.Documentos, DocumentoProyectoDTO{ID: d.ID, Ruta: d.Ruta, Tipo: d.Tipo, Vinculado: d.Vinculado, Pendiente: faltan[d.ID]})
 	}
@@ -171,7 +183,7 @@ func (n *Nucleo) proyectoDTO(ctx context.Context, p *proyectoAbierto) (ProyectoD
 // AbrirCarpeta abre un proyecto en carpeta.
 func (s *ProyectosService) AbrirCarpeta(r RutaDTO) (ProyectoDTO, error) {
 	ctx := context.Background()
-	p, err := s.n.abrirCarpeta(ctx, r.Ruta)
+	p, err := s.n.abrirCarpeta(ctx, r.Ruta, r.modo())
 	if err != nil {
 		return ProyectoDTO{}, err
 	}
@@ -181,7 +193,7 @@ func (s *ProyectosService) AbrirCarpeta(r RutaDTO) (ProyectoDTO, error) {
 // AbrirPaquete valida y abre un paquete .diagramas.
 func (s *ProyectosService) AbrirPaquete(r RutaDTO) (ProyectoDTO, error) {
 	ctx := context.Background()
-	p, err := s.n.abrirPaquete(ctx, r.Ruta)
+	p, err := s.n.abrirPaquete(ctx, r.Ruta, r.modo())
 	if err != nil {
 		return ProyectoDTO{}, err
 	}
@@ -199,6 +211,9 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 	if !filepath.IsAbs(c.Destino) {
 		return ProyectoDTO{}, validation.Nuevo(projects.CodigoRutaNoValida, nil)
 	}
+	if p.copia {
+		return ProyectoDTO{}, validation.Nuevo(CodigoProyectoDuplicado, map[string]string{"motivo": "copia-solo-lectura"})
+	}
 	if _, err = os.Lstat(c.Destino); err == nil {
 		return ProyectoDTO{}, validation.Nuevo(projects.CodigoRutaNoValida, map[string]string{"motivo": "existe"})
 	}
@@ -210,12 +225,12 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 		if err = projects.Empaquetar(p.raiz, c.Destino, projects.TopesIniciales()); err != nil {
 			return ProyectoDTO{}, err
 		}
-		nuevo, err = s.n.abrirPaquete(ctx, c.Destino)
+		nuevo, err = s.n.abrirPaquete(ctx, c.Destino, abrirReemplazando)
 	} else {
 		if err = projects.ExtraerPaquete(p.paquete, c.Destino, projects.TopesIniciales()); err != nil {
 			return ProyectoDTO{}, err
 		}
-		nuevo, err = s.n.abrirCarpeta(ctx, c.Destino)
+		nuevo, err = s.n.abrirCarpeta(ctx, c.Destino, abrirReemplazando)
 	}
 	if err != nil {
 		return ProyectoDTO{}, err
@@ -311,6 +326,9 @@ func (s *ProyectosService) Relocalizar(r RelocalizarDTO) (DocumentoDTO, error) {
 	s.n.mu.Unlock()
 	if doc == nil {
 		return DocumentoDTO{}, validation.Nuevo(documents.CodigoNoEncontrado, nil)
+	}
+	if p.copia {
+		return DocumentoDTO{}, validation.Nuevo(documents.CodigoSoloLectura, map[string]string{"motivo": "copia-duplicada"})
 	}
 	if _, err := os.Stat(r.Ruta); err != nil {
 		return DocumentoDTO{}, validation.Nuevo(documents.CodigoNoEncontrado, nil)
