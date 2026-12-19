@@ -196,6 +196,18 @@ func (a *Anfitrion) Version() string {
 	return a.version
 }
 
+// PID devuelve el identificador del proceso Node vivo, o 0 si no hay
+// ninguno. Solo sirve para medir su memoria (banco de escala de 003 T015);
+// no da acceso al proceso.
+func (a *Anfitrion) PID() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.procVisible == nil || a.procVisible.cmd.Process == nil {
+		return 0
+	}
+	return a.procVisible.cmd.Process.Pid
+}
+
 // Ejecutar invoca funcion del paquete con entrada, un valor JSON, y devuelve
 // el valor JSON que produce (null si no devuelve nada). Los errores son
 // estables: REN-CANCELADA si ctx termina y REN-MOTOR-FALLO con un motivo

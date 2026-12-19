@@ -408,3 +408,29 @@ func (a *Anfitrion) matarParaPrueba() {
 		p.matar()
 	}
 }
+
+// PID permite medir la memoria del proceso Node (003 T015): 0 sin proceso,
+// el del proceso vivo tras una petición, otro tras relanzarlo y 0 al cerrar.
+func TestPID(t *testing.T) {
+	a := nuevoDePrueba(t, Opciones{})
+	if p := a.PID(); p != 0 {
+		t.Fatalf("PID() antes de lanzar = %d", p)
+	}
+	ejecutarEco(t, a)
+	primero := a.PID()
+	if primero <= 0 {
+		t.Fatalf("PID() con proceso = %d", primero)
+	}
+	a.matarParaPrueba()
+	time.Sleep(100 * time.Millisecond)
+	ejecutarEco(t, a)
+	if p := a.PID(); p <= 0 || p == primero {
+		t.Fatalf("PID() tras relanzar = %d (antes %d)", p, primero)
+	}
+	if err := a.Cerrar(); err != nil {
+		t.Fatal(err)
+	}
+	if p := a.PID(); p != 0 {
+		t.Fatalf("PID() tras cerrar = %d", p)
+	}
+}
