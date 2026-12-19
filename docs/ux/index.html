@@ -1,0 +1,139 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagramas · Estudio de ventas</title>
+<style>
+*{box-sizing:border-box}body{--paper:#fff;--bg:#f4f6fa;--ink:#17243c;--muted:#586880;--line:#dce3ed;--grid:#c9d4e4;--accent:#414ccc;--soft:#eceeff;--ok:#087359;--warn:#984508;--bad:#b43243;margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 "Segoe UI",sans-serif}body.dark{color-scheme:dark;--paper:#192337;--bg:#111a2b;--ink:#edf3ff;--muted:#acbcd4;--line:#34435e;--grid:#354762;--accent:#abb4ff;--soft:#303963;--ok:#63e2ba;--warn:#ffc486;--bad:#ff9da7}
+button,input,select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 13px}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;white-space:nowrap}button:hover,.active{background:var(--soft);color:var(--accent)}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #3485ff;outline-offset:2px}.primary{background:#4753d7;border-color:transparent;color:white}.primary:hover{color:white;background:#333eae}.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.row,header,footer,.bar{display:flex;align-items:center;gap:12px}.grow{flex:1}.plain{background:transparent;border:0;padding:8px}header{height:60px;background:#111b32;color:#fff;padding:0 20px;gap:16px}header b{font-size:19px;letter-spacing:-.7px}header .plain{color:#e6eeff}header .plain:hover,nav button:hover{background:#304161;color:white}header small{color:#adc0db}.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;background:var(--soft);color:var(--accent)}header .badge{background:#273654;color:#bacdf0}.logo{width:30px;height:30px}.sep{height:22px;border-right:1px solid #46536c}
+main{display:flex;height:calc(100dvh - 60px)}nav{display:flex;flex-direction:column;gap:10px;padding:14px 9px;width:72px;background:#111b32;color:#bbcae1}nav button{font-size:11px;flex-direction:column;border:none;background:none;gap:4px;padding:10px 0}nav button.on{color:#91f5de;background:#253c55}nav .icon{width:21px;height:21px}article{min-width:0;flex:1;display:flex;flex-direction:column;overflow:auto}.bar{min-height:56px;background:var(--paper);border-bottom:1px solid var(--line);padding:0 18px}.bar strong{font-size:15px}.muted,small{color:var(--muted)}small{font-size:12px}.seg{display:flex;border-radius:9px;padding:3px;background:var(--bg);border:1px solid var(--line)}.seg button{padding:5px 11px;background:none;border:0;color:var(--muted);font-size:13px}.seg .active{background:var(--paper);box-shadow:0 1px 4px #08163221;color:var(--accent)}
+#work{flex:1;display:flex;min-height:0}aside{width:clamp(280px,25vw,420px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--paper)}.sub{padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}.sub .icon{color:var(--accent)}.code{flex:1;overflow:auto;position:relative;font:14px/1.78 Consolas,monospace;tab-size:2}pre,textarea{font:inherit;margin:0;white-space:pre;padding:16px 16px 24px 50px;min-width:100%;min-height:100%;border:0}textarea{position:absolute;inset:0;background:transparent;color:transparent;caret-color:var(--ink);resize:none;overflow:auto;outline-offset:-3px!important}textarea::selection{background:#808cfa59}pre{pointer-events:none;position:absolute;overflow:hidden;width:100%;height:100%}pre i{color:var(--muted);width:32px;text-align:right;display:inline-block;margin-left:-50px;margin-right:18px;font:12px/24.92px Consolas,monospace}pre b{color:var(--accent)}pre em{color:var(--ok);font-style:normal}pre span{color:var(--warn)}
+#stage{flex:1;overflow:hidden;position:relative;background:radial-gradient(var(--grid) .85px,transparent 1px) center/18px 18px;touch-action:none;cursor:grab}#world{width:960px;height:640px;position:absolute;transform-origin:0 0}.box{position:absolute;width:234px;border:1px solid var(--line);background:var(--paper);border-radius:12px;box-shadow:0 4px 12px #11274c0d,0 1px 2px #11274c12;overflow:hidden}.box.sel{outline:2px solid var(--accent);outline-offset:3px}.box button{justify-content:flex-start;background:var(--paper);width:100%;border:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 14px;cursor:move;font-size:16px}.box button:focus-visible{outline-offset:-4px}.box button:before{content:'';position:absolute;top:0;left:0;height:48px;width:5px;background:var(--tone)}.box button svg{color:var(--tone)}.field{display:flex;align-items:center;gap:7px;padding:0 14px;height:32px;font-size:14px}.field:last-child{margin-bottom:7px}.key{width:20px;font:bold 10px Consolas;color:var(--warn)}.fk{color:var(--accent)}.field small{margin-left:auto;font:12px Consolas;color:var(--muted)}.float{position:absolute;background:var(--paper);border:1px solid var(--line);box-shadow:0 3px 12px #0f24481a;border-radius:10px;padding:4px;gap:2px;cursor:default}.zoom{bottom:18px;left:18px}.tools{right:18px;top:16px}.legend{position:absolute;bottom:20px;right:20px;color:var(--muted);font-size:12px;background:var(--bg);padding:4px}.ok{color:var(--ok)}.bad{color:var(--bad)}footer{min-height:32px;background:var(--paper);border-top:1px solid var(--line);padding:0 16px;font-size:12px;color:var(--muted)}
+.page{width:min(1060px,100%);padding:36px 5%;margin:0 auto}h1{font-size:29px;letter-spacing:-.8px;margin:6px 0}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0 20px;color:var(--muted)}.panel,dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}.item{padding:15px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.item:last-child{border:0}.item b{display:block}.tile{background:var(--soft);color:var(--accent);border-radius:10px;padding:13px;display:grid;place-items:center}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}dialog{margin:auto;width:min(480px,95vw);box-shadow:0 20px 90px #0003}dialog::backdrop{background:#07182c88}label{display:block;margin:10px 0}input[type=checkbox]{accent-color:#4954d8;width:17px;height:17px;vertical-align:middle}input[type=text],select{width:100%;margin-top:5px}#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#14263f;color:white;padding:13px 20px;border-radius:10px;z-index:5}.sql{padding:16px;min-height:0;background:var(--bg);font:14px/1.6 Consolas,monospace;white-space:pre-wrap;position:static;border-radius:8px} [hidden]{display:none!important}
+@media(max-width:980px){.wide,.legend{display:none}.bar{gap:6px;padding:0 10px}header{gap:9px}.two{grid-template-columns:1fr}}
+@media(max-width:740px){main{flex-direction:column-reverse}nav{width:100%;height:60px;flex-direction:row;justify-content:space-evenly;padding:0;gap:0}nav button{flex:1}nav .grow,.mobile{display:none}header{padding:0 10px}header b{font-size:16px}.bar{flex-wrap:wrap;padding:6px;min-height:48px}.seg button{padding:5px 7px}#work{flex-direction:column}aside{width:100%;height:36%;border-bottom:1px solid var(--line)}aside:only-child{height:100%}.page{padding:20px 12px}.panel{padding:16px}.row{gap:6px}.zoom{bottom:6px;left:6px}.tools{top:6px;right:6px}footer{padding:0 8px}.item{gap:10px}}
+</style>
+<header><svg class="logo" viewBox="0 0 32 32"><path d="M7 7H24V25H7ZM7 7L24 25" stroke="#7eeed5" stroke-width="2.5" fill="none"/><g fill="#7eeed5"><rect x="2" y="2" width="10" height="10" rx="3"/><rect x="19" y="20" width="10" height="10" rx="3"/><circle cx="24" cy="7" r="4"/><circle cx="7" cy="25" r="4"/></g></svg><b>Diagramas</b><span class="sep mobile"></span><span class="mobile" id="project">Comercio</span><small class="wide">/</small><span class="wide">Modelo de ventas</span><span class="grow"></span><span class="badge">Prototipo</span><div id="actions" class="row"></div></header>
+<main><nav aria-label="Secciones"></nav><article></article></main><dialog></dialog><div id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const paths={Inicio:'M3 10L12 3 21 10V21H15V14H9V21H3Z',Editor:'M3 3H10V9H3ZM14 15H21V21H14ZM10 6H18V15M6 9V18H14',Datos:'M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12',Cambios:'M7 3V21M3 7L7 3 11 7M17 21V3M13 17L17 21 21 17',Ajustes:'M3 7H8M12 7H21M3 17H14M18 17H21M8 4H12V10H8ZM14 14H18V20H14Z',sol:'M12 7a5 5 0 1 0 .1 0M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M5 19L6 18M18 6L19 5',salir:'M12 15V3M7 8L12 3 17 8M4 13V20H20V13',tabla:'M3 4H21V20H3ZM3 10H21M9 10V20',menos:'M5 12H19',mas:'M5 12H19M12 5V19',fit:'M9 4H4V9M15 4H20V9M4 15V20H9M15 20H20V15',code:'M8 6L2 12 8 18M16 6L22 12 16 18',undo:'M9 5L3 11 9 17M3 11H15Q21 11 21 19',edit:'M4 16L16 4 20 8 8 20H4ZM13 7L17 11',bell:'M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20H14',save:'M4 3H17L21 7V21H4ZM8 3V9H16V3M8 21V14H17V21'}
+const icon=n=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>',btn=(n,t,fn,c='plain',show=false)=>'<button class="'+c+'" title="'+t+'" aria-label="'+t+'" onclick="'+fn+'">'+(n?icon(n):'')+(show?t:'')+'</button>'
+let docTitle='ventas.dbml';let page='Editor',mode='Dividido',name='Comercio',sel=1,compact=false,scale=1,dx=0,dy=0,drag=null,tm,historyList=[],models=[],dirty=false,valid=true
+const base=`Table clientes {
+  id int [pk]
+  nombre varchar
+  email varchar
+  ciudad varchar
+}
+
+Table pedidos {
+  id int [pk]
+  cliente_id int [ref: > clientes.id]
+  fecha date
+  estado varchar
+  total decimal
+}
+
+Table pagos {
+  id int [pk]
+  pedido_id int [ref: > pedidos.id]
+  metodo varchar
+  importe decimal
+}
+
+Table lineas {
+  id int [pk]
+  pedido_id int [ref: > pedidos.id]
+  producto_id int [ref: > productos.id]
+  cantidad int
+}
+
+Table productos {
+  id int [pk]
+  nombre varchar
+  precio decimal
+  stock int
+}`
+let source=base,positions,origin=[[22,65],[363,65],[704,65],[363,383],[704,383]],dark=false
+function msg(t){clearTimeout(tm);$('#toast').textContent=t;$('#toast').hidden=false;tm=setTimeout(()=>$('#toast').hidden=true,3200)}
+function parse(s){
+let a=[],cur
+for(let line of s.split('\n')){
+let l=line.trim(),m;if(!l)continue
+if(!cur&&(m=l.match(/^Table +(\w+) *\{$/))){cur={n:m[1],f:[]};a.push(cur)}
+else if(cur&&l==='}'&&cur.f.length)cur=null
+else if(cur&&(m=l.match(/^(\w+) +(\w+)(?: +\[(pk|ref: *> *(\w+)\.(\w+))\])?$/)))cur.f.push(m.slice(1))
+else return false}
+if(cur||!a.length||new Set(a.map(t=>t.n)).size!==a.length)return false
+for(let t of a)if(new Set(t.f.map(f=>f[0])).size!==t.f.length||t.f.some(f=>f[3]&&!a.some(x=>x.n===f[3]&&x.f.some(y=>y[0]===f[4]))))return false
+models=a;sel=Math.min(sel,a.length-1);return true}
+function reset(){positions=origin.map(a=>[...a]);dx=dy=0;scale=1}
+reset();parse(source)
+function openBox(title,body){let d=$('dialog');d.innerHTML='<div class="row"><h2 class="grow">'+title+'</h2><button class="plain" aria-label="Cerrar" onclick="this.closest(\'dialog\').close()">✕</button></div>'+body;if(!d.open)d.showModal()}
+function hide(){$('dialog').close()}
+function theme(){document.body.classList.toggle('dark');if($('#world'))draw();if(page==='Ajustes')go(page)}
+function go(p){page=p;$('#project').textContent=name;$('#actions').innerHTML=btn('sol','Alternar tema','theme()')+btn('bell','Avisos','alerts()')+btn('salir','Exportar','exportBox()','primary',true)
+$('nav').innerHTML=['Inicio','Editor','Datos','Cambios','Ajustes'].map(n=>(n==='Ajustes'?'<div class="grow"></div>':'')+btn(n,n,"go('"+n+"')",n===p?'on':'',true)).join('')
+if(p==='Editor')editor();else section(p)}
+function editor(){
+$('article').innerHTML='<div class="bar">'+icon('tabla')+'<strong class="mobile">'+esc(docTitle)+'</strong><small id="state" class="wide"></small><div class="grow"></div><div class="seg">'+['Código','Dividido','Lienzo'].map(x=>btn('',x,"mode=\'"+x+"\';editor()",x===mode?'active':'',true)).join('')+'</div>'+btn('undo','Deshacer cambio','undo()')+btn('save','Guardar fuente DBML','save()')+'</div><div id="work">'+(mode==='Lienzo'?'':'<aside><div class="row sub">'+icon('code')+'<b>Fuente</b><div class="grow"></div><span class="badge">DBML</span></div><div class="code"><pre aria-hidden="true"></pre><textarea aria-label="Fuente DBML" wrap="off" spellcheck="false"></textarea></div></aside>')+(mode==='Código'?'':'<div id="stage"><div id="world"></div><div class="row float tools">'+btn('edit','Editar tabla seleccionada','editTable()')+btn('tabla','Alternar detalle','compact=!compact;draw()')+btn('Editor','Restablecer distribución','reset();draw()')+'</div><div class="row float zoom">'+btn('menos','Reducir','zoom(.85)')+'<button class="plain" id="pct" onclick="scale=1;draw()"></button>'+btn('mas','Ampliar','zoom(1.18)')+btn('fit','Encuadrar','fit()')+'</div><div class="legend">PK · Primaria　 FK · Externa</div></div>')+'</div><footer><span id="status" role="status"></span><span class="grow"></span><span id="count"></span><span class="wide">Local · Datos de ejemplo</span></footer>'
+let a=$('textarea');if(a){a.value=source;a.oninput=()=>{remember();source=a.value;refresh()};a.onscroll=sync}
+let stage=$('#stage');if(stage){stage.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.91)};stage.onpointerdown=start;stage.onpointermove=move;stage.onpointerup=()=>drag=null;stage.onpointerleave=()=>drag=null;stage.onlostpointercapture=()=>drag=null}
+refresh()}
+function sync(){let a=$('textarea'),p=$('pre');p.scrollTop=a.scrollTop;p.scrollLeft=a.scrollLeft}
+function remember(){historyList.push(source);if(historyList.length>100)historyList.shift();dirty=true}
+function undo(){if(!historyList.length)return msg('Sin cambios anteriores');source=historyList.pop();dirty=true;editor()}
+function refresh(){valid=parse(source);$('#state').textContent=dirty?'• Sin descargar':'';$('#status').className=valid?'ok':'bad';$('#status').textContent=valid?'✓  Modelo válido':'Revisa la sintaxis o referencias · Última vista válida';$('#count').textContent=models.length+' tablas · '+models.flatMap(t=>t.f).filter(f=>f[3]).length+' relaciones'
+if($('textarea')){$('pre').innerHTML=source.split('\n').map((l,i)=>'<i>'+(i+1)+'</i>'+esc(l).replace(/\bTable\b/g,'<b>Table</b>').replace(/\b(int|varchar|date|decimal)\b/g,'<em>$1</em>').replace(/\[.*?\]/g,'<span>$&</span>')).join('\n')+'\n';sync()}draw()}
+function pos(i){return positions[i]??(positions[i]=[22+341*(i%3),720+310*Math.floor((i-5)/3)])}
+function bounds(){let xs=models.map((t,i)=>pos(i)[0]),ys=models.map((t,i)=>pos(i)[1]);return [Math.min(0,...xs),Math.min(0,...ys),Math.max(960,...xs.map(x=>x+252)),Math.max(640,...ys.map((y,i)=>y+80+32*models[i].f.length))]}
+function fit(){scale=1;dx=dy=0;draw()}
+function zoom(f){scale=Math.max(.4,Math.min(4,scale*f));draw()}
+let ratio=1
+function draw(){let w=$('#world'),s=$('#stage');if(!w)return
+let [x,y,r,b]=bounds(),width=r-x,height=b-y
+ratio=Math.min((s.clientWidth-24)/width,(s.clientHeight-68)/height)*scale;ratio=Math.max(.1,ratio)
+w.style.transform='translate('+(dx+(s.clientWidth-width*ratio)/2-x*ratio)+'px,'+(dy+(s.clientHeight-height*ratio)/2-y*ratio)+'px) scale('+ratio+')'
+$('#pct').textContent=Math.round(ratio*100)+'%'
+let links='',boxes='',colors=['#248b91','#6366ef','#d08830','#9e67ce','#2985cd']
+models.forEach((t,i)=>{let [a,b]=pos(i)
+t.f.forEach((f,j)=>{if(!f[3])return
+let k=models.findIndex(q=>q.n===f[3]),[c,d]=pos(k),color=sel===i||sel===k?'var(--accent)':'#8296b4',path
+if(Math.abs(a-c)>255){let start=a+(a<c?234:0),end=c+(a<c?0:234),mid=(start+end)/2,sy=b+(compact?24:65+32*j),ey=d+(compact?24:65+32*models[k].f.findIndex(v=>v[0]===f[4]));path='M'+start+' '+sy+'H'+mid+'V'+ey+'H'+end}
+else{let sy=b+(compact?24:65+j*32),ey=d+(compact?24:65);path='M'+a+' '+sy+'H'+(Math.min(a,c)-43)+'V'+ey+'H'+c}
+links+='<path d="'+path+'" stroke="'+color+'" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-start="url(#dot)" marker-end="url(#dot)"/>'})
+boxes+='<section style="--tone:'+colors[i%5]+';left:'+a+'px;top:'+b+'px" class="box '+(sel===i?'sel':'')+'"><button data-i="'+i+'" title="Seleccionar · Doble clic para editar" onkeydown="keyTable(event,'+i+')" ondblclick="editTable()">'+icon('tabla')+esc(t.n)+'</button>'+(compact?'':t.f.map(f=>'<div class="field"><span class="key '+(f[3]?'fk':'')+'">'+(f[3]?'FK':f[2]?'PK':'')+'</span>'+esc(f[0])+'<small>'+esc(f[1])+'</small></div>').join(''))+'</section>'})
+w.innerHTML='<svg width="960" height="640" style="overflow:visible;position:absolute"><defs><marker id="dot" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5"><circle cx="2.5" cy="2.5" r="1.8" fill="#7586cb"/></marker></defs>'+links+'</svg>'+boxes}
+function keyTable(e,i){sel=i;if(e.key==='Enter'||e.key===' '){e.preventDefault();editTable();return}let q={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key];if(q){e.preventDefault();positions[i]=pos(i).map((v,j)=>v+q[j]);draw();$('[data-i="'+i+'"]').focus({preventScroll:true})}}
+function start(e){if(e.target.closest('.float'))return
+let el=e.target.closest('[data-i]'),i=el?+el.dataset.i:-1;if(i>=0){sel=i;document.querySelectorAll('.box').forEach((q,j)=>q.classList.toggle('sel',i===j))}
+drag=[i,e.clientX,e.clientY,...(i<0?[dx,dy]:pos(i))];if(i<0)$('#stage').setPointerCapture(e.pointerId)}
+function move(e){if(!drag||!e.buttons)return;let [i,x,y,a,b]=drag;if(i<0){dx=a+e.clientX-x;dy=b+e.clientY-y}else positions[i]=[a+(e.clientX-x)/ratio,b+(e.clientY-y)/ratio];draw()}
+window.onresize=draw
+function editTable(){if(!valid)return msg('Corrige la fuente antes de editar el lienzo.')
+let t=models[sel];openBox('Editar tabla','<p>Al cambiar el nombre se actualizarán también sus referencias en la fuente.</p><form onsubmit="renameTable(event)"><label>Nombre de la tabla<input type="text" id="rename" pattern="[A-Za-z_][A-Za-z_0-9]*" required value="'+t.n+'"></label><p class="bad" id="problem"></p><button class="primary">Aplicar en el modelo</button></form>')}
+function renameTable(e){e.preventDefault();let n=$('#rename').value,o=models[sel].n;if(n===o)return hide();if(models.some(t=>t.n===n))return $('#problem').textContent='Ya existe una tabla con ese nombre.'
+remember();source=source.replace(new RegExp('(Table +|> *)'+o+'(?= *[{.])','g'),(_,a)=>a+n);hide();editor();msg('Fuente y relaciones actualizadas')}
+function download(file,str,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([str],{type}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function save(){download(docTitle,source,'text/plain');dirty=false;if($('#state'))$('#state').textContent=''}
+function exportBox(){openBox('Exportar modelo','<p>Descarga del ejemplo actual. El archivo DBML incluye la fuente, sin las posiciones del lienzo.</p><label>Formato<select id="format"><option>DBML</option><option '+(!valid?'disabled':'')+'>SVG</option></select></label><p>El SVG incluye las tablas y sus relaciones.</p><button class="primary" onclick="out()">Descargar archivo</button>')}
+function out(){if($('#format').value==='DBML'){save();hide();return}
+let [x,y,r,b]=bounds(),v='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x-60,y-20,r-x+90,b-y+50].join(' ')+'" font-family="Segoe UI, sans-serif" font-size="14"><rect x="'+(x-60)+'" y="'+(y-20)+'" width="100%" height="100%" fill="#f3f6fa"/>'
+models.forEach((t,i)=>t.f.forEach((f,j)=>{if(!f[3])return;let [a,h]=pos(i),[c,d]=pos(models.findIndex(q=>q.n===f[3])),m=a===c?a-42:(a+c+234)/2
+v+='<path d="M'+(a+(a<c?234:0))+' '+(h+64+32*j)+'H'+m+'V'+(d+64+32*models.find(t=>t.n===f[3]).f.findIndex(q=>q[0]===f[4]))+'H'+(c+(c<a?234:0))+'" stroke="#5766bf" stroke-width="2" fill="none"/>'}))
+models.forEach((t,i)=>{let [a,h]=pos(i);v+='<g transform="translate('+a+' '+h+')"><rect width="234" height="'+(56+32*t.f.length)+'" rx="10" stroke="#a9b5ce" fill="white"/><text x="12" y="30" fill="#3946b7" font-weight="bold">'+t.n+'</text>'+t.f.map((f,j)=>'<text x="12" y="'+(68+32*j)+'">'+(f[3]?'FK ':f[2]?'PK ':'')+f[0]+' · '+f[1]+'</text>').join('')+'</g>'})
+download(docTitle.replace(/\.[^.]+$/,'')+'.svg',v+'</svg>','image/svg+xml');hide()}
+let checked=[true,true,false],online=false,sim=false,prod=false,reminders=false
+function item(ic,title,detail,action){return '<div class="row item"><div class="tile">'+icon(ic)+'</div><div class="grow"><b>'+title+'</b><small>'+detail+'</small></div>'+action+'</div>'}
+function alerts(){openBox('Notificaciones','<span class="badge">Ejemplo · Ventas</span><h2>3 cambios en el catálogo</h2><p>Dos incorporaciones y una eliminación para revisar. El modelo local sigue intacto.</p><button class="primary" onclick="hide();go(\'Cambios\')">Comparar esquemas</button>')}
+function section(p){let pageTitle={Inicio:'Tus proyectos',Datos:'Conexiones',Cambios:'Comparar esquemas',Ajustes:'Preferencias'}[p]
+let body=''
+if(p==='Inicio')body='<p>Continúa con el modelo de ejemplo o abre una fuente DBML local.</p><div class="panel"><h2>En esta sesión</h2>'+item('Editor',esc(name),models.length+' tablas · '+esc(docTitle),btn('','Abrir editor',"go('Editor')",'primary',true))+'</div><div class="panel"><h2>Abrir un archivo</h2><p>Este prototipo admite bloques Table con un campo por línea, tipos simples, [pk] y referencias [ref: &gt; tabla.campo]. Tus cambios se mantienen en memoria. Descarga la fuente antes de cerrar.</p><input type="file" accept=".dbml,.txt" onchange="loadFile(this)"></div>'
+if(p==='Datos')body='<p>Catálogo de demostración · Las conexiones se simulan sin acceder a servidores.</p><div class="panel">'+item('Datos','Ventas · PostgreSQL','Desarrollo · Solo lectura',btn('',online?'Ver diferencias':'Consultar ejemplo',online?"go('Cambios')":'online=true;section(page)','primary',true))+(online?'<div class="item"><span class="ok">Lectura simulada completa</span> · 5 tablas · 3 cambios pendientes</div>':'')+item('Datos','Facturación · SQL Server','Producción · Solo lectura',btn('',prod?'Pausar':'Activar comprobaciones','production()','',true))+'</div><div class="panel"><h2>Programación de producción</h2><p>'+(prod?'Activa · Lunes a viernes, 09:00–18:00 · Cada hora':'Desactivada por defecto')+'</p>Zona del equipo · '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+'</div>'
+if(p==='Cambios')body='<p>Ejemplo independiente del editor · Ventas local → Catálogo de desarrollo</p><div class="two"><div class="panel"><h2>3 diferencias</h2>'+['Añadir pedidos.canal','Crear índice de fecha','Eliminar clientes.ciudad'].map((l,i)=>'<label class="item row"><input type="checkbox" '+(checked[i]?'checked':'')+' onchange="checked['+i+']=this.checked;sim=false;section(page)">'+l+'</label>').join('')+'<p class="bad">Eliminar una columna puede causar pérdida de datos.</p><button class="primary" '+(!checked.some(Boolean)?'disabled':'')+' onclick="sim=true;section(page)">Simular selección</button></div><div class="panel"><h2>Resultado estimado</h2>'+(sim?'<span class="badge">'+checked.filter(Boolean).length+' cambios · Simulación local</span><pre class="sql">'+['+ pedidos.canal : varchar','+ índice sobre pedidos.fecha','− clientes.ciudad'].filter((_,i)=>checked[i]).join('\n')+'</pre><p>'+(checked[2]?'Riesgo alto · Recuperar las filas originales requiere una copia.':'Sin eliminaciones seleccionadas.')+'</p>':'<p>Elige las operaciones y simula su efecto. Modificar la selección requiere repetir la simulación.</p>')+'<small>La aplicación no ejecuta migraciones.</small></div></div>'
+if(p==='Ajustes')body='<p>Preferencias de esta sesión de demostración.</p><div class="panel">'+item('sol','Apariencia','Contraste y color del espacio de trabajo',btn('',document.body.classList.contains('dark')?'Usar tema claro':'Usar tema oscuro','theme()','',true))+item('bell','Avisos del sistema','Preferencia simulada · Sin permisos del sistema','<label><input type="checkbox" '+(reminders?'checked':'')+' onchange="reminders=this.checked"> Activar</label>')+item('save','Actualizaciones','Descargar y preguntar antes de instalar',btn('','Buscar actualizaciones',"msg('Demostración sin servicio de actualizaciones')",'',true))+'</div><div class="panel"><h2>Acerca de Diagramas</h2>Prototipo de diseño · Sin versión publicada<p>Editor local de modelos y documentación de datos.</p></div>'
+$('article').innerHTML='<div class="page"><span class="badge">Diagramas / '+p+'</span><h1>'+pageTitle+'</h1>'+body+'</div>'}
+function production(){if(prod){prod=false;section(page);return}
+openBox('Conexión de producción','<p>Facturación · SQL Server</p><p>Simular consultas de solo lectura cada hora de lunes a viernes de 09:00 a 18:00, en la zona del equipo.</p><div class="row"><button onclick="hide()">Cancelar</button><button class="primary" onclick="prod=true;hide();section(page)">Autorizar simulación</button></div>')}
+async function loadFile(el){let file=el.files[0];if(!file)return;if(file.size>50000)return msg('Límite del prototipo: 50 KB');let str=await file.text();if(dirty&&!confirm('¿Sustituir los cambios de esta sesión?'))return
+if(!parse(str))return msg('DBML no compatible. Se conserva el documento actual.');source=str;name=file.name;docTitle=file.name;dirty=false;historyList=[];reset();go('Editor')}
+document.addEventListener('keydown',e=>{if($('dialog').open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}})
+go(page)
+</script></html>

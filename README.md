@@ -110,6 +110,18 @@ flowchart TB
   A --> G
 ```
 
+## Prueba el prototipo
+
+[Descargar el HTML autónomo](https://raw.githubusercontent.com/danimardo/Diagramas/main/docs/ux/index.html) · [Guía de uso](docs/ux/README.md) · [Tema oscuro](docs/ux/oscuro.png) · [Especificaciones en revisión](specs/revision-transversal.md)
+
+Guarda el enlace del HTML como `index.html` y ábrelo en tu navegador. También puedes abrir [el archivo en GitHub](docs/ux/index.html) y pulsar **Download raw file**. Funciona sin servidor y sin instalar dependencias.
+
+![Editor del prototipo con cinco tablas de ventas relacionadas y su fuente DBML](docs/ux/editor.png)
+
+Selecciona **pedidos**, pulsa el lápiz y cambia su nombre. Observa cómo se actualizan las referencias en el texto. Prueba **Exportar** para descargar la fuente DBML o el diagrama SVG. Los cambios se mantienen en memoria hasta cerrar la página.
+
+El editor interpreta un subconjunto de DBML. **Datos** y **Cambios** usan ejemplos simulados. Las especificaciones contienen referencias al entorno de trabajo interno, como Historias, la constitución y el mapa de funcionalidades, que no forman parte de esta publicación.
+
 ## Estado del proyecto
 
 El alcance inicial se organiza en 17 funcionalidades. La preparación incluye especificaciones, revisión de interfaces, planes y pruebas de viabilidad. Queda por demostrar la fidelidad de las conversiones, el rendimiento en modelos grandes y la distribución en Windows, macOS y Linux.

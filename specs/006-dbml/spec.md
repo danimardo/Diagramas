@@ -1,0 +1,81 @@
+# Especificación de HU-006 · DBML y entidad-relación
+
+Borrador para revisión · 18-12-2026 · CAMBIO-002
+
+[Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
+
+OBJ-003 · OUT-003 · Dependencias 003
+
+## Escenarios de usuario y verificación
+
+### HU-006 · Prioridad P1 propuesta
+
+Como especialista en datos, quiero distinguir claves y relaciones para interpretar un modelo.
+
+**Comprobación independiente**. **CA-BASE-006**. Interpretar claves y relaciones y conservar la fuente al reabrir.
+
+### Casos límite y recuperación
+
+Abrir dos tablas con claves y una relación. Reabrir tras guardar y cotejar cardinalidad y nombres. Ante una referencia inexistente, señalar el problema y conservar el texto para corregirlo.
+
+## Requisitos y aceptación
+
+### DEC-075 · Detalle de tablas
+
+- **RF-054**. Ofrecer niveles esquemático con nombre y relaciones, relaciones con PK y FK, compacto con columnas sin tipos, completo con tipos, nulabilidad, claves y restricciones, y detallado con índices, valores predeterminados y comentarios. Configurar globalmente, por tabla y por zoom.
+- **CA-054 · EV-054**. Fijar una tabla y cambiar el zoom. Las demás se adaptan. Elegir detalle de exportación sin cambiar la vista.
+
+### DEC-076 · Relaciones
+
+- **RF-055**. Distinguir por trazo continuo, discontinuo y punteado relaciones físicas, lógicas y sugeridas. Sugerir por nombres, tipos, claves y convenciones sobre metadatos. Permitir aceptar, rechazar u ocultar.
+- **CA-055 · EV-055**. Aceptar una sugerencia y comprobar que no genera automáticamente una clave foránea ni una migración sin autorización explícita.
+
+
+### Campos visibles por vista · ACL-010
+
+- **CA-054a**. Con el mismo zoom, mostrar una tabla en detalle completo en una vista y en modo compacto con un campo oculto en otra. Verificar que cambiar la presentación de la segunda conserva la primera y que la fuente mantiene todos los campos según [RF-061b](../014-ingenieria-inversa/spec.md).
+
+### ACL-011 · Relaciones con tablas fuera de la vista
+
+Opción C aprobada en la revisión transversal. Complementa RF-055 y ACL-010.
+
+- **RF-055a**. Mostrar indicadores interactivos de relaciones con tablas del modelo ausentes de la vista actual. Permitir ocultar los indicadores, consultar y previsualizar las tablas relacionadas, incorporarlas a la vista o navegar a otra vista que las contenga.
+- **CA-055a**. Con Pedidos visible y Clientes solo en otra vista, consultar Clientes desde Pedidos y cerrar la previsualización sin cambiar la vista. Navegar a la vista que contiene Clientes. Volver e incorporar Clientes a la primera vista. Mostrar la relación entre ambas tablas y retirar esa relación del indicador sin duplicar la tabla en el modelo.
+
+### ACL-012 · Exploración interactiva de dependencias
+
+Opción C aprobada en la revisión transversal. Amplía ACL-011.
+
+- **RF-055b**. Desde una tabla seleccionada, permitir elegir profundidad, dirección ascendente, descendente o ambas, tipos de relación y esquemas. Previsualizar el resultado antes de expandir progresivamente las ramas. Permitir contraerlas sin perder la distribución personalizada.
+- **CA-055c**. Con un ciclo A → B → C → A, comparar la previsualización a uno y dos niveles en cada dirección. Ampliar a tres niveles y comprobar que el recorrido termina sin duplicar A. Cancelar la previsualización y verificar que la vista sigue intacta.
+
+### ACL-013 · Guardado de exploraciones
+
+Opción C aprobada en la revisión transversal. Amplía ACL-012.
+
+- **RF-055c**. Guardar la exploración como vista estática de la revisión capturada o como vista dinámica vinculada al modelo actual. Conservar en ambas la tabla de origen, profundidad, dirección, filtros, distribución y personalizaciones. La estática conserva la estructura capturada. En la dinámica, previsualizar las diferencias antes de incorporar cambios estructurales.
+- **CA-055e**. Guardar la misma exploración en ambas modalidades. Proponer una nueva tabla relacionada dentro del filtro y otra fuera de él. Comprobar que la vista dinámica anticipa solo la incorporación de la primera y que la estática conserva la composición original tras aceptar el cambio.
+
+## Criterios de éxito compartidos
+
+- **OUT-003**. Se crean, guardan y recuperan diagramas de todos los lenguajes admitidos. Se puede importar, editar, exportar y reabrir una secuencia PlantUML sin Java. Las conversiones entre las tres sintaxis conservan los participantes y el orden de los mensajes compatibles y advierten de pérdidas antes de confirmar.
+
+## Dependencias y límites
+
+- 003 publica el contrato de escena y diagnósticos. 006–009 lo implementan en paralelo. Las pruebas de extremo a extremo de 004 y 005 necesitan adaptadores reales. 011 puede preparar codificadores con escenas de prueba, pero se cierra con los lenguajes reales.
+
+## Inventario preliminar de referencia
+
+Escenarios propuestos, pendientes de contraste con la versión etiquetada.
+
+| ID | Responsable | Capacidad | Comprobación |
+|---|---|---|---|
+| PAR-001 | HU-006 | Cardinalidad ER | Comprobar ambos extremos de una relación uno a muchos tras reabrir. |
+
+## Diseño de interacción
+
+Consultar [UX-006 y su cobertura en el prototipo](../../docs/ux/README.md) y el [ejemplo navegable](../../docs/ux/index.html).
+
+## Estado del traspaso
+
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
