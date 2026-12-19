@@ -111,4 +111,10 @@ func main() {
 	escribirZip("mayusculas-duplicadas.diagramas", con(entrada{nombre: "MODELOS/VENTAS.dbml", datos: []byte(dbmlVentas)}))
 	// 10 MiB de ceros: relación de compresión muy superior a 100:1 (R-004).
 	escribirZip("entrada-excesiva.diagramas", con(entrada{nombre: "modelos/enorme.dbml", datos: make([]byte, 10<<20)}))
+	// 002 T036 (R1-16): nombres que Windows interpreta de otra forma.
+	escribirZip("flujo-alternativo.diagramas", con(entrada{nombre: "modelos/ventas.dbml:oculto", datos: []byte("x")}))
+	escribirZip("punto-final.diagramas", con(entrada{nombre: "modelos/ventas.dbml.", datos: []byte("x")}))
+	escribirZip("nombre-reservado.diagramas", con(entrada{nombre: "modelos/con.txt", datos: []byte("x")}))
+	escribirZip("nombre-corto.diagramas", con(entrada{nombre: "MODELO~1/ventas.dbml", datos: []byte("x")}))
+	escribirZip("prefijo-extendido.diagramas", con(entrada{nombre: `\\?\C:\fuera.txt`, datos: []byte("x")}))
 }

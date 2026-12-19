@@ -25,4 +25,6 @@ Archivo `manifest.json` en UTF-8 sin BOM, en la raíz de la carpeta y del paquet
 - **Rutas.** Relativas, con `/`, sin `..`, sin unidad ni raíz, únicas sin distinguir mayúsculas.
 - **Prohibido.** Rutas absolutas, nombre de usuario, confianza, credenciales y rutas de vínculos.
 - **Topes.** Según D-002-2.
-- **Errores.** `PRY-MANIFIESTO-ILEGIBLE`, `PRY-FORMATO-POSTERIOR`, `PRY-RUTA-NO-VALIDA`, `PRY-DUPLICADO`, `PRY-TOPE-SUPERADO`.
+- **Topes.** La relación 100:1 se aplica a entradas de más de 1 MiB descomprimido, para no rechazar archivos pequeños y repetitivos (decidido por delegación en T013; se revisa con la medición de T034). Los bytes se cuentan al descomprimir, sin fiarse del encabezado (T036).
+- **Nombres de Windows.** También se rechazan flujos alternativos (`archivo:flujo`), nombres acabados en punto o espacio, nombres reservados con o sin extensión (`con.txt`), nombres cortos con `~` seguido de cifra, el prefijo `\\?\` y las letras de unidad (T036).
+- **Errores.** `PRY-MANIFIESTO-ILEGIBLE`, `PRY-FORMATO-POSTERIOR`, `PRY-RUTA-NO-VALIDA`, `PRY-DUPLICADO`, `PRY-TOPE-SUPERADO`, `PRY-PAQUETE-ILEGIBLE` (ZIP dañado o datos que no coinciden con el encabezado) y `PRY-COMPLEMENTO-ILEGIBLE` (complemento visual no válido).

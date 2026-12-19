@@ -11,3 +11,8 @@ Generados con `go run tests/fixtures/proyectos/generar.go` desde la raíz (002 T
 | `hostiles/enlace-simbolico.diagramas` | Entrada marcada como enlace simbólico (CA-097). |
 | `hostiles/mayusculas-duplicadas.diagramas` | Dos rutas que solo difieren en mayúsculas (CA-097). |
 | `hostiles/entrada-excesiva.diagramas` | 10 MiB de ceros comprimidos: supera la relación 100:1 de R-004 (CA-097). |
+| `hostiles/flujo-alternativo.diagramas` | Entrada con flujo alternativo `archivo:flujo` (T036). |
+| `hostiles/punto-final.diagramas` | Nombre acabado en punto (T036). |
+| `hostiles/nombre-reservado.diagramas` | Nombre reservado con extensión, `con.txt` (T036). |
+| `hostiles/nombre-corto.diagramas` | Nombre corto 8.3 con `~` (T036). |
+| `hostiles/prefijo-extendido.diagramas` | Prefijo `\\?\` con letra de unidad (T036). |

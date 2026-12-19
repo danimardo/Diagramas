@@ -66,13 +66,13 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Proyectos, manifiesto y paquetes (RF-015, RF-021, RF-045, RF-080, RF-096, RF-097, RF-098)
 
-- [ ] T012 [P] [US1] Escribir en rojo las pruebas del manifiesto en `internal/projects/manifiesto_test.go` según [manifiesto.md](contracts/manifiesto.md):
+- [x] T012 [P] [US1] Escribir en rojo las pruebas del manifiesto en `internal/projects/manifiesto_test.go` según [manifiesto.md](contracts/manifiesto.md):
   - propiedades desconocidas conservadas;
   - `Documento.id` estable;
   - `Documento.vinculado` sin ruta en el manifiesto.
   - `Documento del proyecto.tipo` según `data-model.md`.
-- [ ] T013 [P] [US1] Escribir en rojo las pruebas y el fuzzing `FuzzPaquete` de la validación de paquetes con los límites de D-002-2 en `internal/projects/paquete_test.go`: 20.000 entradas, 256 MiB por entrada, 2 GiB en total, proporción 100:1, 32 niveles, 240 caracteres y manifiesto de 16 MiB.
-- [ ] T014 [US1] Implementar en `internal/projects/` el manifiesto, la carpeta, el paquete ZIP (R-003), la validación previa a extraer, la conversión entre carpeta y paquete, el complemento visual y los vínculos locales, hasta pasar T012 y T013.
+- [x] T013 [P] [US1] Escribir en rojo las pruebas y el fuzzing `FuzzPaquete` de la validación de paquetes con los límites de D-002-2 en `internal/projects/paquete_test.go`: 20.000 entradas, 256 MiB por entrada, 2 GiB en total, proporción 100:1, 32 niveles, 240 caracteres y manifiesto de 16 MiB.
+- [x] T014 [US1] Implementar en `internal/projects/` el manifiesto, la carpeta, el paquete ZIP (R-003), la validación previa a extraer, la conversión entre carpeta y paquete, el complemento visual y los vínculos locales, hasta pasar T012 y T013.
 
 ### Recuperación de operaciones (RF-008, RF-090)
 
@@ -144,7 +144,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T033 Con T007: un destino bloqueado (antivirus, OneDrive u otro editor) se reintenta tres veces en 1 s y después falla conservando el temporal y el original; declarar en `research.md` la ventana residual entre la comprobación y la sustitución; pruebas de destino bloqueado (R1-10).
 - [ ] T034 Antes de cerrar 002: conservar los 20 borradores más recientes por documento, contar el deshacer dentro del tope de 1 GB y medir D-002-1 y D-002-2 con un corpus; registrar la medición en `docs/mediciones/historial.md` y ajustar las cifras si no se cumplen (R1-11, R1-18).
 - [ ] T035 Con T019: el nonce de cada fragmento es un prefijo aleatorio de 8 bytes por copia más el índice de 32 bits, y el AAD incluye la bandera de último fragmento; pruebas de truncamiento en un límite, reordenación y fragmento final borrado (R1-15).
-- [ ] T036 Con T013: rechazar flujos alternativos (`archivo:flujo`), nombres con punto o espacio final, nombres reservados con extensión (`con.txt`), nombres cortos con `~`, prefijos `\\?\` y letras de unidad; contar los bytes realmente descomprimidos en streaming; fixtures en el corpus de CA-097 (R1-16).
+- [x] T036 Con T013: rechazar flujos alternativos (`archivo:flujo`), nombres con punto o espacio final, nombres reservados con extensión (`con.txt`), nombres cortos con `~`, prefijos `\\?\` y letras de unidad; contar los bytes realmente descomprimidos en streaming; fixtures en el corpus de CA-097 (R1-16).
 - [x] T037 Con T003: copiar `historial.db` a `historial.db.antes-v<N>` antes de migrar y restaurarlo al arrancar si la migración quedó a medias; prueba de interrupción (R1-17).
 - [ ] T038 Antes de T020: crear `internal/credentials` con la interfaz `Almacen` (`Guardar`, `Leer`, `Olvidar`), un adaptador del Administrador de credenciales de Windows y otro en memoria para pruebas; prueba primero de guardar, leer, olvidar que elimina el secreto, rechazo y revocación (ADR-004). La consumen 002 T020 y 013 T017 (R1-18, R2-23).
 - [ ] T039 Con T022: conectar las rutas que envía otra instancia (evento de 001) al flujo de apertura; prueba e2e (R1-18).
