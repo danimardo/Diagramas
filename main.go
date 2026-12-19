@@ -17,6 +17,7 @@ import (
 
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
+	"diagramas/internal/languages"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
 	"diagramas/internal/storage"
@@ -39,6 +40,7 @@ func init() {
 	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
+	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -127,6 +129,7 @@ func ejecutar() error {
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "",
 	})
 
+	d.Lenguajes = languages.NuevoRegistro() // 006 a 009 registran aquí sus adaptadores
 	c := services.Nuevos(d)
 	servicios := []application.Service{
 		application.NewService(c.Aplicacion),
@@ -139,6 +142,7 @@ func ejecutar() error {
 		application.NewService(c.Copias),
 		application.NewService(c.Sesion),
 		application.NewService(c.Renderizado),
+		application.NewService(c.Busqueda),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

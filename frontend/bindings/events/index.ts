@@ -19,6 +19,11 @@ export const AlmacenEstado = "almacen:estado";
 export const AplicacionAbrir = "aplicacion:abrir";
 
 /**
+ * Name of the custom event "busqueda:progreso".
+ */
+export const BusquedaProgreso = "busqueda:progreso";
+
+/**
  * Name of the custom event "documento:estado".
  */
 export const DocumentoEstado = "documento:estado";

@@ -63,6 +63,14 @@ export interface BorradorDTO {
 }
 
 /**
+ * BusquedaProgresoEventoDTO es la carga de busqueda:progreso.
+ */
+export interface BusquedaProgresoEventoDTO {
+    "operacionId": string;
+    "encontrados": number;
+}
+
+/**
  * CambioDTO sustituye [desde, hasta) en unidades UTF-16.
  */
 export interface CambioDTO {
@@ -113,6 +121,16 @@ export interface ClaveDTO {
 }
 
 /**
+ * CoincidenciaDTO es una coincidencia de un documento; el rango va en unidades
+ * UTF-16 de la revisión abierta.
+ */
+export interface CoincidenciaDTO {
+    "rango": RangoDTO;
+    "contexto": string;
+    "elementoId"?: string;
+}
+
+/**
  * ConcederDTO fija los permisos de un recurso; sin ninguno, revoca.
  */
 export interface ConcederDTO {
@@ -120,6 +138,22 @@ export interface ConcederDTO {
     "recurso": string;
     "lectura": boolean;
     "escritura": boolean;
+}
+
+/**
+ * ConsultaBusquedaDTO es la entrada de Buscar. Go valida la expresión y los
+ * topes (VAL-001); Zod solo da el mensaje inmediato. DocumentoID identifica el
+ * documento del ámbito «documento».
+ */
+export interface ConsultaBusquedaDTO {
+    "texto": string;
+    "modo": string;
+    "ambito": string;
+    "documentoId"?: string;
+    "exacta": boolean;
+    "mayusculas": boolean;
+    "regex": boolean;
+    "tipos": string[] | null;
 }
 
 /**
@@ -294,6 +328,15 @@ export interface EventoFrontendDTO {
     "codigo": string;
     "operacion"?: string;
     "campos": { [_ in string]?: string } | null;
+}
+
+/**
+ * GrupoBusquedaDTO reúne las coincidencias de un documento de un proyecto.
+ */
+export interface GrupoBusquedaDTO {
+    "proyecto": string;
+    "documentoId": string;
+    "coincidencias": CoincidenciaDTO[] | null;
 }
 
 /**
@@ -538,6 +581,16 @@ export interface RestaurarCopiaDTO {
     "copiaId": string;
     "destino": string;
     "contrasena"?: string;
+}
+
+/**
+ * ResultadoBusquedaDTO es el estado de una búsqueda: aceptada no es terminada.
+ */
+export interface ResultadoBusquedaDTO {
+    "operacionId": string;
+    "terminada": boolean;
+    "estado"?: string;
+    "grupos": GrupoBusquedaDTO[] | null;
 }
 
 /**
