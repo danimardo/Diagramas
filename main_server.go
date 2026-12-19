@@ -59,7 +59,10 @@ func nuevoEntorno() (entorno, error) {
 			}
 			op.Assets.Middleware = proteger(secreto, origen)
 		},
-		ventana: func(app *application.App, _ *services.Dependencias) {
+		ventana: func(app *application.App, d *services.Dependencias) {
+			// ApplicationStarted no se emite en la server build: sin esto el
+			// borrador y el guardado automático no se ejercitarían en las e2e.
+			go nucleoEnMarcha(app.Context(), d.Nucleo)
 			go vigilarSistema(app.Context(), ficheroSistema, func() { services.NotificarApariencia(deps) })
 		},
 	}, nil

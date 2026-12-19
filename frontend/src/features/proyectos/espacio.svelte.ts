@@ -46,6 +46,16 @@ export function cambioMinimo(antes: string, despues: string): Cambio | null {
   return { desde: i, hasta: fa, texto: despues.slice(i, fd) };
 }
 
+/** Aviso de RF-015a: el proyecto que se intenta abrir ya está abierto desde otra ruta. */
+export interface DuplicadoPendiente {
+  /** Ruta que se intentaba abrir. */
+  ruta: string;
+  paquete: boolean;
+  nombre: string;
+  /** Ruta con la que el proyecto ya está abierto. */
+  abierto: string;
+}
+
 function codigo(e: unknown): string {
   return e instanceof FalloDominio ? e.codigo : "APP-ERROR";
 }
@@ -75,7 +85,8 @@ export function crearEspacio(p: PuertosEspacio) {
 
   // Origen de cada pestaña para reabrirla en la próxima sesión (PAR-028).
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  const rutasProyecto = new Map<string, { ruta: string; paquete: boolean }>();
+  const rutasProyecto = new Map<string, { ruta: string; paquete: boolean; copia?: boolean }>();
+  let duplicado = $state<DuplicadoPendiente | null>(null);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const rutasDocumento = new Map<string, string>();
   let restaurando = false;
@@ -125,9 +136,11 @@ export function crearEspacio(p: PuertosEspacio) {
       return dto;
     }
     if (!proyectos.some((x) => x.id === r.proyectoId)) {
-      const pr = r.proyecto.paquete ? await p.proyectos.abrirPaquete(r.proyecto.ruta) : await p.proyectos.abrirCarpeta(r.proyecto.ruta);
+      const { ruta, paquete, copia } = r.proyecto;
+      const abrir = paquete ? p.proyectos.abrirPaquete : p.proyectos.abrirCarpeta;
+      const pr = await (copia ? abrir(ruta, true) : abrir(ruta));
       incorporarProyecto(pr);
-      rutasProyecto.set(pr.id, r.proyecto);
+      rutasProyecto.set(pr.id, { ruta, paquete, ...(copia ? { copia: true } : {}) });
     }
     return p.documentos.abrir({ proyectoId: r.proyectoId, documentoId: r.documentoId });
   }
@@ -162,6 +175,29 @@ export function crearEspacio(p: PuertosEspacio) {
       ultimoError = codigo(e);
       return undefined;
     }
+  }
+
+  async function abrirProyecto(ruta: string, paquete: boolean, copia: boolean): Promise<ProyectoDTO | undefined> {
+    const abrir = paquete ? p.proyectos.abrirPaquete : p.proyectos.abrirCarpeta;
+    try {
+      ultimoError = null;
+      const pr = await (copia ? abrir(ruta, true) : abrir(ruta));
+      incorporarProyecto(pr);
+      rutasProyecto.set(pr.id, { ruta, paquete, ...(pr.copia ? { copia: true } : {}) });
+      void cargarRecientes();
+      return pr;
+    } catch (e) {
+      if (e instanceof FalloDominio && e.codigo === "PRY-DUPLICADO" && !copia) {
+        duplicado = { ruta, paquete, nombre: e.parametros?.nombre ?? "", abierto: e.parametros?.ruta ?? "" };
+        return undefined;
+      }
+      ultimoError = codigo(e);
+      return undefined;
+    }
+  }
+
+  async function cargarRecientes() {
+    recientes = (await intentar(() => p.proyectos.recientes())) ?? recientes;
   }
 
   async function refrescar(id: string) {
@@ -249,30 +285,31 @@ export function crearEspacio(p: PuertosEspacio) {
       return () => liberar.forEach((f) => f());
     },
 
-    async cargarRecientes() {
-      recientes = (await intentar(() => p.proyectos.recientes())) ?? recientes;
-    },
+    cargarRecientes,
     async quitarReciente(clave: string) {
       await intentar(() => p.proyectos.quitarReciente(clave));
       recientes = recientes.filter((r) => r.clave !== clave);
     },
-    async abrirCarpeta(ruta: string) {
-      const pr = await intentar(() => p.proyectos.abrirCarpeta(ruta));
-      if (pr) {
-        incorporarProyecto(pr);
-        rutasProyecto.set(pr.id, { ruta, paquete: false });
-        void this.cargarRecientes();
-      }
-      return pr;
+    async abrirCarpeta(ruta: string, copia = false) {
+      return abrirProyecto(ruta, false, copia);
     },
-    async abrirPaquete(ruta: string) {
-      const pr = await intentar(() => p.proyectos.abrirPaquete(ruta));
-      if (pr) {
-        incorporarProyecto(pr);
-        rutasProyecto.set(pr.id, { ruta, paquete: true });
-        void this.cargarRecientes();
-      }
-      return pr;
+    async abrirPaquete(ruta: string, copia = false) {
+      return abrirProyecto(ruta, true, copia);
+    },
+    /** Aviso de proyecto duplicado pendiente de decidir (RF-015a). */
+    get duplicado() {
+      return duplicado;
+    },
+    /** «Cancelar»: no se abre nada más. */
+    cancelarDuplicado() {
+      duplicado = null;
+    },
+    /** «Abrir en solo lectura»: repite la apertura confirmando la copia aislada. */
+    async abrirEnSoloLectura() {
+      const d = duplicado;
+      if (!d) return undefined;
+      duplicado = null;
+      return abrirProyecto(d.ruta, d.paquete, true);
     },
     async abrirReciente(r: RecienteDTO) {
       if (r.tipo === "documento") return this.abrirDocumento({ rutaLocal: r.ruta });

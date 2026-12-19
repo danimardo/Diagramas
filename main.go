@@ -126,7 +126,7 @@ func ejecutar() error {
 		}
 	}()
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
-		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "",
+		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 	})
 
 	d.Lenguajes = languages.NuevoRegistro() // 006 a 009 registran aquí sus adaptadores

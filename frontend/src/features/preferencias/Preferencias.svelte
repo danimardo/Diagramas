@@ -3,7 +3,7 @@
   // Cada ajuste se aplica y se guarda al cambiarlo; un valor rechazado se
   // explica junto al control y se conserva el anterior.
   import { onMount } from "svelte";
-  import { Input, Radio, Select } from "../../design-system";
+  import { Input, Radio, Select, Switch } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import { AJUSTES, CATEGORIAS, buscar, type Ajuste, type Categoria } from "./ajustes";
@@ -113,6 +113,18 @@
           <option value={o.valor}>{t(o.texto)}</option>
         {/each}
       </Select>
+    {:else if a.control === "interruptor"}
+      {#if consulta.trim()}<span class="preferencias__categoria-de">{textoCategoria(a.categoria)}</span>{/if}
+      <Switch
+        id="pref-{a.clave}"
+        label={t(a.etiqueta)}
+        checked={estado.preferencias[a.clave] === "activado"}
+        state={error ? "error" : "default"}
+        disabled={estado.ilegibles}
+        aria-describedby={error ? `${idAyuda} ${idError}` : idAyuda}
+        aria-invalid={error ? "true" : undefined}
+        onchange={(e) => estado.cambiar(a.clave, e.currentTarget.checked ? "activado" : "desactivado")}
+      />
     {:else}
       <fieldset class="preferencias__grupo" aria-describedby={error ? `${idAyuda} ${idError}` : idAyuda} disabled={estado.ilegibles}>
         <legend class="preferencias__etiqueta">{t(a.etiqueta)}</legend>

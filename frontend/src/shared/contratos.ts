@@ -10,6 +10,10 @@ export const ADMITIDOS = {
   idioma: ["sistema", ...IDIOMAS],
   apariencia: ["sistema", "claro", "oscuro"],
   efectos: ["automatico", "reducidos", "sin-efectos"],
+  // RF-002 y RF-004: guardado automático desactivado por omisión, con
+  // inactividad en segundos (30 por omisión).
+  autoguardado: ["desactivado", "activado"],
+  intervaloGuardado: ["5", "10", "30", "60", "120"],
 } as const;
 
 export type ClavePreferencia = keyof typeof ADMITIDOS;
@@ -20,6 +24,8 @@ export const preferenciasDTO = z.strictObject({
   idioma: z.enum(ADMITIDOS.idioma),
   apariencia: z.enum(ADMITIDOS.apariencia),
   efectos: z.enum(ADMITIDOS.efectos),
+  autoguardado: z.enum(ADMITIDOS.autoguardado),
+  intervaloGuardado: z.enum(ADMITIDOS.intervaloGuardado),
 });
 export type Preferencias = z.infer<typeof preferenciasDTO>;
 

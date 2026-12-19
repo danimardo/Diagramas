@@ -20,6 +20,7 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
+	"diagramas/internal/preferences"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
 	"diagramas/internal/rendering"
@@ -44,6 +45,21 @@ const (
 	CodigoAlcanceNoValido      = "DOC-ALCANCE-NO-VALIDO"
 	CodigoDecisionNoValida     = "DOC-DECISION-NO-VALIDA"
 	CodigoRecuperacionNoValida = "REC-ACCION-NO-VALIDA"
+	// CodigoProyectoDuplicado avisa de que el identificador ya está abierto
+	// desde otra ruta (RF-015a). Parámetros: ruta de la copia abierta y nombre.
+	CodigoProyectoDuplicado = "PRY-DUPLICADO"
+)
+
+// modoApertura decide qué hacer si el proyecto ya está abierto desde otra ruta.
+type modoApertura int
+
+const (
+	// abrirAvisando rechaza el duplicado con PRY-DUPLICADO (RF-015a).
+	abrirAvisando modoApertura = iota
+	// abrirComoCopia abre el duplicado aislado y en solo lectura.
+	abrirComoCopia
+	// abrirReemplazando sustituye el registro, como al convertir un proyecto.
+	abrirReemplazando
 )
 
 // OpcionesNucleo reúne lo que la composición inyecta para 002.
@@ -60,6 +76,9 @@ type OpcionesNucleo struct {
 	// SinProteccion indica que Base es una base temporal porque la del
 	// historial no abrió (RF-008): el aviso de almacén degradado se repite.
 	SinProteccion bool
+	// Preferencias decide el guardado automático (RF-002, RF-004). Sin ellas
+	// el guardado automático queda desactivado.
+	Preferencias *preferences.Servicio
 }
 
 type proyectoAbierto struct {
@@ -67,6 +86,81 @@ type proyectoAbierto struct {
 	m                                *projects.Manifiesto
 	soloLectura                      bool
 	faltan                           []string
+	// copia: duplicado de otro proyecto abierto, con identidad propia y sin
+	// escritura (RF-015a).
+	copia bool
+}
+
+// origen es la ruta que eligió el usuario: el paquete o la carpeta.
+func (p *proyectoAbierto) origen() string {
+	if p.paquete != "" {
+		return p.paquete
+	}
+	return p.raiz
+}
+
+// idCopia deriva de forma estable el identificador de una copia duplicada a
+// partir del original y de su ruta, con formato UUID.
+func idCopia(id, origen string) string {
+	h := sha256.Sum256([]byte("copia|" + id + "|" + claveDestino(origen)))
+	b := h[:16]
+	b[6] = b[6]&0x0f | 0x50
+	b[8] = b[8]&0x3f | 0x80
+	x := hex.EncodeToString(b)
+	return x[0:8] + "-" + x[8:12] + "-" + x[12:16] + "-" + x[16:20] + "-" + x[20:32]
+}
+
+// decidirApertura aplica RF-015a y dice si el proyecto debe aislarse como copia.
+func (n *Nucleo) decidirApertura(id, origen string, modo modoApertura) (bool, error) {
+	if modo == abrirReemplazando {
+		return false, nil
+	}
+	n.mu.Lock()
+	ex := n.proyectos[id]
+	n.mu.Unlock()
+	switch {
+	case ex == nil:
+		return modo == abrirComoCopia, nil
+	case claveDestino(ex.origen()) == claveDestino(origen):
+		return false, nil
+	case !existe(ex.origen()):
+		// El proyecto abierto se movió o se borró: la ruta nueva lo sustituye
+		// (relocalizar un reciente no es un duplicado).
+		return false, nil
+	case modo == abrirComoCopia:
+		return true, nil
+	}
+	return false, validation.Nuevo(CodigoProyectoDuplicado, map[string]string{"ruta": ex.origen(), "nombre": ex.m.Proyecto.Nombre})
+}
+
+func existe(ruta string) bool {
+	_, err := os.Stat(ruta)
+	return err == nil
+}
+
+// aislar da al proyecto y a sus documentos identificadores propios, que no
+// chocan con los del original y se repiten al volver a abrir la misma ruta.
+// Solo cambia la memoria: ningún archivo se reescribe.
+func aislar(pa *projects.ProyectoAbierto, origen string) {
+	m := pa.Manifiesto
+	m.Proyecto.ID = idCopia(m.Proyecto.ID, origen)
+	nuevos := map[string]string{}
+	for i := range m.Documentos {
+		viejo := m.Documentos[i].ID
+		m.Documentos[i].ID = idCopia(viejo, origen)
+		nuevos[viejo] = m.Documentos[i].ID
+	}
+	for i := range m.Vistas {
+		if v, ok := nuevos[m.Vistas[i].Documento]; ok {
+			m.Vistas[i].Documento = v
+		}
+	}
+	for i, f := range pa.Faltan {
+		if v, ok := nuevos[f]; ok {
+			pa.Faltan[i] = v
+		}
+	}
+	pa.SoloLectura = true
 }
 
 type instantanea struct {
@@ -249,6 +343,8 @@ func (n *Nucleo) restringir(ctx context.Context, p *proyectoAbierto, docID strin
 	switch {
 	case recuperando:
 		motivo = "recuperacion"
+	case p.copia:
+		motivo = "copia-duplicada"
 	case p.soloLectura:
 		motivo = "formato-posterior"
 	case !n.confianza.Permite(ctx, p.id, trust.RecursoProyecto, trust.Escritura):
@@ -283,7 +379,7 @@ func (n *Nucleo) registrarProyecto(p *proyectoAbierto) {
 }
 
 // abrirCarpeta registra un proyecto en carpeta.
-func (n *Nucleo) abrirCarpeta(ctx context.Context, raiz string) (*proyectoAbierto, error) {
+func (n *Nucleo) abrirCarpeta(ctx context.Context, raiz string, modo modoApertura) (*proyectoAbierto, error) {
 	if !filepath.IsAbs(raiz) {
 		return nil, validation.Nuevo(projects.CodigoRutaNoValida, nil)
 	}
@@ -291,7 +387,14 @@ func (n *Nucleo) abrirCarpeta(ctx context.Context, raiz string) (*proyectoAbiert
 	if err != nil {
 		return nil, err
 	}
-	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: raiz, m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan}
+	copia, err := n.decidirApertura(pa.Manifiesto.Proyecto.ID, raiz, modo)
+	if err != nil {
+		return nil, err
+	}
+	if copia {
+		aislar(pa, raiz)
+	}
+	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: raiz, m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan, copia: copia}
 	n.registrarProyecto(p)
 	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: raiz, Nombre: p.m.Proyecto.Nombre}))
 	return p, nil
@@ -299,7 +402,7 @@ func (n *Nucleo) abrirCarpeta(ctx context.Context, raiz string) (*proyectoAbiert
 
 // abrirPaquete valida el paquete y lo extrae en una carpeta de trabajo
 // propia; al guardar se vuelve a empaquetar.
-func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string) (*proyectoAbierto, error) {
+func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string, modo modoApertura) (*proyectoAbierto, error) {
 	if !filepath.IsAbs(ruta) {
 		return nil, validation.Nuevo(projects.CodigoRutaNoValida, nil)
 	}
@@ -317,7 +420,15 @@ func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string) (*proyectoAbiert
 	if err != nil {
 		return nil, err
 	}
-	trabajo := filepath.Join(n.op.Datos, "trabajo", inf.Manifiesto.Proyecto.ID)
+	copia, err := n.decidirApertura(inf.Manifiesto.Proyecto.ID, ruta, modo)
+	if err != nil {
+		return nil, err
+	}
+	idTrabajo := inf.Manifiesto.Proyecto.ID
+	if copia {
+		idTrabajo = idCopia(idTrabajo, ruta) // no pisar la carpeta de trabajo del original
+	}
+	trabajo := filepath.Join(n.op.Datos, "trabajo", idTrabajo)
 	if err = os.RemoveAll(trabajo); err != nil { // carpeta propia de la aplicación
 		return nil, err
 	}
@@ -331,8 +442,11 @@ func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string) (*proyectoAbiert
 	if err != nil {
 		return nil, err
 	}
+	if copia {
+		aislar(pa, ruta)
+	}
 	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: trabajo, paquete: ruta, huellaPaquete: huellaArchivo(ruta),
-		m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan}
+		m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan, copia: copia}
 	n.registrarProyecto(p)
 	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: ruta, Nombre: p.m.Proyecto.Nombre}))
 	return p, nil
@@ -465,12 +579,12 @@ func (n *Nucleo) AbrirRecibidas(ctx context.Context, rutas []string) ResultadoRe
 		switch {
 		case strings.EqualFold(filepath.Ext(r), ".diagramas"):
 			var p *proyectoAbierto
-			if p, err = n.abrirPaquete(ctx, r); err == nil {
+			if p, err = n.abrirPaquete(ctx, r, abrirAvisando); err == nil {
 				err = n.anotarProyecto(ctx, &res, p)
 			}
 		case strings.EqualFold(filepath.Base(r), "manifest.json"):
 			var p *proyectoAbierto
-			if p, err = n.abrirCarpeta(ctx, filepath.Dir(r)); err == nil {
+			if p, err = n.abrirCarpeta(ctx, filepath.Dir(r), abrirAvisando); err == nil {
 				err = n.anotarProyecto(ctx, &res, p)
 			}
 		default:
@@ -510,7 +624,14 @@ func (n *Nucleo) Tic(ctx context.Context) {
 	planes := make(map[string]*documents.Planificador, len(n.planes))
 	maps.Copy(planes, n.planes)
 	n.mu.Unlock()
+	// RF-002: el guardado automático está desactivado por omisión; el borrador
+	// y el punto automático no dependen de él.
+	autoguardado, intervalo := false, documents.IntervaloInicial
+	if n.op.Preferencias != nil && len(planes) > 0 {
+		autoguardado, intervalo = n.op.Preferencias.Autoguardado() //nolint:contextcheck // lectura breve de preferencias, sin cancelación
+	}
 	for id, p := range planes {
+		_ = p.FijarIntervalo(intervalo) // los valores de preferencias ya están validados
 		inst, err := n.docs.Instantanea(id)
 		if err != nil {
 			continue
@@ -518,7 +639,7 @@ func (n *Nucleo) Tic(ctx context.Context) {
 		acc := p.Tic(ahora, documents.Situacion{
 			Modificado:   inst.Estado == documents.Modificado || inst.Estado == documents.FalloAlGuardar,
 			TieneRuta:    inst.Ruta != "" && !inst.SoloLectura,
-			Autoguardado: true,
+			Autoguardado: autoguardado,
 			EnConflicto:  inst.Estado == documents.EnConflicto,
 		})
 		if acc.Borrador {

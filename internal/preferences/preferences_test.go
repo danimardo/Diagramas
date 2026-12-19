@@ -156,3 +156,80 @@ func TestResolucion(t *testing.T) {
 		t.Fatal("ResolverApariencia")
 	}
 }
+
+// 002 T041 (RF-002, RF-004, PAR-026): guardado automático y su intervalo.
+
+func TestGuardadoAutomaticoInicialDesactivadoCadaTreintaSegundos(t *testing.T) {
+	s := abrir(t, filepath.Join(t.TempDir(), "preferencias.db"))
+	p, err := s.Obtener()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Autoguardado != "desactivado" || p.IntervaloGuardado != "30" {
+		t.Fatalf("iniciales: %+v", p)
+	}
+	activo, intervalo := s.Autoguardado()
+	if activo || intervalo != 30*time.Second {
+		t.Fatalf("vigente: %v %v", activo, intervalo)
+	}
+}
+
+func TestGuardadoAutomaticoSeActivaYCambiaDeIntervalo(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	s := abrir(t, ruta)
+	for _, c := range [][2]string{{"autoguardado", "activado"}, {"intervaloGuardado", "120"}} {
+		if _, err := s.Actualizar(c[0], c[1]); err != nil {
+			t.Fatalf("%v: %v", c, err)
+		}
+	}
+	activo, intervalo := s.Autoguardado()
+	if !activo || intervalo != 120*time.Second {
+		t.Fatalf("vigente: %v %v", activo, intervalo)
+	}
+	// Persiste tras reabrir.
+	s.Cerrar()
+	s2 := abrir(t, ruta)
+	if activo, intervalo = s2.Autoguardado(); !activo || intervalo != 120*time.Second {
+		t.Fatalf("tras reabrir: %v %v", activo, intervalo)
+	}
+	for _, i := range []string{"5", "10", "30", "60", "120"} {
+		if err := Validar("intervaloGuardado", i); err != nil {
+			t.Fatalf("%s s debe admitirse: %v", i, err)
+		}
+	}
+}
+
+func TestGuardadoAutomaticoRechazaValoresFueraDeRango(t *testing.T) {
+	s := abrir(t, filepath.Join(t.TempDir(), "preferencias.db"))
+	for _, c := range [][2]string{{"intervaloGuardado", "0"}, {"intervaloGuardado", "4"}, {"intervaloGuardado", "15"},
+		{"intervaloGuardado", "121"}, {"intervaloGuardado", "-30"}, {"intervaloGuardado", "30s"}, {"autoguardado", "si"}, {"autoguardado", ""}} {
+		if _, err := s.Actualizar(c[0], c[1]); !validation.Es(err, CodigoValorNoAdmitido) {
+			t.Fatalf("%v: %v", c, err)
+		}
+	}
+	activo, intervalo := s.Autoguardado()
+	if activo || intervalo != 30*time.Second {
+		t.Fatalf("un rechazo no cambia nada: %v %v", activo, intervalo)
+	}
+}
+
+func TestRestablecerDevuelveElGuardadoAutomaticoAInicial(t *testing.T) {
+	s := abrir(t, filepath.Join(t.TempDir(), "preferencias.db"))
+	_, _ = s.Actualizar("autoguardado", "activado")
+	_, _ = s.Actualizar("intervaloGuardado", "5")
+	p, err := s.Restablecer()
+	if err != nil || p.Autoguardado != "desactivado" || p.IntervaloGuardado != "30" {
+		t.Fatalf("restablecido: %+v %v", p, err)
+	}
+}
+
+func TestGuardadoAutomaticoIlegibleUsaIniciales(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	if err := os.WriteFile(ruta, []byte("no es sqlite, es basura suficiente para fallar"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := abrir(t, ruta)
+	if activo, intervalo := s.Autoguardado(); activo || intervalo != 30*time.Second {
+		t.Fatalf("ilegible: %v %v", activo, intervalo)
+	}
+}

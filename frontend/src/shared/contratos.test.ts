@@ -27,8 +27,26 @@ describe("casos compartidos de CambioPreferencia", () => {
 
 describe("respuestas de Go", () => {
   it("acepta unas preferencias completas y rechaza campos de más", () => {
-    expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico" }).success).toBe(true);
-    expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico", x: 1 }).success).toBe(false);
+    expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30" }).success).toBe(true);
+    expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", x: 1 }).success).toBe(false);
+  });
+
+  it("T041: acepta el guardado automático y su intervalo y rechaza lo que Go no admite", () => {
+    const base = { idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "activado", intervaloGuardado: "120" };
+    expect(preferenciasDTO.safeParse(base).success).toBe(true);
+    expect(preferenciasDTO.safeParse({ ...base, intervaloGuardado: "15" }).success).toBe(false);
+    expect(preferenciasDTO.safeParse({ ...base, autoguardado: "si" }).success).toBe(false);
+    const { autoguardado: _a, ...sin } = base;
+    expect(preferenciasDTO.safeParse(sin).success).toBe(false);
+  });
+
+  it("T041: validarCambio aplica el rango de RF-004 como Go", () => {
+    for (const v of ["5", "10", "30", "60", "120"]) expect(validarCambio({ clave: "intervaloGuardado", valor: v })).toBeNull();
+    for (const v of ["0", "4", "15", "121", "-30", "30s", ""]) {
+      expect(validarCambio({ clave: "intervaloGuardado", valor: v })).toBe("PRF-VALOR-NO-ADMITIDO");
+    }
+    expect(validarCambio({ clave: "autoguardado", valor: "activado" })).toBeNull();
+    expect(validarCambio({ clave: "autoguardado", valor: "si" })).toBe("PRF-VALOR-NO-ADMITIDO");
   });
 
   it("rechaza un estado con un tema desconocido", () => {

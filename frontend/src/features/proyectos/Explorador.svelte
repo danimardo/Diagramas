@@ -31,6 +31,7 @@
           <Icon name="folder" />
           <span class="proyecto__nombre">{p.nombre}</span>
           {#if p.ajeno}<span role="img" aria-label={t("ajeno.titulo")} title={t("ajeno.titulo")}><Icon name="shield" /></span>{/if}
+          {#if p.copia}<span class="proyecto__etiqueta" data-copia>{t("duplicado.etiqueta")}</span>{/if}
         </div>
         <div class="proyecto__acciones">
           <Button size="sm" variant="ghost" onclick={() => espacio.guardarTodo()}>{t("explorador.guardar")}</Button>
@@ -123,5 +124,12 @@
   }
   .punto {
     color: var(--text-accent);
+  }
+  .proyecto__etiqueta {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    font-size: var(--text-caption-size);
   }
 </style>

@@ -107,3 +107,43 @@ func TestPuntoAutomaticoCadaCincoMinutosDeEdicion(t *testing.T) {
 		t.Fatalf("11 minutos de edición dan 2 puntos: %d", puntos)
 	}
 }
+
+// 002 T041 (RF-002, RF-004, PAR-026): guardado automático configurable.
+
+func TestAutoguardadoDesactivadoNoGuardaPeroElBorradorSigue(t *testing.T) {
+	p, _ := NuevoPlanificador(IntervaloInicial, t0)
+	p.Cambio(t0)
+	s := situacion()
+	s.Autoguardado = false
+	a := p.Tic(t0.Add(5*time.Second), s)
+	if !a.Borrador {
+		t.Fatal("el borrador cada 5 s sigue activo con el guardado automático desactivado")
+	}
+	if a := p.Tic(t0.Add(10*time.Minute), s); a.Guardar {
+		t.Fatal("desactivado no guarda nunca, por larga que sea la inactividad")
+	}
+	// Al activarlo, el cambio pendiente se guarda tras el intervalo de inactividad.
+	if a := p.Tic(t0.Add(10*time.Minute), situacion()); !a.Guardar {
+		t.Fatal("al activarlo se guarda lo pendiente")
+	}
+}
+
+func TestFijarIntervaloCambiaLaInactividadExigida(t *testing.T) {
+	p, _ := NuevoPlanificador(IntervaloInicial, t0)
+	p.Cambio(t0)
+	if err := p.FijarIntervalo(10 * time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if a := p.Tic(t0.Add(9*time.Second), situacion()); a.Guardar {
+		t.Fatal("antes de 10 s no se guarda")
+	}
+	if a := p.Tic(t0.Add(10*time.Second), situacion()); !a.Guardar {
+		t.Fatal("a los 10 s se guarda con el intervalo nuevo")
+	}
+	if err := p.FijarIntervalo(7 * time.Second); !validation.Es(err, CodigoIntervaloNoValido) {
+		t.Fatalf("7 s se rechaza: %v", err)
+	}
+	if a := p.Tic(t0.Add(10*time.Second), situacion()); !a.Guardar {
+		t.Fatal("un intervalo rechazado conserva el anterior")
+	}
+}

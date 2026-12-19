@@ -138,6 +138,10 @@ type PreferenciasDTO struct {
 	Idioma     string `json:"idioma"`
 	Apariencia string `json:"apariencia"`
 	Efectos    string `json:"efectos"`
+	// Guardado y recuperación (RF-002, RF-004): `desactivado` o `activado` y
+	// segundos de inactividad (5, 10, 30, 60 o 120).
+	Autoguardado      string `json:"autoguardado"`
+	IntervaloGuardado string `json:"intervaloGuardado"`
 }
 
 // CambioPreferenciaDTO es una actualización de una preferencia.
@@ -158,7 +162,8 @@ func (c *CambioPreferenciaDTO) UnmarshalJSON(datos []byte) error {
 }
 
 func dto(p preferences.Preferencias) PreferenciasDTO {
-	return PreferenciasDTO{Idioma: p.Idioma, Apariencia: p.Apariencia, Efectos: p.Efectos}
+	return PreferenciasDTO{Idioma: p.Idioma, Apariencia: p.Apariencia, Efectos: p.Efectos,
+		Autoguardado: p.Autoguardado, IntervaloGuardado: p.IntervaloGuardado}
 }
 
 // PreferenciasService lee y cambia las preferencias.

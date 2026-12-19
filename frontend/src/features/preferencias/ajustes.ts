@@ -3,20 +3,21 @@
 import { ADMITIDOS, IDIOMAS, type ClavePreferencia } from "../../shared/contratos";
 import type { ClaveTexto } from "../../shared/i18n/index.svelte";
 
-export type Categoria = "general" | "apariencia";
+export type Categoria = "general" | "apariencia" | "guardado";
 
 export interface Ajuste {
   clave: ClavePreferencia;
   categoria: Categoria;
   etiqueta: ClaveTexto;
   ayuda: ClaveTexto;
-  control: "selector" | "opciones";
+  control: "selector" | "opciones" | "interruptor";
   opciones: ReadonlyArray<{ valor: string; texto: ClaveTexto }>;
 }
 
 export const CATEGORIAS: ReadonlyArray<{ id: Categoria; texto: ClaveTexto }> = [
   { id: "general", texto: "pref.cat.general" },
   { id: "apariencia", texto: "pref.cat.apariencia" },
+  { id: "guardado", texto: "pref.cat.guardado" },
 ];
 
 export const AJUSTES: readonly Ajuste[] = [
@@ -46,6 +47,23 @@ export const AJUSTES: readonly Ajuste[] = [
     ayuda: "pref.efectos.ayuda",
     control: "opciones",
     opciones: ADMITIDOS.efectos.map((v) => ({ valor: v, texto: `pref.efectos.${v}` as ClaveTexto })),
+  },
+  // 002 (RF-002, RF-004): el interruptor guarda `activado` o `desactivado`.
+  {
+    clave: "autoguardado",
+    categoria: "guardado",
+    etiqueta: "pref.autoguardado",
+    ayuda: "pref.autoguardado.ayuda",
+    control: "interruptor",
+    opciones: ADMITIDOS.autoguardado.map((v) => ({ valor: v, texto: `pref.autoguardado.${v}` as ClaveTexto })),
+  },
+  {
+    clave: "intervaloGuardado",
+    categoria: "guardado",
+    etiqueta: "pref.intervaloGuardado",
+    ayuda: "pref.intervaloGuardado.ayuda",
+    control: "selector",
+    opciones: ADMITIDOS.intervaloGuardado.map((v) => ({ valor: v, texto: `pref.intervaloGuardado.${v}` as ClaveTexto })),
   },
 ];
 

@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"slices"
 	"time"
 
 	"diagramas/internal/validation"
@@ -68,6 +69,16 @@ func NuevoPlanificador(intervalo time.Duration, ahora time.Time) (*Planificador,
 		return nil, validation.Nuevo(CodigoIntervaloNoValido, nil)
 	}
 	return &Planificador{intervalo: intervalo, ultimoBorrador: ahora}, nil
+}
+
+// FijarIntervalo cambia la inactividad exigida para guardar solo (RF-004).
+// Un valor no admitido se rechaza y se conserva el anterior.
+func (p *Planificador) FijarIntervalo(intervalo time.Duration) error {
+	if !slices.Contains(IntervalosAdmitidos, intervalo) {
+		return validation.Nuevo(CodigoIntervaloNoValido, nil)
+	}
+	p.intervalo = intervalo
+	return nil
 }
 
 // Cambio anota una edición.

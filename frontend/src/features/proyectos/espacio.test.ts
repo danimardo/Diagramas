@@ -16,6 +16,7 @@ const proyecto: ProyectoDTO = {
   paquete: false,
   soloLectura: false,
   ajeno: true,
+  copia: false,
   documentos: [{ id: "d1", ruta: "modelos/ventas.dbml", tipo: "dbml", vinculado: false, pendiente: false }],
 };
 
@@ -304,5 +305,74 @@ describe("recientes", () => {
     await e.abrirCarpeta("C:\\ventas");
     await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
     expect(p.proyectos.recientes).toHaveBeenCalledTimes(2);
+  });
+});
+
+// 002 T042 (RF-015a, CA-015a): el aviso de un proyecto duplicado.
+describe("proyecto duplicado", () => {
+  const duplicado = () =>
+    new FalloDominio({ codigo: "PRY-DUPLICADO", parametros: { ruta: "C:\\ventas", nombre: "Ventas" } });
+  const copia: ProyectoDTO = { ...proyecto, id: "p1-copia", soloLectura: true, copia: true };
+
+  it("avisa con la copia ya abierta y no abre nada ni lo cuenta como error", async () => {
+    const { p } = puertos();
+    p.proyectos.abrirCarpeta = vi.fn(async () => {
+      throw duplicado();
+    });
+    const e = crearEspacio(p);
+    await e.abrirCarpeta("C:\\otra\\ventas");
+    expect(e.duplicado).toEqual({ ruta: "C:\\otra\\ventas", paquete: false, nombre: "Ventas", abierto: "C:\\ventas" });
+    expect(e.proyectos).toHaveLength(0);
+    expect(e.ultimoError).toBeNull();
+  });
+
+  it("Cancelar cierra el aviso sin abrir nada más", async () => {
+    const { p } = puertos();
+    p.proyectos.abrirPaquete = vi.fn(async () => {
+      throw duplicado();
+    });
+    const e = crearEspacio(p);
+    await e.abrirPaquete("C:\\otra.diagramas");
+    expect(e.duplicado?.paquete).toBe(true);
+    e.cancelarDuplicado();
+    expect(e.duplicado).toBeNull();
+    expect(p.proyectos.abrirPaquete).toHaveBeenCalledTimes(1);
+    expect(e.proyectos).toHaveLength(0);
+  });
+
+  it("Abrir en solo lectura repite la apertura confirmada y recuerda la copia para la sesión", async () => {
+    const { p } = puertos();
+    p.proyectos.abrirCarpeta = vi
+      .fn()
+      .mockRejectedValueOnce(duplicado())
+      .mockResolvedValueOnce(copia);
+    const e = crearEspacio(p);
+    await e.abrirCarpeta("C:\\otra\\ventas");
+    await e.abrirEnSoloLectura();
+    expect(p.proyectos.abrirCarpeta).toHaveBeenLastCalledWith("C:\\otra\\ventas", true);
+    expect(e.duplicado).toBeNull();
+    expect(e.proyectos.map((x) => x.id)).toEqual(["p1-copia"]);
+    // La sesión guarda que es una copia para reabrirla en solo lectura tras reiniciar.
+    vi.useFakeTimers();
+    try {
+      await e.abrirDocumento({ proyectoId: "p1-copia", documentoId: "d1" });
+      await vi.advanceTimersByTimeAsync(600);
+      const [pestanas] = (p.sesion.guardar as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [{ vista: string }[]];
+      expect(JSON.parse(pestanas[0]!.vista).ref.proyecto).toEqual({ ruta: "C:\\otra\\ventas", paquete: false, copia: true });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("al restaurar la sesión una copia se reabre confirmada, sin avisar", async () => {
+    const { p } = puertos();
+    p.proyectos.abrirCarpeta = vi.fn(async () => copia);
+    p.sesion.cargar = vi.fn(async () => [
+      { documentoId: "d1", vista: JSON.stringify({ ref: { proyecto: { ruta: "C:\\otra\\ventas", paquete: false, copia: true }, proyectoId: "p1-copia", documentoId: "d1" } }) },
+    ]);
+    const e = crearEspacio(p);
+    await e.restaurarSesion();
+    expect(p.proyectos.abrirCarpeta).toHaveBeenCalledWith("C:\\otra\\ventas", true);
+    expect(e.duplicado).toBeNull();
   });
 });

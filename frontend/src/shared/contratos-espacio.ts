@@ -58,6 +58,8 @@ export const proyectoDTO = z.strictObject({
   paquete: z.boolean(),
   soloLectura: z.boolean(),
   ajeno: z.boolean(),
+  // RF-015a: duplicado abierto aislado y en solo lectura.
+  copia: z.boolean(),
   documentos: z.array(documentoProyectoDTO),
 });
 export type ProyectoDTO = z.infer<typeof proyectoDTO>;
@@ -136,7 +138,7 @@ export type PestanaSesionDTO = z.infer<typeof pestanaSesionDTO>;
 /** Vista opaca de una pestaña en la sesión: cómo reabrirla y su selección. */
 export const vistaSesion = z.object({
   ref: z.union([
-    z.object({ proyecto: z.object({ ruta: z.string().max(1024), paquete: z.boolean() }), proyectoId: id, documentoId: id }),
+    z.object({ proyecto: z.object({ ruta: z.string().max(1024), paquete: z.boolean(), copia: z.boolean().optional() }), proyectoId: id, documentoId: id }),
     z.object({ rutaLocal: z.string().max(1024) }),
     z.object({ sinTitulo: z.literal(true), nombre: z.string().max(260), tipo: z.string().max(32) }),
   ]),

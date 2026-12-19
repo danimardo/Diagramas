@@ -96,6 +96,12 @@ const es = {
   "motivo.formato-posterior": "formato de una versión posterior",
   "motivo.recuperacion": "recuperación pendiente",
   "motivo.otro": "sin permiso de escritura",
+  "motivo.copia-duplicada": "copia duplicada",
+  "duplicado.titulo": "Este proyecto ya está abierto",
+  "duplicado.texto": "«{nombre}» ya está abierto desde {abierto}. Puedes abrir esta segunda copia en solo lectura, sin mezclar sus documentos, historial ni pestañas con los del original, o cancelar. No se modifica ningún archivo.",
+  "duplicado.soloLectura": "Abrir en solo lectura",
+  "duplicado.etiqueta": "Copia duplicada",
+  "duplicado.error": "No se pudo abrir el proyecto duplicado.",
 } as const;
 
 type Claves = keyof typeof es;
@@ -196,6 +202,12 @@ const en: Record<Claves, string> = {
   "motivo.formato-posterior": "format from a later version",
   "motivo.recuperacion": "pending recovery",
   "motivo.otro": "no write permission",
+  "motivo.copia-duplicada": "duplicate copy",
+  "duplicado.titulo": "This project is already open",
+  "duplicado.texto": "“{nombre}” is already open from {abierto}. You can open this second copy as read-only, without mixing its documents, history or tabs with the original’s, or cancel. No file is modified.",
+  "duplicado.soloLectura": "Open as read-only",
+  "duplicado.etiqueta": "Duplicate copy",
+  "duplicado.error": "The duplicate project could not be opened.",
 };
 
 const pt: Record<Claves, string> = {
@@ -294,6 +306,12 @@ const pt: Record<Claves, string> = {
   "motivo.formato-posterior": "formato de uma versão posterior",
   "motivo.recuperacion": "recuperação pendente",
   "motivo.otro": "sem permissão de escrita",
+  "motivo.copia-duplicada": "cópia duplicada",
+  "duplicado.titulo": "Este projeto já está aberto",
+  "duplicado.texto": "«{nombre}» já está aberto a partir de {abierto}. Podes abrir esta segunda cópia só para leitura, sem misturar os seus documentos, histórico nem separadores com os do original, ou cancelar. Nenhum ficheiro é modificado.",
+  "duplicado.soloLectura": "Abrir só para leitura",
+  "duplicado.etiqueta": "Cópia duplicada",
+  "duplicado.error": "Não foi possível abrir o projeto duplicado.",
 };
 
 const fr: Record<Claves, string> = {
@@ -392,6 +410,12 @@ const fr: Record<Claves, string> = {
   "motivo.formato-posterior": "format d’une version ultérieure",
   "motivo.recuperacion": "récupération en attente",
   "motivo.otro": "sans autorisation d’écriture",
+  "motivo.copia-duplicada": "copie en double",
+  "duplicado.titulo": "Ce projet est déjà ouvert",
+  "duplicado.texto": "« {nombre} » est déjà ouvert depuis {abierto}. Vous pouvez ouvrir cette seconde copie en lecture seule, sans mélanger ses documents, son historique ni ses onglets avec ceux de l’original, ou annuler. Aucun fichier n’est modifié.",
+  "duplicado.soloLectura": "Ouvrir en lecture seule",
+  "duplicado.etiqueta": "Copie en double",
+  "duplicado.error": "Impossible d’ouvrir le projet en double.",
 };
 
 export const espacio = { es, en, pt, fr };

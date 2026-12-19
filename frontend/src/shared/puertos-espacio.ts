@@ -41,8 +41,9 @@ export interface PuertosEspacio {
     cerrar(ids: string[], decision: DecisionCierre): Promise<ResultadoCierreDTO>;
   };
   proyectos: {
-    abrirCarpeta(ruta: string): Promise<ProyectoDTO>;
-    abrirPaquete(ruta: string): Promise<ProyectoDTO>;
+    /** `copiaSoloLectura` confirma abrir un duplicado aislado y sin escritura (RF-015a). */
+    abrirCarpeta(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
+    abrirPaquete(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     convertir(proyectoId: string, destino: string): Promise<ProyectoDTO>;
     recientes(): Promise<RecienteDTO[]>;
     quitarReciente(clave: string): Promise<void>;

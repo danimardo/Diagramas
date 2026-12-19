@@ -95,7 +95,7 @@ func nuevo002(t *testing.T, motores ...diagrams.Motor) *entorno002 {
 	n := NuevoNucleo(OpcionesNucleo{
 		Base: b.DB(), Datos: dir, Reloj: reloj, Credenciales: credentials.NuevaMemoria(), Emisor: em,
 		Parametros: backups.Parametros{MemoriaKiB: 8 * 1024, Pasadas: 1, Hilos: 1},
-		Motores:    motores,
+		Motores:    motores, Preferencias: d.Preferencias,
 	})
 	d.Nucleo = n
 	carpeta := filepath.Join(t.TempDir(), "ventas")
