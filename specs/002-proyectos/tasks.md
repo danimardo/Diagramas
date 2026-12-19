@@ -81,7 +81,7 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Sesión, confianza y recientes (RF-006, RF-018, RF-018a, RF-022, RF-046, RF-095)
 
-- [ ] T017 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/session/` las ventanas, pestañas y monitores, con reescritura al cerrar y cada 30 s con cambios, y en `internal/platform/windows/monitores.go` la lectura de monitores.
+- [x] T017 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/session/` las ventanas, pestañas y monitores, con reescritura al cerrar y cada 30 s con cambios, y en `internal/platform/windows/monitores.go` la lectura de monitores.
 - [ ] T018 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/trust/` la confianza separada de lectura y escritura que nunca viaja, los recientes sin rutas en registros y las preferencias locales por proyecto con su comparación entre local y compartido.
 
 ### Copias y cifrado (RF-081 a RF-083)

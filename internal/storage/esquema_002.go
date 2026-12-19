@@ -95,6 +95,16 @@ var esquema002 = []string{
 		disposicion TEXT NOT NULL DEFAULT '{}',
 		PRIMARY KEY (ventana, orden)
 	)`,
+	`CREATE TABLE ventana(
+		id TEXT PRIMARY KEY,
+		orden INTEGER NOT NULL,
+		estado TEXT NOT NULL
+	)`,
+	`CREATE TABLE distribucion(
+		configuracion TEXT PRIMARY KEY,
+		ventanas TEXT NOT NULL,
+		usada INTEGER NOT NULL
+	)`,
 	`CREATE TABLE reciente(
 		clave TEXT PRIMARY KEY,
 		tipo TEXT NOT NULL,

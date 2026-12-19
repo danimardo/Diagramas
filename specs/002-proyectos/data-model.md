@@ -33,6 +33,8 @@ Contrato en [manifiesto](contracts/manifiesto.md). Campos: `formato`, `producto`
 | operacion | id PK, proyecto_id?, tipo, estado, raiz, creada | Se registra antes de la primera escritura. `raiz` es la carpeta local donde se resuelven las rutas relativas; solo vive en la base local. Un proyecto con una operación sin cerrar no admite otra (`REC-RECUPERACION-PENDIENTE`); los demás siguen disponibles. |
 | elemento | operacion_id FK, documento_id FK, orden, ruta_relativa, hash_previo?, hash_final, respaldo? | PK (operacion_id, documento_id). `orden` fija el orden de escritura. El respaldo y el resultado se guardan en `contenido` y la purga no los toca mientras la operación no esté `cerrada`. |
 | sesion | ventana, orden, documento_id, activo, disposicion | Se reescribe al cerrar y cada 30 s con cambios. |
+| ventana | id PK, orden, estado (JSON: marco y maximizada) | Ventanas de la sesión en orden; `sesion.disposicion` guarda el estado de navegación de cada pestaña como objeto JSON de hasta 64 KiB. |
+| distribucion | configuracion PK (huella de los monitores), ventanas (JSON: marco por ventana), usada | Una por configuración de monitores, hasta 10. Permite recuperar la distribución al reconectar (CA-018). |
 | reciente | clave PK, tipo, nombre, ultimo_uso | Sin rutas en registros ni diagnósticos. |
 | confianza | proyecto_id, recurso, lectura, escritura, concedida | Nunca viaja (RF-022). |
 | vinculo | documento_id, ruta_local | Solo local (RF-098). |
