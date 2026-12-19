@@ -13,6 +13,14 @@ const es = {
   "diag.REN-TOPE-SUPERADO": "El diagrama es demasiado grande para dibujarlo (máximo {maximo}).",
   "diag.REN-CANCELADA": "Se canceló el dibujo.",
   "diag.REN-SOLICITUD-NO-VALIDA": "Las opciones de dibujo no son válidas ({campo}).",
+  "diag.DBML-SINTAXIS": "Error de sintaxis DBML (código {codigoDbml}).",
+  "diag.DBML-LLAVE-SIN-CERRAR": "Falta la llave de cierre «}» de este bloque.",
+  "diag.DBML-VALIDACION": "Elemento DBML mal formado o repetido (código {codigoDbml}).",
+  "diag.DBML-REFERENCIA-DESCONOCIDA": "La referencia apunta a una tabla, columna o enumeración que no existe.",
+  "diag.DBML-SEMANTICA": "El modelo DBML no es coherente (código {codigoDbml}).",
+  "diag.DBML-TABLA-SIN-PK": "La tabla «{tabla}» no tiene clave primaria.",
+  "diag.DBML-RELACION-TIPOS": "Los tipos de {origen} y {destino} no coinciden.",
+  "diag.DBML-MODO-RENDIMIENTO": "El modelo tiene {tablas} tablas, más que el tope de distribución automática ({tope}); se coloca en cuadrícula.",
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -28,6 +36,14 @@ const en: Record<keyof typeof es, string> = {
   "diag.REN-TOPE-SUPERADO": "The diagram is too large to draw (maximum {maximo}).",
   "diag.REN-CANCELADA": "Drawing was cancelled.",
   "diag.REN-SOLICITUD-NO-VALIDA": "The drawing options are not valid ({campo}).",
+  "diag.DBML-SINTAXIS": "DBML syntax error (code {codigoDbml}).",
+  "diag.DBML-LLAVE-SIN-CERRAR": "This block is missing its closing brace “}”.",
+  "diag.DBML-VALIDACION": "Malformed or repeated DBML element (code {codigoDbml}).",
+  "diag.DBML-REFERENCIA-DESCONOCIDA": "The reference points to a table, column or enum that does not exist.",
+  "diag.DBML-SEMANTICA": "The DBML model is inconsistent (code {codigoDbml}).",
+  "diag.DBML-TABLA-SIN-PK": "Table “{tabla}” has no primary key.",
+  "diag.DBML-RELACION-TIPOS": "The types of {origen} and {destino} do not match.",
+  "diag.DBML-MODO-RENDIMIENTO": "The model has {tablas} tables, more than the automatic layout limit ({tope}); it is placed on a grid.",
 };
 
 const pt: Record<keyof typeof es, string> = {
@@ -43,6 +59,14 @@ const pt: Record<keyof typeof es, string> = {
   "diag.REN-TOPE-SUPERADO": "O diagrama é demasiado grande para ser desenhado (máximo {maximo}).",
   "diag.REN-CANCELADA": "O desenho foi cancelado.",
   "diag.REN-SOLICITUD-NO-VALIDA": "As opções de desenho não são válidas ({campo}).",
+  "diag.DBML-SINTAXIS": "Erro de sintaxe DBML (código {codigoDbml}).",
+  "diag.DBML-LLAVE-SIN-CERRAR": "Falta a chaveta de fecho «}» deste bloco.",
+  "diag.DBML-VALIDACION": "Elemento DBML mal formado ou repetido (código {codigoDbml}).",
+  "diag.DBML-REFERENCIA-DESCONOCIDA": "A referência aponta para uma tabela, coluna ou enumeração que não existe.",
+  "diag.DBML-SEMANTICA": "O modelo DBML não é coerente (código {codigoDbml}).",
+  "diag.DBML-TABLA-SIN-PK": "A tabela «{tabla}» não tem chave primária.",
+  "diag.DBML-RELACION-TIPOS": "Os tipos de {origen} e {destino} não coincidem.",
+  "diag.DBML-MODO-RENDIMIENTO": "O modelo tem {tablas} tabelas, mais do que o limite de disposição automática ({tope}); é colocado em grelha.",
 };
 
 const fr: Record<keyof typeof es, string> = {
@@ -58,6 +82,14 @@ const fr: Record<keyof typeof es, string> = {
   "diag.REN-TOPE-SUPERADO": "Le diagramme est trop grand pour être dessiné (maximum {maximo}).",
   "diag.REN-CANCELADA": "Le dessin a été annulé.",
   "diag.REN-SOLICITUD-NO-VALIDA": "Les options de dessin ne sont pas valides ({campo}).",
+  "diag.DBML-SINTAXIS": "Erreur de syntaxe DBML (code {codigoDbml}).",
+  "diag.DBML-LLAVE-SIN-CERRAR": "Il manque l’accolade fermante « } » de ce bloc.",
+  "diag.DBML-VALIDACION": "Élément DBML mal formé ou répété (code {codigoDbml}).",
+  "diag.DBML-REFERENCIA-DESCONOCIDA": "La référence pointe vers une table, une colonne ou une énumération inexistante.",
+  "diag.DBML-SEMANTICA": "Le modèle DBML n’est pas cohérent (code {codigoDbml}).",
+  "diag.DBML-TABLA-SIN-PK": "La table « {tabla} » n’a pas de clé primaire.",
+  "diag.DBML-RELACION-TIPOS": "Les types de {origen} et {destino} ne correspondent pas.",
+  "diag.DBML-MODO-RENDIMIENTO": "Le modèle compte {tablas} tables, au-delà de la limite de disposition automatique ({tope}) ; il est placé en grille.",
 };
 
 export const diagnosticos = { es, en, pt, fr };

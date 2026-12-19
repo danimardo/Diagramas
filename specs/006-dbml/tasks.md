@@ -44,7 +44,7 @@ description: "Tareas de 006 DBML y entidad-relación"
 
 **Comprobación independiente**: escenarios 1 a 7 de la [guía](quickstart.md).
 
-- [ ] T006 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004 (símbolos, reglas y correcciones) en `internal/languages/dbml/`, con su prueba sobre el corpus.
+- [x] T006 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004 (símbolos, reglas y correcciones) en `internal/languages/dbml/`, con su prueba sobre el corpus.
 - [ ] T007 [P] [US1] Escribir en rojo en `internal/schema/relations/relations_test.go` las pruebas de sugerencias con motivo y de exploración con el ciclo A → B → C → A: sin duplicados, y cancelar deja la vista intacta.
   - Según `data-model.md`: `Sugerencia.motivo`, `Sugerencia.estado` y `Exploracion.direccion`.
   - Sin dependencia de DBML, para que lo reutilicen 014 y 015.
@@ -86,7 +86,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
 - [ ] T016 Antes de T012: definir `contracts/modelo-proyecto.md` para relaciones lógicas, sugerencias rechazadas y vistas guardadas en `vistas/*.json` (versión, campos desconocidos conservados, topes) y probarlo primero en `internal/models/proyecto_test.go`; T012 lo implementa (R1-26).
-- [ ] T017 Con T006: `Tabla.id` codifica con `%XX` los caracteres `.`, `"`, `%` y espacio de esquema y nombre, y el esquema por defecto es `public`; casos en el corpus (R1-37).
+- [x] T017 Con T006: `Tabla.id` codifica con `%XX` los caracteres `.`, `"`, `%` y espacio de esquema y nombre, y el esquema por defecto es `public`; casos en el corpus (R1-37).
 
 ## Paridad añadida por el promotor (19-12-2026)
 

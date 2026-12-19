@@ -111,6 +111,8 @@ type Indice struct {
 type Extremo struct {
 	Tabla    diagrams.ID
 	Columnas []string
+	// Rango del extremo en la fuente; nil en relaciones lógicas y sugeridas.
+	Rango *diagrams.Rango
 }
 
 // Relacion entre tablas. Las lógicas y sugeridas no tienen rango: viven en
@@ -529,7 +531,7 @@ func (c *conversor) extremo(m *Modelo, e extremoJS) Extremo {
 	if e.Relacion != "1" && e.Relacion != "*" {
 		c.fallar()
 	}
-	return Extremo{Tabla: id, Columnas: slices.Clone(e.Columnas)}
+	return Extremo{Tabla: id, Columnas: slices.Clone(e.Columnas), Rango: c.rangoOpcional(e.Rango)}
 }
 
 func (c *conversor) relacion(m *Modelo, r relacionJS) Relacion {
