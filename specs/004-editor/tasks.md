@@ -20,15 +20,15 @@ description: "Tareas de 004 Editor de código"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Reserva humana (D-004-1): fijar en `docs/versiones.md` las versiones de las extensiones de CodeMirror 6 que se van a usar, con su fuente, antes de instalarlas.
-- [ ] T002 Añadir CodeMirror 6.0.2 y las extensiones de T001 a `frontend/package.json`.
+- [x] T001 Reserva humana (D-004-1): fijar en `docs/versiones.md` las versiones de las extensiones de CodeMirror 6 que se van a usar, con su fuente, antes de instalarlas.
+- [x] T002 Añadir CodeMirror 6.0.2 y las extensiones de T001 a `frontend/package.json`.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T003 Escribir en rojo la prueba de contrato de la interfaz `Lenguaje` (`Simbolos`, `Reglas` y `Correcciones`) con un lenguaje de prueba en `internal/languages/contrato_test.go`, según [servicios.md](contracts/servicios.md).
-- [ ] T004 Definir la interfaz `Lenguaje` y su registro en `internal/languages/lenguaje.go`, hasta pasar T003. La implementan 006 a 009.
+- [x] T003 Escribir en rojo la prueba de contrato de la interfaz `Lenguaje` (`Simbolos`, `Reglas` y `Correcciones`) con un lenguaje de prueba en `internal/languages/contrato_test.go`, según [servicios.md](contracts/servicios.md).
+- [x] T004 Definir la interfaz `Lenguaje` y su registro en `internal/languages/lenguaje.go`, hasta pasar T003. La implementan 006 a 009.
 
 ---
 

@@ -36,6 +36,15 @@ Las versiones de esta tabla corresponden a las opciones elegidas. Probarlas ante
 | 002 y 013 | modernc.org/sqlite v1.64.0 con SQLite 3.54.1 | SQL directo sin ORM. Separar la base interna de los catálogos externos de solo lectura. |
 | 003 y 012 | github.com/fastschema/qjs v0.0.6 | Piloto con QuickJS. Si falla, evaluar Node.js empaquetado. Probar sin red, sin sesión gráfica y sin Node instalado por el usuario. |
 | 004 | codemirror 6.0.2 | Paquete base. Las extensiones llevan versiones propias. |
+| 004 | @codemirror/state 6.7.6 | estado del editor y `ChangeSet.map` (T019). Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/state). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/view 6.44.3 | vista y decoraciones. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/view). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/commands 6.11.2 | historial y atajos de edición. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/commands). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/language 6.13.1 | resaltado y `StreamLanguage` para DBML y PlantUML. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/language). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/search 6.7.3 | búsqueda en el documento. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/search). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/autocomplete 6.20.4 | autocompletado. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/autocomplete). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/lint 6.9.8 | integración de diagnósticos. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/lint). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @codemirror/lang-xml 6.1.0 | modo XML de BPMN. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@codemirror/lang-xml). Decidido por delegación (19-12-2026, D-004-1). |
+| 004 | @lezer/highlight 1.2.5 | etiquetas de resaltado. Licencia MIT (`npm view`, 19-12-2026). Fuente: [npm](https://www.npmjs.com/package/@lezer/highlight). Decidido por delegación (19-12-2026, D-004-1). |
 | 005 | @xyflow/svelte 2.1.0 y konva 10.14.0 | Lienzo principal y escenas personalizadas sobre el mismo modelo. |
 | 005 | @dagrejs/dagre 3.1.1 y elkjs 0.12.2 | Distribución sencilla y compleja. Verificar licencia y rendimiento a escala. |
 | 006 | @dbml/core 13.1.1 | Modelo semántico Go. Verificar cobertura de cada dialecto, especialmente MariaDB y SQLite. |
