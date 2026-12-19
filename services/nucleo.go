@@ -80,7 +80,9 @@ type Nucleo struct {
 	docProyecto map[string]string
 	planes      map[string]*documents.Planificador
 	pendientes  map[string]instantanea // ruta → instantánea del guardado múltiple en curso
-	guardando   sync.Mutex
+	// enRecuperacion: proyectos con operaciones sin cerrar (UI-DEC-005).
+	enRecuperacion map[string]bool
+	guardando      sync.Mutex
 }
 
 // NuevoNucleo crea el núcleo de 002.
@@ -89,7 +91,7 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 		op.Reloj = clock.Sistema()
 	}
 	n := &Nucleo{op: op, proyectos: map[string]*proyectoAbierto{}, docProyecto: map[string]string{},
-		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}}
+		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}}
 	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
 	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
 	n.diario = recovery.Nuevo(op.Base, n.hist, op.Reloj, recovery.Opciones{Escribir: n.escribirInstantanea})
@@ -133,9 +135,9 @@ type RecuperacionPendienteEventoDTO struct {
 
 // AbrirEventoDTO es la carga de aplicacion:abrir (T039).
 type AbrirEventoDTO struct {
-	Documentos []string `json:"documentos"`
-	Proyectos  []string `json:"proyectos"`
-	Fallidas   int      `json:"fallidas"`
+	Documentos []string      `json:"documentos"`
+	Proyectos  []ProyectoDTO `json:"proyectos"`
+	Fallidas   int           `json:"fallidas"`
 }
 
 func (n *Nucleo) notificar(e documents.Evento) {
@@ -207,7 +209,12 @@ func (n *Nucleo) proyectoDe(docID string) *proyectoAbierto {
 // formato posterior o proyecto sin escritura concedida (RF-022, RF-080).
 func (n *Nucleo) restringir(ctx context.Context, p *proyectoAbierto, docID string) {
 	motivo := ""
+	n.mu.Lock()
+	recuperando := n.enRecuperacion[p.id]
+	n.mu.Unlock()
 	switch {
+	case recuperando:
+		motivo = "recuperacion"
 	case p.soloLectura:
 		motivo = "formato-posterior"
 	case !n.confianza.Permite(ctx, p.id, trust.RecursoProyecto, trust.Escritura):
@@ -418,19 +425,19 @@ type ResultadoRecibidas = AbrirEventoDTO
 // AbrirRecibidas abre las rutas que reenvía una segunda instancia (T039) y
 // avisa a la ventana. Las rutas ya vienen validadas por internal/instance.
 func (n *Nucleo) AbrirRecibidas(ctx context.Context, rutas []string) ResultadoRecibidas {
-	res := ResultadoRecibidas{Documentos: []string{}, Proyectos: []string{}}
+	res := ResultadoRecibidas{Documentos: []string{}, Proyectos: []ProyectoDTO{}}
 	for _, r := range rutas {
 		var err error
 		switch {
 		case strings.EqualFold(filepath.Ext(r), ".diagramas"):
 			var p *proyectoAbierto
 			if p, err = n.abrirPaquete(ctx, r); err == nil {
-				res.Proyectos = append(res.Proyectos, p.id)
+				err = n.anotarProyecto(ctx, &res, p)
 			}
 		case strings.EqualFold(filepath.Base(r), "manifest.json"):
 			var p *proyectoAbierto
 			if p, err = n.abrirCarpeta(ctx, filepath.Dir(r)); err == nil {
-				res.Proyectos = append(res.Proyectos, p.id)
+				err = n.anotarProyecto(ctx, &res, p)
 			}
 		default:
 			var inst documents.Instantanea
@@ -448,16 +455,10 @@ func (n *Nucleo) AbrirRecibidas(ctx context.Context, rutas []string) ResultadoRe
 
 // AlArrancar avisa de operaciones interrumpidas y purga el historial.
 func (n *Nucleo) AlArrancar(ctx context.Context) {
-	pend, err := n.diario.Pendientes(ctx)
-	n.degradado(err)
-	if len(pend) > 0 {
-		ids := make([]string, 0, len(pend))
-		for _, p := range pend {
-			ids = append(ids, p.ProyectoID)
-		}
+	if ids := n.refrescarRecuperacion(ctx); len(ids) > 0 {
 		n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: ids})
 	}
-	_, err = n.hist.Purgar(ctx)
+	_, err := n.hist.Purgar(ctx)
 	n.degradado(err)
 }
 
@@ -507,4 +508,40 @@ func nucleo(d *Dependencias) *Nucleo {
 		return nil
 	}
 	return d.Nucleo
+}
+
+func (n *Nucleo) anotarProyecto(ctx context.Context, res *ResultadoRecibidas, p *proyectoAbierto) error {
+	dto, err := n.proyectoDTO(ctx, p)
+	if err == nil {
+		res.Proyectos = append(res.Proyectos, dto)
+	}
+	return err
+}
+
+// refrescarRecuperacion recalcula los proyectos con operaciones sin cerrar,
+// reaplica la restricción a sus documentos abiertos y los devuelve.
+func (n *Nucleo) refrescarRecuperacion(ctx context.Context) []string {
+	pend, err := n.diario.Pendientes(ctx)
+	n.degradado(err)
+	nuevos := map[string]bool{}
+	ids := []string{}
+	for _, p := range pend {
+		if !nuevos[p.ProyectoID] {
+			nuevos[p.ProyectoID] = true
+			ids = append(ids, p.ProyectoID)
+		}
+	}
+	n.mu.Lock()
+	n.enRecuperacion = nuevos
+	abiertos := map[string]*proyectoAbierto{}
+	for doc, pid := range n.docProyecto {
+		if p := n.proyectos[pid]; p != nil {
+			abiertos[doc] = p
+		}
+	}
+	n.mu.Unlock()
+	for doc, p := range abiertos {
+		n.restringir(ctx, p, doc)
+	}
+	return ids
 }

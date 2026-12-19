@@ -1,0 +1,149 @@
+// Contratos de los servicios de 002 (specs/002-proyectos/contracts/servicios.md)
+// en el frontend. Zod valida lo que llega de Go; Go sigue siendo la autoridad.
+import { z } from "zod";
+
+const id = z.string().max(64);
+const texto = z.string();
+
+export const ESTADOS_DOCUMENTO = ["limpio", "modificado", "guardando", "en-conflicto", "fallo-al-guardar"] as const;
+export const estadoDocumento = z.enum(ESTADOS_DOCUMENTO);
+export type EstadoDocumento = z.infer<typeof estadoDocumento>;
+
+export const TIPOS_DOCUMENTO = ["dbml", "mermaid", "plantuml", "bpmn"] as const;
+export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
+
+export const documentoDTO = z.strictObject({
+  id,
+  nombre: z.string().max(260),
+  tipo: z.string().max(32),
+  revision: z.number().int().nonnegative(),
+  texto,
+  estado: estadoDocumento,
+  soloLectura: z.boolean(),
+  motivo: z.string().max(64).optional(),
+  proyectoId: id.optional(),
+});
+export type DocumentoDTO = z.infer<typeof documentoDTO>;
+
+export const revisionDTO = z.strictObject({ revision: z.number().int().nonnegative() });
+export type RevisionDTO = z.infer<typeof revisionDTO>;
+
+export const resultadoGuardadoDTO = z.strictObject({
+  documentoId: id,
+  revision: z.number().int().nonnegative(),
+  estado: z.union([estadoDocumento, z.literal("")]),
+  codigo: z.string().max(64).optional(),
+  motivo: z.string().max(64).optional(),
+});
+export type ResultadoGuardadoDTO = z.infer<typeof resultadoGuardadoDTO>;
+
+export const resultadoCierreDTO = z.strictObject({
+  cerrados: z.array(id),
+  abiertos: z.array(resultadoGuardadoDTO),
+});
+export type ResultadoCierreDTO = z.infer<typeof resultadoCierreDTO>;
+
+export const documentoProyectoDTO = z.strictObject({
+  id,
+  ruta: z.string().max(1024),
+  tipo: z.string().max(32),
+  vinculado: z.boolean(),
+  pendiente: z.boolean(),
+});
+export type DocumentoProyectoDTO = z.infer<typeof documentoProyectoDTO>;
+
+export const proyectoDTO = z.strictObject({
+  id,
+  nombre: z.string().max(260),
+  paquete: z.boolean(),
+  soloLectura: z.boolean(),
+  ajeno: z.boolean(),
+  documentos: z.array(documentoProyectoDTO),
+});
+export type ProyectoDTO = z.infer<typeof proyectoDTO>;
+
+export const recienteDTO = z.strictObject({
+  clave: z.string().max(1024),
+  tipo: z.enum(["proyecto", "documento"]),
+  nombre: z.string().max(260),
+  ruta: z.string().max(1024),
+  ultimoUso: z.string().max(64),
+  disponible: z.boolean(),
+  motivo: z.string().max(64).optional(),
+});
+export type RecienteDTO = z.infer<typeof recienteDTO>;
+
+export const permisoDTO = z.strictObject({
+  recurso: z.string().max(1024),
+  lectura: z.boolean(),
+  escritura: z.boolean(),
+  concedida: z.string().max(64),
+});
+export const accesoDTO = z.strictObject({ ajeno: z.boolean(), recursos: z.array(permisoDTO) });
+export type AccesoDTO = z.infer<typeof accesoDTO>;
+
+export const puntoDTO = z.strictObject({
+  id,
+  documentoId: id,
+  clase: z.enum(["automatico", "borrador", "manual", "emergencia"]),
+  creado: z.string().max(64),
+  etiqueta: z.string().max(256).optional(),
+  tamano: z.number().int().nonnegative(),
+});
+export type PuntoDTO = z.infer<typeof puntoDTO>;
+export const previsualizacionDTO = z.strictObject({ punto: puntoDTO, texto });
+export type PrevisualizacionDTO = z.infer<typeof previsualizacionDTO>;
+
+export const pendienteDTO = z.strictObject({
+  id,
+  proyectoId: id,
+  tipo: z.string().max(32),
+  estado: z.string().max(32),
+  creada: z.string().max(64),
+  elementos: z.array(z.strictObject({ documentoId: id, ruta: z.string().max(1024), situacion: z.enum(["aplicado", "sin-aplicar", "cambiado"]) })),
+  opciones: z.array(z.enum(["completar", "revertir", "manual"])),
+});
+export type PendienteDTO = z.infer<typeof pendienteDTO>;
+
+export const copiaDTO = z.strictObject({
+  id,
+  proyectoId: id,
+  ruta: z.string().max(1024),
+  creada: z.string().max(64),
+  estado: z.string().max(32),
+  cifrada: z.boolean(),
+});
+export type CopiaDTO = z.infer<typeof copiaDTO>;
+export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });
+export type RestauracionDTO = z.infer<typeof restauracionDTO>;
+
+// Eventos (avisos; el estado se consulta después).
+export const revisionEventoDTO = z.strictObject({ documentoId: id, revision: z.number().int().nonnegative(), origen: z.string().max(32) });
+export type RevisionEvento = z.infer<typeof revisionEventoDTO>;
+export const estadoEventoDTO = z.strictObject({ documentoId: id, estado: estadoDocumento, soloLectura: z.boolean(), motivo: z.string().max(64).optional() });
+export type EstadoEvento = z.infer<typeof estadoEventoDTO>;
+export const almacenEventoDTO = z.strictObject({ estado: z.enum(["normal", "degradado", "recuperado"]) });
+export type EstadoAlmacen = z.infer<typeof almacenEventoDTO>["estado"];
+export const recuperacionEventoDTO = z.strictObject({ proyectos: z.array(id) });
+export const abrirEventoDTO = z.strictObject({ documentos: z.array(id), proyectos: z.array(proyectoDTO), fallidas: z.number().int().nonnegative() });
+export type AbrirEvento = z.infer<typeof abrirEventoDTO>;
+
+export interface RefDocumento {
+  proyectoId?: string;
+  documentoId?: string;
+  rutaLocal?: string;
+}
+export interface Cambio {
+  desde: number;
+  hasta: number;
+  texto: string;
+}
+export interface SolicitudCambios {
+  documentoId: string;
+  revisionBase: number;
+  cambios: Cambio[];
+  grupo: string;
+  origen: "codigo" | "lienzo" | "refactor";
+}
+export type DecisionCierre = "guardar" | "mantener-borradores" | "descartar";
+export type AccionConflicto = "recargar" | "sobrescribir" | "guardar-como" | "mas-tarde";

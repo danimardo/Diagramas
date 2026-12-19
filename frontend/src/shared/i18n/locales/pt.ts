@@ -1,6 +1,8 @@
+import { espacio } from "./espacio";
 import type { ClaveTexto } from "./es";
 
 export const pt = {
+  ...espacio.pt,
   "app.titulo": "Diagramas",
   "region.actividades": "Barra de atividades",
   "region.panelLateral": "Painel lateral",

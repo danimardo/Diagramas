@@ -15,7 +15,7 @@ export interface AbrirDTO {
  */
 export interface AbrirEventoDTO {
     "documentos": string[] | null;
-    "proyectos": string[] | null;
+    "proyectos": ProyectoDTO[] | null;
     "fallidas": number;
 }
 

@@ -85,10 +85,12 @@ func (s *RecuperacionService) Resolver(r ResolverRecuperacionDTO) error {
 	}
 	switch recovery.Opcion(r.Accion) {
 	case recovery.OpcionCompletar:
-		return s.n.diario.Completar(ctx, r.OperacionID)
+		err = s.n.diario.Completar(ctx, r.OperacionID)
 	case recovery.OpcionRevertir:
-		return s.n.diario.Revertir(ctx, r.OperacionID)
+		err = s.n.diario.Revertir(ctx, r.OperacionID)
 	default:
-		return s.n.diario.CerrarManual(ctx, r.OperacionID)
+		err = s.n.diario.CerrarManual(ctx, r.OperacionID)
 	}
+	s.n.refrescarRecuperacion(ctx)
+	return err
 }

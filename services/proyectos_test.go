@@ -16,6 +16,7 @@ import (
 	"diagramas/internal/credentials"
 	"diagramas/internal/documents"
 	"diagramas/internal/projects"
+	"diagramas/internal/recovery"
 	"diagramas/internal/storage"
 	"diagramas/internal/validation"
 )
@@ -353,5 +354,34 @@ func TestRecuperacionRechazaLoNoVerificable(t *testing.T) {
 	}
 	if _, err := e.c.Proyectos.Acceso(ProyectoRefDTO{ProyectoID: "x"}); !validation.Es(err, CodigoProyectoNoAbierto) {
 		t.Fatalf("proyecto no abierto: %v", err)
+	}
+}
+
+// UI-DEC-005: con una operación interrumpida, los documentos de ese proyecto
+// abren en solo lectura hasta resolverla; el aviso llega al arrancar.
+func TestRecuperacionPendienteRestringe(t *testing.T) {
+	e := nuevo002(t)
+	p := e.abrirVentas(t, true)
+	if _, err := e.n.diario.Preparar(t.Context(), recovery.Operacion{ProyectoID: p.ID, Raiz: e.carpeta, Tipo: "guardar",
+		Elementos: []recovery.Elemento{{DocumentoID: idVentas, Ruta: "modelos/ventas.dbml", Datos: []byte("final")}}}); err != nil {
+		t.Fatal(err)
+	}
+	e.n.AlArrancar(t.Context())
+	if e.em.cuenta(EventoRecuperacionPendiente) != 1 {
+		t.Fatalf("aviso: %v", e.em.eventos)
+	}
+	doc, err := e.c.Documentos.Abrir(AbrirDTO{ProyectoID: p.ID, DocumentoID: idVentas})
+	if err != nil || !doc.SoloLectura || doc.Motivo != "recuperacion" {
+		t.Fatalf("restringido: %+v %v", doc, err)
+	}
+	pend, _ := e.c.Recuperacion.Pendientes()
+	if len(pend) != 1 || len(pend[0].Opciones) == 0 {
+		t.Fatalf("pendientes: %+v", pend)
+	}
+	if err = e.c.Recuperacion.Resolver(ResolverRecuperacionDTO{OperacionID: pend[0].ID, Accion: pend[0].Opciones[0]}); err != nil {
+		t.Fatal(err)
+	}
+	if doc, _ = e.c.Documentos.Abrir(AbrirDTO{DocumentoID: idVentas}); doc.SoloLectura {
+		t.Fatalf("resuelto: %+v", doc)
 	}
 }

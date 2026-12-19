@@ -7,12 +7,90 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import Preferencias from "../preferencias/Preferencias.svelte";
+  import type { DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
+  import Acceso from "../proyectos/Acceso.svelte";
+  import Bienvenida from "../proyectos/Bienvenida.svelte";
+  import DialogoRuta from "../proyectos/DialogoRuta.svelte";
+  import Explorador from "../proyectos/Explorador.svelte";
+  import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
+  import Propiedades from "../proyectos/Propiedades.svelte";
+  import VistaTexto from "../proyectos/VistaTexto.svelte";
+  import type { Espacio } from "../proyectos/espacio.svelte";
+  import BandaConflicto from "../guardado/BandaConflicto.svelte";
+  import Cierre from "../guardado/Cierre.svelte";
+  import { marcaDe } from "../guardado/marca";
+  import Recuperacion from "../recuperacion/Recuperacion.svelte";
 
   interface Props {
     estado: EstadoVentana;
+    espacio: Espacio;
   }
 
-  let { estado }: Props = $props();
+  let { estado, espacio }: Props = $props();
+
+  // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
+  // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
+  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | `propiedades:${string}`;
+  let pantallas = $state<Pantalla[]>(["bienvenida"]);
+  let pestanaActiva = $state<string>("bienvenida");
+  const claveDoc = (id: string) => `doc:${id}`;
+  const docActivo = $derived(pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined);
+  const proyectoActivo = $derived(docActivo ? espacio.proyecto(docActivo.proyectoId) : undefined);
+
+  function mostrar(p: Pantalla) {
+    if (!pantallas.includes(p)) pantallas.push(p);
+    pestanaActiva = p;
+  }
+  function quitarPantalla(p: Pantalla) {
+    pantallas = pantallas.filter((x) => x !== p);
+    if (pestanaActiva === p) pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
+  }
+  $effect(() => {
+    // Un documento abierto o creado pasa a ser la pestaña activa.
+    const id = espacio.activo;
+    if (id && espacio.documento(id)) pestanaActiva = claveDoc(id);
+  });
+
+  // Diálogos de 002.
+  let pedirNuevo = $state(false);
+  let pedirArchivo = $state(false);
+  let pedirCarpeta = $state(false);
+  let pedirDestino = $state(false);
+  let relocalizando = $state<{ tipo: "reciente"; r: RecienteDTO } | { tipo: "documento"; d: DocumentoProyectoDTO } | null>(null);
+  let pedirRelocalizar = $state(false);
+  let accesoDe = $state<ProyectoDTO | null>(null);
+  let pedirAcceso = $state(false);
+  let cierreDe = $state<string[]>([]);
+  let pedirCierre = $state(false);
+  const cierreConCambios = $derived(espacio.conCambios(cierreDe));
+
+  async function abrirRuta(ruta: string) {
+    if (/\.diagramas$/i.test(ruta)) await espacio.abrirPaquete(ruta);
+    else await espacio.abrirDocumento({ rutaLocal: ruta });
+  }
+
+  function cerrarDocumentos(ids: string[]) {
+    cierreDe = ids;
+    if (espacio.conCambios(ids).length > 0) pedirCierre = true;
+    else void espacio.cerrar(ids, "descartar").then(alCerrar);
+  }
+
+  function alCerrar() {
+    pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
+  }
+
+  async function relocalizar(ruta: string) {
+    const r = relocalizando;
+    if (!r) return;
+    if (r.tipo === "documento") await espacio.relocalizar(r.d.id, ruta);
+    else {
+      await espacio.quitarReciente(r.r.clave);
+      if (r.r.tipo === "documento") await espacio.abrirDocumento({ rutaLocal: ruta });
+      else if (/\.diagramas$/i.test(ruta)) await espacio.abrirPaquete(ruta);
+      else await espacio.abrirCarpeta(ruta);
+      await espacio.cargarRecientes();
+    }
+  }
   const i18n = usarTraductor();
   const t = i18n.t;
   const foco = usarGestorFoco();
@@ -31,7 +109,7 @@
   let estrecha = $state(false);
   let actividad = $state<Actividad>("explorador");
   let lateralAbierto = $state(true);
-  let preferenciasAbierta = $state(false);
+  const preferenciasAbierta = $derived(pantallas.includes("preferencias"));
   let devolverFoco: (() => void) | null = null;
 
   // En 001 no hay selección: el inspector existe plegado hasta que una vista lo use.
@@ -50,25 +128,58 @@
 
   function abrirPreferencias() {
     if (!preferenciasAbierta) devolverFoco = foco.recordarOrigen();
-    preferenciasAbierta = true;
+    mostrar("preferencias");
   }
 
   function cerrarPreferencias() {
-    preferenciasAbierta = false;
+    quitarPantalla("preferencias");
     const devolver = devolverFoco;
     devolverFoco = null;
     queueMicrotask(() => (devolver ? devolver() : foco.enfocarRegion("actividades")));
   }
 
   function alTeclear(e: KeyboardEvent) {
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === ",") {
+    if (!e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (!e.shiftKey && e.key === ",") {
       e.preventDefault();
       abrirPreferencias();
+    } else if (!e.shiftKey && k === "n") {
+      e.preventDefault();
+      pedirNuevo = true;
+    } else if (k === "s" && docActivo) {
+      e.preventDefault();
+      if (e.shiftKey) pedirDestino = true;
+      else void espacio.guardar(docActivo.id);
+    } else if (!e.shiftKey && k === "w" && docActivo) {
+      e.preventDefault();
+      cerrarDocumentos([docActivo.id]);
     }
   }
 
   function region(node: HTMLElement, p: { id: string; orden: number }) {
     return { destroy: foco.registrarRegion(p.id, node, p.orden) };
+  }
+
+  const hayAvisos002 = $derived(
+    espacio.almacen === "degradado" ||
+      espacio.recuperacionPendiente.length > 0 ||
+      docActivo?.estado === "en-conflicto" ||
+      Boolean(docActivo?.error) ||
+      Boolean(proyectoActivo?.ajeno) ||
+      espacio.avisoApertura > 0 ||
+      Boolean(espacio.ultimoError),
+  );
+
+  function tituloPantalla(p: Pantalla): string {
+    if (p === "preferencias") return t("pref.titulo");
+    if (p === "bienvenida") return t("bienvenida.titulo");
+    if (p === "recuperacion") return t("recuperacion.titulo");
+    return t("propiedades.titulo", { nombre: espacio.proyecto(p.slice(12))?.nombre ?? "" });
+  }
+
+  function motivoClave(m?: string): ClaveTexto {
+    return m === "proyecto-ajeno" || m === "formato-posterior" || m === "recuperacion" ? (`motivo.${m}` as ClaveTexto) : "motivo.otro";
   }
 
   onMount(() => {
@@ -132,11 +243,69 @@
   >
     <div class="panel">
       <h2 class="panel__titulo">{t(ACTIVIDADES.find((a) => a.id === actividad)!.texto)}</h2>
-      <p class="panel__texto">{actividad === "explorador" ? t("panel.sinProyectos") : t("panel.noDisponible")}</p>
+      {#if actividad === "explorador"}
+        <Explorador
+          {espacio}
+          onAbrir={(proyectoId, documentoId) => espacio.abrirDocumento({ proyectoId, documentoId })}
+          onAcceso={(p) => {
+            accesoDe = p;
+            pedirAcceso = true;
+          }}
+          onPropiedades={(p) => mostrar(`propiedades:${p.id}`)}
+          onRelocalizar={(d) => {
+            relocalizando = { tipo: "documento", d };
+            pedirRelocalizar = true;
+          }}
+        />
+      {:else}
+        <p class="panel__texto">{t("panel.noDisponible")}</p>
+      {/if}
     </div>
   </aside>
 
-  <div class="ds-workbench__avisos" data-region="UI-REG-011" role="region" aria-label={t("region.avisos")} hidden={!estado.ilegibles && estado.registro !== "suspendido"}>
+  <div
+    class="ds-workbench__avisos"
+    data-region="UI-REG-011"
+    role="region"
+    aria-label={t("region.avisos")}
+    hidden={!estado.ilegibles && estado.registro !== "suspendido" && !hayAvisos002}
+  >
+    <!-- Prioridad: almacén > recuperación > conflicto > fallo al guardar > ajeno (ui-spec 002). -->
+    {#if espacio.almacen === "degradado"}
+      <Alert tone="danger" title={t("almacen.titulo")}>{t("almacen.texto")}</Alert>
+    {/if}
+    {#if espacio.recuperacionPendiente.length > 0}
+      <Alert tone="warning" title={t("recuperacion.titulo")}>
+        <p class="aviso__texto">{t("recuperacion.aviso", { n: espacio.recuperacionPendiente.length })}</p>
+        <Button variant="secondary" size="sm" onclick={() => mostrar("recuperacion")}>{t("recuperacion.abrir")}</Button>
+      </Alert>
+    {/if}
+    {#if docActivo?.estado === "en-conflicto"}
+      <BandaConflicto {espacio} documento={docActivo} onGuardarComo={() => (pedirDestino = true)} />
+    {:else if docActivo?.error}
+      <Alert tone="danger" title={t("guardado.error", { nombre: docActivo.nombre, codigo: docActivo.error })}>
+        <Button variant="secondary" size="sm" onclick={() => docActivo && espacio.guardar(docActivo.id)}>{t("guardado.reintentar")}</Button>
+      </Alert>
+    {/if}
+    {#if proyectoActivo?.ajeno}
+      <Alert tone="info" title={t("ajeno.titulo")}>
+        <p class="aviso__texto">{t("ajeno.texto")}</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onclick={() => {
+            accesoDe = proyectoActivo ?? null;
+            pedirAcceso = true;
+          }}>{t("explorador.acceso")}</Button
+        >
+      </Alert>
+    {/if}
+    {#if espacio.avisoApertura > 0}
+      <Alert tone="warning">{t("apertura.fallidas", { n: espacio.avisoApertura })}</Alert>
+    {/if}
+    {#if espacio.ultimoError}
+      <Alert tone="danger">{t("operacion.error", { codigo: espacio.ultimoError })}</Alert>
+    {/if}
     {#if estado.ilegibles}
       <Alert tone="warning" title={t("aviso.ilegibles.titulo")}>
         <p class="aviso__texto">{t("aviso.ilegibles.texto")}</p>
@@ -148,18 +317,45 @@
     {/if}
   </div>
 
-  <div class="ds-workbench__pestanas ds-glass-inline" data-region="UI-REG-004" hidden={!preferenciasAbierta} use:region={{ id: "pestanas", orden: 3 }}>
+  <div class="ds-workbench__pestanas ds-glass-inline" data-region="UI-REG-004" hidden={pantallas.length === 0 && espacio.documentos.length === 0} use:region={{ id: "pestanas", orden: 3 }}>
     <div class="ds-doctabs" role="tablist" aria-label={t("region.pestanas")}>
-      {#if preferenciasAbierta}
+      {#each pantallas as p (p)}
+        {@const nombre = tituloPantalla(p)}
         <div class="ds-doctab" role="presentation">
-          <button type="button" class="ds-doctab__nombre" role="tab" id="pestana-preferencias" aria-selected="true" aria-controls="documento">
-            {t("pref.titulo")}
+          <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => (pestanaActiva = p)}>
+            {nombre}
           </button>
-          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre: t("pref.titulo") })} onclick={cerrarPreferencias}>
+          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : quitarPantalla(p))}>
             <Icon name="x" />
           </button>
         </div>
-      {/if}
+      {/each}
+      {#each espacio.documentos as d (d.id)}
+        {@const marca = marcaDe(d)}
+        {@const nombre = espacio.etiqueta(d)}
+        <div class="ds-doctab" role="presentation" data-estado-documento={d.estado}>
+          <button
+            type="button"
+            class="ds-doctab__nombre"
+            role="tab"
+            id={`pestana-doc-${d.id}`}
+            aria-selected={pestanaActiva === claveDoc(d.id)}
+            aria-controls="documento"
+            title={nombre}
+            aria-label={marca.texto ? `${nombre}, ${t(marca.texto)}` : nombre}
+            onclick={() => {
+              espacio.activo = d.id;
+              pestanaActiva = claveDoc(d.id);
+            }}
+          >
+            {#if marca.icono}<Icon name={marca.icono} />{/if}
+            {nombre}{#if marca.punto}<span class="pestana__punto" aria-hidden="true"> ●</span>{/if}
+          </button>
+          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => cerrarDocumentos([d.id])}>
+            <Icon name="x" />
+          </button>
+        </div>
+      {/each}
     </div>
   </div>
 
@@ -169,17 +365,37 @@
     aria-label={t("region.documento")}
     use:region={{ id: "documento", orden: 4 }}
     data-region="UI-REG-006"
-    role={preferenciasAbierta ? "tabpanel" : undefined}
-    aria-labelledby={preferenciasAbierta ? "pestana-preferencias" : undefined}
+    role={pestanaActiva ? "tabpanel" : undefined}
+    aria-labelledby={pestanaActiva ? `pestana-${pestanaActiva.replace(":", "-")}` : undefined}
   >
-    {#if preferenciasAbierta}
+    {#if pestanaActiva === "preferencias"}
       <Preferencias {estado} {estrecha} />
+    {:else if pestanaActiva === "bienvenida"}
+      <Bienvenida
+        {espacio}
+        onNuevo={() => (pedirNuevo = true)}
+        onAbrirArchivo={() => (pedirArchivo = true)}
+        onAbrirCarpeta={() => (pedirCarpeta = true)}
+        onRelocalizar={(r) => {
+          relocalizando = { tipo: "reciente", r };
+          pedirRelocalizar = true;
+        }}
+        onAbierto={() => {}}
+      />
+    {:else if pestanaActiva === "recuperacion"}
+      <Recuperacion {espacio} />
+    {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
+      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
+    {:else if docActivo}
+      {#key docActivo.id}
+        <VistaTexto {espacio} documento={docActivo} />
+      {/key}
     {:else}
       <div class="ds-vacio" data-estado="UI-EST-002">
         <h1 class="vacio__titulo">{t("vacio.titulo")}</h1>
         <div class="ds-vacio__acciones">
-          <Button variant="secondary" disabled aria-describedby="vacio-motivo">{t("vacio.bienvenida")}</Button>
-          <Button variant="secondary" disabled aria-describedby="vacio-motivo">{t("vacio.abrir")}</Button>
+          <Button variant="secondary" onclick={() => mostrar("bienvenida")}>{t("vacio.bienvenida")}</Button>
+          <Button variant="secondary" onclick={() => (pedirArchivo = true)}>{t("vacio.abrir")}</Button>
           <Button variant="secondary" disabled aria-describedby="vacio-motivo">{t("vacio.paleta")}</Button>
         </div>
         <p id="vacio-motivo" class="vacio__nota">{t("vacio.noDisponible")}</p>
@@ -198,6 +414,9 @@
 
   <footer class="ds-workbench__estado" aria-label={t("region.estado")} use:region={{ id: "estado", orden: 5 }} data-region="UI-REG-010">
     <div class="ds-workbench__estado-fin" role="status">
+      {#if docActivo?.soloLectura}
+        <span class="estado__indicador" data-indicador="solo-lectura"><Icon name="lock" />{t("estado.soloLectura", { motivo: t(motivoClave(docActivo.motivo)) })}</span>
+      {/if}
       {#if estado.registro === "suspendido"}
         <span class="estado__indicador"><Icon name="triangle-alert" />{t("estado.registroSuspendido")}</span>
       {/if}
@@ -209,6 +428,26 @@
     </div>
   </footer>
 </div>
+
+<NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
+<DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
+<DialogoRuta bind:open={pedirCarpeta} titulo={t("ruta.tituloCarpeta")} modo="carpeta" onAceptar={(r) => espacio.abrirCarpeta(r)} />
+<DialogoRuta
+  bind:open={pedirDestino}
+  titulo={t("ruta.tituloDestino")}
+  modo="destino"
+  nombre={docActivo?.nombre ?? ""}
+  onAceptar={(r) => {
+    if (!docActivo) return;
+    if (docActivo.estado === "en-conflicto") void espacio.resolverConflicto(docActivo.id, "guardar-como", r);
+    else void espacio.guardarComo(docActivo.id, r);
+  }}
+/>
+<DialogoRuta bind:open={pedirRelocalizar} titulo={t("reciente.relocalizar")} modo={relocalizando?.tipo === "reciente" && relocalizando.r.tipo === "proyecto" ? "carpeta" : "archivo"} onAceptar={relocalizar} />
+{#if accesoDe}
+  <Acceso bind:open={pedirAcceso} proyecto={accesoDe} {espacio} />
+{/if}
+<Cierre bind:open={pedirCierre} {espacio} documentos={cierreConCambios} todos={cierreDe} onHecho={alCerrar} />
 
 <style>
   .panel {

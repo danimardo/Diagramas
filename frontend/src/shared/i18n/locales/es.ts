@@ -1,5 +1,7 @@
+import { espacio } from "./espacio";
 // Catálogo de referencia. Las demás lenguas deben tener exactamente estas claves.
 export const es = {
+  ...espacio.es,
   "app.titulo": "Diagramas",
   "region.actividades": "Barra de actividades",
   "region.panelLateral": "Panel lateral",

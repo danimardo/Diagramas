@@ -1,0 +1,290 @@
+// Estado del espacio de trabajo (002): proyectos abiertos, pestañas de
+// documentos, guardado, cierre agrupado, conflictos y avisos. Go es el dueño
+// de la fuente (R-006); aquí se guarda la copia de la vista y su revisión.
+import { FalloDominio } from "../../shared/puertos";
+import type { PuertosEspacio } from "../../shared/puertos-espacio";
+import type {
+  AccionConflicto,
+  Cambio,
+  DecisionCierre,
+  DocumentoDTO,
+  EstadoAlmacen,
+  ProyectoDTO,
+  RecienteDTO,
+  RefDocumento,
+  ResultadoCierreDTO,
+  ResultadoGuardadoDTO,
+} from "../../shared/contratos-espacio";
+
+export interface DocumentoAbierto extends DocumentoDTO {
+  /** Código del último fallo al guardar, hasta el siguiente intento. */
+  error?: string | undefined;
+}
+
+const esAlta = (c: number) => c >= 0xd800 && c <= 0xdbff;
+const esBaja = (c: number) => c >= 0xdc00 && c <= 0xdfff;
+
+/** Reduce el paso de `antes` a `despues` a un solo reemplazo en unidades UTF-16, sin partir pares sustitutos. */
+export function cambioMinimo(antes: string, despues: string): Cambio | null {
+  if (antes === despues) return null;
+  let i = 0;
+  const max = Math.min(antes.length, despues.length);
+  while (i < max && antes.charCodeAt(i) === despues.charCodeAt(i)) i++;
+  if (i > 0 && esAlta(antes.charCodeAt(i - 1))) i--;
+  let fa = antes.length;
+  let fd = despues.length;
+  while (fa > i && fd > i && antes.charCodeAt(fa - 1) === despues.charCodeAt(fd - 1)) {
+    fa--;
+    fd--;
+  }
+  if (fa < antes.length && esBaja(antes.charCodeAt(fa))) {
+    fa++;
+    fd++;
+  }
+  return { desde: i, hasta: fa, texto: despues.slice(i, fd) };
+}
+
+function codigo(e: unknown): string {
+  return e instanceof FalloDominio ? e.codigo : "APP-ERROR";
+}
+
+export function crearEspacio(p: PuertosEspacio) {
+  const proyectos = $state<ProyectoDTO[]>([]);
+  let documentos = $state<DocumentoAbierto[]>([]);
+  let activo = $state<string | null>(null);
+  let recientes = $state<RecienteDTO[]>([]);
+  let almacen = $state<EstadoAlmacen>("normal");
+  let recuperacionPendiente = $state<string[]>([]);
+  let avisoApertura = $state(0);
+  let ultimoError = $state<string | null>(null);
+
+  // Agrupación de deshacer: una palabra o un tramo sin pausa es un paso.
+  let grupo = 0;
+  let ultimaEdicion = 0;
+  // Cola por documento: los cambios salen en orden sobre la revisión vigente.
+  // Mapa no reactivo a propósito: solo ordena las peticiones.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const colas = new Map<string, Promise<void>>();
+
+  const buscar = (id: string) => documentos.find((d) => d.id === id);
+
+  function actualizar(id: string, cambios: Partial<DocumentoAbierto>) {
+    const d = buscar(id);
+    if (d) Object.assign(d, cambios);
+  }
+
+  function incorporar(dto: DocumentoDTO) {
+    const d = buscar(dto.id);
+    if (d) {
+      Object.assign(d, dto, { error: undefined });
+    } else {
+      documentos.push({ ...dto });
+    }
+    activo = dto.id;
+  }
+
+  function incorporarProyecto(pr: ProyectoDTO) {
+    const i = proyectos.findIndex((x) => x.id === pr.id);
+    if (i >= 0) proyectos[i] = pr;
+    else proyectos.push(pr);
+  }
+
+  async function intentar<T>(f: () => Promise<T>): Promise<T | undefined> {
+    try {
+      ultimoError = null;
+      return await f();
+    } catch (e) {
+      ultimoError = codigo(e);
+      return undefined;
+    }
+  }
+
+  async function refrescar(id: string) {
+    const dto = await p.documentos.abrir({ documentoId: id });
+    const d = buscar(id);
+    if (d) Object.assign(d, dto);
+  }
+
+  async function enviar(id: string, texto: string) {
+    const d = buscar(id);
+    if (!d || d.soloLectura) return;
+    const c = cambioMinimo(d.texto, texto);
+    if (!c) return;
+    const ahora = Date.now();
+    if (ahora - ultimaEdicion > 1000 || /\s/.test(c.texto) || c.texto === "") grupo++;
+    ultimaEdicion = ahora;
+    const base = d.revision;
+    d.texto = texto;
+    try {
+      const r = await p.documentos.aplicarCambios({ documentoId: id, revisionBase: base, cambios: [c], grupo: `${id}:${grupo}`, origen: "codigo" });
+      actualizar(id, { revision: r.revision, estado: d.estado === "limpio" ? "modificado" : d.estado });
+    } catch (e) {
+      // Otra vista cambió el documento: se toma el texto vigente de Go (T032).
+      if (codigo(e) === "DOC-REVISION-OBSOLETA") await refrescar(id);
+      else {
+        ultimoError = codigo(e);
+        await refrescar(id).catch(() => {});
+      }
+    }
+  }
+
+  return {
+    get proyectos() {
+      return proyectos;
+    },
+    get documentos() {
+      return documentos;
+    },
+    get activo() {
+      return activo;
+    },
+    set activo(id: string | null) {
+      activo = id;
+    },
+    get recientes() {
+      return recientes;
+    },
+    get almacen() {
+      return almacen;
+    },
+    get recuperacionPendiente() {
+      return recuperacionPendiente;
+    },
+    get avisoApertura() {
+      return avisoApertura;
+    },
+    get ultimoError() {
+      return ultimoError;
+    },
+    documento: buscar,
+    proyecto: (id?: string) => proyectos.find((x) => x.id === id),
+
+    /** Suscribe los eventos de Go; devuelve la función que los libera. */
+    conectar(): () => void {
+      const liberar = [
+        p.eventos.alEstado((e) => actualizar(e.documentoId, { estado: e.estado, soloLectura: e.soloLectura, motivo: e.motivo })),
+        p.eventos.alRevision((e) => {
+          const d = buscar(e.documentoId);
+          if (d && e.revision > d.revision) void refrescar(e.documentoId).catch(() => {});
+        }),
+        p.eventos.alAlmacen((e) => (almacen = e.estado)),
+        p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
+        p.eventos.alAbrir((e) => {
+          e.proyectos.forEach(incorporarProyecto);
+          avisoApertura = e.fallidas;
+          for (const id of e.documentos) void p.documentos.abrir({ documentoId: id }).then(incorporar, () => {});
+        }),
+      ];
+      return () => liberar.forEach((f) => f());
+    },
+
+    async cargarRecientes() {
+      recientes = (await intentar(() => p.proyectos.recientes())) ?? recientes;
+    },
+    async quitarReciente(clave: string) {
+      await intentar(() => p.proyectos.quitarReciente(clave));
+      recientes = recientes.filter((r) => r.clave !== clave);
+    },
+    async abrirCarpeta(ruta: string) {
+      const pr = await intentar(() => p.proyectos.abrirCarpeta(ruta));
+      if (pr) incorporarProyecto(pr);
+      return pr;
+    },
+    async abrirPaquete(ruta: string) {
+      const pr = await intentar(() => p.proyectos.abrirPaquete(ruta));
+      if (pr) incorporarProyecto(pr);
+      return pr;
+    },
+    async abrirReciente(r: RecienteDTO) {
+      if (r.tipo === "documento") return this.abrirDocumento({ rutaLocal: r.ruta });
+      return /\.diagramas$/i.test(r.ruta) ? this.abrirPaquete(r.ruta) : this.abrirCarpeta(r.ruta);
+    },
+    async abrirDocumento(ref: RefDocumento) {
+      const dto = await intentar(() => p.documentos.abrir(ref));
+      if (dto) incorporar(dto);
+      return dto;
+    },
+    async nuevo(tipo: string) {
+      const dto = await intentar(() => p.documentos.nuevo(tipo));
+      if (dto) incorporar(dto);
+      return dto;
+    },
+    /** Envía el texto nuevo de la vista como un cambio mínimo, en orden. */
+    escribir(id: string, texto: string): Promise<void> {
+      const previa = colas.get(id) ?? Promise.resolve();
+      const siguiente = previa.then(() => enviar(id, texto));
+      colas.set(id, siguiente);
+      return siguiente;
+    },
+    async deshacer(id: string, rehacer = false) {
+      const r = await intentar(() => (rehacer ? p.documentos.rehacer(id) : p.documentos.deshacer(id)));
+      if (r) await refrescar(id);
+    },
+    async guardar(id: string): Promise<ResultadoGuardadoDTO | undefined> {
+      await colas.get(id);
+      actualizar(id, { error: undefined });
+      try {
+        const r = await p.documentos.guardar(id);
+        actualizar(id, { revision: r.revision, estado: r.estado || "limpio", error: undefined });
+        return r;
+      } catch (e) {
+        actualizar(id, { error: codigo(e) });
+        return undefined;
+      }
+    },
+    async guardarComo(id: string, destino: string) {
+      const r = await intentar(() => p.documentos.guardarComo(id, destino));
+      if (r) await refrescar(id);
+      return r;
+    },
+    async guardarTodo() {
+      await Promise.all([...colas.values()]);
+      const res = (await intentar(() => p.documentos.guardarAlcance("todo"))) ?? [];
+      for (const r of res) actualizar(r.documentoId, { ...(r.estado ? { estado: r.estado } : {}), error: r.codigo });
+      return res;
+    },
+    async resolverConflicto(id: string, accion: AccionConflicto, destino?: string) {
+      const dto = await intentar(() => p.documentos.resolverConflicto(id, accion, destino));
+      if (dto) incorporar(dto);
+      return dto;
+    },
+    conCambios(ids: string[]) {
+      return documentos.filter((d) => ids.includes(d.id) && d.estado !== "limpio");
+    },
+    async cerrar(ids: string[], decision: DecisionCierre): Promise<ResultadoCierreDTO> {
+      await Promise.all(ids.map((id) => colas.get(id)));
+      const r = (await intentar(() => p.documentos.cerrar(ids, decision))) ?? { cerrados: [], abiertos: [] };
+      documentos = documentos.filter((d) => !r.cerrados.includes(d.id));
+      for (const x of r.abiertos) actualizar(x.documentoId, { error: x.codigo });
+      if (activo && !documentos.some((d) => d.id === activo)) activo = documentos.at(-1)?.id ?? null;
+      return r;
+    },
+    /** Nombre de la pestaña; con homónimos añade el proyecto (CA-015). */
+    etiqueta(d: DocumentoAbierto): string {
+      const homonimo = documentos.some((x) => x.id !== d.id && x.nombre === d.nombre);
+      const pr = proyectos.find((x) => x.id === d.proyectoId);
+      return homonimo && pr ? `${d.nombre} — ${pr.nombre}` : d.nombre;
+    },
+    async conceder(proyectoId: string, recurso: string, lectura: boolean, escritura: boolean) {
+      const a = await intentar(() => p.proyectos.concederAcceso(proyectoId, recurso, lectura, escritura));
+      if (a) {
+        const pr = proyectos.find((x) => x.id === proyectoId);
+        if (pr) pr.ajeno = a.ajeno;
+        await Promise.all(documentos.filter((d) => d.proyectoId === proyectoId).map((d) => refrescar(d.id).catch(() => {})));
+      }
+      return a;
+    },
+    async relocalizar(documentoId: string, ruta: string) {
+      const dto = await intentar(() => p.proyectos.relocalizar(documentoId, ruta));
+      if (dto) incorporar(dto);
+      return dto;
+    },
+    async comprobarRecuperacion() {
+      const ps = (await intentar(() => p.recuperacion.pendientes())) ?? [];
+      recuperacionPendiente = ps.map((x) => x.proyectoId).filter((x, i, a) => a.indexOf(x) === i);
+      return ps;
+    },
+  };
+}
+
+export type Espacio = ReturnType<typeof crearEspacio>;

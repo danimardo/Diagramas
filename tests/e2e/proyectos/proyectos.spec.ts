@@ -1,0 +1,114 @@
+// 002 · UI-TEST-007, 008, 010, 011 y 012 contra la server build (T026).
+// UI-TEST-009 y 013 y la segunda instancia (T039) se cubren en Go: la server
+// build no simula cortes, reinicios ni instancias (ver ejecucion.md).
+import { expect, test } from "@playwright/test";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { abrir } from "../ayuda";
+import { abrirCarpeta, abrirDocumento, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
+
+test.beforeEach(async ({ page }) => {
+  await abrir(page);
+});
+
+test("UI-TEST-012: un proyecto ajeno abre restringido y conceder lectura no concede escritura", async ({ page }) => {
+  const { carpeta } = copiaProyecto("Recibido");
+  await abrirCarpeta(page, carpeta);
+  await abrirDocumento(page, "Recibido");
+  const avisos = page.getByRole("region", { name: "Avisos" });
+  await expect(avisos).toContainText("Proyecto recibido");
+  await expect(avisos).toContainText("No se ejecuta nada");
+  await expect(editor(page)).toHaveAttribute("readonly", "");
+  await expect(page.locator("[data-indicador='solo-lectura']")).toContainText("proyecto recibido");
+
+  await conceder(page, "Recibido", { lectura: true });
+  await expect(editor(page)).toHaveAttribute("readonly", "");
+
+  await conceder(page, "Recibido", { escritura: true });
+  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(page.getByText("No se ejecuta nada")).toHaveCount(0);
+});
+
+test("UI-TEST-008: un cambio externo abre una sola banda que persiste hasta decidir", async ({ page }) => {
+  const { carpeta, documento } = copiaProyecto("Conflicto");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "Conflicto", { escritura: true });
+  await abrirDocumento(page, "Conflicto");
+  await editor(page).fill("Table local {}\n");
+  writeFileSync(documento, "Table externa {}\n");
+  await editor(page).press("Control+s");
+
+  const banda = page.getByRole("region", { name: "Avisos" }).getByText("ventas.dbml cambió fuera de Diagramas");
+  await expect(banda).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: /ventas\.dbml, en conflicto/ })).toBeVisible();
+  await page.getByRole("button", { name: "Más tarde" }).click();
+  await expect(banda).toHaveCount(1);
+  expect(readFileSync(documento, "utf8")).toBe("Table externa {}\n");
+
+  await page.getByRole("button", { name: "Recargar" }).click();
+  await expect(banda).toHaveCount(0);
+  await expect(editor(page)).toHaveValue("Table externa {}\n");
+});
+
+test("UI-TEST-010: dos documentos homónimos muestran su proyecto en la pestaña", async ({ page }) => {
+  const a = copiaProyecto("Norte");
+  const b = copiaProyecto("Sur");
+  await abrirCarpeta(page, a.carpeta);
+  await abrirCarpeta(page, b.carpeta);
+  await abrirDocumento(page, "Norte");
+  await abrirDocumento(page, "Sur");
+  await expect(page.getByRole("tab", { name: /^ventas\.dbml — Norte/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^ventas\.dbml — Sur/ })).toBeVisible();
+});
+
+test("UI-TEST-011: un reciente movido muestra el motivo con Quitar y Relocalizar", async ({ page }) => {
+  const { carpeta } = copiaProyecto("Movido");
+  await abrirCarpeta(page, carpeta);
+  renameSync(carpeta, `${carpeta}-nuevo`);
+  await page.reload();
+  const fila = page.locator("[data-reciente]").filter({ hasText: "Movido" });
+  await expect(fila).toHaveAttribute("data-reciente", "no-disponible");
+  await expect(fila).toContainText("No encontrado");
+  await expect(fila.getByRole("button", { name: "Relocalizar…" })).toBeVisible();
+
+  await fila.getByRole("button", { name: "Relocalizar…" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Relocalizar…" });
+  await dialogo.getByLabel("Ruta absoluta").fill(`${carpeta}-nuevo`);
+  await dialogo.getByRole("button", { name: "Aceptar" }).click();
+  await expect(proyectoEnArbol(page, "Movido")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  const disponible = page.locator("[data-reciente='disponible']").filter({ hasText: "Movido" });
+  await disponible.getByRole("button", { name: "Quitar Movido de recientes" }).click();
+  await expect(page.locator("[data-reciente]").filter({ hasText: "Movido" })).toHaveCount(0);
+});
+
+test("UI-TEST-007: cerrar con cambios pide decidir y mantener borradores no toca los originales", async ({ page }) => {
+  const { carpeta, documento } = copiaProyecto("Cierre");
+  const original = readFileSync(documento, "utf8");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "Cierre", { escritura: true });
+  await abrirDocumento(page, "Cierre");
+  await editor(page).fill("Table sin guardar {}\n");
+
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("button", { name: "Nuevo documento…" }).click();
+  await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
+  await expect(page.getByRole("tab", { name: /^Sin título \d+/ })).toBeVisible();
+  await editor(page).fill("graph TD; a-->b");
+
+  await page.getByRole("button", { name: /^Cerrar Sin título/ }).click();
+  const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
+  await expect(dialogo.getByRole("checkbox", { name: /^Sin título/ })).toBeChecked();
+  await expect(dialogo.getByRole("button", { name: "Guardar seleccionados" })).toBeFocused();
+  await dialogo.getByRole("button", { name: "Mantener como borradores" }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(page.getByRole("tab", { name: /^Sin título/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^Cerrar ventas\.dbml/ }).click();
+  await expect(dialogo.getByRole("checkbox", { name: "ventas.dbml" })).toBeChecked();
+  await dialogo.getByRole("button", { name: "Descartar…" }).click();
+  await expect(dialogo.getByRole("alert")).toContainText("ventas.dbml");
+  await dialogo.getByRole("button", { name: "Descartar cambios" }).click();
+  await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toHaveCount(0);
+  expect(readFileSync(documento, "utf8")).toBe(original);
+});

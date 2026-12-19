@@ -1,0 +1,57 @@
+// Utilidades de las e2e de 002: copias del proyecto de ejemplo con
+// identificador propio y apertura desde la Bienvenida.
+import { expect, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { datos } from "../ayuda";
+
+const fixture = resolve(__dirname, "..", "..", "fixtures", "proyectos", "ventas");
+
+/** Copia el proyecto Ventas con un id nuevo y el nombre indicado. */
+export function copiaProyecto(nombre: string): { carpeta: string; documento: string } {
+  const carpeta = join(datos(), "proyectos", `${nombre}-${randomUUID().slice(0, 8)}`);
+  cpSync(fixture, carpeta, { recursive: true });
+  const ruta = join(carpeta, "manifest.json");
+  const m = JSON.parse(readFileSync(ruta, "utf8"));
+  m.proyecto = { id: randomUUID(), nombre };
+  // Proyectos distintos: documentos con identificador propio.
+  const doc = randomUUID();
+  m.documentos[0].id = doc;
+  for (const v of m.vistas) v.documento = doc;
+  writeFileSync(ruta, JSON.stringify(m, null, 2));
+  return { carpeta, documento: join(carpeta, "modelos", "ventas.dbml") };
+}
+
+export async function abrirCarpeta(page: Page, carpeta: string): Promise<void> {
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("button", { name: "Abrir carpeta de proyecto…" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Abrir carpeta de proyecto" });
+  await dialogo.getByLabel("Ruta absoluta").fill(carpeta);
+  await dialogo.getByRole("button", { name: "Aceptar" }).click();
+  await expect(dialogo).toBeHidden();
+}
+
+export function proyectoEnArbol(page: Page, nombre: string) {
+  return page.getByRole("treeitem").filter({ has: page.getByText(nombre, { exact: true }) });
+}
+
+export async function abrirDocumento(page: Page, proyecto: string): Promise<void> {
+  await proyectoEnArbol(page, proyecto).getByRole("button", { name: /^ventas\.dbml/ }).click();
+}
+
+export async function conceder(page: Page, proyecto: string, permisos: { lectura?: boolean; escritura?: boolean }): Promise<void> {
+  await proyectoEnArbol(page, proyecto).getByRole("button", { name: "Revisar acceso…" }).click();
+  const dialogo = page.getByRole("dialog", { name: `Acceso de ${proyecto}` });
+  for (const [nombre, valor] of [["Lectura", permisos.lectura], ["Escritura", permisos.escritura]] as const) {
+    if (valor === undefined) continue;
+    const casilla = dialogo.getByRole("checkbox", { name: nombre });
+    if ((await casilla.isChecked()) !== valor) await dialogo.locator("label").filter({ hasText: nombre }).click();
+  }
+  await dialogo.getByRole("button", { name: "Aplicar" }).click();
+  await expect(dialogo).toBeHidden();
+}
+
+export function editor(page: Page) {
+  return page.getByRole("textbox", { name: /^Texto de / });
+}

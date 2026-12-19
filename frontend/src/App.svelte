@@ -8,16 +8,22 @@
   import { crearGestorFoco, fijarGestorFoco } from "./shared/focus";
   import { crearTraductor, fijarTraductor } from "./shared/i18n/index.svelte";
   import { fijarPuertos, type Puertos } from "./shared/puertos";
+  import { fijarPuertosEspacio, type PuertosEspacio } from "./shared/puertos-espacio";
+  import { crearEspacio } from "./features/proyectos/espacio.svelte";
 
   interface Props {
     puertos: Puertos;
+    puertosEspacio: PuertosEspacio;
   }
 
-  let { puertos }: Props = $props();
+  let { puertos, puertosEspacio }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
   fijarPuertos(p);
+  const pe = (() => puertosEspacio)();
+  fijarPuertosEspacio(pe);
+  const espacio = crearEspacio(pe);
   const estado = crearEstado(p);
   const i18n = crearTraductor("es");
   fijarTraductor(i18n);
@@ -36,6 +42,7 @@
   onMount(() => {
     foco.conectar();
     const liberar = [
+      espacio.conectar(),
       p.sistema.alCambiarApariencia(() => void estado.refrescarSistema()),
       p.sistema.alCambiarRegistro((e) => estado.fijarRegistro(e)),
     ];
@@ -46,6 +53,7 @@
     window.addEventListener("error", alError);
     window.addEventListener("unhandledrejection", alError);
     void estado.cargar();
+    void espacio.comprobarRecuperacion();
     return () => {
       liberar.forEach((f) => f());
       window.removeEventListener("error", alError);
@@ -56,5 +64,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} />
+  <Ventana {estado} {espacio} />
 {/if}

@@ -510,8 +510,8 @@ func (n *Nucleo) guardarConDiario(ctx context.Context, pid string, ids []string)
 		err = n.reempaquetar(p)
 	}
 	if err != nil {
-		if pend, e := n.diario.Pendientes(ctx); e == nil && len(pend) > 0 {
-			n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: []string{pid}})
+		if afectados := n.refrescarRecuperacion(ctx); len(afectados) > 0 {
+			n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: afectados})
 		}
 		return fallidos(ids, err, n)
 	}
