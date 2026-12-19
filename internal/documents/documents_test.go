@@ -222,3 +222,20 @@ func TestAbrirComoConIdentificadorEstable(t *testing.T) {
 		t.Fatalf("identificador no válido: %v", err)
 	}
 }
+
+// 002 T022: cerrar libera la fuente en memoria y la ruta.
+func TestCerrarLiberaElDocumento(t *testing.T) {
+	a, _ := nuevoAlmacen(t, nil)
+	ruta := escribirArchivo(t, "x")
+	d, _ := a.Abrir(ruta, "dbml")
+	a.Cerrar(d.ID)
+	if _, err := a.Instantanea(d.ID); !validation.Es(err, CodigoNoEncontrado) {
+		t.Fatalf("cerrado: %v", err)
+	}
+	if d2, _ := a.Abrir(ruta, "dbml"); d2.ID == d.ID {
+		t.Fatal("reabrir crea una fuente nueva")
+	}
+	if len(a.Abiertos()) != 1 {
+		t.Fatalf("abiertos: %v", a.Abiertos())
+	}
+}

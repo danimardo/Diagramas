@@ -266,6 +266,24 @@ func (h *Historial) Puntos(ctx context.Context, documentoID string) ([]Punto, er
 	return res, noDisponible(filas.Err())
 }
 
+// Punto devuelve un punto por su identificador.
+func (h *Historial) Punto(ctx context.Context, id string) (Punto, error) {
+	p := Punto{ID: id}
+	var clase, creado string
+	err := h.db.QueryRowContext(ctx, `SELECT p.documento_id, p.contenido_hash, p.clase, p.creado, COALESCE(p.etiqueta, ''), c.tamano
+		FROM punto p JOIN contenido c ON c.hash = p.contenido_hash WHERE p.id = ?`, id).
+		Scan(&p.DocumentoID, &p.ContenidoSHA, &clase, &creado, &p.Etiqueta, &p.Tamano)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, validation.Nuevo(CodigoPuntoDesconocido, nil)
+	}
+	if err != nil {
+		return p, noDisponible(err)
+	}
+	p.Clase = Clase(clase)
+	p.Creado, _ = time.Parse(time.RFC3339, creado)
+	return p, nil
+}
+
 // EliminarPunto borra un punto por petición expresa, aunque esté protegido.
 func (h *Historial) EliminarPunto(ctx context.Context, id string) error {
 	r, err := h.db.ExecContext(ctx, `DELETE FROM punto WHERE id = ?`, id)

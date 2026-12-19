@@ -427,3 +427,29 @@ func (d *documento) reemplazarTexto(nuevo string, origen Origen) {
 		d.registro = d.registro[len(d.registro)-MaxRegistroCambios:]
 	}
 }
+
+// Cerrar libera la fuente en memoria de un documento. Quien llama decide
+// antes qué hacer con sus cambios (RF-007).
+func (a *Almacen) Cerrar(id string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	d, ok := a.docs[id]
+	if !ok {
+		return
+	}
+	delete(a.docs, id)
+	if d.ruta != "" {
+		delete(a.porRuta, claveRuta(d.ruta))
+	}
+}
+
+// Abiertos devuelve los identificadores de los documentos en memoria.
+func (a *Almacen) Abiertos() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	res := make([]string, 0, len(a.docs))
+	for id := range a.docs {
+		res = append(res, id)
+	}
+	return res
+}

@@ -171,3 +171,18 @@ func TestContenidoHuerfanoSeLibera(t *testing.T) {
 		t.Fatalf("solo debe quedar el contenido referenciado: %d %v", n, err)
 	}
 }
+
+func TestPuntoPorIdentificador(t *testing.T) {
+	h, _, _ := nuevo(t, LimitesIniciales())
+	p, err := h.CrearPunto(t.Context(), "d1", []byte("texto"), Manual, "antes de renombrar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, err := h.Punto(t.Context(), p.ID)
+	if err != nil || q.DocumentoID != "d1" || q.Etiqueta != "antes de renombrar" || q.ContenidoSHA != p.ContenidoSHA {
+		t.Fatalf("%+v %v", q, err)
+	}
+	if _, err = h.Punto(t.Context(), "no-existe"); !validation.Es(err, CodigoPuntoDesconocido) {
+		t.Fatalf("desconocido: %v", err)
+	}
+}

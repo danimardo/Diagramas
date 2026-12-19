@@ -721,3 +721,14 @@ func independizar(destino string, inf *Informe) (Restauracion, error) {
 	r.ProyectoID = p.Manifiesto.Proyecto.ID
 	return r, nil
 }
+
+// Buscar devuelve una copia registrada.
+func (c *Copias) Buscar(ctx context.Context, id string) (Copia, error) {
+	cp := Copia{ID: id}
+	err := c.db.QueryRowContext(ctx, `SELECT proyecto_id, destino, creada, huella, estado, cifrada FROM copia WHERE id = ?`, id).
+		Scan(&cp.ProyectoID, &cp.Ruta, &cp.Creada, &cp.Huella, &cp.Estado, &cp.Cifrada)
+	if errors.Is(err, sql.ErrNoRows) {
+		return cp, validation.Nuevo(CodigoCopiaDesconocida, nil)
+	}
+	return cp, noDisponible(err)
+}

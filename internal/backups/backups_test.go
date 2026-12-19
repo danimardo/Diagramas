@@ -268,3 +268,18 @@ func TestRetencionYProgramacion(t *testing.T) {
 		t.Fatal("una diaria con cambios")
 	}
 }
+
+func TestBuscarCopia(t *testing.T) {
+	p := nuevoPerfil(t)
+	c, err := p.copias.Crear(t.Context(), Solicitud{Origen: proyectoDePrueba(t), Destino: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := p.copias.Buscar(t.Context(), c.ID)
+	if err != nil || b.Ruta != c.Ruta || b.ProyectoID != c.ProyectoID {
+		t.Fatalf("%+v %v", b, err)
+	}
+	if _, err = p.copias.Buscar(t.Context(), "nada"); !validation.Es(err, CodigoCopiaDesconocida) {
+		t.Fatalf("desconocida: %v", err)
+	}
+}
