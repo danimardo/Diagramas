@@ -10,7 +10,7 @@ wails3 task piloto:motor-js
 
 | Archivo | Uso |
 |---|---|
-| `entradas/*.js` | Qué ejecuta cada lenguaje: modelo, etiquetas y, en Mermaid, SVG |
+| `entradas/*.js` | Qué ejecuta cada caso: modelo y etiquetas; en Mermaid, SVG determinista; en dagre y elkjs, distribución (T019) |
 | `construir.mjs` | Empaqueta con el rolldown de `frontend/`, escapa los NUL y genera la escala |
 | `referencia.mjs` | Ejecutor Node (un caso por proceso con `l caso`) |
 | `main.go` | Ejecutor QuickJS (un caso por proceso) |
@@ -18,3 +18,4 @@ wails3 task piloto:motor-js
 | `sonda/` | Sondas de compatibilidad de QuickJS |
 
 El módulo Go está anidado (`go.mod` propio) para que qjs no entre en el módulo principal. El informe está en [research.md](../../specs/003-renderizado/research.md#r-008--informe-del-piloto-hall-003).
+Variables: `PILOTO_REPETICIONES` (ejecuciones medidas, mínimo 1; 5 por omisión). dagre con 1.000 nodos tarda unos 4 minutos por ejecución.

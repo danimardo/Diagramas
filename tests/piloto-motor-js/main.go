@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"syscall"
 	"time"
 	"unsafe"
@@ -19,7 +20,7 @@ import (
 	"github.com/fastschema/qjs"
 )
 
-var extension = map[string]string{"dbml": ".dbml", "bpmn": ".bpmn", "mermaid": ".mmd"}
+var extension = map[string]string{"dbml": ".dbml", "bpmn": ".bpmn", "mermaid": ".mmd", "dagre": ".dagre.json", "elk": ".elk.json"}
 
 type resultado struct {
 	Motor     string  `json:"motor"`
@@ -33,7 +34,14 @@ type resultado struct {
 	PicoMB    int64   `json:"picoMB"`
 }
 
-const repeticiones = 5
+// repeticiones son las ejecuciones medidas, la primera incluida (mínimo 1);
+// PILOTO_REPETICIONES la cambia.
+func repeticiones() int {
+	if n, err := strconv.Atoi(os.Getenv("PILOTO_REPETICIONES")); err == nil && n >= 1 {
+		return n
+	}
+	return 5
+}
 
 func fuente(aqui, l, caso string) (string, error) {
 	ruta := filepath.Join(aqui, "..", "corpus", l, caso)
@@ -94,7 +102,7 @@ func ejecutar(aqui, l, caso string) (r resultado) {
 	r.CargaMs = time.Since(t0).Milliseconds()
 
 	var tiempos []int64
-	for range repeticiones {
+	for range repeticiones() {
 		ctx.Global().SetPropertyStr("__fuente", ctx.NewString(src))
 		t := time.Now()
 		p, err := ctx.Eval("ejecutar.js", qjs.Code("piloto(globalThis.__fuente)"))

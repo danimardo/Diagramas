@@ -114,6 +114,31 @@ T003, 19-12-2026. Arnés en [tests/piloto-motor-js](../../tests/piloto-motor-js/
   - revisar las cifras, por ejemplo p95 de 4 s y 1 GB, tras medir el p95 de 20 ejecuciones;
   - o que 006 produzca la escena DBML con un analizador Go (`docs/versiones.md` ya habla de «modelo semántico Go» en 006) y use @dbml/core solo como referencia.
 
+## R-009 · Distribución a escala y Mermaid determinista (T019)
+
+19-12-2026, el mismo sistema que R-008. Se usan @dagrejs/dagre 3.1.1 y elkjs 0.12.2, las versiones de `docs/versiones.md` para 005, instaladas solo en el piloto. El grafo tiene 1.000 nodos de 180 × 228 y 3.000 aristas distintas, la forma de la escala de D-003-1; la fórmula de la escala DBML repetía cada par tres veces y se corrigió para este grafo. Las cifras de pico son del conjunto de trabajo del proceso.
+
+| Caso | Motor | Ejecuciones | Primera / mediana | Pico | Resultado |
+|---|---|---|---|---|---|
+| dagre, 1.000 nodos y 3.000 aristas | Node | 1 | 224 s | 6.995 MB | 1.000 nodos colocados, 603.420 puntos de arista, lienzo de 166.060 × 126.136 |
+| elkjs layered, el mismo grafo | Node | 5 | 16,2 s / 15,8 s | 1.432 MB | 1.000 nodos colocados, 13.772 puntos, lienzo de 30.414 × 116.288 |
+| elkjs layered, el mismo grafo | QuickJS | 1 | — | — | pánico al cargar el paquete (`TypeError: cannot read property stack of null`) |
+| Mermaid flujo, determinista | Node | 5 | 38 ms / 4 ms | 83 MB | SVG de 7,0 KB, idéntico en dos dibujos |
+| Mermaid secuencia, determinista | Node | 5 | 24 ms / 3 ms | 83 MB | SVG de 8,8 KB, idéntico en dos dibujos |
+| Mermaid escala (1.000 nodos), determinista | Node | 5 | 198 ms / 95 ms | 183 MB | SVG de 592 KB, idéntico en dos dibujos |
+
+- **Mermaid.** Se usó `createMermaid()` con `initialize({ deterministic: true, fontFamily: "verdana, sans-serif", fontTables: [verdana] })`, con la tabla `mermaid/fonts/verdana.json` del propio paquete. Dibuja SVG sin DOM y dos dibujos seguidos producen el mismo texto, lo que sirve a RF-103. El texto accesible es como en R-008: `role` y `aria-roledescription`, sin `<title>` ni `<desc>` salvo con `accTitle` o `accDescr`. Cumple holgadamente cualquier presupuesto razonable. En QuickJS no carga (R-008).
+- **Distribución.** Ninguna biblioteca cumple D-003-1 (p95 de 2 s y 300 MB) con 1.000 tablas y 3.000 relaciones, ni siquiera en Node:
+  - dagre está dos órdenes de magnitud por encima, y además genera más de 600.000 puntos de arista;
+  - elkjs está unas 8 veces por encima en tiempo y casi 5 en memoria.
+- **Consecuencia, según la propia T019.** El motor no cumple a esa escala, así que hay que revisar 005 y 009 antes de implementarlas. Opciones para el promotor:
+  1. fijar para la distribución automática un tope menor, por ejemplo hasta 200 tablas, y usar por encima el modo de rendimiento de 017 (cuadrícula o posiciones guardadas);
+  2. distribuir en Go con un algoritmo por capas propio y elkjs como referencia;
+  3. revisar D-003-1 para la distribución inicial y exigir el presupuesto solo para la redistribución incremental.
+
+  No se decide aquí.
+- **Licencia.** elkjs se publica como `EPL-2.0 OR GPL-3.0-or-later`; revisarlo en 016. dagre es MIT.
+
 ## Decisiones pendientes del promotor
 
 | ID | Pregunta | Recomendación |

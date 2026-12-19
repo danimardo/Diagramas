@@ -9,7 +9,7 @@ const aqui = dirname(fileURLToPath(import.meta.url));
 const frontend = createRequire(join(aqui, "..", "..", "frontend", "package.json"));
 const { build } = await import(pathToFileURL(frontend.resolve("rolldown")).href);
 
-for (const l of ["dbml", "bpmn", "mermaid"]) {
+for (const l of ["dbml", "bpmn", "mermaid", "dagre", "elk"]) {
   await build({
     input: join(aqui, "entradas", `${l}.js`),
     platform: "browser",
@@ -41,5 +41,12 @@ writeFileSync(join(escala, "escala.mmd"), mmd);
 let bpmn = '<?xml version="1.0" encoding="UTF-8"?>\n<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="http://diagramas.local/escala"><bpmn:process id="P">';
 for (let i = 0; i < 1000; i++) bpmn += `<bpmn:task id="T${i}" name="Tarea ${i}"/>`;
 for (let i = 0; i < 999; i++) bpmn += `<bpmn:sequenceFlow id="F${i}" sourceRef="T${i}" targetRef="T${i + 1}"/>`;
+// T019: el grafo de la escala DBML para dagre y elkjs (cabecera más 10 filas).
+const nodos = Array.from({ length: 1000 }, (_, i) => ({ id: `t${i}`, ancho: 180, alto: 28 + 10 * 20 }));
+// 3.000 aristas distintas: la fórmula de la escala DBML repite cada par tres veces.
+const aristas = Array.from({ length: 3000 }, (_, r) => ({ origen: `t${(r * 7) % 1000}`, destino: `t${(r * 13 + 1 + Math.floor(r / 1000) * 17) % 1000}` }));
+const grafo = JSON.stringify({ nodos, aristas });
+writeFileSync(join(escala, "escala.dagre.json"), grafo);
+writeFileSync(join(escala, "escala.elk.json"), grafo);
 writeFileSync(join(escala, "escala.bpmn"), bpmn + "</bpmn:process></bpmn:definitions>");
 console.log("paquetes y corpus de escala listos");
