@@ -379,3 +379,16 @@ func FuzzConvertir(f *testing.F) {
 		}
 	})
 }
+
+// El modelo se traduce al esquema genérico de internal/schema/relations, que
+// usan las sugerencias y la exploración.
+func TestModeloEsquema(t *testing.T) {
+	m := modeloBase(t)
+	e := m.Esquema()
+	if len(e.Tablas) != 2 || e.Tablas[1].ID != "tabla:public.pedidos" || e.Tablas[1].Esquema != "public" || !e.Tablas[1].Columnas[0].PK {
+		t.Fatalf("tablas = %+v", e.Tablas)
+	}
+	if len(e.Relaciones) != 1 || e.Relaciones[0].Tipo != "fisica" || e.Relaciones[0].Origen.Tabla != "tabla:public.pedidos" || e.Relaciones[0].ID != string(m.Relaciones[0].ID) {
+		t.Fatalf("relaciones = %+v", e.Relaciones)
+	}
+}

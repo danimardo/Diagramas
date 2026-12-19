@@ -133,7 +133,8 @@ func ejecutar() error {
 	anfitrion := js.Nuevo(js.Opciones{Registro: reg, BuscarEnPATH: services.Depuracion(version)})
 	defer func() { _ = anfitrion.Cerrar() }()
 	d.Lenguajes = languages.NuevoRegistro()
-	motores, err := registrarLenguajes(anfitrion, d.Lenguajes)
+	motores, an, err := registrarLenguajes(anfitrion, d.Lenguajes)
+	d.ModeloDBML = an
 	if err != nil {
 		reg.Registrar(dbml.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	}
@@ -154,6 +155,7 @@ func ejecutar() error {
 		application.NewService(c.Sesion),
 		application.NewService(c.Renderizado),
 		application.NewService(c.Busqueda),
+		application.NewService(c.Modelo),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -182,18 +184,19 @@ func ejecutar() error {
 	return err
 }
 
-// registrarLenguajes crea los motores de escena y registra los adaptadores
-// Lenguaje. Si falta un paquete JS generado, ese lenguaje queda sin motor y
-// el error se devuelve para registrarlo; los demás siguen disponibles.
-func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) ([]diagrams.Motor, error) {
+// registrarLenguajes crea los motores de escena, registra los adaptadores
+// Lenguaje y devuelve el analizador DBML para ModeloService. Si falta un
+// paquete JS generado, ese lenguaje queda sin motor y el error se devuelve
+// para registrarlo; los demás siguen disponibles.
+func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) ([]diagrams.Motor, *dbml.Analizador, error) {
 	an, err := dbml.NuevoAnalizador(anfitrion)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := lenguajes.Registrar(diagrams.LenguajeDBML, dbml.NuevoLenguaje(an)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return []diagrams.Motor{dbml.NuevoMotor(an)}, nil
+	return []diagrams.Motor{dbml.NuevoMotor(an)}, an, nil
 }
 
 // nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el
