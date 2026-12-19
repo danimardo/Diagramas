@@ -254,17 +254,7 @@ func (c *Conector) LeerCatalogo(ctx context.Context, cx connectors.Conexion, _ *
 }
 
 func recorrer(ctx context.Context, c connectors.Consultor, id connectors.IDConsulta, leer func(*sql.Rows) error) *connectors.Fallo {
-	filas, err := connectors.Consultar(ctx, c, id)
-	if err != nil {
-		return traducir(ctx, err)
-	}
-	defer filas.Close()
-	for filas.Next() {
-		if err := leer(filas); err != nil {
-			return traducir(ctx, err)
-		}
-	}
-	if err := filas.Err(); err != nil {
+	if err := connectors.Recorrer(ctx, c, id, leer); err != nil {
 		return traducir(ctx, err)
 	}
 	return nil

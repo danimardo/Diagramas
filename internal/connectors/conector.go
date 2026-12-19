@@ -395,7 +395,8 @@ func (a *Armador) Restriccion(esquema, tabla, nombre string, tipo TipoRestriccio
 			return
 		}
 		o.Restricciones = append(o.Restricciones, Restriccion{Nombre: nombre, Tipo: tipo,
-			EsquemaReferido: esquemaRef, TablaReferida: tablaRef, AlActualizar: alActualizar, AlBorrar: alBorrar})
+			EsquemaReferido: esquemaRef, TablaReferida: tablaRef,
+			AlActualizar: NormalizarAccion(alActualizar), AlBorrar: NormalizarAccion(alBorrar)})
 		r = &o.Restricciones[len(o.Restricciones)-1]
 	}
 	r.Columnas = colocar(r.Columnas, posicion, columna)
@@ -463,4 +464,36 @@ func (a *Armador) Catalogo() Catalogo {
 		cat.PartesNoLeidas = append(cat.PartesNoLeidas, ParteNoLeida{Parte: "elementos", Motivo: MotivoTope})
 	}
 	return cat
+}
+
+// Acciones referenciales normalizadas.
+const (
+	AccionSinAccion      = "sin-accion"
+	AccionRestringir     = "restringir"
+	AccionCascada        = "cascada"
+	AccionNulo           = "nulo"
+	AccionPredeterminado = "predeterminado"
+)
+
+// NormalizarAccion traduce la acción referencial de cualquier motor.
+func NormalizarAccion(s string) string {
+	switch s {
+	case AccionSinAccion, AccionRestringir, AccionCascada, AccionNulo, AccionPredeterminado:
+		return s
+	}
+	x := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(s), "_", " "))
+	switch {
+	case x == "":
+		return ""
+	case strings.HasSuffix(x, "NULL"):
+		return AccionNulo
+	case strings.HasSuffix(x, "DEFAULT"):
+		return AccionPredeterminado
+	case strings.HasSuffix(x, "CASCADE"):
+		return AccionCascada
+	case strings.HasSuffix(x, "RESTRICT"):
+		return AccionRestringir
+	default:
+		return AccionSinAccion
+	}
 }

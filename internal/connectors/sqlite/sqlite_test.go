@@ -141,7 +141,7 @@ func comprobarCatalogo(t *testing.T, cat connectors.Catalogo) {
 		case connectors.RestriccionPrimaria:
 			pk = len(r.Columnas) == 2 && r.Columnas[0] == "id" && r.Columnas[1] == "linea"
 		case connectors.RestriccionForanea:
-			fk = r.TablaReferida == "cliente" && r.ColumnasReferidas[0] == "id" && r.AlBorrar == "CASCADE"
+			fk = r.TablaReferida == "cliente" && r.ColumnasReferidas[0] == "id" && r.AlBorrar == connectors.AccionCascada
 		}
 	}
 	if !pk || !fk {
