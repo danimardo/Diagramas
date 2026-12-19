@@ -1,0 +1,16 @@
+/Design-system/
+/CAMBIO-*
+*.bak
+/.local/
+/.claude/
+/.specify/
+/.codex/
+/.agents/
+/.aws/
+.env*
+*.key
+*.pem
+*.pfx
+node_modules/
+dist/
+bin/
