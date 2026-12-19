@@ -4,10 +4,14 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { abrir } from "../ayuda";
-import { abrirCarpeta, abrirDocumento, conceder, copiaProyecto, editor, proyectoEnArbol, renombrar } from "./ayuda";
+import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol, renombrar } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
+});
+
+test.afterEach(async ({ page }) => {
+  await cerrarTodo(page);
 });
 
 test("UI-TEST-012: un proyecto ajeno abre restringido y conceder lectura no concede escritura", async ({ page }) => {

@@ -68,3 +68,23 @@ export async function renombrar(origen: string, destino: string): Promise<void> 
     }
   }
 }
+
+/**
+ * Cierra todas las pestañas de documento, descartando los cambios, y espera a
+ * que la sesión vacía se guarde: las e2e comparten servidor y, sin esto, la
+ * sesión de una prueba se restauraría en la siguiente (PAR-028).
+ */
+export async function cerrarTodo(page: Page): Promise<void> {
+  const cerrar = page.locator(".ds-doctab__cerrar");
+  for (let n = await cerrar.count(); n > 0; n = await cerrar.count()) {
+    await cerrar.first().click();
+    const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
+    if (await dialogo.isVisible().catch(() => false)) {
+      await dialogo.getByRole("button", { name: "Descartar…" }).click();
+      await dialogo.getByRole("button", { name: "Descartar cambios" }).click();
+      await expect(dialogo).toBeHidden();
+    }
+    await expect(cerrar).toHaveCount(n - 1);
+  }
+  await page.waitForTimeout(700);
+}
