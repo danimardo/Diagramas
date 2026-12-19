@@ -144,7 +144,7 @@ type Clase string
 const (
 	ClaseConectividad           Clase = "conectividad"
 	ClaseTiempoDeEspera         Clase = "tiempo-de-espera"
-	ClaseCredencialesRechazadas Clase = "credenciales-rechazadas"
+	ClaseCredencialesRechazadas Clase = "credenciales-rechazadas" //nolint:gosec // nombre de clase, no una credencial
 	ClaseCuentaBloqueada        Clase = "cuenta-bloqueada"
 	ClaseTLS                    Clase = "tls"
 	ClaseControlador            Clase = "controlador"
