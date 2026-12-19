@@ -379,39 +379,12 @@ func (a *Almacen) AplicarCambios(s Solicitud) (Resultado, error) {
 		return Resultado{}, validation.Nuevo(validation.CodigoTope, map[string]string{"campo": "cambios", "maximo": strconv.Itoa(MaxCambios)})
 	}
 	d.mu.Lock()
-	if d.soloLectura {
+	nuevo, r, err := d.calcular(s)
+	if err != nil {
 		d.mu.Unlock()
-		return Resultado{}, validation.Nuevo(CodigoSoloLectura, nil)
+		return r, err
 	}
-	if s.RevisionBase != d.revision {
-		r := Resultado{Revision: d.revision}
-		r.CambiosDesde, r.RequiereTexto = d.cambiosDesde(s.RevisionBase)
-		d.mu.Unlock()
-		return r, validation.Nuevo(CodigoRevisionObsoleta, nil)
-	}
-	nuevo := d.texto
-	for _, c := range s.Cambios {
-		if nuevo, err = text.Reemplazar(nuevo, c.Desde, c.Hasta, c.Texto); err != nil {
-			d.mu.Unlock()
-			return Resultado{}, err
-		}
-		if len(nuevo) > MaxTexto {
-			d.mu.Unlock()
-			return Resultado{}, validation.Nuevo(validation.CodigoTope, map[string]string{"campo": "texto", "maximo": strconv.Itoa(MaxTexto)})
-		}
-	}
-	d.texto = nuevo
-	d.revision++
-	d.registro = append(d.registro, RegistroCambio{Revision: d.revision, Cambios: s.Cambios, Origen: s.Origen})
-	if len(d.registro) > MaxRegistroCambios {
-		d.registro = d.registro[len(d.registro)-MaxRegistroCambios:]
-	}
-	eventos := []Evento{{Tipo: EventoRevision, DocumentoID: d.id, Revision: d.revision, Origen: s.Origen}}
-	if d.estado == Limpio || d.estado == FalloAlGuardar {
-		d.estado = Modificado
-		eventos = append(eventos, d.eventoEstado())
-	}
-	r := Resultado{Revision: d.revision}
+	eventos := d.confirmar(nuevo, s.Cambios, s.Origen)
 	d.mu.Unlock()
 	a.notificar(eventos...)
 	return r, nil

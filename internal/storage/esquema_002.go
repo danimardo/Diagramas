@@ -63,10 +63,12 @@ var esquema002 = []string{
 		ambito TEXT NOT NULL DEFAULT 'documento' CHECK (ambito IN ('documento', 'complemento')),
 		huella_complemento TEXT,
 		contenido_hash TEXT NOT NULL REFERENCES contenido(hash),
-		posicion_actual INTEGER NOT NULL DEFAULT 0,
+		posicion_actual INTEGER NOT NULL DEFAULT 0 CHECK (posicion_actual IN (0, 1)),
+		usado TEXT NOT NULL DEFAULT '',
 		PRIMARY KEY (documento_id, secuencia)
 	)`,
 	`CREATE INDEX deshacer_grupo ON deshacer(grupo)`,
+	`CREATE INDEX deshacer_actual ON deshacer(documento_id, ambito, posicion_actual)`,
 	`CREATE TABLE operacion(
 		id TEXT PRIMARY KEY,
 		proyecto_id TEXT,

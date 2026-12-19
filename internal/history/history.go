@@ -211,6 +211,9 @@ func (h *Historial) CrearPunto(ctx context.Context, documentoID string, datos []
 		return Punto{}, noDisponible(err)
 	}
 	defer func() { _ = tx.Rollback() }() // sin efecto tras Commit
+	if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO documento(id, revision) VALUES (?, 0)`, documentoID); err != nil {
+		return Punto{}, noDisponible(err)
+	}
 	hash, err := guardarContenido(ctx, tx, datos)
 	if err != nil {
 		return Punto{}, noDisponible(err)
@@ -281,6 +284,9 @@ func (h *Historial) Purgar(ctx context.Context) (Informe, error) {
 		n, _ := r.RowsAffected()
 		inf.Purgados += int(n)
 		return nil
+	}
+	if _, err = h.purgarDeshacer(ctx); err != nil {
+		return inf, noDisponible(err)
 	}
 	limite := clock.FormatoInstante(h.reloj.Ahora().AddDate(0, 0, -h.limites.Dias))
 	if err = borrar(`DELETE FROM punto WHERE clase = 'automatico' AND creado < ?`, limite); err != nil {

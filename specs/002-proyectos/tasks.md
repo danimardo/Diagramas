@@ -57,12 +57,12 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Historial y deshacer persistente (RF-009, RF-010, RF-088)
 
-- [ ] T010 [US1] Implementar `internal/history/` hasta pasar T005:
+- [x] T010 [US1] Implementar `internal/history/` hasta pasar T005:
   - creación de puntos según RF-010;
   - deshacer persistente con `deshacer.origen` y retención de 500 grupos y 90 días (D-002-1);
   - retención de 90 días, 100 versiones y 1 GB, purgando primero los automáticos;
   - consumo y limpieza selectiva.
-- [ ] T011 [P] [US1] Escribir y pasar la prueba de retención con historial sintético en `internal/history/retencion_test.go` (CA-009).
+- [x] T011 [P] [US1] Escribir y pasar la prueba de retención con historial sintético en `internal/history/retencion_test.go` (CA-009).
 
 ### Proyectos, manifiesto y paquetes (RF-015, RF-021, RF-045, RF-080, RF-096, RF-097, RF-098)
 
@@ -138,7 +138,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T030 Antes de T010: ampliar el deshacer persistente con `grupo_id` global por operación, `origen` (`codigo`, `lienzo` o `refactor`), `ambito` (`documento` o `complemento`) y huella del complemento, y con una operación multidocumento en `internal/documents` que aplica o revierte todos los documentos de un grupo o ninguno; prueba primero con mover 20 tablas del complemento y con un renombrado en tres documentos; actualizar `data-model.md` (R1-02).
+- [x] T030 Antes de T010: ampliar el deshacer persistente con `grupo_id` global por operación, `origen` (`codigo`, `lienzo` o `refactor`), `ambito` (`documento` o `complemento`) y huella del complemento, y con una operación multidocumento en `internal/documents` que aplica o revierte todos los documentos de un grupo o ninguno; prueba primero con mover 20 tablas del complemento y con un renombrado en tres documentos; actualizar `data-model.md` (R1-02).
 - [x] T031 Antes de T009: los rangos de todos los contratos se expresan en unidades de código UTF-16, como CodeMirror y los analizadores JS. Crear `internal/text` con la conversión entre UTF-16 y bytes UTF-8; prueba primero con tildes, ñ, emoji y pares sustitutos; declarar la unidad en los contratos de 002 y 003 (R1-04).
 - [x] T032 Con T009: `AplicarCambios` devuelve en `DOC-REVISION-OBSOLETA` los cambios desde la revisión base (`CambiosDesde`) para que la vista rebase sus cambios pendientes; Go sigue decidiendo. Prueba primero con dos vistas que editan a la vez sin perder pulsaciones (R1-03; la cola vive en 004 T019).
 - [x] T033 Con T007: un destino bloqueado (antivirus, OneDrive u otro editor) se reintenta tres veces en 1 s y después falla conservando el temporal y el original; declarar en `research.md` la ventana residual entre la comprobación y la sustitución; pruebas de destino bloqueado (R1-10).
