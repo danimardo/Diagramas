@@ -47,15 +47,15 @@ description: "Tareas de 003 Contrato de renderizado"
 
 **Comprobación independiente**: CA-BASE-003.
 
-- [ ] T008 [P] [US1] Escribir en rojo en `internal/rendering/rendering_test.go` las pruebas de rechazo antes del motor (sin revisión o con lenguaje no admitido) (CA-099).
-- [ ] T009 [P] [US1] Escribir en rojo en `internal/rendering/vigencia_test.go`, con `testing/synctest` y un motor de prueba, las pruebas de vigencia y cancelación (RF-102):
+- [x] T008 [P] [US1] Escribir en rojo en `internal/rendering/rendering_test.go` las pruebas de rechazo antes del motor (sin revisión o con lenguaje no admitido) (CA-099).
+- [x] T009 [P] [US1] Escribir en rojo en `internal/rendering/vigencia_test.go`, con `testing/synctest` y un motor de prueba, las pruebas de vigencia y cancelación (RF-102):
   - el resultado tardío de la revisión 1 se descarta;
   - cancelar libera los temporales;
   - la última escena válida queda como obsoleta.
   - `ResultadoEscena.estado` según `data-model.md`: `terminada`, `cancelada` o `fallida`.
 
   Según `data-model.md` (estados de la escena de un documento).
-- [ ] T010 [US1] Implementar en `internal/rendering/` el planificador, la selección de motor, la vigencia y los topes de D-003-1 (25.000 elementos y 16 MiB), con los códigos `REN-*`, hasta pasar T008 y T009.
+- [x] T010 [US1] Implementar en `internal/rendering/` el planificador, la selección de motor, la vigencia y los topes de D-003-1 (25.000 elementos y 16 MiB), con los códigos `REN-*`, hasta pasar T008 y T009.
 - [ ] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/engines/js/` el anfitrión del motor elegido en T004, sin acceso a red ni a archivos, con cancelación por contexto.
 - [ ] T012 [P] [US1] Escribir y pasar en Vitest la prueba del catálogo de diagnósticos en `frontend/src/shared/diagnosticos/`: el texto cambia con el idioma y el código no (CA-101).
 - [ ] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/renderizado.go` (`Solicitar`, `Resultado` y `Cancelar`, y el evento `escena:lista`) con su prueba de superficie, y regenerar los bindings.
