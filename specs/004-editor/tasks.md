@@ -40,15 +40,15 @@ description: "Tareas de 004 Editor de código"
 
 ### Búsqueda (RF-048)
 
-- [ ] T005 [P] [US1] Escribir en rojo en `internal/search/search_test.go`, con `-race`, las pruebas de búsqueda:
+- [x] T005 [P] [US1] Escribir en rojo en `internal/search/search_test.go`, con `-race`, las pruebas de búsqueda:
   - agrupación por proyecto y documento;
   - expresión RE2 no válida rechazada en Go;
   - tope de 10.000 resultados y 2 s con estado `parcial` (D-004-2);
   - cancelación.
 
   Según `data-model.md`: `ConsultaBusqueda.modo`, `ConsultaBusqueda.ambito` y `ResultadoBusqueda.estado`.
-- [ ] T006 [P] [US1] Crear los casos compartidos de expresiones para Zod y Go en `tests/validation/casos-004.json` (VAL-001).
-- [ ] T007 [US1] Implementar en `internal/search/` la consulta, el índice de símbolos alimentado por `Lenguaje.Simbolos`, los topes y la cancelación, hasta pasar T005 y T006. Cada `Simbolo.definicion` y `Simbolo.rango` (`data-model.md`) procede del adaptador.
+- [x] T006 [P] [US1] Crear los casos compartidos de expresiones para Zod y Go en `tests/validation/casos-004.json` (VAL-001).
+- [x] T007 [US1] Implementar en `internal/search/` la consulta, el índice de símbolos alimentado por `Lenguaje.Simbolos`, los topes y la cancelación, hasta pasar T005 y T006. Cada `Simbolo.definicion` y `Simbolo.rango` (`data-model.md`) procede del adaptador.
 - [ ] T008 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/busqueda.go` (`BusquedaService`) con su prueba de superficie.
 
 ### Editor y sincronización (RF-106)
