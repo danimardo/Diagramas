@@ -2,11 +2,10 @@ package dbml
 
 import (
 	"context"
-	"regexp"
 	"strconv"
-	"strings"
 
 	"diagramas/internal/diagrams"
+	"diagramas/internal/schema/relations"
 )
 
 // Códigos de las reglas de calidad y de los avisos del motor.
@@ -128,20 +127,8 @@ func recortar(s string) string {
 	return s[:n]
 }
 
-var reArgs = regexp.MustCompile(`\s*\(.*\)\s*$`)
-
-// sinonimos de tipos que se consideran el mismo al comparar relaciones.
-var sinonimos = map[string]string{
-	"int": "integer", "int4": "integer", "serial": "integer",
-	"int8": "bigint", "bigserial": "bigint",
-	"int2":              "smallint",
-	"bool":              "boolean",
-	"character varying": "varchar", "text": "varchar", "string": "varchar",
-	"character": "char",
-}
-
-// tipoColumna devuelve el tipo normalizado de una columna: minúsculas, sin
-// argumentos de tamaño y con sinónimos resueltos.
+// tipoColumna devuelve el tipo normalizado de una columna
+// (relations.NormalizarTipo).
 func tipoColumna(t *Tabla, nombre string) string {
 	if t == nil {
 		return ""
@@ -150,11 +137,7 @@ func tipoColumna(t *Tabla, nombre string) string {
 		if c.Nombre != nombre {
 			continue
 		}
-		tipo := strings.ToLower(reArgs.ReplaceAllString(strings.TrimSpace(c.Tipo), ""))
-		if s, ok := sinonimos[tipo]; ok {
-			return s
-		}
-		return tipo
+		return relations.NormalizarTipo(c.Tipo)
 	}
 	return ""
 }
