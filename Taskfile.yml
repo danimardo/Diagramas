@@ -162,6 +162,13 @@ tasks:
       - go build -o dist/qjs.exe .
       - node informe.mjs
 
+  piloto:dibujo:
+    summary: Piloto HALL-005 (005 T002), desechable. Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/. No forma parte de ninguna puerta.
+    dir: tests/piloto-dibujo
+    cmds:
+      - node construir.mjs
+      - node medir.mjs
+
   mutacion:
     summary: Piloto no bloqueante de mutaciones (TST-003, T029). No forma parte de ninguna puerta.
     cmds:

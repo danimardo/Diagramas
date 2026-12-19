@@ -1,0 +1,405 @@
+{
+  "fecha": "2026-12-19T22:30:13.161Z",
+  "motor": "Microsoft Edge 156.0.4314.56 vía Playwright (channel msedge)",
+  "modo": "headed (con ventana)",
+  "viewport": "1280x800",
+  "deviceScaleFactor": 1,
+  "maquina": {
+    "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+    "nucleos": 16,
+    "ram_gb": 47.9,
+    "so": "Windows_NT 10.0.26300"
+  },
+  "escena": {
+    "tablas": 1000,
+    "relaciones": 3000,
+    "campos_por_tabla": 4
+  },
+  "segundos_medidos": 5,
+  "objetivo_fps": 45,
+  "variantes": [
+    {
+      "id": "xyflow-todo",
+      "biblioteca": "@xyflow/svelte",
+      "descripcion": "todos los nodos y aristas en el DOM (valor por omisión)",
+      "ocio_fps": 59.9,
+      "carga_ms": 1440,
+      "dom": {
+        "nodos": 1000,
+        "aristas": 3000
+      },
+      "errores": []
+    },
+    {
+      "id": "xyflow-visibles",
+      "biblioteca": "@xyflow/svelte",
+      "descripcion": "onlyRenderVisibleElements=true",
+      "ocio_fps": 59.9,
+      "carga_ms": 749,
+      "dom": {
+        "nodos": 320,
+        "aristas": 332
+      },
+      "errores": []
+    },
+    {
+      "id": "xyflow-recto",
+      "biblioteca": "@xyflow/svelte",
+      "descripcion": "relaciones rectas (más baratas que la bezier por omisión)",
+      "ocio_fps": 59.9,
+      "carga_ms": 1373,
+      "dom": {
+        "nodos": 1000,
+        "aristas": 3000
+      },
+      "errores": []
+    },
+    {
+      "id": "konva-eventos",
+      "biblioteca": "konva",
+      "descripcion": "capa de tablas con eventos (hit graph)",
+      "ocio_fps": 59.9,
+      "carga_ms": 455,
+      "dom": {
+        "formas": 10000
+      },
+      "errores": []
+    },
+    {
+      "id": "konva-sin-eventos",
+      "biblioteca": "konva",
+      "descripcion": "capa de tablas sin eventos (listening=false)",
+      "ocio_fps": 59.9,
+      "carga_ms": 420,
+      "dom": {
+        "formas": 10000
+      },
+      "errores": []
+    },
+    {
+      "id": "konva-recorte",
+      "biblioteca": "konva",
+      "descripcion": "sin eventos y con recorte a la ventana",
+      "ocio_fps": 59.9,
+      "carga_ms": 310,
+      "dom": {
+        "formas": 10000
+      },
+      "errores": []
+    }
+  ],
+  "resultados": [
+    {
+      "variante": "xyflow-todo",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "pan-escena-completa",
+      "fotogramas": 94,
+      "fps_medio": 18.6,
+      "fps_peor_segundo": 17.6,
+      "ms_p50": 50.1,
+      "ms_p95": 67,
+      "ms_p99": 83.1,
+      "ms_max": 83.1,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-todo",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "zoom-escena-completa",
+      "fotogramas": 148,
+      "fps_medio": 29.6,
+      "fps_peor_segundo": 15.5,
+      "ms_p50": 33.3,
+      "ms_p95": 67,
+      "ms_p99": 83.7,
+      "ms_max": 83.8,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-todo",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "pan-zoom-1",
+      "fotogramas": 300,
+      "fps_medio": 59.9,
+      "fps_peor_segundo": 59.9,
+      "ms_p50": 16.7,
+      "ms_p95": 17,
+      "ms_p99": 17.1,
+      "ms_max": 17.1,
+      "cumple_45": true
+    },
+    {
+      "variante": "xyflow-todo",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "zoom-medio",
+      "fotogramas": 264,
+      "fps_medio": 52.7,
+      "fps_peor_segundo": 44.7,
+      "ms_p50": 16.7,
+      "ms_p95": 33.4,
+      "ms_p99": 33.5,
+      "ms_max": 50.1,
+      "cumple_45": true
+    },
+    {
+      "variante": "xyflow-visibles",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "pan-escena-completa",
+      "fotogramas": 71,
+      "fps_medio": 13.9,
+      "fps_peor_segundo": 12.6,
+      "ms_p50": 66.7,
+      "ms_p95": 150.1,
+      "ms_p99": 233.6,
+      "ms_max": 233.6,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-visibles",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "zoom-escena-completa",
+      "fotogramas": 90,
+      "fps_medio": 17.7,
+      "fps_peor_segundo": 2.2,
+      "ms_p50": 16.8,
+      "ms_p95": 266.9,
+      "ms_p99": 483.9,
+      "ms_max": 483.9,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-visibles",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "pan-zoom-1",
+      "fotogramas": 290,
+      "fps_medio": 57.9,
+      "fps_peor_segundo": 55.5,
+      "ms_p50": 16.7,
+      "ms_p95": 17,
+      "ms_p99": 33.6,
+      "ms_max": 50.3,
+      "cumple_45": true
+    },
+    {
+      "variante": "xyflow-visibles",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "zoom-medio",
+      "fotogramas": 203,
+      "fps_medio": 40.6,
+      "fps_peor_segundo": 16.3,
+      "ms_p50": 16.7,
+      "ms_p95": 66.7,
+      "ms_p99": 150.1,
+      "ms_max": 166.9,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-recto",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "pan-escena-completa",
+      "fotogramas": 85,
+      "fps_medio": 16.9,
+      "fps_peor_segundo": 15.8,
+      "ms_p50": 66.4,
+      "ms_p95": 67.1,
+      "ms_p99": 83.4,
+      "ms_max": 83.4,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-recto",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "zoom-escena-completa",
+      "fotogramas": 179,
+      "fps_medio": 35.8,
+      "fps_peor_segundo": 16.5,
+      "ms_p50": 16.9,
+      "ms_p95": 66.8,
+      "ms_p99": 83.4,
+      "ms_max": 83.4,
+      "cumple_45": false
+    },
+    {
+      "variante": "xyflow-recto",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "pan-zoom-1",
+      "fotogramas": 299,
+      "fps_medio": 59.7,
+      "fps_peor_segundo": 58.9,
+      "ms_p50": 16.7,
+      "ms_p95": 17,
+      "ms_p99": 17.1,
+      "ms_max": 33.6,
+      "cumple_45": true
+    },
+    {
+      "variante": "xyflow-recto",
+      "biblioteca": "@xyflow/svelte",
+      "escenario": "zoom-medio",
+      "fotogramas": 278,
+      "fps_medio": 55.5,
+      "fps_peor_segundo": 44.7,
+      "ms_p50": 16.7,
+      "ms_p95": 33.3,
+      "ms_p99": 33.6,
+      "ms_max": 33.7,
+      "cumple_45": true
+    },
+    {
+      "variante": "konva-eventos",
+      "biblioteca": "konva",
+      "escenario": "pan-escena-completa",
+      "fotogramas": 34,
+      "fps_medio": 6.8,
+      "fps_peor_segundo": 6.1,
+      "ms_p50": 149.8,
+      "ms_p95": 216.8,
+      "ms_p99": 216.9,
+      "ms_max": 216.9,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-eventos",
+      "biblioteca": "konva",
+      "escenario": "zoom-escena-completa",
+      "fotogramas": 35,
+      "fps_medio": 6.9,
+      "fps_peor_segundo": 6.3,
+      "ms_p50": 133.6,
+      "ms_p95": 200.3,
+      "ms_p99": 200.6,
+      "ms_max": 200.6,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-eventos",
+      "biblioteca": "konva",
+      "escenario": "pan-zoom-1",
+      "fotogramas": 40,
+      "fps_medio": 8,
+      "fps_peor_segundo": 7.1,
+      "ms_p50": 116.9,
+      "ms_p95": 150.5,
+      "ms_p99": 200.2,
+      "ms_max": 200.2,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-eventos",
+      "biblioteca": "konva",
+      "escenario": "zoom-medio",
+      "fotogramas": 37,
+      "fps_medio": 7.2,
+      "fps_peor_segundo": 6.4,
+      "ms_p50": 133.5,
+      "ms_p95": 150.6,
+      "ms_p99": 233.5,
+      "ms_max": 233.5,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-sin-eventos",
+      "biblioteca": "konva",
+      "escenario": "pan-escena-completa",
+      "fotogramas": 42,
+      "fps_medio": 8.4,
+      "fps_peor_segundo": 7.4,
+      "ms_p50": 116.8,
+      "ms_p95": 167.1,
+      "ms_p99": 233.5,
+      "ms_max": 233.5,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-sin-eventos",
+      "biblioteca": "konva",
+      "escenario": "zoom-escena-completa",
+      "fotogramas": 47,
+      "fps_medio": 9.3,
+      "fps_peor_segundo": 7.1,
+      "ms_p50": 100.2,
+      "ms_p95": 166.9,
+      "ms_p99": 217,
+      "ms_max": 217,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-sin-eventos",
+      "biblioteca": "konva",
+      "escenario": "pan-zoom-1",
+      "fotogramas": 47,
+      "fps_medio": 9.4,
+      "fps_peor_segundo": 7.6,
+      "ms_p50": 100.1,
+      "ms_p95": 183.2,
+      "ms_p99": 250.3,
+      "ms_max": 250.3,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-sin-eventos",
+      "biblioteca": "konva",
+      "escenario": "zoom-medio",
+      "fotogramas": 43,
+      "fps_medio": 8.5,
+      "fps_peor_segundo": 7.2,
+      "ms_p50": 116.8,
+      "ms_p95": 183.3,
+      "ms_p99": 233.3,
+      "ms_max": 233.3,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-recorte",
+      "biblioteca": "konva",
+      "escenario": "pan-escena-completa",
+      "fotogramas": 68,
+      "fps_medio": 13.6,
+      "fps_peor_segundo": 12.6,
+      "ms_p50": 66.8,
+      "ms_p95": 100.2,
+      "ms_p99": 166.5,
+      "ms_max": 166.5,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-recorte",
+      "biblioteca": "konva",
+      "escenario": "zoom-escena-completa",
+      "fotogramas": 122,
+      "fps_medio": 24.1,
+      "fps_peor_segundo": 9.3,
+      "ms_p50": 33.3,
+      "ms_p95": 100,
+      "ms_p99": 166.9,
+      "ms_max": 317,
+      "cumple_45": false
+    },
+    {
+      "variante": "konva-recorte",
+      "biblioteca": "konva",
+      "escenario": "pan-zoom-1",
+      "fotogramas": 300,
+      "fps_medio": 59.9,
+      "fps_peor_segundo": 59.9,
+      "ms_p50": 16.7,
+      "ms_p95": 17,
+      "ms_p99": 17.1,
+      "ms_max": 17.1,
+      "cumple_45": true
+    },
+    {
+      "variante": "konva-recorte",
+      "biblioteca": "konva",
+      "escenario": "zoom-medio",
+      "fotogramas": 225,
+      "fps_medio": 45,
+      "fps_peor_segundo": 29.5,
+      "ms_p50": 16.7,
+      "ms_p95": 33.5,
+      "ms_p99": 50.1,
+      "ms_max": 66.8,
+      "cumple_45": true
+    }
+  ]
+}

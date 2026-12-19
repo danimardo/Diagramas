@@ -43,6 +43,30 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 - **Decisión.** Árbol accesible generado desde la escena vigente (elementos y relaciones con extremos y cardinalidad), con la selección sincronizada con el lienzo y el código por identificador de elemento y rango.
 
+## R-008 · Informe del piloto HALL-005 (T002)
+
+Banco: [`tests/piloto-dibujo/`](../../tests/piloto-dibujo/README.md). 1.000 tablas de 4 campos en cuadrícula (sin distribución automática) y 3.000 relaciones bezier. Medición con Playwright y `requestAnimationFrame` sobre Microsoft Edge 156.0.4314.56 (el motor de WebView2; el runtime de WebView2 instalado es el 155.0.4283.45). **Con ventana (headed)**, 1280x800, factor de escala 1, pantalla a 60 Hz (el ocio da 59,9 FPS: ese es el techo). Equipo: AMD Ryzen 7 5700X, 16 hilos, 48 GB, Windows 11 (10.0.26300). Cada escenario mide 5 s tras 1 s de calentamiento. Dos ejecuciones completas coinciden en orden de magnitud (la segunda es la que se recoge). No se midió en una ventana de Wails: es Edge con Playwright, no la aplicación nativa.
+
+FPS medios (entre paréntesis, el peor segundo):
+
+| Variante | Desplazamiento, escena completa visible (zoom 0,126) | Zoom 0,126→0,5 | Desplazamiento a zoom 1 (≈20 tablas) | Zoom 0,3→1,5 |
+|---|---|---|---|---|
+| @xyflow, todo en el DOM (por omisión) | 18,6 (17,6) | 29,6 (15,5) | 59,9 (59,9) | 52,7 (44,7) |
+| @xyflow, `onlyRenderVisibleElements` | 13,9 (12,6) | 17,7 (2,2) | 57,9 (55,5) | 40,6 (16,3) |
+| @xyflow, relaciones rectas | 16,9 (15,8) | 35,8 (16,5) | 59,7 (58,9) | 55,5 (44,7) |
+| konva, capa con eventos | 6,8 (6,1) | 6,9 (6,3) | 8,0 (7,1) | 7,2 (6,4) |
+| konva, sin eventos | 8,4 (7,4) | 9,3 (7,1) | 9,4 (7,6) | 8,5 (7,2) |
+| konva, sin eventos y con recorte a la ventana | 13,6 (12,6) | 24,1 (9,3) | 59,9 (59,9) | 45,0 (29,5) |
+
+Lectura:
+- **Ninguna de las dos bibliotecas alcanza 45 FPS** con la escena completa de 1.000 tablas y 3.000 relaciones a la vista (18,6 y 29,6 en @xyflow; 6,8 a 9,3 en konva sin cambios). Con zoom cercano (unas 20 tablas visibles) @xyflow llega a 59,9 y 52,7.
+- Con la configuración por omisión konva dibuja las 10.000 formas en cada fotograma, sin recorte: 7 a 9 FPS en todos los escenarios. Con un recorte propio a la ventana (el banco oculta lo que no se ve) llega a 59,9 con zoom 1, pero no con la escena completa (13,6 y 24,1).
+- `onlyRenderVisibleElements` empeora a escena completa (13,9 y 17,7): el cálculo de visibilidad por fotograma cuesta más que lo que ahorra cuando casi todo es visible.
+- El caso peor, toda la escena visible, es donde RF-054 pide niveles de detalle. Este banco no los incluye, así que no mide si con ellos se alcanzarían los 45 FPS.
+- Límites: una sola máquina y un solo monitor a 60 Hz; escenas de 4 campos por tabla, no de 10; relaciones sin etiquetas ni terminaciones; sin selección, minimapa ni cuadrícula; Edge con Playwright en vez de la ventana nativa de Wails.
+
+**Resultado para T003.** Con la regla de delegación (45 FPS o más para confirmar), D-005-2 **no queda confirmada**: queda abierta y bloqueada para el promotor. No se elige alternativa.
+
 ## Decisiones pendientes del promotor
 
 | ID | Pregunta | Recomendación |
