@@ -228,7 +228,9 @@ func TestExpresionCatastroficaTerminaEnTiempoLineal(t *testing.T) {
 }
 
 func TestTopeDeResultadosDa10000YParcial(t *testing.T) {
-	b := nuevo(t, search.Opciones{}, doc("p", "a", strings.Repeat("x\n", 15000)), doc("p", "b", "x\n"))
+	// Plazo amplio: esta prueba aísla el tope de resultados; con la máquina
+	// cargada y -race, el de 2 s podía saltar antes (se midió en integración).
+	b := nuevo(t, search.Opciones{Limite: time.Minute}, doc("p", "a", strings.Repeat("x\n", 15000)), doc("p", "b", "x\n"))
 	r := buscar(t, b, consulta("x"))
 	if r.Estado != search.Parcial || total(r) != 10000 {
 		t.Fatalf("estado %s con %d resultados", r.Estado, total(r))
