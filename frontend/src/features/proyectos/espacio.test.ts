@@ -296,3 +296,13 @@ describe("cierre de la ventana (RF-007)", () => {
     }
   });
 });
+
+describe("recientes", () => {
+  it("se refrescan al abrir un proyecto o un documento suelto", async () => {
+    const { p } = puertos();
+    const e = crearEspacio(p);
+    await e.abrirCarpeta("C:\\ventas");
+    await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+    expect(p.proyectos.recientes).toHaveBeenCalledTimes(2);
+  });
+});

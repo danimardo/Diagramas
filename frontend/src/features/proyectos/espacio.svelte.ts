@@ -261,6 +261,7 @@ export function crearEspacio(p: PuertosEspacio) {
       if (pr) {
         incorporarProyecto(pr);
         rutasProyecto.set(pr.id, { ruta, paquete: false });
+        void this.cargarRecientes();
       }
       return pr;
     },
@@ -269,6 +270,7 @@ export function crearEspacio(p: PuertosEspacio) {
       if (pr) {
         incorporarProyecto(pr);
         rutasProyecto.set(pr.id, { ruta, paquete: true });
+        void this.cargarRecientes();
       }
       return pr;
     },
@@ -278,7 +280,10 @@ export function crearEspacio(p: PuertosEspacio) {
     },
     async abrirDocumento(ref: RefDocumento) {
       const dto = await intentar(() => p.documentos.abrir(ref));
-      if (dto && ref.rutaLocal && !dto.proyectoId) rutasDocumento.set(dto.id, ref.rutaLocal);
+      if (dto && ref.rutaLocal && !dto.proyectoId) {
+        rutasDocumento.set(dto.id, ref.rutaLocal);
+        void this.cargarRecientes();
+      }
       if (dto) incorporar(dto);
       return dto;
     },
