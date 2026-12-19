@@ -147,3 +147,27 @@ test("UI-TEST-013 y PAR-028: al recargar vuelven las pestañas, la activa, la se
   await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
   await expect.poll(() => editor(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([3, 9]);
 });
+
+test("Escenario 10: abrir, editar, guardar, cerrar con cambios y reabrir la sesión", async ({ page }) => {
+  const { carpeta, documento } = copiaProyecto("Recorrido");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "Recorrido", { escritura: true });
+  await abrirDocumento(page, "Recorrido");
+  await editor(page).fill("Table primera {}\n");
+  await editor(page).press("Control+s");
+  await expect.poll(() => readFileSync(documento, "utf8")).toBe("Table primera {}\n");
+
+  await editor(page).fill("Table segunda {}\n");
+  await page.getByRole("button", { name: /^Cerrar ventas\.dbml/ }).click();
+  const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
+  await dialogo.getByRole("button", { name: "Guardar seleccionados" }).click();
+  await expect(dialogo).toBeHidden();
+  await expect.poll(() => readFileSync(documento, "utf8")).toBe("Table segunda {}\n");
+  await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toHaveCount(0);
+
+  await abrirDocumento(page, "Recorrido");
+  await page.waitForTimeout(1000);
+  await page.reload();
+  await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toBeVisible();
+  await expect(editor(page)).toHaveValue("Table segunda {}\n");
+});
