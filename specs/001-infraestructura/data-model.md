@@ -11,6 +11,8 @@ Dueño: `internal/preferences`. Escritor único: el caso de uso `ActualizarPrefe
 | idioma | texto | `sistema`, `es`, `en`, `pt`, `fr` | `sistema` | RF-069 |
 | apariencia | texto | `sistema`, `claro`, `oscuro` | `sistema` | RF-092 |
 | efectos | texto | `automatico`, `reducidos`, `sin-efectos` | `automatico` | RF-093 |
+| autoguardado | texto | `desactivado`, `activado` | `desactivado` | RF-002 de 002 (añadido con T041 de 002, 19-12-2026) |
+| intervaloGuardado | entero (s) | `5`, `10`, `30`, `60`, `120` | `30` | RF-004 de 002 (añadido con T041 de 002, 19-12-2026) |
 
 - **Invariantes.** Un valor fuera del conjunto se rechaza con `PRF-VALOR-NO-ADMITIDO` y no se guarda (UI-TEST-005). Las claves desconocidas se conservan al reescribir (VAL-002). Clave de hasta 64 caracteres y valor de hasta 4 KiB (VAL-003).
 - **Resolución.** `idioma = sistema` se resuelve con el idioma de Windows si es es, en, pt o fr; si no, `es`. `apariencia = sistema` sigue al tema de Windows y cambia con él.
