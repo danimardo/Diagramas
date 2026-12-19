@@ -52,7 +52,7 @@ tasks:
     internal: true
     cmds:
       - cmd: |
-          sin_formato=$(gofmt -l . | grep -v '^frontend/' || true)
+          sin_formato=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l | grep -v '^frontend/' || true)
           if [ -n "$sin_formato" ]; then echo "Sin formato gofmt:"; echo "$sin_formato"; exit 1; fi
 
   go:analisis:
