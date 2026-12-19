@@ -9,7 +9,7 @@ import { FalloDominio } from "../shared/puertos";
 import type { PuertosEspacio } from "../shared/puertos-espacio";
 import type { z } from "zod";
 
-async function llamar<T>(promesa: Promise<unknown>, esquema: z.ZodType<T> | null): Promise<T> {
+export async function llamar<T>(promesa: Promise<unknown>, esquema: z.ZodType<T> | null): Promise<T> {
   let valor: unknown;
   try {
     valor = await promesa;
@@ -22,7 +22,7 @@ async function llamar<T>(promesa: Promise<unknown>, esquema: z.ZodType<T> | null
   return r.data;
 }
 
-function oir<T>(nombre: string, esquema: z.ZodType<T>, cb: (d: T) => void): () => void {
+export function oir<T>(nombre: string, esquema: z.ZodType<T>, cb: (d: T) => void): () => void {
   return Events.On(nombre, (ev) => {
     const r = esquema.safeParse(ev.data);
     if (r.success) cb(r.data);
