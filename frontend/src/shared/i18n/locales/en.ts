@@ -1,4 +1,4 @@
-import { diagnosticos } from "./diagnosticos";
+import { diagnosticos } from "../diagnosticos/catalogo";
 import { espacio } from "./espacio";
 import type { ClaveTexto } from "./es";
 

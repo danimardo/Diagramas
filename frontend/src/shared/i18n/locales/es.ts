@@ -1,4 +1,4 @@
-import { diagnosticos } from "./diagnosticos";
+import { diagnosticos } from "../diagnosticos/catalogo";
 import { espacio } from "./espacio";
 // Catálogo de referencia. Las demás lenguas deben tener exactamente estas claves.
 export const es = {
