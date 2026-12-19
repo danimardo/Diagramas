@@ -67,7 +67,7 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 ## R-008 · Informe del piloto HALL-003
 
-T003, 19-12-2026. Arnés en [tests/piloto-motor-js](../../tests/piloto-motor-js/README.md) (T002), ejecutado con `node informe.mjs`, equivalente a `wails3 task piloto:motor-js`. Base: rama `003-renderizado` sobre 6747116, sin confirmar. Sistema: Windows 11 Pro 26300, Go 1.27.5 y Node.js 24.22.2. Datos en bruto en `tests/piloto-motor-js/resultados/informe.json`.
+T003, 19-12-2026. Arnés en `tests/piloto-motor-js/` (T002), ejecutado con `node informe.mjs`, equivalente a la tarea `piloto:motor-js` de entonces. Base: rama `003-renderizado` sobre 6747116, sin confirmar. Sistema: Windows 11 Pro 26300, Go 1.27.5 y Node.js 24.22.2. Datos en bruto en `tests/piloto-motor-js/resultados/informe.json`. El piloto se retiró con T017 (20-12-2026); el arnés, su README y los datos en bruto se conservan en el historial en el commit 5dedb95 (`git show 5dedb95:tests/piloto-motor-js/README.md`).
 
 - **Método.** Se usan los mismos paquetes IIFE con @dbml/core 13.1.1, bpmn-moddle 10.4.0 y mermaid 13.0.0, empaquetados con el rolldown de `frontend/`. Se ejecutan en dos motores:
   - QuickJS: `fastschema/qjs` v0.0.6 sobre wazero, con una carpeta vacía como sistema de archivos.

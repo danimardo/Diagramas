@@ -173,15 +173,6 @@ tasks:
       - task: test:aislado
       - task: verify:paquete
 
-  piloto:motor-js:
-    summary: Piloto HALL-003 (003 T002), desechable tras D-003-2. Compara QuickJS (qjs) con Node.js sobre tests/corpus, sin red. No forma parte de ninguna puerta.
-    dir: tests/piloto-motor-js
-    cmds:
-      - npm ci --no-audit --no-fund
-      - node construir.mjs
-      - go build -o dist/qjs.exe .
-      - node informe.mjs
-
   piloto:dibujo:
     summary: Piloto HALL-005 (005 T002), desechable. Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/. No forma parte de ninguna puerta.
     dir: tests/piloto-dibujo
