@@ -16,6 +16,7 @@ declare module "@wailsio/runtime" {
             "aplicacion:abrir": services$0.AbrirEventoDTO;
             "documento:estado": services$0.DocumentoEstadoEventoDTO;
             "documento:revision": services$0.DocumentoRevisionEventoDTO;
+            "escena:lista": services$0.EscenaListaEventoDTO;
             "recuperacion:pendiente": services$0.RecuperacionPendienteEventoDTO;
             "registro:estado": services$0.RegistroEventoDTO;
             "sistema:apariencia": services$0.AparienciaEventoDTO;

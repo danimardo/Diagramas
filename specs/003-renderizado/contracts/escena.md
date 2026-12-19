@@ -26,6 +26,12 @@ type Motor interface {
 
 - **Evento `escena:lista`** con `{documentoId, revision, operacionId}`. Es un aviso; la vista llama a `Resultado`.
 - **Orden y tardanza.** La vista aplica solo el resultado cuya revisión coincide con la suya. Go ya descarta los de revisiones superadas.
+- **Nota de implementación (T013, decidido por delegación).**
+  - `Resultado` y `Cancelar` reciben `{operacionId}` (`OperacionDTO`), como los demás servicios con DTO de entrada estricto.
+  - `ResultadoEscenaDTO` añade `terminada`: una operación aceptada aún no tiene `estado` ni `escena`.
+  - `revision` es obligatoria; si falta o no es la vigente, el servicio devuelve `REN-REVISION-DESCONOCIDA`, y lo mismo con un documento desconocido.
+  - Un tema o detalle no válido devuelve `REN-SOLICITUD-NO-VALIDA`, definido en T005.
+  - Hasta que exista T011 no hay motores registrados, así que todo lenguaje devuelve `REN-LENGUAJE-NO-ADMITIDO`.
 
 ## Serialización canónica
 

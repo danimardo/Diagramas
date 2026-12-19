@@ -14,6 +14,7 @@ import (
 	"diagramas/internal/backups"
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
+	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
@@ -79,7 +80,7 @@ func copiarArbol(t *testing.T, origen, destino string) {
 	}
 }
 
-func nuevo002(t *testing.T) *entorno002 {
+func nuevo002(t *testing.T, motores ...diagrams.Motor) *entorno002 {
 	t.Helper()
 	d, _ := entorno(t)
 	dir := t.TempDir()
@@ -94,6 +95,7 @@ func nuevo002(t *testing.T) *entorno002 {
 	n := NuevoNucleo(OpcionesNucleo{
 		Base: b.DB(), Datos: dir, Reloj: reloj, Credenciales: credentials.NuevaMemoria(), Emisor: em,
 		Parametros: backups.Parametros{MemoriaKiB: 8 * 1024, Pasadas: 1, Hilos: 1},
+		Motores:    motores,
 	})
 	d.Nucleo = n
 	carpeta := filepath.Join(t.TempDir(), "ventas")

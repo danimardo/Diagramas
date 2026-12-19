@@ -17,10 +17,12 @@ import (
 	"diagramas/internal/backups"
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
+	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
+	"diagramas/internal/rendering"
 	"diagramas/internal/session"
 	"diagramas/internal/trust"
 	"diagramas/internal/validation"
@@ -53,6 +55,8 @@ type OpcionesNucleo struct {
 	Emisor       Emisor
 	// Parametros de Argon2id; vacío usa los de R-008. Solo las pruebas lo cambian.
 	Parametros backups.Parametros
+	// Motores de escena por lenguaje (003); vacío hasta elegir el motor JS (D-003-2).
+	Motores []diagrams.Motor
 	// SinProteccion indica que Base es una base temporal porque la del
 	// historial no abrió (RF-008): el aviso de almacén degradado se repite.
 	SinProteccion bool
@@ -86,6 +90,7 @@ type Nucleo struct {
 	vinculos         *projects.Vinculos
 	copias           *backups.Copias
 	sesion           *session.Almacen
+	escenas          *rendering.Planificador
 
 	mu          sync.Mutex
 	proyectos   map[string]*proyectoAbierto
@@ -111,6 +116,10 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 	n.recientes = trust.NuevosRecientes(op.Base, op.Reloj, nil)
 	n.vinculos = projects.NuevosVinculos(op.Base)
 	n.sesion = session.Nuevo(op.Base)
+	n.escenas = rendering.Nuevo(op.Motores...)
+	n.escenas.AlTerminar(func(doc string, rev int64, opID string) {
+		n.emitir(EventoEscenaLista, EscenaListaEventoDTO{DocumentoID: doc, Revision: rev, OperacionID: opID})
+	})
 	n.copias = backups.Nuevas(op.Base, backups.Opciones{Reloj: op.Reloj, Credenciales: op.Credenciales, Parametros: op.Parametros})
 	return n
 }
@@ -161,6 +170,9 @@ func (n *Nucleo) notificar(e documents.Evento) {
 			p.Cambio(n.op.Reloj.Ahora())
 		}
 		n.mu.Unlock()
+		if n.escenas != nil {
+			n.escenas.FijarRevision(e.DocumentoID, e.Revision)
+		}
 		n.emitir(EventoDocumentoRevision, DocumentoRevisionEventoDTO{DocumentoID: e.DocumentoID, Revision: e.Revision, Origen: string(e.Origen)})
 	case documents.EventoEstado:
 		n.emitir(EventoDocumentoEstado, DocumentoEstadoEventoDTO{DocumentoID: e.DocumentoID, Estado: string(e.Estado), SoloLectura: e.SoloLectura, Motivo: e.Motivo})

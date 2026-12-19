@@ -29,6 +29,11 @@ export const DocumentoEstado = "documento:estado";
 export const DocumentoRevision = "documento:revision";
 
 /**
+ * Name of the custom event "escena:lista".
+ */
+export const EscenaLista = "escena:lista";
+
+/**
  * Name of the custom event "recuperacion:pendiente".
  */
 export const RecuperacionPendiente = "recuperacion:pendiente";

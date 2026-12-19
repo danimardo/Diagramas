@@ -170,6 +170,18 @@ export interface CrearPuntoDTO {
 }
 
 /**
+ * DiagnosticoDTO sin texto libre: la interfaz compone el texto (RF-101).
+ */
+export interface DiagnosticoDTO {
+    "codigo": string;
+    "gravedad": string;
+    "clase": string;
+    "rango"?: RangoDTO | null;
+    "parametros"?: { [_ in string]?: string } | null;
+    "documentoId": string;
+}
+
+/**
  * DocumentoDTO es la salida de Abrir y Nuevo.
  */
 export interface DocumentoDTO {
@@ -219,12 +231,47 @@ export interface DocumentoRevisionEventoDTO {
 }
 
 /**
+ * ElementoDTO de la escena.
+ */
+export interface ElementoDTO {
+    "id": string;
+    "tipo": string;
+    "geometria": RectDTO;
+    "estilo"?: string;
+    "etiqueta"?: string;
+    "rango"?: RangoDTO | null;
+    "padre"?: string;
+}
+
+/**
  * ElementoRecuperacionDTO es la situación verificada de un destino.
  */
 export interface ElementoRecuperacionDTO {
     "documentoId": string;
     "ruta": string;
     "situacion": string;
+}
+
+/**
+ * EscenaDTO es la escena vigente u obsoleta de una revisión.
+ */
+export interface EscenaDTO {
+    "documentoId": string;
+    "revision": number;
+    "estado": string;
+    "motor": MotorDTO;
+    "elementos": ElementoDTO[] | null;
+    "relaciones": RelacionDTO[] | null;
+    "limites": RectDTO;
+}
+
+/**
+ * EscenaListaEventoDTO es la carga de escena:lista.
+ */
+export interface EscenaListaEventoDTO {
+    "documentoId": string;
+    "revision": number;
+    "operacionId": string;
 }
 
 /**
@@ -258,10 +305,34 @@ export interface GuardarComoDTO {
 }
 
 /**
+ * MotorDTO identifica el motor que produjo la escena.
+ */
+export interface MotorDTO {
+    "nombre": string;
+    "version": string;
+}
+
+/**
  * NuevoDTO pide un documento sin ruta.
  */
 export interface NuevoDTO {
     "tipo": string;
+}
+
+/**
+ * OpcionesEscenaDTO son las opciones de representación: solo tokens.
+ */
+export interface OpcionesEscenaDTO {
+    "tema"?: string;
+    "detalle"?: string;
+    "vistaGuardadaId"?: string;
+}
+
+/**
+ * OperacionDTO identifica una operación de renderizado.
+ */
+export interface OperacionDTO {
+    "operacionId": string;
 }
 
 /**
@@ -346,10 +417,26 @@ export interface PuntoDTO {
 }
 
 /**
+ * PuntoEscenaDTO es un punto de una relación de la escena.
+ */
+export interface PuntoEscenaDTO {
+    "x": number;
+    "y": number;
+}
+
+/**
  * PuntoRefDTO identifica un punto.
  */
 export interface PuntoRefDTO {
     "puntoId": string;
+}
+
+/**
+ * RangoDTO en unidades UTF-16 de la revisión.
+ */
+export interface RangoDTO {
+    "desde": number;
+    "hasta": number;
 }
 
 /**
@@ -363,6 +450,16 @@ export interface RecienteDTO {
     "ultimoUso": string;
     "disponible": boolean;
     "motivo"?: string;
+}
+
+/**
+ * RectDTO es una geometría de la escena.
+ */
+export interface RectDTO {
+    "x": number;
+    "y": number;
+    "ancho": number;
+    "alto": number;
 }
 
 /**
@@ -384,6 +481,20 @@ export interface RefDocumentoDTO {
  */
 export interface RegistroEventoDTO {
     "estado": string;
+}
+
+/**
+ * RelacionDTO de la escena.
+ */
+export interface RelacionDTO {
+    "id": string;
+    "tipo": string;
+    "origen": string;
+    "destino": string;
+    "puntos": PuntoEscenaDTO[] | null;
+    "estilo"?: string;
+    "cardinalidad"?: string;
+    "rango"?: RangoDTO | null;
 }
 
 /**
@@ -438,6 +549,17 @@ export interface ResultadoCierreDTO {
 }
 
 /**
+ * ResultadoEscenaDTO es el estado de una operación: aceptada no es terminada.
+ */
+export interface ResultadoEscenaDTO {
+    "operacionId": string;
+    "terminada": boolean;
+    "estado"?: string;
+    "escena"?: EscenaDTO | null;
+    "diagnosticos": DiagnosticoDTO[] | null;
+}
+
+/**
  * ResultadoGuardadoDTO es el resultado real de un documento (RF-014).
  */
 export interface ResultadoGuardadoDTO {
@@ -467,4 +589,15 @@ export interface RutaDTO {
  */
 export interface SesionDTO {
     "pestanas": PestanaSesionDTO[] | null;
+}
+
+/**
+ * SolicitudEscenaDTO pide una escena sin la fuente: Go toma el texto de la
+ * revisión indicada en 002. Una revisión ausente se rechaza (CA-099).
+ */
+export interface SolicitudEscenaDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "lenguaje": string;
+    "opciones": OpcionesEscenaDTO;
 }

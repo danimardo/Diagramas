@@ -38,6 +38,7 @@ func init() {
 	application.RegisterEvent[services.RecuperacionPendienteEventoDTO](services.EventoRecuperacionPendiente)
 	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
+	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -137,6 +138,7 @@ func ejecutar() error {
 		application.NewService(c.Recuperacion),
 		application.NewService(c.Copias),
 		application.NewService(c.Sesion),
+		application.NewService(c.Renderizado),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

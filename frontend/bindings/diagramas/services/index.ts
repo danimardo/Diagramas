@@ -9,6 +9,7 @@ import * as PreferenciasService from "./preferenciasservice.js";
 import * as ProyectosService from "./proyectosservice.js";
 import * as RecuperacionService from "./recuperacionservice.js";
 import * as RegistroService from "./registroservice.js";
+import * as RenderizadoService from "./renderizadoservice.js";
 import * as SesionService from "./sesionservice.js";
 export {
     AplicacionService,
@@ -19,6 +20,7 @@ export {
     ProyectosService,
     RecuperacionService,
     RegistroService,
+    RenderizadoService,
     SesionService
 };
 
@@ -42,15 +44,22 @@ export type {
     CopiaRefDTO,
     CrearCopiaDTO,
     CrearPuntoDTO,
+    DiagnosticoDTO,
     DocumentoDTO,
     DocumentoEstadoEventoDTO,
     DocumentoProyectoDTO,
     DocumentoRevisionEventoDTO,
+    ElementoDTO,
     ElementoRecuperacionDTO,
+    EscenaDTO,
+    EscenaListaEventoDTO,
     EstadoAplicacionDTO,
     EventoFrontendDTO,
     GuardarComoDTO,
+    MotorDTO,
     NuevoDTO,
+    OpcionesEscenaDTO,
+    OperacionDTO,
     PendienteDTO,
     PermisoDTO,
     PestanaSesionDTO,
@@ -59,19 +68,25 @@ export type {
     ProyectoDTO,
     ProyectoRefDTO,
     PuntoDTO,
+    PuntoEscenaDTO,
     PuntoRefDTO,
+    RangoDTO,
     RecienteDTO,
+    RectDTO,
     RecuperacionPendienteEventoDTO,
     RefDocumentoDTO,
     RegistroEventoDTO,
+    RelacionDTO,
     RelocalizarDTO,
     ResolverDTO,
     ResolverRecuperacionDTO,
     RestauracionDTO,
     RestaurarCopiaDTO,
     ResultadoCierreDTO,
+    ResultadoEscenaDTO,
     ResultadoGuardadoDTO,
     RevisionDTO,
     RutaDTO,
-    SesionDTO
+    SesionDTO,
+    SolicitudEscenaDTO
 } from "./models.js";
