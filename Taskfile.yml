@@ -121,6 +121,14 @@ tasks:
     cmds:
       - npx playwright test -c ../tests/e2e/playwright.config.ts
 
+  test:equivalencia:
+    summary: Equivalencia de escenas entre la server build y un binario sin Wails sobre tests/corpus (003 T016, RF-103).
+    deps: [build:server]
+    env:
+      DIAGRAMAS_SERVIDOR: '{{joinPath .ROOT_DIR .SERVIDOR}}'
+    cmds:
+      - go test -count=1 ./tests/equivalencia/...
+
   test:aislado:
     summary: Playwright sobre la entrada aislada (frontend/aislado.html) con puertos falsos. No es extremo a extremo ni usa la server build.
     dir: frontend
