@@ -5,7 +5,41 @@
 // Go la valida y la convierte al modelo semántico de internal/languages/dbml.
 // No compone texto para la persona: los diagnósticos llevan solo el código
 // numérico de @dbml/core y su rango (RF-101).
-import { Parser } from "@dbml/core";
+//
+// Solo se importa la ruta `dbmlv2` de @dbml/core 13.1.1 (003 T015): el
+// compilador de @dbml/parse, el modelo `Database` y `CompilerDiagnostics`.
+// Importar `Parser` arrastraba los analizadores ANTLR y PEG de SQL y de DBML
+// antiguo, que este paquete nunca usa: el IIFE pasaba de 0,6 MB a 15,6 MB,
+// cargarlo costaba unos 360 MB y 0,6 s en Node, y el montón mayor encarecía
+// el análisis. `analizarV2` reproduce `Parser.parse(fuente, "dbmlv2")` de
+// lib/parse/Parser.mjs (parseDBMLToJSONv2 y parseJSONToDatabase sin ajuste de
+// cardinalidad); la salida es idéntica en el corpus y en la escala de
+// D-003-1. Las rutas profundas no están en `exports` de @dbml/core, así que
+// se citan por archivo; si cambia la versión, revisar esta función.
+import { Compiler, DEFAULT_ENTRY, MemoryProjectLayout } from "@dbml/parse";
+import Database from "../node_modules/@dbml/core/lib/model_structure/database.mjs";
+import { CompilerDiagnostics } from "../node_modules/@dbml/core/lib/parse/error.mjs";
+
+const posicion = (p) => ({ line: p.line + 1, column: p.column + 1 });
+const errorCompilador = (e) => ({
+  message: e.diagnostic,
+  filepath: e.filepath.absolute,
+  location: { start: posicion(e.nodeOrToken.startPos), end: posicion(e.nodeOrToken.endPos) },
+  code: e.code,
+});
+
+function analizarV2(fuente) {
+  try {
+    const capa = new MemoryProjectLayout();
+    capa.setSource(DEFAULT_ENTRY, fuente);
+    const compilador = new Compiler(capa);
+    const errores = compilador.parse.errors(DEFAULT_ENTRY).map(errorCompilador);
+    if (errores.length > 0) throw CompilerDiagnostics.create(errores);
+    return new Database(compilador.parse.rawDb(DEFAULT_ENTRY));
+  } catch (e) {
+    throw CompilerDiagnostics.create(e);
+  }
+}
 
 const rango = (x) => (x && x.token ? [x.token.start.offset, x.token.end.offset] : null);
 const rangoNota = (x) => (x && x.noteToken ? [x.noteToken.start.offset, x.noteToken.end.offset] : null);
@@ -117,7 +151,7 @@ globalThis.analizarDbml = (entrada) => {
   const fuente = entrada && typeof entrada.fuente === "string" ? entrada.fuente : "";
   let db;
   try {
-    db = new Parser().parse(fuente, "dbmlv2");
+    db = analizarV2(fuente);
   } catch (e) {
     return { tablas: [], relaciones: [], enumeraciones: [], grupos: [], notas: [], diagnosticos: diagnosticos(fuente, e) };
   }
