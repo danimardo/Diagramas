@@ -27,18 +27,18 @@ test("UI-TEST-009: la banda aparece, el proyecto afectado queda en solo lectura 
   await abrirCarpeta(page, otro.carpeta);
   await conceder(page, "Normal", { escritura: true });
   await abrirDocumento(page, "Afectado");
-  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(editor(page)).not.toHaveAttribute("aria-readonly", "true");
 
   writeFileSync(join(datos(), "interrupcion-simulada.json"), JSON.stringify({ carpeta: afectado.carpeta }));
 
   const banda = page.getByRole("region", { name: "Avisos" }).getByText("Hay operaciones interrumpidas en 1 proyecto(s).", { exact: false });
   await expect(banda).toBeVisible();
-  await expect(editor(page)).toHaveAttribute("readonly", "");
+  await expect(editor(page)).toHaveAttribute("aria-readonly", "true");
 
   await abrirDocumento(page, "Normal");
-  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(editor(page)).not.toHaveAttribute("aria-readonly", "true");
   await editor(page).fill("Table normal {}");
-  await expect(editor(page)).toHaveValue("Table normal {}");
+  await expect(editor(page)).toContainText("Table normal {}");
   await expect(proyectoEnArbol(page, "Afectado")).toBeVisible();
 
   // Recuperación: resolver la operación quita la banda y devuelve la edición.
@@ -46,5 +46,5 @@ test("UI-TEST-009: la banda aparece, el proyecto afectado queda en solo lectura 
   await page.getByRole("button", { name: "Revertir" }).click();
   await expect(banda).toBeHidden();
   await abrirDocumento(page, "Afectado");
-  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(editor(page)).not.toHaveAttribute("aria-readonly", "true");
 });

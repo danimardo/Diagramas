@@ -131,7 +131,7 @@ test("PAR-027: cancelar el cierre de una pestaña con cambios conserva el texto 
   await dialogo.getByRole("button", { name: "Cancelar" }).last().click();
   await expect(dialogo).toBeHidden();
   await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toHaveCount(1);
-  await expect(editor(page)).toHaveValue("Table pendiente {}\n");
+  await expect(editor(page)).toContainText("Table pendiente {}");
   expect(readFileSync(documento, "utf8")).toBe(original);
 });
 

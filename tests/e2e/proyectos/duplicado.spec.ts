@@ -21,7 +21,7 @@ test("CA-015a: el aviso de duplicado, Cancelar y Abrir en solo lectura, también
   await abrirCarpeta(page, carpeta);
   await conceder(page, "Duplicable", { escritura: true });
   await abrirDocumento(page, "Duplicable");
-  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(editor(page)).not.toHaveAttribute("aria-readonly", "true");
 
   await abrirCarpeta(page, otra);
   const aviso = page.getByRole("dialog", { name: "Este proyecto ya está abierto" });
@@ -38,17 +38,19 @@ test("CA-015a: el aviso de duplicado, Cancelar y Abrir en solo lectura, también
   await expect(copia).toHaveCount(1);
   await expect(copia).toContainText("Copia duplicada");
   await copia.getByRole("button", { name: /^ventas\.dbml/ }).click();
-  await expect(editor(page)).toHaveAttribute("readonly", "");
+  await expect(editor(page)).toHaveAttribute("aria-readonly", "true");
   await expect(page.locator("[data-indicador='solo-lectura']")).toContainText("copia duplicada");
-  const textoCopia = await editor(page).inputValue();
+  // El editor no expone saltos de línea en textContent: se compara el archivo en disco.
+  const textoCopia = (await editor(page).textContent()) ?? "";
+  const archivoCopia = readFileSync(join(otra, "modelos", "ventas.dbml"), "utf8");
 
   // El original sigue editable, y guardarlo no toca la copia.
   await page.getByRole("tab", { name: /^ventas\.dbml/ }).first().click();
-  await expect(editor(page)).not.toHaveAttribute("readonly", "");
+  await expect(editor(page)).not.toHaveAttribute("aria-readonly", "true");
   await editor(page).fill("Table solo_original {}\n");
   await editor(page).press("Control+s");
   await expect.poll(() => readFileSync(documento, "utf8")).toBe("Table solo_original {}\n");
-  expect(readFileSync(join(otra, "modelos", "ventas.dbml"), "utf8")).toBe(textoCopia);
+  expect(readFileSync(join(otra, "modelos", "ventas.dbml"), "utf8")).toBe(archivoCopia);
 
   // Tras recargar, las dos pestañas siguen distinguidas y la copia en solo lectura.
   await page.waitForTimeout(1000);
@@ -57,6 +59,6 @@ test("CA-015a: el aviso de duplicado, Cancelar y Abrir en solo lectura, también
   await expect(page.getByRole("dialog", { name: "Este proyecto ya está abierto" })).toHaveCount(0);
   await expect(page.locator("[data-copia]")).toHaveCount(1);
   await page.getByRole("tab", { name: /^ventas\.dbml/ }).last().click();
-  await expect(editor(page)).toHaveAttribute("readonly", "");
-  await expect(editor(page)).toHaveValue(textoCopia);
+  await expect(editor(page)).toHaveAttribute("aria-readonly", "true");
+  await expect(editor(page)).toContainText(textoCopia);
 });
