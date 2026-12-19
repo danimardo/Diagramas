@@ -23,7 +23,7 @@ description: "Tareas de 003 Contrato de renderizado"
 - [x] T001 [P] Crear la estructura `tests/corpus/` con una carpeta por lenguaje (dbml, secuencias, bpmn y mermaid), compartida con 006 a 009 y 012.
 - [x] T002 Preparar el piloto HALL-003 en `tests/piloto-motor-js/`, desechable, con la tarea `piloto:motor-js` en `Taskfile.yml`. Debe medir fidelidad, duración, memoria y texto accesible por lenguaje, sin red.
 - [x] T003 Ejecutar el piloto y escribir el informe en `specs/003-renderizado/research.md` (HALL-003).
-- [x] T004 Reserva humana (D-003-2): el promotor elige el motor JS a partir del informe de T003. Registrar la decisión y la versión en `docs/versiones.md`.
+- [ ] T004 Reserva humana (D-003-2): el promotor elige el motor JS a partir del informe de T003. Registrar la decisión y la versión en `docs/versiones.md`.
 
 ---
 
