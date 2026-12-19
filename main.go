@@ -158,6 +158,8 @@ func ejecutar() error {
 		application.NewService(c.Renderizado),
 		application.NewService(c.Busqueda),
 		application.NewService(c.Modelo),
+		application.NewService(c.Reglas),
+		application.NewService(c.Correcciones),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

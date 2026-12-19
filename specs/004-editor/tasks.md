@@ -53,22 +53,22 @@ description: "Tareas de 004 Editor de código"
 
 ### Editor y sincronización (RF-106)
 
-- [ ] T009 [US1] Implementar en `frontend/src/features/editor/` el editor CodeMirror enlazado a `AplicarCambios`, con sincronización por revisión y descarte de respuestas obsoletas.
-- [ ] T010 [P] [US1] Implementar el resaltado por lenguaje: XML, gramáticas generadas de mermaid 13 y tokenizador propio de DBML y PlantUML, en `frontend/src/features/editor/resaltado/`. Pasar la prueba de contraste de 4,5:1 en ambos temas (CA-106).
+- [x] T009 [US1] Implementar en `frontend/src/features/editor/` el editor CodeMirror enlazado a `AplicarCambios`, con sincronización por revisión y descarte de respuestas obsoletas.
+- [x] T010 [P] [US1] Implementar el resaltado por lenguaje: XML, gramáticas generadas de mermaid 13 y tokenizador propio de DBML y PlantUML, en `frontend/src/features/editor/resaltado/`. Pasar la prueba de contraste de 4,5:1 en ambos temas (CA-106).
 
 ### Diagnósticos y reglas (RF-050)
 
-- [ ] T011 [P] [US1] Escribir y pasar en Vitest la prueba del componente de diagnósticos con escenas simuladas, en `frontend/src/features/editor/diagnosticos.test.ts`: subrayado por gravedad, retirada con una revisión nueva y texto por idioma.
-- [ ] T012 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/reglas.go` (`ReglasService`) con la activación y desactivación por lenguaje según `data-model.md` (`ReglaCalidad.gravedadPorDefecto` y `ReglaCalidad.desactivable`).
+- [x] T011 [P] [US1] Escribir y pasar en Vitest la prueba del componente de diagnósticos con escenas simuladas, en `frontend/src/features/editor/diagnosticos.test.ts`: subrayado por gravedad, retirada con una revisión nueva y texto por idioma.
+- [x] T012 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/reglas.go` (`ReglasService`) con la activación y desactivación por lenguaje según `data-model.md` (`ReglaCalidad.gravedadPorDefecto` y `ReglaCalidad.desactivable`).
 
 ### Correcciones (RF-051)
 
-- [ ] T013 [P] [US1] Escribir en rojo en `internal/corrections/corrections_test.go` las pruebas de composición. Solo se ofrece una corrección con una única solución, y caduca si cambia `Correccion.revisionBase` (`data-model.md`).
-- [ ] T014 [US1] Implementar `internal/corrections/` y `services/correcciones.go` (`CorreccionesService`), con aplicación individual o colectiva, diferencias y un deshacer en un paso, hasta pasar T013.
+- [x] T013 [P] [US1] Escribir en rojo en `internal/corrections/corrections_test.go` las pruebas de composición. Solo se ofrece una corrección con una única solución, y caduca si cambia `Correccion.revisionBase` (`data-model.md`).
+- [x] T014 [US1] Implementar `internal/corrections/` y `services/correcciones.go` (`CorreccionesService`), con aplicación individual o colectiva, diferencias y un deshacer en un paso, hasta pasar T013.
 
 ### Interfaz
 
-- [ ] T015 [US1] Implementar la actividad Buscar (UI-DEC-007) en `frontend/src/features/buscar/`, con el resaltado cruzado con el lienzo cuando 005 esté disponible.
+- [x] T015 [US1] Implementar la actividad Buscar (UI-DEC-007) en `frontend/src/features/buscar/`, con el resaltado cruzado con el lienzo cuando 005 esté disponible.
 - [ ] T016 [US1] Escribir y pasar UI-TEST-014 a UI-TEST-019 y el escenario 6 de respuesta obsoleta en `tests/e2e/editor.spec.ts`.
 
 ---
@@ -102,10 +102,10 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T019 Antes de T009: cola por documento con una sola petición `AplicarCambios` en vuelo; ante `DOC-REVISION-OBSOLETA`, rebasar los cambios pendientes con `ChangeSet.map` de `@codemirror/state` sobre los recibidos (002 T032) y reintentar; prueba Vitest y e2e con dos vistas (R1-03).
-- [ ] T020 Antes de T014: prueba en rojo de superficie y contrato de `CorreccionesService` en `services/correcciones_test.go` (R1-20).
-- [ ] T021 Antes de T010: comprobar si `mermaid` publica gramáticas de resaltado para CodeMirror; si no, escribir un tokenizador propio en `frontend/src/features/editor/lenguajes/mermaid.ts` con su prueba (R1-31).
+- [x] T019 Antes de T009: cola por documento con una sola petición `AplicarCambios` en vuelo; ante `DOC-REVISION-OBSOLETA`, rebasar los cambios pendientes con `ChangeSet.map` de `@codemirror/state` sobre los recibidos (002 T032) y reintentar; prueba Vitest y e2e con dos vistas (R1-03).
+- [x] T020 Antes de T014: prueba en rojo de superficie y contrato de `CorreccionesService` en `services/correcciones_test.go` (R1-20).
+- [x] T021 Antes de T010: comprobar si `mermaid` publica gramáticas de resaltado para CodeMirror; si no, escribir un tokenizador propio en `frontend/src/features/editor/lenguajes/mermaid.ts` con su prueba (R1-31).
 
 ## Paridad añadida por el promotor (19-12-2026)
 
-- [ ] T022 Prueba primero (TST-002). Implementar y verificar PAR-036 (búsqueda de tablas por nombre que lleva la tabla a la vista; usa `BusquedaService` en modo definición), PAR-037 (autocompletado DBML de palabras clave, tablas y columnas, con `@codemirror/autocomplete` y los símbolos de `Lenguaje.Simbolos`) y PAR-038 (plegado de bloques DBML de tablas, enumeraciones y grupos). Pruebas en Vitest y e2e.
+- [x] T022 Prueba primero (TST-002). Implementar y verificar PAR-036 (búsqueda de tablas por nombre que lleva la tabla a la vista; usa `BusquedaService` en modo definición), PAR-037 (autocompletado DBML de palabras clave, tablas y columnas, con `@codemirror/autocomplete` y los símbolos de `Lenguaje.Simbolos`) y PAR-038 (plegado de bloques DBML de tablas, enumeraciones y grupos). Pruebas en Vitest y e2e.

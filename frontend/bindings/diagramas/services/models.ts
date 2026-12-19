@@ -28,6 +28,15 @@ export interface AccesoDTO {
 }
 
 /**
+ * ActivarReglaDTO es la entrada de Activar.
+ */
+export interface ActivarReglaDTO {
+    "lenguaje": string;
+    "codigo": string;
+    "activa": boolean;
+}
+
+/**
  * AlcanceDTO de un guardado múltiple: todo, proyecto (id) o ventana
  * (documentos de la ventana, decidido por delegación).
  */
@@ -51,6 +60,15 @@ export interface AparienciaEventoDTO {
     "tema": string;
     "transparencia": boolean;
     "movimientoReducido": boolean;
+}
+
+/**
+ * AplicarCorreccionesDTO es la entrada de Aplicar: identificadores de Proponer.
+ */
+export interface AplicarCorreccionesDTO {
+    "documentoId": string;
+    "revision": number;
+    "correcciones": string[] | null;
 }
 
 /**
@@ -186,6 +204,17 @@ export interface CopiaRefDTO {
 }
 
 /**
+ * CorreccionDTO es una corrección determinista con su diferencia.
+ */
+export interface CorreccionDTO {
+    "id": string;
+    "diagnosticoCodigo": string;
+    "documentoId": string;
+    "revisionBase": number;
+    "diferencias": DiferenciaDTO[] | null;
+}
+
+/**
  * CrearCopiaDTO pide una copia de un proyecto abierto.
  */
 export interface CrearCopiaDTO {
@@ -223,6 +252,16 @@ export interface DiagnosticoDTO {
     "rango"?: RangoDTO | null;
     "parametros"?: { [_ in string]?: string } | null;
     "documentoId": string;
+}
+
+/**
+ * DiferenciaDTO muestra lo que hay y lo que habrá en un tramo de la revisión base.
+ */
+export interface DiferenciaDTO {
+    "desde": number;
+    "hasta": number;
+    "antes": string;
+    "despues": string;
 }
 
 /**
@@ -396,6 +435,13 @@ export interface GuardarComoDTO {
 }
 
 /**
+ * LenguajeReglasDTO es la entrada de Listar.
+ */
+export interface LenguajeReglasDTO {
+    "lenguaje": string;
+}
+
+/**
  * MenuAccionEventoDTO es la carga de menu:accion.
  */
 export interface MenuAccionEventoDTO {
@@ -499,6 +545,15 @@ export interface PrevisualizacionDTO {
 }
 
 /**
+ * ProponerDTO es la entrada de Proponer: sin códigos, todos los diagnósticos.
+ */
+export interface ProponerDTO {
+    "documentoId": string;
+    "revision": number;
+    "codigos": string[] | null;
+}
+
+/**
  * ProyectoDTO describe un proyecto abierto.
  */
 export interface ProyectoDTO {
@@ -599,6 +654,17 @@ export interface RefDocumentoDTO {
  */
 export interface RegistroEventoDTO {
     "estado": string;
+}
+
+/**
+ * ReglaCalidadDTO es una regla del adaptador con su estado de activación.
+ */
+export interface ReglaCalidadDTO {
+    "lenguaje": string;
+    "codigo": string;
+    "gravedadPorDefecto": string;
+    "desactivable": boolean;
+    "activa": boolean;
 }
 
 /**
