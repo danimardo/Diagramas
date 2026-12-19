@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ventana base (T038): regiones del contrato visual (docs/ui/arquitectura-visual.md),
   // estado vacío UI-EST-002, banda de avisos e indicador de depuración (LOG-002).
-  import { onMount, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { Alert, Button, Icon, type NombreIcono } from "../../design-system";
   import { usarGestorFoco } from "../../shared/focus";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
@@ -14,7 +14,12 @@
   import Explorador from "../proyectos/Explorador.svelte";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
-  import VistaTexto from "../proyectos/VistaTexto.svelte";
+  import Editor from "../editor/Editor.svelte";
+  import Buscar from "../buscar/Buscar.svelte";
+  import { Busqueda } from "../buscar/estadoBusqueda.svelte";
+  import { EstadoReglas } from "../editor/reglas.svelte";
+  import { usarPuertosEditor } from "../../shared/puertos-editor";
+  import type { Coincidencia, GrupoBusqueda } from "../../shared/contratos-editor";
   import type { Espacio } from "../proyectos/espacio.svelte";
   import BandaConflicto from "../guardado/BandaConflicto.svelte";
   import Cierre from "../guardado/Cierre.svelte";
@@ -55,18 +60,64 @@
     if (!d || !lenguaje) return;
     const documentoId = d.id;
     const revision = d.revision;
-    const h = setTimeout(() => void escena.solicitar({ documentoId, revision, lenguaje }), PAUSA_ESCENA_MS);
+    const h = setTimeout(() => {
+      pedidas[documentoId] = revision;
+      void escena.solicitar({ documentoId, revision, lenguaje });
+    }, PAUSA_ESCENA_MS);
     return () => clearTimeout(h);
   });
   const hayLienzo = $derived(Boolean(vistaEscena && (vistaEscena.escena || vistaEscena.progreso || vistaEscena.demasiadoGrande)));
   const hayPanelEscena = $derived(Boolean(vistaEscena && (vistaEscena.actividad !== "inactiva" || vistaEscena.diagnosticos.length > 0 || vistaEscena.fallo)));
 
-  // Conexión pendiente con el editor de 004: por ahora deja la selección
-  // recordada del documento y devuelve el foco a su región.
+  // 004 · Editor del documento activo, reglas desactivadas y revisión de la que
+  // salen los diagnósticos que se muestran (para trasladarlos al texto actual).
+  const puertosEditor = usarPuertosEditor();
+  const reglas = new EstadoReglas(puertosEditor);
+  const busqueda = new Busqueda(puertosEditor);
+  let editor = $state<Editor | undefined>();
+  let buscar = $state<Buscar | undefined>();
+  const pedidas = $state<Record<string, number>>({});
+  const inactivas = $derived(lenguajeActivo ? reglas.inactivas(lenguajeActivo) : undefined);
+  $effect(() => {
+    if (lenguajeActivo) void reglas.cargar(lenguajeActivo);
+  });
+  onDestroy(() => busqueda.cerrar());
+
+  // «Ir al primer error» y los resultados del panel: el editor traslada el rango
+  // de la revisión de la escena al texto que se ve ahora.
   function irARango(rango: { desde: number; hasta: number }) {
     if (!docActivo) return;
-    espacio.recordarSeleccion(docActivo.id, rango.desde, rango.hasta);
-    foco.enfocarRegion("documento");
+    if (editor) editor.irA(rango, pedidas[docActivo.id] ?? null);
+    else {
+      espacio.recordarSeleccion(docActivo.id, rango.desde, rango.hasta);
+      foco.enfocarRegion("documento");
+    }
+  }
+
+  function nombreDeGrupo(g: GrupoBusqueda): string {
+    const d = espacio.documento(g.documentoId);
+    return d ? espacio.etiqueta(d) : g.documentoId;
+  }
+
+  /** Abre el documento del resultado y coloca la selección en la coincidencia. */
+  function irAResultado(g: GrupoBusqueda, c: Coincidencia) {
+    const activo = docActivo?.id === g.documentoId;
+    espacio.recordarSeleccion(g.documentoId, c.rango.desde, c.rango.hasta);
+    if (activo) editor?.irA(c.rango);
+    else if (espacio.documento(g.documentoId)) {
+      espacio.activo = g.documentoId;
+      pestanaActiva = claveDoc(g.documentoId);
+    } else void espacio.abrirDocumento({ documentoId: g.documentoId });
+  }
+
+  async function abrirBusqueda() {
+    const d = docActivo;
+    const sel = d ? espacio.seleccion(d.id) : undefined;
+    const texto = d && sel && sel.hasta > sel.desde && sel.hasta - sel.desde <= 200 ? d.texto.slice(sel.desde, sel.hasta) : undefined;
+    actividad = "buscar";
+    lateralAbierto = true;
+    await tick();
+    buscar?.enfocar(texto);
   }
 
   function mostrar(p: Pantalla) {
@@ -199,6 +250,9 @@
     if (!e.shiftKey && e.key === ",") {
       e.preventDefault();
       abrirPreferencias();
+    } else if (e.shiftKey && k === "f") {
+      e.preventDefault();
+      void abrirBusqueda();
     } else if (!e.shiftKey && k === "n") {
       e.preventDefault();
       pedirNuevo = true;
@@ -312,6 +366,8 @@
             pedirRelocalizar = true;
           }}
         />
+      {:else if actividad === "buscar"}
+        <Buscar bind:this={buscar} {busqueda} documentoId={docActivo?.id} nombreDe={nombreDeGrupo} onIr={irAResultado} />
       {:else}
         <p class="panel__texto">{t("panel.noDisponible")}</p>
       {/if}
@@ -444,7 +500,14 @@
     {:else if docActivo}
       <div class="doc" class:doc--con-lienzo={hayLienzo}>
         {#key docActivo.id}
-          <VistaTexto {espacio} documento={docActivo} />
+          <Editor
+            bind:this={editor}
+            {espacio}
+            documento={docActivo}
+            diagnosticos={vistaEscena?.diagnosticos ?? []}
+            revisionDiagnosticos={pedidas[docActivo.id] ?? null}
+            {inactivas}
+          />
         {/key}
         {#if hayLienzo && vistaEscena}
           <div class="doc__lienzo" data-region="UI-REG-006-lienzo">

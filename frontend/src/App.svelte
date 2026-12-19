@@ -11,15 +11,17 @@
   import { fijarPuertosEspacio, type PuertosEspacio } from "./shared/puertos-espacio";
   import { crearEspacio } from "./features/proyectos/espacio.svelte";
   import { fijarPuertosEscena, type PuertosEscena } from "./shared/puertos-escena";
+  import { fijarPuertosEditor, type PuertosEditor } from "./shared/puertos-editor";
   import { EstadoEscena } from "./features/escena/escena.svelte";
 
   interface Props {
     puertos: Puertos;
     puertosEspacio: PuertosEspacio;
     puertosEscena: PuertosEscena;
+    puertosEditor: PuertosEditor;
   }
 
-  let { puertos, puertosEspacio, puertosEscena }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosEditor }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -28,6 +30,7 @@
   fijarPuertosEspacio(pe);
   const pesc = (() => puertosEscena)();
   fijarPuertosEscena(pesc);
+  fijarPuertosEditor((() => puertosEditor)());
   const espacio = crearEspacio(pe);
   const escena = new EstadoEscena(pesc);
   const estado = crearEstado(p);
