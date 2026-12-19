@@ -126,3 +126,31 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | @types/node | 24.19.5 | MIT | Decidido por delegación el 19-12-2026: tipos para las pruebas de Vitest que leen archivos y para `vite.config.ts`. Línea 24, la del Node instalado (v24.22.2). Solo desarrollo. |
 | Lucide (trazos de iconos) | Los del sistema de diseño de origen | ISC | 70 iconos lineales copiados en `frontend/src/design-system/icons/catalog.ts`; sin paquete npm. |
 | Node.js empaquetado (003, D-003-2) | 24.24.0 (LTS «Krypton», publicada el 07-12-2026) | MIT | Decidido por delegación (19-12-2026). Fuente: [índice oficial de versiones](https://nodejs.org/dist/index.json). Motor JS como proceso auxiliar de `internal/engines/js` (003 T011). En desarrollo y pruebas se usa el Node 24.22.2 del PATH. La preparación del binario empaquetado junto al ejecutable queda pendiente. |
+
+## Fijado para 013 el 20-12-2026 (T001, T002, T027 y TST-006, por delegación del promotor)
+
+Decidido por delegación (19-12-2026). Versiones contrastadas con el proxy de módulos de Go (`go list -m`) el 20-12-2026 y licencias leídas en el archivo `LICENSE` de cada módulo descargado. Revisión independiente pendiente del coordinador.
+
+| Componente | Versión | Licencia | Notas |
+|---|---|---|---|
+| github.com/microsoft/go-mssqldb | v1.12.0 | BSD-3-Clause | Última publicada. No admite transacciones de solo lectura (`BeginTx` con `ReadOnly` falla): la barrera en SQL Server es la lista fija de consultas. |
+| github.com/jackc/pgx/v5 | v5.13.0 | MIT | Última publicada. Sesión con `default_transaction_read_only=on` y transacción `READ ONLY`. |
+| github.com/go-sql-driver/mysql | v1.11.0 | MPL-2.0 | Última publicada. Se usa sin modificar; MPL-2.0 es compatible con Apache-2.0 y solo obliga a ofrecer el código de los archivos del módulo modificados. Transacción `READ ONLY` en MySQL y MariaDB. |
+| github.com/alexbrainman/odbc | v0.0.0-20261208063826-a1826c3cff41 | BSD-3-Clause | Pseudoversión resuelta con `go list -m github.com/alexbrainman/odbc@a1826c3cff41`. En Windows llama a `odbc32.dll` sin CGO. Las funciones de catálogo (`SQLTablesW` y similares) se cargan de la misma biblioteca del sistema. |
+| Transitivas nuevas | filippo.io/edwards25519 v1.2.0 (BSD-3-Clause), github.com/golang-sql/civil (Apache-2.0), github.com/golang-sql/sqlexp v0.1.0 (BSD-3-Clause), github.com/jackc/pgpassfile v1.0.0 y github.com/jackc/pgservicefile (MIT), golang.org/x/text v0.45.0 (BSD-3-Clause) | — | Resueltas por `go get`; ver `go.sum`. |
+| github.com/testcontainers/testcontainers-go | v0.45.0 | MIT | TST-006. Solo pruebas con la etiqueta `bases`; no entra en el ejecutable. |
+
+### Versiones de servidor admitidas (D-013-3)
+
+Regla: solo versiones con soporte vigente del fabricante a 19-12-2026 (sin contar soporte de pago posterior al fin de vida, como las ESU de Microsoft o el soporte extendido de pago de MariaDB). Decidido por delegación (19-12-2026). Fuera de esta tabla, el conector devuelve la clase `version-no-admitida`. Se revisa en cada publicación.
+
+| Motor | Admitidas | Fuera de soporte a 19-12-2026 | Fuente consultada el 20-12-2026 |
+|---|---|---|---|
+| SQL Server | 2017 (14.x, extendido hasta 13-10-2027), 2019 (15.x, hasta 09-01-2030), 2022 (16.x, hasta 12-01-2033) y 2025 (17.x, hasta 07-01-2036) | 2016 (13.x) y anteriores: soporte extendido terminado el 15-07-2026 | Ciclo de vida de Microsoft: [2017](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017), [2019](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2019), [2022](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2022), [2025](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2025) y [2016](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2016) |
+| PostgreSQL | 15, 16, 17, 18 y 19 | 14 (fin el 12-11-2026) y anteriores | [Política de versiones de PostgreSQL](https://www.postgresql.org/support/versioning/) |
+| MySQL | 8.4 LTS y 9.7 LTS | 8.0 (fin en abril de 2026, última 8.0.46) y anteriores. Las versiones Innovation solo tienen soporte hasta la siguiente y no se admiten. | [Modelo de publicación de MySQL](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html) y [anuncio de MySQL 9.7 LTS y fin de 8.0](https://blogs.oracle.com/mysql/mysql-9-7-lts-is-here-upgrade-and-modernize-on-a-stronger-community-edition) |
+| MariaDB | LTS 10.11, 11.4, 11.8 y 12.3; continuas 13.1 y 13.2 | 10.6 (fin comunitario el 06-07-2026), 12.0 a 12.2 y anteriores | [Política de mantenimiento de MariaDB](https://mariadb.org/about/#maintenance-policy) |
+| SQLite | La biblioteca integrada (modernc.org/sqlite v1.64.0, SQLite 3.54.1) | — | Sin servidor: se admite todo archivo que esa biblioteca lea en solo lectura. |
+| ODBC | Sin lista: depende del controlador instalado | — | Solo funciones de catálogo; no se comprueba la versión del servidor. |
+
+Imágenes de las bases de prueba (TST-006), todas locales y desechables: `postgres:18-alpine`, `mcr.microsoft.com/mssql/server:2022-latest`, `mysql:8.4` y `mariadb:11.8`. La etiqueta exacta y el resumen de cada imagen usada se anotan en `specs/013-conectores/ejecucion.md`.
