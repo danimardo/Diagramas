@@ -54,7 +54,7 @@ func (c Clase) valida() bool {
 type Limites struct {
 	Dias                   int   // antigüedad máxima de los puntos automáticos
 	VersionesPorDocumento  int   // puntos por documento
-	BytesTotales           int64 // contenidos referenciados
+	BytesTotales           int64 // bytes almacenados (comprimidos) de los contenidos referenciados
 	BorradoresPorDocumento int   // borradores más recientes que se conservan
 	GruposDeshacer         int   // grupos de deshacer por documento
 	DiasDeshacer           int   // días sin uso del deshacer de un documento
@@ -403,7 +403,7 @@ func (h *Historial) liberarContenidos(ctx context.Context) (int64, error) {
 
 func (h *Historial) bytesTotales(ctx context.Context) (int64, error) {
 	var n int64
-	err := h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(tamano), 0) FROM contenido`).Scan(&n)
+	err := h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(datos)), 0) FROM contenido`).Scan(&n)
 	return n, err
 }
 
@@ -414,7 +414,7 @@ func (h *Historial) Consumo(ctx context.Context) (Consumo, error) {
 	if c.Bytes, err = h.bytesTotales(ctx); err != nil {
 		return c, noDisponible(err)
 	}
-	err = h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(tamano), 0) FROM contenido
+	err = h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(datos)), 0) FROM contenido
 		WHERE hash IN (SELECT contenido_hash FROM punto WHERE clase = 'automatico')
 		AND hash NOT IN (SELECT contenido_hash FROM punto WHERE clase <> 'automatico')
 		AND hash NOT IN (SELECT contenido_hash FROM deshacer)`+enOperacionAbierta).Scan(&c.Recuperable)

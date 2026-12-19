@@ -1,8 +1,10 @@
 package history
 
 import (
+	"crypto/rand"
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -14,7 +16,8 @@ func poblar(t *testing.T, h *Historial, reloj interface{ Avanzar(time.Duration) 
 	t.Helper()
 	for i := range n {
 		reloj.Avanzar(time.Minute)
-		datos := []byte(fmt.Sprintf("%s-%04d-%s", doc, i, string(make([]byte, tamano))))
+		// Datos aleatorios: el tope cuenta bytes almacenados y no se comprimen.
+		datos := []byte(fmt.Sprintf("%s-%04d-%s", doc, i, aleatorio(tamano)))
 		if _, err := h.CrearPunto(t.Context(), doc, datos, Automatico, ""); err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +93,7 @@ func TestSoloProtegidosPorEncimaDelEspacio(t *testing.T) {
 	h, reloj, _ := nuevo(t, l)
 	for i, c := range []Clase{Manual, Emergencia, Borrador} {
 		reloj.Avanzar(time.Minute)
-		if _, err := h.CrearPunto(t.Context(), "d1", []byte(fmt.Sprintf("%d%s", i, make([]byte, 1024))), c, ""); err != nil {
+		if _, err := h.CrearPunto(t.Context(), "d1", []byte(fmt.Sprintf("%d%s", i, aleatorio(1024))), c, ""); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -116,5 +119,25 @@ func TestBorradoresConservaLosVeinteMasRecientes(t *testing.T) {
 	}
 	if c := contar(t, h, "d1"); c[Borrador] != 20 {
 		t.Fatalf("borradores: %v", c)
+	}
+}
+
+func aleatorio(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return string(b)
+}
+
+// T034: el tope de espacio cuenta lo almacenado; un texto repetitivo
+// comprimido ocupa mucho menos que su tamaño lógico.
+func TestTopeCuentaBytesAlmacenados(t *testing.T) {
+	h, _, _ := nuevo(t, LimitesIniciales())
+	texto := []byte(strings.Repeat("Table a { id integer }\n", 4096))
+	if _, err := h.CrearPunto(t.Context(), "d1", texto, Manual, ""); err != nil {
+		t.Fatal(err)
+	}
+	c, err := h.Consumo(t.Context())
+	if err != nil || c.Bytes <= 0 || c.Bytes >= int64(len(texto))/10 {
+		t.Fatalf("consumo %d de %d lógicos: %v", c.Bytes, len(texto), err)
 	}
 }
