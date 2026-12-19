@@ -105,3 +105,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [ ] T019 Antes de T009: cola por documento con una sola petición `AplicarCambios` en vuelo; ante `DOC-REVISION-OBSOLETA`, rebasar los cambios pendientes con `ChangeSet.map` de `@codemirror/state` sobre los recibidos (002 T032) y reintentar; prueba Vitest y e2e con dos vistas (R1-03).
 - [ ] T020 Antes de T014: prueba en rojo de superficie y contrato de `CorreccionesService` en `services/correcciones_test.go` (R1-20).
 - [ ] T021 Antes de T010: comprobar si `mermaid` publica gramáticas de resaltado para CodeMirror; si no, escribir un tokenizador propio en `frontend/src/features/editor/lenguajes/mermaid.ts` con su prueba (R1-31).
+
+## Paridad añadida por el promotor (19-12-2026)
+
+- [ ] T022 Prueba primero (TST-002). Implementar y verificar PAR-036 (búsqueda de tablas por nombre que lleva la tabla a la vista; usa `BusquedaService` en modo definición), PAR-037 (autocompletado DBML de palabras clave, tablas y columnas, con `@codemirror/autocomplete` y los símbolos de `Lenguaje.Simbolos`) y PAR-038 (plegado de bloques DBML de tablas, enumeraciones y grupos). Pruebas en Vitest y e2e.
