@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
@@ -115,6 +116,54 @@ func vigilarSistema(ctx context.Context, ruta string, notificar func()) {
 			}
 			ultima = fi.ModTime()
 			notificar()
+		}
+	}
+}
+
+// segundaInstancia es el contenido de <datos>/segunda-instancia.json. Solo
+// existe en la server build: simula los argumentos que reenviaría otra
+// instancia del escritorio (002 T039), que aquí no tiene instancia única.
+type segundaInstancia struct {
+	Args []string `json:"args"`
+	Dir  string   `json:"dir"`
+}
+
+func leerSegundaInstancia(ruta string) (segundaInstancia, bool) {
+	datos, err := os.ReadFile(ruta) //nolint:gosec // archivo de la carpeta temporal de la prueba
+	if err != nil {
+		return segundaInstancia{}, false
+	}
+	var s segundaInstancia
+	dec := json.NewDecoder(bytes.NewReader(datos))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&s) != nil {
+		return segundaInstancia{}, false
+	}
+	return s, true
+}
+
+// vigilarSegundaInstancia entrega a recibir cada versión nueva del archivo,
+// como lo haría OnSecondInstanceLaunch.
+func vigilarSegundaInstancia(ctx context.Context, ruta string, recibir func(segundaInstancia)) {
+	var ultima time.Time
+	if fi, err := os.Stat(ruta); err == nil { //nolint:gosec // archivo de la carpeta temporal de la prueba
+		ultima = fi.ModTime()
+	}
+	t := time.NewTicker(150 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			fi, err := os.Stat(ruta) //nolint:gosec // archivo de la carpeta temporal de la prueba
+			if err != nil || !fi.ModTime().After(ultima) {
+				continue
+			}
+			ultima = fi.ModTime()
+			if s, ok := leerSegundaInstancia(ruta); ok {
+				recibir(s)
+			}
 		}
 	}
 }

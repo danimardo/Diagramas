@@ -11,6 +11,7 @@ import (
 
 	"diagramas/internal/languages"
 	"diagramas/internal/logging"
+	"diagramas/internal/menu"
 	"diagramas/internal/preferences"
 	"diagramas/internal/validation"
 )
@@ -49,6 +50,12 @@ type Dependencias struct {
 	// Lenguajes registra los adaptadores de 006 a 009 (004); la búsqueda
 	// estructural usa sus símbolos. Nil crea un registro vacío.
 	Lenguajes *languages.Registro
+	// AplicarMenu reconstruye la barra de menú nativa con las etiquetas de la
+	// interfaz (001 T053). Nil en la server build, que no tiene menú nativo.
+	AplicarMenu func(menu.Etiquetas)
+	// CerrarVentana cierra la ventana principal por el mismo camino que su
+	// botón de cierre, de modo que RF-007 sigue protegiendo los cambios.
+	CerrarVentana func()
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -129,6 +136,20 @@ func (s *AplicacionService) Estado() EstadoAplicacionDTO {
 		MovimientoReducido:    a.MovimientoReducido,
 		PreferenciasIlegibles: s.d.Preferencias.Ilegible(),
 	}
+}
+
+// FijarMenu recibe de la interfaz las etiquetas traducidas de la barra de menú
+// nativa y la reconstruye; la interfaz lo llama al arrancar y al cambiar de
+// idioma (001 T053). Sin menú nativo no hace nada.
+func (s *AplicacionService) FijarMenu(etiquetas map[string]string) error {
+	et, err := menu.Validar(etiquetas)
+	if err != nil {
+		return err
+	}
+	if s.d.AplicarMenu != nil {
+		s.d.AplicarMenu(et)
+	}
+	return nil
 }
 
 // ---- PreferenciasService ----

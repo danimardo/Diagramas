@@ -3,21 +3,17 @@
 package main
 
 import (
-	"context"
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"diagramas/internal/credentials"
-	"diagramas/internal/instance"
 	"diagramas/internal/logging"
+	"diagramas/internal/menu"
 	winplat "diagramas/internal/platform/windows"
 	"diagramas/services"
 )
-
-// tiposAdmitidos de la segunda instancia (002 T039): documentos y paquetes.
-var tiposAdmitidos = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".bpmn", ".diagramas"}
 
 func nuevoEntorno() (entorno, error) {
 	r, err := winplat.RutasDesde(os.Getenv)
@@ -41,18 +37,7 @@ func nuevoEntorno() (entorno, error) {
 					if len(args) > 0 {
 						args = args[1:]
 					}
-					res := instance.Validar(args, datos.WorkingDir, tiposAdmitidos)
-					descartados := 0
-					for _, n := range res.Descartados {
-						descartados += n
-					}
-					reg.Registrar("INS-ARGUMENTOS-RECIBIDOS", "", logging.Campos{"aceptados": len(res.Aceptadas), "descartados": descartados})
-					for _, x := range res.Detalle {
-						reg.Registrar("INS-ARGUMENTO-DESCARTADO", "", logging.Campos{"motivo": string(x.Motivo), "extension": x.Extension})
-					}
-					if len(res.Aceptadas) > 0 && d.Nucleo != nil {
-						go d.Nucleo.AbrirRecibidas(context.Background(), res.Aceptadas)
-					}
+					recibirDeOtraInstancia(d, reg, args, datos.WorkingDir)
 					if v := ventanaPrincipal; v != nil {
 						v.Restore()
 						v.Focus()
@@ -72,6 +57,12 @@ func nuevoEntorno() (entorno, error) {
 				URL:              "/",
 			})
 			ventanaPrincipal = v
+			// 001 T053: la barra de menú nativa se levanta cuando la interfaz
+			// aporta las etiquetas traducidas y se rehace al cambiar de idioma.
+			d.CerrarVentana = func() { v.Close() }
+			d.AplicarMenu = func(et menu.Etiquetas) {
+				v.SetMenu(construirMenuNativo(et, func(a menu.Accion) { services.PulsarMenu(d, a) }))
+			}
 			// RF-007: con cambios sin guardar, el cierre se cancela y la interfaz
 			// muestra el diálogo agrupado; PermitirCierre vuelve a cerrar.
 			if d.Nucleo != nil {

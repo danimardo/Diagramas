@@ -348,6 +348,13 @@ export interface GuardarComoDTO {
 }
 
 /**
+ * MenuAccionEventoDTO es la carga de menu:accion.
+ */
+export interface MenuAccionEventoDTO {
+    "accion": string;
+}
+
+/**
  * MotorDTO identifica el motor que produjo la escena.
  */
 export interface MotorDTO {

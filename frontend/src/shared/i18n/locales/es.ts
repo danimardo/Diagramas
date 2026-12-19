@@ -1,10 +1,12 @@
 import { diagnosticos } from "../diagnosticos/catalogo";
 import { espacio } from "./espacio";
 import { escena } from "./escena";
+import { menu } from "./menu";
 // Catálogo de referencia. Las demás lenguas deben tener exactamente estas claves.
 export const es = {
   ...espacio.es,
   ...escena.es,
+  ...menu.es,
   ...diagnosticos.es,
   "app.titulo": "Diagramas",
   "region.actividades": "Barra de actividades",

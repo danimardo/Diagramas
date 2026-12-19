@@ -25,14 +25,19 @@
   import PanelEscena from "../escena/PanelEscena.svelte";
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
+  import type { PuertosMenu } from "../../shared/puertos-menu";
+  import { conectarMenu, ejecutarAccionMenu, type MenuConectado } from "./menu";
+  import AcercaDe from "./AcercaDe.svelte";
 
   interface Props {
     estado: EstadoVentana;
     espacio: Espacio;
     escena: EstadoEscena;
+    /** Barra de menú nativa (001 T053); ausente sin menú nativo. */
+    puertosMenu?: PuertosMenu | undefined;
   }
 
-  let { estado, espacio, escena }: Props = $props();
+  let { estado, espacio, escena, puertosMenu }: Props = $props();
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
@@ -194,19 +199,31 @@
     queueMicrotask(() => (devolver ? devolver() : foco.enfocarRegion("actividades")));
   }
 
+  // Acciones comunes a los atajos y a la barra de menú nativa (001 T053).
+  let pedirAcerca = $state(false);
+  const accionesMenu = {
+    nuevo: () => (pedirNuevo = true),
+    abrir: () => (pedirArchivo = true),
+    guardar: () => {
+      if (docActivo) void espacio.guardar(docActivo.id);
+    },
+    preferencias: () => abrirPreferencias(),
+    acercaDe: () => (pedirAcerca = true),
+  };
+
   function alTeclear(e: KeyboardEvent) {
     if (!e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (!e.shiftKey && e.key === ",") {
       e.preventDefault();
-      abrirPreferencias();
+      accionesMenu.preferencias();
     } else if (!e.shiftKey && k === "n") {
       e.preventDefault();
-      pedirNuevo = true;
+      accionesMenu.nuevo();
     } else if (k === "s" && docActivo) {
       e.preventDefault();
       if (e.shiftKey) pedirDestino = true;
-      else void espacio.guardar(docActivo.id);
+      else accionesMenu.guardar();
     } else if (!e.shiftKey && k === "w" && docActivo) {
       e.preventDefault();
       cerrarDocumentos([docActivo.id]);
@@ -237,6 +254,22 @@
   function motivoClave(m?: string): ClaveTexto {
     return m === "proyecto-ajeno" || m === "formato-posterior" || m === "recuperacion" || m === "copia-duplicada" ? (`motivo.${m}` as ClaveTexto) : "motivo.otro";
   }
+
+  // La barra nativa recibe las etiquetas del idioma actual y se rehace al cambiarlo.
+  let menu = $state<MenuConectado>();
+  $effect(() => {
+    if (!puertosMenu) return;
+    const m = untrack(() => conectarMenu(puertosMenu, i18n, (a) => ejecutarAccionMenu(a, accionesMenu)));
+    menu = m;
+    return () => {
+      m.liberar();
+      menu = undefined;
+    };
+  });
+  $effect(() => {
+    void i18n.idioma;
+    void menu?.sincronizar();
+  });
 
   onMount(() => {
     const mq = window.matchMedia(`(max-width: ${ANCHO_PLEGADO - 0.02}px)`);
@@ -497,6 +530,7 @@
 </div>
 
 <AvisoDuplicado duplicado={espacio.duplicado} onSoloLectura={() => void espacio.abrirEnSoloLectura()} onCancelar={() => espacio.cancelarDuplicado()} />
+<AcercaDe bind:open={pedirAcerca} version={estado.app.version} />
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
 <DialogoRuta bind:open={pedirCarpeta} titulo={t("ruta.tituloCarpeta")} modo="carpeta" onAceptar={(r) => espacio.abrirCarpeta(r)} />

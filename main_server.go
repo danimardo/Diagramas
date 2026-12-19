@@ -40,6 +40,7 @@ func nuevoEntorno() (entorno, error) {
 	ficheroSistema := filepath.Join(datos, "sistema.json")
 	inicial := services.AparienciaSistema{Oscuro: oscuro, Transparencia: true}
 	var deps *services.Dependencias
+	var registro *logging.Registrador
 	return entorno{
 		credenciales: credentials.NuevaMemoria(),
 		rutas: rutas{
@@ -49,8 +50,9 @@ func nuevoEntorno() (entorno, error) {
 		},
 		idiomaSistema: func() string { return idioma },
 		apariencia:    func() services.AparienciaSistema { return leerSistema(ficheroSistema, inicial) },
-		ajustar: func(op *application.Options, d *services.Dependencias, _ *logging.Registrador) {
+		ajustar: func(op *application.Options, d *services.Dependencias, reg *logging.Registrador) {
 			deps = d
+			registro = reg
 			op.Server = application.ServerOptions{
 				Host:                     "127.0.0.1",
 				Port:                     puerto,
@@ -63,6 +65,9 @@ func nuevoEntorno() (entorno, error) {
 			// ApplicationStarted no se emite en la server build: sin esto el
 			// borrador y el guardado automático no se ejercitarían en las e2e.
 			go nucleoEnMarcha(app.Context(), d.Nucleo)
+			go vigilarSegundaInstancia(app.Context(), filepath.Join(datos, "segunda-instancia.json"), func(s segundaInstancia) {
+				recibirDeOtraInstancia(d, registro, s.Args, s.Dir)
+			})
 			go vigilarSistema(app.Context(), ficheroSistema, func() { services.NotificarApariencia(deps) })
 		},
 	}, nil

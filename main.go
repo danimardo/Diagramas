@@ -17,6 +17,7 @@ import (
 
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
+	"diagramas/internal/instance"
 	"diagramas/internal/languages"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
@@ -41,6 +42,7 @@ func init() {
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
+	application.RegisterEvent[services.MenuAccionEventoDTO](services.EventoMenuAccion)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -169,6 +171,28 @@ func ejecutar() error {
 	err = app.Run()
 	reg.Registrar("ARR-CIERRE", "", logging.Campos{"duracionMs": time.Since(inicio).Milliseconds()})
 	return err
+}
+
+// tiposAdmitidos de la segunda instancia (002 T039): documentos y paquetes.
+var tiposAdmitidos = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".bpmn", ".diagramas"}
+
+// recibirDeOtraInstancia valida los argumentos que reenvía otra instancia, los
+// registra y abre lo aceptado, lo que avisa a la ventana con aplicacion:abrir
+// (002 T039). La instancia única nativa solo existe en escritorio; la server
+// build de pruebas la simula llamando a esta misma función.
+func recibirDeOtraInstancia(d *services.Dependencias, reg *logging.Registrador, args []string, dir string) {
+	res := instance.Validar(args, dir, tiposAdmitidos)
+	descartados := 0
+	for _, n := range res.Descartados {
+		descartados += n
+	}
+	reg.Registrar("INS-ARGUMENTOS-RECIBIDOS", "", logging.Campos{"aceptados": len(res.Aceptadas), "descartados": descartados})
+	for _, x := range res.Detalle {
+		reg.Registrar("INS-ARGUMENTO-DESCARTADO", "", logging.Campos{"motivo": string(x.Motivo), "extension": x.Extension})
+	}
+	if len(res.Aceptadas) > 0 && d.Nucleo != nil {
+		go d.Nucleo.AbrirRecibidas(context.Background(), res.Aceptadas)
+	}
 }
 
 // nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el
