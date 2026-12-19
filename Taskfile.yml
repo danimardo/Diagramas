@@ -171,6 +171,7 @@ tasks:
       - task: verify:impact
       - task: test:e2e
       - task: test:aislado
+      - task: test:equivalencia
       - task: verify:paquete
 
   piloto:dibujo:

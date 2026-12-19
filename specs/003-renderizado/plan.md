@@ -61,7 +61,7 @@ internal/
 services/renderizado.go
 frontend/src/features/escena/   # estados de progreso, obsoleta y cancelada
 tests/corpus/            # corpus por lenguaje, compartido con 006–009 y 012
-tests/piloto-motor-js/   # piloto HALL-003, desechable tras la decisión
+tests/piloto-motor-js/   # piloto HALL-003, desechable tras la decisión (retirado con T017; ver commit 5dedb95)
 ```
 
 **Decisión de estructura.** `internal/engines/js` solo existe si el piloto lo justifica. Los adaptadores de lenguaje viven en `internal/languages/<lenguaje>` y pertenecen a 006 a 009.
