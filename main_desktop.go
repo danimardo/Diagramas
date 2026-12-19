@@ -3,18 +3,20 @@
 package main
 
 import (
+	"context"
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"diagramas/internal/credentials"
 	"diagramas/internal/instance"
 	"diagramas/internal/logging"
 	winplat "diagramas/internal/platform/windows"
 	"diagramas/services"
 )
 
-// tiposAdmitidos de la segunda instancia: vacía en 001; 002 la amplía.
-var tiposAdmitidos []string
+// tiposAdmitidos de la segunda instancia (002 T039): documentos y paquetes.
+var tiposAdmitidos = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".bpmn", ".diagramas"}
 
 func nuevoEntorno() (entorno, error) {
 	r, err := winplat.RutasDesde(os.Getenv)
@@ -23,7 +25,8 @@ func nuevoEntorno() (entorno, error) {
 	}
 	personal, _ := os.UserHomeDir()
 	return entorno{
-		rutas:         rutas{Registros: r.Registros, Preferencias: r.Preferencias, Personal: personal},
+		rutas:         rutas{Datos: r.Datos, Registros: r.Registros, Preferencias: r.Preferencias, Personal: personal},
+		credenciales:  credentials.NuevoSistema("Diagramas"),
 		idiomaSistema: winplat.IdiomaSistema,
 		apariencia: func() services.AparienciaSistema {
 			a := winplat.AparienciaSistema()
@@ -45,6 +48,9 @@ func nuevoEntorno() (entorno, error) {
 					reg.Registrar("INS-ARGUMENTOS-RECIBIDOS", "", logging.Campos{"aceptados": len(res.Aceptadas), "descartados": descartados})
 					for _, x := range res.Detalle {
 						reg.Registrar("INS-ARGUMENTO-DESCARTADO", "", logging.Campos{"motivo": string(x.Motivo), "extension": x.Extension})
+					}
+					if len(res.Aceptadas) > 0 && d.Nucleo != nil {
+						go d.Nucleo.AbrirRecibidas(context.Background(), res.Aceptadas)
 					}
 					if v := ventanaPrincipal; v != nil {
 						v.Restore()

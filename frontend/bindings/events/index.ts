@@ -9,6 +9,31 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "almacen:estado".
+ */
+export const AlmacenEstado = "almacen:estado";
+
+/**
+ * Name of the custom event "aplicacion:abrir".
+ */
+export const AplicacionAbrir = "aplicacion:abrir";
+
+/**
+ * Name of the custom event "documento:estado".
+ */
+export const DocumentoEstado = "documento:estado";
+
+/**
+ * Name of the custom event "documento:revision".
+ */
+export const DocumentoRevision = "documento:revision";
+
+/**
+ * Name of the custom event "recuperacion:pendiente".
+ */
+export const RecuperacionPendiente = "recuperacion:pendiente";
+
+/**
  * Name of the custom event "registro:estado".
  */
 export const RegistroEstado = "registro:estado";

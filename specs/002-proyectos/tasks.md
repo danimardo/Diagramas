@@ -91,8 +91,8 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Servicios e interfaz
 
-- [ ] T021 [US1] Escribir en rojo la prueba de superficie y de contrato de [servicios.md](contracts/servicios.md) en `services/proyectos_test.go`.
-- [ ] T022 [US1] Implementar `services/documentos.go`, `proyectos.go`, `historial.go`, `recuperacion.go` y `copias.go`, con los eventos `documento:revision`, `documento:estado`, `almacen:estado` y `recuperacion:pendiente`, hasta pasar T021, y regenerar los bindings.
+- [x] T021 [US1] Escribir en rojo la prueba de superficie y de contrato de [servicios.md](contracts/servicios.md) en `services/proyectos_test.go`.
+- [x] T022 [US1] Implementar `services/documentos.go`, `proyectos.go`, `historial.go`, `recuperacion.go` y `copias.go`, con los eventos `documento:revision`, `documento:estado`, `almacen:estado` y `recuperacion:pendiente`, hasta pasar T021, y regenerar los bindings.
 - [ ] T023 [P] [US1] Implementar en `frontend/src/features/proyectos/` la Bienvenida, el explorador, Nuevo documento, Acceso y Propiedades del ui-spec.
 - [ ] T024 [P] [US1] Implementar en `frontend/src/features/guardado/` las marcas de estado, el cierre con cambios agrupados en un diálogo (RF-007) y la banda de conflicto.
 - [ ] T025 [P] [US1] Implementar en `frontend/src/features/recuperacion/` la pestaña Recuperación.

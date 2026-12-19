@@ -7,14 +7,17 @@ import (
 	"embed"
 	"fmt"
 	"log"
+	"path/filepath"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"diagramas/internal/clock"
+	"diagramas/internal/credentials"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
+	"diagramas/internal/storage"
 	"diagramas/services"
 )
 
@@ -27,6 +30,11 @@ var assets embed.FS
 func init() {
 	application.RegisterEvent[services.AparienciaEventoDTO](services.EventoApariencia)
 	application.RegisterEvent[services.RegistroEventoDTO](services.EventoRegistro)
+	application.RegisterEvent[services.DocumentoRevisionEventoDTO](services.EventoDocumentoRevision)
+	application.RegisterEvent[services.DocumentoEstadoEventoDTO](services.EventoDocumentoEstado)
+	application.RegisterEvent[services.AlmacenEstadoEventoDTO](services.EventoAlmacenEstado)
+	application.RegisterEvent[services.RecuperacionPendienteEventoDTO](services.EventoRecuperacionPendiente)
+	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -44,10 +52,12 @@ type entorno struct {
 	idiomaSistema func() string
 	apariencia    func() services.AparienciaSistema
 	ajustar       func(op *application.Options, d *services.Dependencias, reg *logging.Registrador)
+	credenciales  credentials.Almacen
 	ventana       func(app *application.App)
 }
 
 type rutas struct {
+	Datos        string
 	Registros    string
 	Preferencias string
 	Personal     string
@@ -98,11 +108,26 @@ func ejecutar() error {
 	}
 	d.Preferencias = prefs
 
+	// 002: base interna del historial, el diario y la confianza local.
+	hist, err := storage.Abrir(context.Background(), filepath.Join(ent.rutas.Datos, "historial.db"), storage.MigracionesHistorial)
+	if err != nil {
+		return fmt.Errorf("historial: %w", err)
+	}
+	defer func() { _ = hist.Cerrar() }()
+	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
+		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em,
+	})
+
 	c := services.Nuevos(d)
 	servicios := []application.Service{
 		application.NewService(c.Aplicacion),
 		application.NewService(c.Preferencias),
 		application.NewService(c.Registro),
+		application.NewService(c.Documentos),
+		application.NewService(c.Proyectos),
+		application.NewService(c.Historial),
+		application.NewService(c.Recuperacion),
+		application.NewService(c.Copias),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -122,10 +147,27 @@ func ejecutar() error {
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		reg.Registrar("ARR-INICIO", "", logging.Campos{"version": version, "depuracion": services.Depuracion(version)})
+		go nucleoEnMarcha(app.Context(), d.Nucleo)
 	})
 	ent.ventana(app)
 
 	err = app.Run()
 	reg.Registrar("ARR-CIERRE", "", logging.Campos{"duracionMs": time.Since(inicio).Milliseconds()})
 	return err
+}
+
+// nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el
+// borrador, el guardado automático y los puntos (R-007).
+func nucleoEnMarcha(ctx context.Context, n *services.Nucleo) {
+	n.AlArrancar(ctx)
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			n.Tic(ctx)
+		}
+	}
 }

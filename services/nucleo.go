@@ -1,0 +1,510 @@
+package services
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"io"
+	"maps"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+
+	"diagramas/internal/backups"
+	"diagramas/internal/clock"
+	"diagramas/internal/credentials"
+	"diagramas/internal/documents"
+	"diagramas/internal/history"
+	"diagramas/internal/projects"
+	"diagramas/internal/recovery"
+	"diagramas/internal/trust"
+	"diagramas/internal/validation"
+)
+
+// Eventos de 002 (contracts/servicios.md).
+const (
+	EventoDocumentoRevision     = "documento:revision"
+	EventoDocumentoEstado       = "documento:estado"
+	EventoAlmacenEstado         = "almacen:estado"
+	EventoRecuperacionPendiente = "recuperacion:pendiente"
+	EventoAbrir                 = "aplicacion:abrir"
+)
+
+// Códigos propios de los servicios de 002.
+const (
+	CodigoProyectoNoAbierto    = "PRY-NO-ABIERTO"
+	CodigoProteccion           = "DOC-PROTECCION-NO-DISPONIBLE"
+	CodigoAlcanceNoValido      = "DOC-ALCANCE-NO-VALIDO"
+	CodigoDecisionNoValida     = "DOC-DECISION-NO-VALIDA"
+	CodigoRecuperacionNoValida = "REC-ACCION-NO-VALIDA"
+)
+
+// OpcionesNucleo reúne lo que la composición inyecta para 002.
+type OpcionesNucleo struct {
+	Base         *sql.DB
+	Datos        string
+	Reloj        clock.Reloj
+	Credenciales credentials.Almacen
+	Emisor       Emisor
+	// Parametros de Argon2id; vacío usa los de R-008. Solo las pruebas lo cambian.
+	Parametros backups.Parametros
+}
+
+type proyectoAbierto struct {
+	id, raiz, paquete, huellaPaquete string
+	m                                *projects.Manifiesto
+	soloLectura                      bool
+	faltan                           []string
+}
+
+type instantanea struct {
+	id, texto string
+	revision  int64
+}
+
+// Nucleo compone los casos de uso de internal/ para los servicios de 002.
+type Nucleo struct {
+	op        OpcionesNucleo
+	docs      *documents.Almacen
+	hist      *history.Historial
+	diario    *recovery.Diario
+	confianza *trust.Confianza
+	recientes *trust.Recientes
+	vinculos  *projects.Vinculos
+	copias    *backups.Copias
+
+	mu          sync.Mutex
+	proyectos   map[string]*proyectoAbierto
+	docProyecto map[string]string
+	planes      map[string]*documents.Planificador
+	pendientes  map[string]instantanea // ruta → instantánea del guardado múltiple en curso
+	guardando   sync.Mutex
+}
+
+// NuevoNucleo crea el núcleo de 002.
+func NuevoNucleo(op OpcionesNucleo) *Nucleo {
+	if op.Reloj == nil {
+		op.Reloj = clock.Sistema()
+	}
+	n := &Nucleo{op: op, proyectos: map[string]*proyectoAbierto{}, docProyecto: map[string]string{},
+		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}}
+	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
+	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
+	n.diario = recovery.Nuevo(op.Base, n.hist, op.Reloj, recovery.Opciones{Escribir: n.escribirInstantanea})
+	n.confianza = trust.NuevaConfianza(op.Base, op.Reloj)
+	n.recientes = trust.NuevosRecientes(op.Base, op.Reloj, nil)
+	n.vinculos = projects.NuevosVinculos(op.Base)
+	n.copias = backups.Nuevas(op.Base, backups.Opciones{Reloj: op.Reloj, Credenciales: op.Credenciales, Parametros: op.Parametros})
+	return n
+}
+
+func (n *Nucleo) emitir(nombre string, datos any) {
+	if n.op.Emisor != nil {
+		n.op.Emisor.Emitir(nombre, datos)
+	}
+}
+
+// DocumentoRevisionEventoDTO es la carga de documento:revision.
+type DocumentoRevisionEventoDTO struct {
+	DocumentoID string `json:"documentoId"`
+	Revision    int64  `json:"revision"`
+	Origen      string `json:"origen"`
+}
+
+// DocumentoEstadoEventoDTO es la carga de documento:estado.
+type DocumentoEstadoEventoDTO struct {
+	DocumentoID string `json:"documentoId"`
+	Estado      string `json:"estado"`
+	SoloLectura bool   `json:"soloLectura"`
+	Motivo      string `json:"motivo,omitempty"`
+}
+
+// AlmacenEstadoEventoDTO es la carga de almacen:estado (RF-008).
+type AlmacenEstadoEventoDTO struct {
+	Estado string `json:"estado"`
+}
+
+// RecuperacionPendienteEventoDTO es la carga de recuperacion:pendiente.
+type RecuperacionPendienteEventoDTO struct {
+	Proyectos []string `json:"proyectos"`
+}
+
+// AbrirEventoDTO es la carga de aplicacion:abrir (T039).
+type AbrirEventoDTO struct {
+	Documentos []string `json:"documentos"`
+	Proyectos  []string `json:"proyectos"`
+	Fallidas   int      `json:"fallidas"`
+}
+
+func (n *Nucleo) notificar(e documents.Evento) {
+	switch e.Tipo {
+	case documents.EventoRevision:
+		n.mu.Lock()
+		if p := n.planes[e.DocumentoID]; p != nil {
+			p.Cambio(n.op.Reloj.Ahora())
+		}
+		n.mu.Unlock()
+		n.emitir(EventoDocumentoRevision, DocumentoRevisionEventoDTO{DocumentoID: e.DocumentoID, Revision: e.Revision, Origen: string(e.Origen)})
+	case documents.EventoEstado:
+		n.emitir(EventoDocumentoEstado, DocumentoEstadoEventoDTO{DocumentoID: e.DocumentoID, Estado: string(e.Estado), SoloLectura: e.SoloLectura, Motivo: e.Motivo})
+	}
+}
+
+// degradado avisa de que la base interna no protege los cambios (RF-008).
+func (n *Nucleo) degradado(err error) {
+	if err != nil {
+		n.emitir(EventoAlmacenEstado, AlmacenEstadoEventoDTO{Estado: "degradado"})
+	}
+}
+
+func huellaArchivo(ruta string) string {
+	f, err := os.Open(ruta) //nolint:gosec // paquete abierto por el usuario
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = f.Close() }() // lectura
+	h := sha256.New()
+	if _, err = io.Copy(h, f); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// tipoPorExtension deduce el tipo de un archivo independiente.
+func tipoPorExtension(ruta string) string {
+	switch strings.ToLower(filepath.Ext(ruta)) {
+	case ".dbml":
+		return "dbml"
+	case ".mmd", ".mermaid":
+		return "mermaid"
+	case ".puml", ".plantuml":
+		return "plantuml"
+	case ".bpmn":
+		return "bpmn"
+	}
+	return ""
+}
+
+func (n *Nucleo) proyecto(id string) (*proyectoAbierto, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	p, ok := n.proyectos[id]
+	if !ok {
+		return nil, validation.Nuevo(CodigoProyectoNoAbierto, nil)
+	}
+	return p, nil
+}
+
+func (n *Nucleo) proyectoDe(docID string) *proyectoAbierto {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.proyectos[n.docProyecto[docID]]
+}
+
+// restringir aplica el modo de solo lectura de un documento de proyecto:
+// formato posterior o proyecto sin escritura concedida (RF-022, RF-080).
+func (n *Nucleo) restringir(ctx context.Context, p *proyectoAbierto, docID string) {
+	motivo := ""
+	switch {
+	case p.soloLectura:
+		motivo = "formato-posterior"
+	case !n.confianza.Permite(ctx, p.id, trust.RecursoProyecto, trust.Escritura):
+		motivo = "proyecto-ajeno"
+	}
+	_ = n.docs.FijarSoloLectura(docID, motivo != "", motivo) // el documento está abierto
+}
+
+// preparar crea el planificador y el estado de partida del deshacer.
+func (n *Nucleo) preparar(ctx context.Context, inst documents.Instantanea) {
+	n.mu.Lock()
+	if n.planes[inst.ID] == nil {
+		p, _ := documents.NuevoPlanificador(documents.IntervaloInicial, n.op.Reloj.Ahora()) // intervalo admitido
+		n.planes[inst.ID] = p
+	}
+	n.mu.Unlock()
+	e, err := n.hist.Actual(ctx, inst.ID, history.AmbitoDocumento)
+	if err == nil && string(e.Datos) == inst.Texto {
+		return // el deshacer persistente sigue donde estaba
+	}
+	if err != nil && !validation.Es(err, history.CodigoSinHistorial) {
+		n.degradado(err)
+		return
+	}
+	n.degradado(n.hist.IniciarDeshacer(ctx, inst.ID, history.AmbitoDocumento, []byte(inst.Texto)))
+}
+
+func (n *Nucleo) registrarProyecto(p *proyectoAbierto) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.proyectos[p.id] = p
+}
+
+// abrirCarpeta registra un proyecto en carpeta.
+func (n *Nucleo) abrirCarpeta(ctx context.Context, raiz string) (*proyectoAbierto, error) {
+	if !filepath.IsAbs(raiz) {
+		return nil, validation.Nuevo(projects.CodigoRutaNoValida, nil)
+	}
+	pa, err := projects.AbrirCarpeta(raiz)
+	if err != nil {
+		return nil, err
+	}
+	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: raiz, m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan}
+	n.registrarProyecto(p)
+	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: raiz, Nombre: p.m.Proyecto.Nombre}))
+	return p, nil
+}
+
+// abrirPaquete valida el paquete y lo extrae en una carpeta de trabajo
+// propia; al guardar se vuelve a empaquetar.
+func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string) (*proyectoAbierto, error) {
+	if !filepath.IsAbs(ruta) {
+		return nil, validation.Nuevo(projects.CodigoRutaNoValida, nil)
+	}
+	f, err := os.Open(ruta) //nolint:gosec // paquete elegido por el usuario
+	if err != nil {
+		return nil, validation.Nuevo(documents.CodigoNoEncontrado, nil)
+	}
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, validation.Nuevo(documents.CodigoNoEncontrado, nil)
+	}
+	inf, err := projects.ValidarPaquete(f, info.Size(), projects.TopesIniciales())
+	_ = f.Close() // lectura
+	if err != nil {
+		return nil, err
+	}
+	trabajo := filepath.Join(n.op.Datos, "trabajo", inf.Manifiesto.Proyecto.ID)
+	if err = os.RemoveAll(trabajo); err != nil { // carpeta propia de la aplicación
+		return nil, err
+	}
+	if err = os.MkdirAll(filepath.Dir(trabajo), 0o750); err != nil {
+		return nil, err
+	}
+	if err = projects.ExtraerPaquete(ruta, trabajo, projects.TopesIniciales()); err != nil {
+		return nil, err
+	}
+	pa, err := projects.AbrirCarpeta(trabajo)
+	if err != nil {
+		return nil, err
+	}
+	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: trabajo, paquete: ruta, huellaPaquete: huellaArchivo(ruta),
+		m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan}
+	n.registrarProyecto(p)
+	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: ruta, Nombre: p.m.Proyecto.Nombre}))
+	return p, nil
+}
+
+// reempaquetar sustituye el paquete por la carpeta de trabajo si nadie lo
+// cambió fuera desde que se abrió.
+func (n *Nucleo) reempaquetar(p *proyectoAbierto) error {
+	if p == nil || p.paquete == "" {
+		return nil
+	}
+	if huellaArchivo(p.paquete) != p.huellaPaquete {
+		return validation.Nuevo(documents.CodigoConflicto, map[string]string{"motivo": "paquete"})
+	}
+	tmp := filepath.Join(filepath.Dir(p.paquete), "."+filepath.Base(p.paquete)+"-"+p.id[:8]+".tmp")
+	_ = os.Remove(tmp) // restos de un intento anterior propio
+	if err := projects.Empaquetar(p.raiz, tmp, projects.TopesIniciales()); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, p.paquete); err != nil {
+		_ = os.Remove(tmp) // temporal propio
+		return err
+	}
+	n.mu.Lock()
+	p.huellaPaquete = huellaArchivo(p.paquete)
+	n.mu.Unlock()
+	return nil
+}
+
+// abrirDocumento sigue la referencia del contrato.
+func (n *Nucleo) abrirDocumento(ctx context.Context, ref AbrirDTO) (documents.Instantanea, error) {
+	switch {
+	case ref.RutaLocal != "":
+		if !filepath.IsAbs(ref.RutaLocal) {
+			return documents.Instantanea{}, validation.Nuevo(documents.CodigoRutaNoValida, nil)
+		}
+		tipo := tipoPorExtension(ref.RutaLocal)
+		if tipo == "" {
+			return documents.Instantanea{}, validation.Nuevo(documents.CodigoTipoNoAdmitido, nil)
+		}
+		id, err := n.hist.DocumentoPorRuta(ctx, filepath.Clean(ref.RutaLocal))
+		if err != nil {
+			n.degradado(err)
+			inst, errAbrir := n.docs.Abrir(ref.RutaLocal, tipo)
+			return inst, errAbrir
+		}
+		inst, err := n.docs.AbrirComo(id, ref.RutaLocal, tipo)
+		if err != nil {
+			return inst, err
+		}
+		n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoDocumento, Ruta: ref.RutaLocal, Nombre: inst.Nombre}))
+		n.preparar(ctx, inst)
+		return inst, nil
+	case ref.ProyectoID != "":
+		p, err := n.proyecto(ref.ProyectoID)
+		if err != nil {
+			return documents.Instantanea{}, err
+		}
+		var doc *projects.Documento
+		for i := range p.m.Documentos {
+			if p.m.Documentos[i].ID == ref.DocumentoID {
+				doc = &p.m.Documentos[i]
+			}
+		}
+		if doc == nil {
+			return documents.Instantanea{}, validation.Nuevo(documents.CodigoNoEncontrado, nil)
+		}
+		ruta := filepath.Join(p.raiz, filepath.FromSlash(doc.Ruta))
+		if doc.Vinculado {
+			local, ok, errVinculo := n.vinculos.Ruta(ctx, doc.ID)
+			if errVinculo != nil || !ok {
+				return documents.Instantanea{}, validation.Nuevo(documents.CodigoNoEncontrado, map[string]string{"motivo": "vinculo-pendiente"})
+			}
+			if !n.confianza.Permite(ctx, p.id, local, trust.Lectura) {
+				return documents.Instantanea{}, validation.Nuevo(documents.CodigoSinPermiso, map[string]string{"motivo": "recurso-externo"})
+			}
+			ruta = local
+		}
+		inst, err := n.docs.AbrirComo(doc.ID, ruta, doc.Tipo)
+		if err != nil {
+			return inst, err
+		}
+		n.mu.Lock()
+		n.docProyecto[doc.ID] = p.id
+		n.mu.Unlock()
+		n.restringir(ctx, p, doc.ID)
+		n.preparar(ctx, inst)
+		return n.docs.Instantanea(doc.ID)
+	case ref.DocumentoID != "":
+		if p := n.proyectoDe(ref.DocumentoID); p != nil {
+			n.restringir(ctx, p, ref.DocumentoID)
+		}
+		return n.docs.Instantanea(ref.DocumentoID)
+	}
+	return documents.Instantanea{}, validation.Nuevo(documents.CodigoNoEncontrado, nil)
+}
+
+// escribirInstantanea es el escritor del diario: guarda la instantánea
+// preparada del documento cuya ruta coincide.
+func (n *Nucleo) escribirInstantanea(ruta string, datos []byte) error {
+	n.mu.Lock()
+	s, ok := n.pendientes[claveDestino(ruta)]
+	n.mu.Unlock()
+	if !ok {
+		// Revertir o completar tras reiniciar: no hay fuente abierta.
+		return recovery.EscribirSeguro(ruta, datos)
+	}
+	_, err := n.docs.GuardarInstantanea(context.Background(), s.id, s.texto, s.revision)
+	return err
+}
+
+// guardarUno guarda un documento y, si es de un paquete, lo reempaqueta.
+func (n *Nucleo) guardarUno(ctx context.Context, id string) (documents.ResultadoGuardado, error) {
+	r, err := n.docs.Guardar(ctx, id)
+	if err != nil {
+		return r, err
+	}
+	return r, n.reempaquetar(n.proyectoDe(id))
+}
+
+// ResultadoRecibidas resume las rutas recibidas de otra instancia.
+type ResultadoRecibidas = AbrirEventoDTO
+
+// AbrirRecibidas abre las rutas que reenvía una segunda instancia (T039) y
+// avisa a la ventana. Las rutas ya vienen validadas por internal/instance.
+func (n *Nucleo) AbrirRecibidas(ctx context.Context, rutas []string) ResultadoRecibidas {
+	res := ResultadoRecibidas{Documentos: []string{}, Proyectos: []string{}}
+	for _, r := range rutas {
+		var err error
+		switch {
+		case strings.EqualFold(filepath.Ext(r), ".diagramas"):
+			var p *proyectoAbierto
+			if p, err = n.abrirPaquete(ctx, r); err == nil {
+				res.Proyectos = append(res.Proyectos, p.id)
+			}
+		case strings.EqualFold(filepath.Base(r), "manifest.json"):
+			var p *proyectoAbierto
+			if p, err = n.abrirCarpeta(ctx, filepath.Dir(r)); err == nil {
+				res.Proyectos = append(res.Proyectos, p.id)
+			}
+		default:
+			var inst documents.Instantanea
+			if inst, err = n.abrirDocumento(ctx, AbrirDTO{RutaLocal: r}); err == nil {
+				res.Documentos = append(res.Documentos, inst.ID)
+			}
+		}
+		if err != nil {
+			res.Fallidas++
+		}
+	}
+	n.emitir(EventoAbrir, res)
+	return res
+}
+
+// AlArrancar avisa de operaciones interrumpidas y purga el historial.
+func (n *Nucleo) AlArrancar(ctx context.Context) {
+	pend, err := n.diario.Pendientes(ctx)
+	n.degradado(err)
+	if len(pend) > 0 {
+		ids := make([]string, 0, len(pend))
+		for _, p := range pend {
+			ids = append(ids, p.ProyectoID)
+		}
+		n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: ids})
+	}
+	_, err = n.hist.Purgar(ctx)
+	n.degradado(err)
+}
+
+// Tic ejecuta lo que toca de borrador, guardado automático y punto (R-007).
+// La composición lo llama cada segundo.
+func (n *Nucleo) Tic(ctx context.Context) {
+	ahora := n.op.Reloj.Ahora()
+	n.mu.Lock()
+	planes := make(map[string]*documents.Planificador, len(n.planes))
+	maps.Copy(planes, n.planes)
+	n.mu.Unlock()
+	for id, p := range planes {
+		inst, err := n.docs.Instantanea(id)
+		if err != nil {
+			continue
+		}
+		acc := p.Tic(ahora, documents.Situacion{
+			Modificado:   inst.Estado == documents.Modificado || inst.Estado == documents.FalloAlGuardar,
+			TieneRuta:    inst.Ruta != "" && !inst.SoloLectura,
+			Autoguardado: true,
+			EnConflicto:  inst.Estado == documents.EnConflicto,
+		})
+		if acc.Borrador {
+			if _, err = n.hist.CrearPunto(ctx, id, []byte(inst.Texto), history.Borrador, ""); err == nil {
+				p.Hecho(documents.AccionBorrador, ahora)
+			}
+			n.degradado(err)
+		}
+		if acc.Guardar {
+			if _, err = n.guardarUno(ctx, id); err == nil {
+				p.Hecho(documents.AccionGuardar, ahora)
+			}
+		}
+		if acc.Punto {
+			if _, err = n.hist.CrearPunto(ctx, id, []byte(inst.Texto), history.Automatico, ""); err == nil {
+				p.Hecho(documents.AccionPunto, ahora)
+				_, err = n.hist.Purgar(ctx)
+			}
+			n.degradado(err)
+		}
+	}
+}
+
+// nucleo tolera unas dependencias vacías, como en la prueba de superficie.
+func nucleo(d *Dependencias) *Nucleo {
+	if d == nil {
+		return nil
+	}
+	return d.Nucleo
+}

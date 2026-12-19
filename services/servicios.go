@@ -43,6 +43,8 @@ type Dependencias struct {
 	// DesdeProceso mide el tiempo monótono desde el inicio del proceso
 	// (ARR-VENTANA-UTIL, T051). Puede ser nil en pruebas.
 	DesdeProceso func() time.Duration
+	// Nucleo compone los casos de uso de 002.
+	Nucleo *Nucleo
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -52,17 +54,23 @@ type Conjunto struct {
 	Aplicacion   *AplicacionService
 	Preferencias *PreferenciasService
 	Registro     *RegistroService
+	Documentos   *DocumentosService
+	Proyectos    *ProyectosService
+	Historial    *HistorialService
+	Recuperacion *RecuperacionService
+	Copias       *CopiasService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
-	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d)}
+	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

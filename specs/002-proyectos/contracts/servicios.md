@@ -55,3 +55,13 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `recuperacion:pendiente` | `{proyectos[]}` | UI-DEC-005. |
 
 Los eventos son avisos y el estado se consulta después (contrato de 001).
+
+## Notas de implementación (T022, decididas por delegación)
+
+- `GuardarAlcance` con `alcance: ventana` recibe `documentos[]`, porque la ventana es un concepto de la interfaz. Los documentos internos de un proyecto se escriben como una operación con diario; los vinculados y los sueltos, uno a uno.
+- `AplicarCambios` devuelve `DOC-REVISION-OBSOLETA` sin los cambios intermedios; la vista vuelve a pedir el texto con `Abrir({documentoId})`.
+- `ResolverConflicto` con `guardar-como` lleva `destino`.
+- `Recientes` usa la ruta local como `clave`; la ruta no sale de la base local salvo hacia la propia interfaz.
+- Códigos añadidos: `PRY-NO-ABIERTO` (proyecto no abierto en esta sesión), `DOC-ALCANCE-NO-VALIDO`, `DOC-DECISION-NO-VALIDA` y `REC-ACCION-NO-VALIDA` (opción no ofrecida por la verificación).
+- Evento añadido `aplicacion:abrir` `{documentos[], proyectos[], fallidas}`: la composición lo emite con las rutas que reenvía otra instancia (T039).
+- La sesión de ventanas y pestañas (T017) no tiene servicio en este contrato; su conexión queda pendiente de decisión.

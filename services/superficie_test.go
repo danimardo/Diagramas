@@ -6,12 +6,18 @@ import (
 	"testing"
 )
 
-// superficie es la lista de contracts/servicios.md de 001. Un método nuevo
+// superficie es la lista de contracts/servicios.md de 001 y de 002. Un método nuevo
 // que no figure aquí hace fallar la prueba (principio IV: superficie mínima).
 var superficie = map[string][]string{
 	"AplicacionService":   {"Estado"},
 	"PreferenciasService": {"Actualizar", "Obtener", "Restablecer"},
 	"RegistroService":     {"Registrar"},
+	// 002 · contracts/servicios.md
+	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "Rehacer", "ResolverConflicto"},
+	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "QuitarReciente", "Recientes", "Relocalizar"},
+	"HistorialService":    {"CrearPunto", "Previsualizar", "Puntos", "Restaurar"},
+	"RecuperacionService": {"Pendientes", "Resolver"},
+	"CopiasService":       {"Crear", "Listar", "Restaurar", "Verificar"},
 }
 
 // ciclo son los métodos de ciclo de vida que Wails no expone como bindings.

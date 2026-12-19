@@ -10,6 +10,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"diagramas/internal/credentials"
 	"diagramas/internal/logging"
 	"diagramas/services"
 )
@@ -40,7 +41,9 @@ func nuevoEntorno() (entorno, error) {
 	inicial := services.AparienciaSistema{Oscuro: oscuro, Transparencia: true}
 	var deps *services.Dependencias
 	return entorno{
+		credenciales: credentials.NuevaMemoria(),
 		rutas: rutas{
+			Datos:        datos,
 			Registros:    filepath.Join(datos, "Registros"),
 			Preferencias: filepath.Join(datos, "preferencias.db"),
 		},
