@@ -14,6 +14,7 @@ type Motor interface {
 - **Productores.** Los adaptadores de 006, 007, 008 y 009.
 - **Consumidor.** `internal/rendering`, que elige el motor por lenguaje.
 - **Errores.** Un error de motor se convierte en `Diagnostico` con código `REN-MOTOR-FALLO` y no borra la última escena válida.
+- **Unidades.** Toda posición o rango de texto de un `Diagnostico` y de la escena se expresa en unidades de código UTF-16 sobre la revisión indicada, como en CodeMirror. La conversión desde bytes UTF-8 usa `internal/text` (002 T031, R1-04).
 
 ## RenderizadoService (escritorio)
 

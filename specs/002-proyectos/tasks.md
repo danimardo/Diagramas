@@ -20,16 +20,16 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir golang.org/x/crypto (Argon2id, D-002-3) y github.com/zalando/go-keyring v0.2.9 (D-002-4) a `go.mod` con las versiones de `docs/versiones.md`.
-- [ ] T002 [P] Crear los proyectos sintéticos y los cinco paquetes hostiles de CA-097 en `tests/fixtures/proyectos/`.
+- [x] T001 Añadir golang.org/x/crypto (Argon2id, D-002-3) y github.com/zalando/go-keyring v0.2.9 (D-002-4) a `go.mod` con las versiones de `docs/versiones.md`.
+- [x] T002 [P] Crear los proyectos sintéticos y los cinco paquetes hostiles de CA-097 en `tests/fixtures/proyectos/`.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T003 Escribir en rojo la prueba de migración del esquema interno 1 → 2 en `internal/storage/migracion_002_test.go`, desde cada versión anterior, según `data-model.md` (Local: base interna, esquema 2).
-- [ ] T004 Implementar la migración y las tablas `documento`, `vista`, `contenido`, `punto`, `deshacer`, `operacion`, `elemento`, `sesion`, `reciente`, `confianza`, `vinculo`, `copia` y `preferencia_proyecto` en `internal/storage/esquema_002.go`, hasta pasar T003.
-- [ ] T005 [P] Escribir en rojo las pruebas del almacén de contenidos deduplicados y de las clases de punto en `internal/history/history_test.go`:
+- [x] T003 Escribir en rojo la prueba de migración del esquema interno 1 → 2 en `internal/storage/migracion_002_test.go`, desde cada versión anterior, según `data-model.md` (Local: base interna, esquema 2).
+- [x] T004 Implementar la migración y las tablas `documento`, `vista`, `contenido`, `punto`, `deshacer`, `operacion`, `elemento`, `sesion`, `reciente`, `confianza`, `vinculo`, `copia` y `preferencia_proyecto` en `internal/storage/esquema_002.go`, hasta pasar T003.
+- [x] T005 [P] Escribir en rojo las pruebas del almacén de contenidos deduplicados y de las clases de punto en `internal/history/history_test.go`:
   - `contenido.hash` SHA-256 inmutable;
   - `punto.clase` según `data-model.md`;
   - `borrador`, `manual` y `emergencia` nunca se purgan automáticamente.
@@ -139,13 +139,13 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
 - [ ] T030 Antes de T010: ampliar el deshacer persistente con `grupo_id` global por operación, `origen` (`codigo`, `lienzo` o `refactor`), `ambito` (`documento` o `complemento`) y huella del complemento, y con una operación multidocumento en `internal/documents` que aplica o revierte todos los documentos de un grupo o ninguno; prueba primero con mover 20 tablas del complemento y con un renombrado en tres documentos; actualizar `data-model.md` (R1-02).
-- [ ] T031 Antes de T009: los rangos de todos los contratos se expresan en unidades de código UTF-16, como CodeMirror y los analizadores JS. Crear `internal/text` con la conversión entre UTF-16 y bytes UTF-8; prueba primero con tildes, ñ, emoji y pares sustitutos; declarar la unidad en los contratos de 002 y 003 (R1-04).
+- [x] T031 Antes de T009: los rangos de todos los contratos se expresan en unidades de código UTF-16, como CodeMirror y los analizadores JS. Crear `internal/text` con la conversión entre UTF-16 y bytes UTF-8; prueba primero con tildes, ñ, emoji y pares sustitutos; declarar la unidad en los contratos de 002 y 003 (R1-04).
 - [ ] T032 Con T009: `AplicarCambios` devuelve en `DOC-REVISION-OBSOLETA` los cambios desde la revisión base (`CambiosDesde`) para que la vista rebase sus cambios pendientes; Go sigue decidiendo. Prueba primero con dos vistas que editan a la vez sin perder pulsaciones (R1-03; la cola vive en 004 T019).
 - [ ] T033 Con T007: un destino bloqueado (antivirus, OneDrive u otro editor) se reintenta tres veces en 1 s y después falla conservando el temporal y el original; declarar en `research.md` la ventana residual entre la comprobación y la sustitución; pruebas de destino bloqueado (R1-10).
 - [ ] T034 Antes de cerrar 002: conservar los 20 borradores más recientes por documento, contar el deshacer dentro del tope de 1 GB y medir D-002-1 y D-002-2 con un corpus; registrar la medición en `docs/mediciones/historial.md` y ajustar las cifras si no se cumplen (R1-11, R1-18).
 - [ ] T035 Con T019: el nonce de cada fragmento es un prefijo aleatorio de 8 bytes por copia más el índice de 32 bits, y el AAD incluye la bandera de último fragmento; pruebas de truncamiento en un límite, reordenación y fragmento final borrado (R1-15).
 - [ ] T036 Con T013: rechazar flujos alternativos (`archivo:flujo`), nombres con punto o espacio final, nombres reservados con extensión (`con.txt`), nombres cortos con `~`, prefijos `\\?\` y letras de unidad; contar los bytes realmente descomprimidos en streaming; fixtures en el corpus de CA-097 (R1-16).
-- [ ] T037 Con T003: copiar `historial.db` a `historial.db.antes-v<N>` antes de migrar y restaurarlo al arrancar si la migración quedó a medias; prueba de interrupción (R1-17).
+- [x] T037 Con T003: copiar `historial.db` a `historial.db.antes-v<N>` antes de migrar y restaurarlo al arrancar si la migración quedó a medias; prueba de interrupción (R1-17).
 - [ ] T038 Antes de T020: crear `internal/credentials` con la interfaz `Almacen` (`Guardar`, `Leer`, `Olvidar`), un adaptador del Administrador de credenciales de Windows y otro en memoria para pruebas; prueba primero de guardar, leer, olvidar que elimina el secreto, rechazo y revocación (ADR-004). La consumen 002 T020 y 013 T017 (R1-18, R2-23).
 - [ ] T039 Con T022: conectar las rutas que envía otra instancia (evento de 001) al flujo de apertura; prueba e2e (R1-18).
 - [ ] T040 Antes de T022: `TextoDeRevision(documento, revision)` en `internal/documents` devuelve la revisión vigente o `REN-REVISION-DESCONOCIDA`; prueba primero. 003, 004 y 005 citan además 002 T022 como requisito previo (R1-22).

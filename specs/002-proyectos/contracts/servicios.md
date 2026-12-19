@@ -19,6 +19,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `Cerrar(ids, decision)` | `{documentos[], decision: guardar, mantener-borradores o descartar}` | `ResultadoCierreDTO` | `DOC-PROTECCION-NO-DISPONIBLE` (RF-008) |
 
 - **Topes.** Hasta 1.000 cambios por llamada y hasta 16 MiB de texto por documento, a confirmar con D-002-2.
+- **Unidades.** `desde` y `hasta` son posiciones en unidades de código UTF-16, como en CodeMirror y en los analizadores JS. Go las convierte a bytes UTF-8 con `internal/text` y rechaza con `TXT-POSICION-NO-VALIDA` una posición fuera del texto o entre las dos mitades de un par sustituto (T031, R1-04).
 - **Orden.** Los cambios se aplican en el orden de llegada sobre la revisión base. Una respuesta tardía se reconoce por la revisión.
 - **Guardar** no responde hasta terminar o fallar. «Guardado» nunca se emite antes de sustituir el archivo.
 
