@@ -127,7 +127,7 @@ description: "Tareas de 001 Infraestructura"
 - [x] T042 Registrar la primera medición de escucha, primera petición, compilación y ventana útil (escenario 14 de la guía) en `docs/mediciones/arranque.md`, fuera de `docs/governance/`.
 - [x] T043 Contrastar las 31 filas PAR de `specs/001-infraestructura/spec.md` con Diagrams v0.0.4 (093a4f9), con resultado, evidencia y estado por fila (RF-001, RF-001a).
 - [ ] T044 Reserva humana: el promotor aprueba las exclusiones de paridad propuestas en T043. Ninguna fila sigue en *Propuesta* (CA-001a).
-- [ ] T045 Crear `LICENSE` (Apache-2.0) y `NOTICE` en la raíz para el código propio (CON-015). Reserva humana: el promotor confirma por escrito su derecho a redistribuir los componentes derivados de `@becall/design-system` incluidos en T031 (ASM-002), y se registra en `frontend/src/design-system/INVENTARIO.md`. *Avance (19-12-2026): `LICENSE` y `NOTICE` creados; falta la confirmación escrita del promotor.*
+- [x] T045 Crear `LICENSE` (Apache-2.0) y `NOTICE` en la raíz para el código propio (CON-015). Reserva humana: el promotor confirma por escrito su derecho a redistribuir los componentes derivados de `@becall/design-system` incluidos en T031 (ASM-002), y se registra en `frontend/src/design-system/INVENTARIO.md`. *Avance (19-12-2026): `LICENSE` y `NOTICE` creados; falta la confirmación escrita del promotor.*
 - [x] T046 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites según [TESTING](../../TESTING.md).
 
 ---
@@ -168,3 +168,10 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T050 En T004: prueba de humo de `svelte-check`, ESLint y Vitest sobre un componente Svelte 5 estricto con TypeScript 7.1.2. Si falla, fijar la versión compatible anterior y registrarla en `docs/versiones.md` (R1-30).
 - [x] T051 Antes de T013: añadir al catálogo `ARR-PROCESO` (inicio del proceso, instante monótono) y `ARR-VENTANA-UTIL` (primera vista interactiva) y emitirlos; prueba primero. Los usa 017 para el arranque en frío (R1-35).
 - [x] T052 Antes de T014: guardar las preferencias en `preferencias.db`, separado del historial de 002 (`historial.db`). Restablecer unas preferencias ilegibles solo renombra `preferencias.db`; prueba primero de «preferencias ilegibles, historial intacto»; actualizar `data-model.md` (R1-05).
+- [ ] T053 Decidido por el promotor el 19-12-2026. Prueba primero (TST-002).
+  - Crear la barra de menú nativa de la ventana con lo que ya existe:
+    - Archivo: nuevo, abrir, guardar y salir;
+    - Ayuda: Preferencias (la entrada que pide el ui-spec, T2) y Acerca de.
+  - Las entradas se traducen a los cuatro idiomas y llaman a las mismas acciones que los atajos.
+  - Las funcionalidades posteriores añaden sus propias entradas.
+  - La comprobación en la ventana real forma parte del recorrido manual (T041).

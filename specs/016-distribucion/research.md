@@ -64,3 +64,7 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
   - **Programación.** Dependabot y un flujo programado de GitHub Actions a las 05:17 y 06:17 UTC; solo se ejecuta el que coincide con las 07:17 de Madrid.
   - **Bloqueo.** Los riesgos altos o críticos pendientes bloquean la publicación.
   - **Control de ausencia.** Lo pendiente de [seguridad y mantenimiento](../../docs/governance/security-maintenance.md) se decide en el paso 8 (D-016-3).
+
+## Decisión del promotor sobre R2-26 (19-12-2026)
+
+CA-086 y CA-VIGILANCIA-01 se marcan como **no verificables mientras D-016-3 siga aplazada**. No se simula el control. Vuelven a ser verificables cuando se implemente el control de ausencia.

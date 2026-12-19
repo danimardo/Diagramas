@@ -61,3 +61,7 @@ Leyenda: **copiado** sin cambios; **modificado** a partir del archivo de origen;
 | JetBrains Mono | `@fontsource/jetbrains-mono` 5.3.1 | SIL OFL 1.1 | Código y nombres técnicos |
 
 Los avisos de licencia de terceros se recogen en `NOTICE` (T045).
+
+## Confirmación de redistribución (ASM-002, T045)
+
+19-12-2026. En el chat de la sesión, ante la pregunta «¿Confirmas que tienes derecho a redistribuir los componentes derivados de @becall/design-system 1.14.0?», el promotor respondió: «Sí, tengo el derecho».

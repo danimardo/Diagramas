@@ -155,3 +155,5 @@ T003, 19-12-2026. Arnés en [tests/piloto-motor-js](../../tests/piloto-motor-js/
   - El presupuesto de 2 s y 300 MB se mantiene para lo demás.
   - La propagación a 005, 006, 009 y 017 queda pendiente; se hará con el flujo de Spec Kit.
 - **Arnés de interfaz aislada.** Una segunda entrada de Vite solo para pruebas, que no entra en el binario, con puertos falsos programables y un proyecto de Playwright propio. Sirve a UI-TEST-020 a 023 y a las funcionalidades siguientes.
+- **Tope de distribución (D-003-1), 19-12-2026.** Provisionalmente, 200 tablas o nodos. T015 lo mide; si a 200 no se cumplen 2 s y 300 MB, se baja al mayor valor medido que cumpla y se comunica al promotor.
+- **elkjs.** Se usa bajo EPL-2.0 (la licencia es EPL-2.0 OR GPL-3.0-or-later). Se añadirá su aviso a `NOTICE` y la indicación de dónde obtener su código fuente cuando entre en 005, y se volverá a revisar en 016.

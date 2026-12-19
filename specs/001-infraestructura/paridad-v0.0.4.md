@@ -52,3 +52,11 @@ Están en el código de la versión etiquetada y no tienen fila PAR. No se añad
 1. **Tipo de diagrama de arquitectura.** `src/lib/diagramTypes.ts:5,141`, `src/lib/architecture/`, `src/components/Architecture/`. El README de la versión no lo menciona.
 2. **Fragmentos `opt` y `par` en secuencias.** `src/components/Editor/sequenceLanguage.ts:18-19`.
 3. **Capacidades del editor y del lienzo ER:** búsqueda de tablas (`SearchBar.tsx`), notas adhesivas (`StickyNoteNode.tsx`), grupos de tablas (`TableGroupRect.tsx`), enumeraciones (`EnumNode.tsx`), autocompletado (`dbmlCompletion.ts`) y plegado (`dbmlFolding.ts`) de DBML.
+
+## Decisión del promotor sobre los hallazgos (T044, 19-12-2026)
+
+- **Entran en la paridad:**
+  - el hallazgo 2, los fragmentos `opt` y `par`, que pertenecen a la funcionalidad de secuencias;
+  - el hallazgo 3, los extras del editor y del lienzo ER, que corresponden a 004 y 006.
+- **Exclusión aprobada:** el hallazgo 1, el tipo de diagrama de arquitectura. Puede plantearse como funcionalidad futura.
+- **Pendiente:** dar a los hallazgos 2 y 3 filas PAR nuevas, sin renumerar las existentes, y propagarlos a las especificaciones afectadas con el flujo de Spec Kit.
