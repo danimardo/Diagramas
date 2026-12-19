@@ -298,3 +298,24 @@ func TestGuardarVariosCompruebaTodosAntesYDeduplica(t *testing.T) {
 		}
 	}
 }
+
+// 002 T022: el guardado múltiple con diario escribe la instantánea tomada al
+// preparar; si después hubo ediciones, el documento sigue modificado.
+func TestGuardarInstantanea(t *testing.T) {
+	a, _ := nuevoAlmacen(t, nil)
+	ruta := escribirArchivo(t, "uno")
+	d, _ := a.Abrir(ruta, "dbml")
+	editar(t, a, d.ID, "dos")
+	texto, rev := a.Texto(d.ID)
+	editar(t, a, d.ID, "tres")
+	if _, err := a.GuardarInstantanea(t.Context(), d.ID, texto, rev); err != nil {
+		t.Fatal(err)
+	}
+	if leer(t, ruta) != "dos" || a.Estado(d.ID).Estado != Modificado {
+		t.Fatalf("instantánea: %q %v", leer(t, ruta), a.Estado(d.ID).Estado)
+	}
+	texto, rev = a.Texto(d.ID)
+	if _, err := a.GuardarInstantanea(t.Context(), d.ID, texto, rev); err != nil || a.Estado(d.ID).Estado != Limpio {
+		t.Fatalf("instantánea vigente: %v", err)
+	}
+}

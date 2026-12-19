@@ -201,3 +201,24 @@ func TestDocumentoNuevoSinRuta(t *testing.T) {
 		t.Fatalf("tras Guardar como: %v", a.Estado(d1.ID))
 	}
 }
+
+// 002 T022: los documentos de un proyecto usan el identificador estable del
+// manifiesto; reabrir la misma ruta con otro identificador se rechaza.
+func TestAbrirComoConIdentificadorEstable(t *testing.T) {
+	a, _ := nuevoAlmacen(t, nil)
+	ruta := escribirArchivo(t, "Table a {}")
+	id := "8a2d4b9e-61f0-4f73-b1c5-7e3a90d4c222"
+	d, err := a.AbrirComo(id, ruta, "dbml")
+	if err != nil || d.ID != id {
+		t.Fatalf("abrir como: %+v %v", d, err)
+	}
+	if d2, err2 := a.AbrirComo(id, ruta, "dbml"); err2 != nil || d2.ID != id {
+		t.Fatalf("reabrir: %v", err2)
+	}
+	if _, err = a.AbrirComo("7b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c44", ruta, "dbml"); !validation.Es(err, CodigoRutaNoValida) {
+		t.Fatalf("misma ruta con otro identificador: %v", err)
+	}
+	if _, err = a.AbrirComo("no-uuid", escribirArchivo(t, "x"), "dbml"); !validation.Es(err, CodigoNoEncontrado) {
+		t.Fatalf("identificador no válido: %v", err)
+	}
+}

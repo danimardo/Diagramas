@@ -180,3 +180,42 @@ func TestRetencionDelDeshacer(t *testing.T) {
 		t.Fatalf("90 días sin uso vacían el deshacer: %d %v", n, err)
 	}
 }
+
+// 002 T022: los cambios consecutivos del mismo grupo (escribir una palabra)
+// son un solo paso de deshacer.
+func TestGrupoConsecutivoSeAgrupa(t *testing.T) {
+	h, _, _ := nuevo(t, LimitesIniciales())
+	ctx := t.Context()
+	if err := h.IniciarDeshacer(ctx, "d1", AmbitoDocumento, []byte("")); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{"h", "ho", "hol", "hola"} {
+		if err := h.RegistrarEstado(ctx, entrada("d1", "palabra-1", s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.RegistrarEstado(ctx, entrada("d1", "palabra-2", "hola m")); err != nil {
+		t.Fatal(err)
+	}
+	e, _ := h.Deshacer(ctx, "d1", AmbitoDocumento)
+	if string(e.Datos) != "hola" {
+		t.Fatalf("primer deshacer: %q", e.Datos)
+	}
+	if e, _ = h.Deshacer(ctx, "d1", AmbitoDocumento); string(e.Datos) != "" {
+		t.Fatalf("la palabra entera se deshace de una vez: %q", e.Datos)
+	}
+}
+
+func TestDocumentoPorRutaEstable(t *testing.T) {
+	h, _, _ := nuevo(t, LimitesIniciales())
+	id1, err := h.DocumentoPorRuta(t.Context(), `C:\a\b.dbml`)
+	if err != nil || len(id1) != 36 {
+		t.Fatalf("%q %v", id1, err)
+	}
+	if id2, _ := h.DocumentoPorRuta(t.Context(), `c:\A\b.DBML`); id2 != id1 {
+		t.Fatal("la misma ruta sin distinguir mayúsculas da el mismo identificador")
+	}
+	if id3, _ := h.DocumentoPorRuta(t.Context(), `C:\a\c.dbml`); id3 == id1 {
+		t.Fatal("otra ruta, otro identificador")
+	}
+}

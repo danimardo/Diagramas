@@ -153,9 +153,36 @@ func (a *Almacen) Guardar(ctx context.Context, id string) (ResultadoGuardado, er
 		d.mu.Unlock()
 		return ResultadoGuardado{}, validation.Nuevo(CodigoRutaNoValida, nil)
 	}
+	base, datos, rev := d.base, []byte(d.texto), d.revision
+	d.mu.Unlock()
+	return a.escribir(ctx, d, d.ruta, &base, datos, rev)
+}
+
+// GuardarInstantanea escribe el texto de una revisión ya tomada, como hace el
+// guardado múltiple con diario (R-005). Si el documento cambió después,
+// queda modificado.
+func (a *Almacen) GuardarInstantanea(ctx context.Context, id, texto string, revision int64) (ResultadoGuardado, error) {
+	d, err := a.doc(id)
+	if err != nil {
+		return ResultadoGuardado{}, err
+	}
+	d.guardar.Lock()
+	defer d.guardar.Unlock()
+	d.mu.Lock()
+	switch {
+	case d.soloLectura:
+		d.mu.Unlock()
+		return ResultadoGuardado{}, validation.Nuevo(CodigoSoloLectura, nil)
+	case d.estado == EnConflicto:
+		d.mu.Unlock()
+		return ResultadoGuardado{}, validation.Nuevo(CodigoConflicto, nil)
+	case d.ruta == "" || revision > d.revision:
+		d.mu.Unlock()
+		return ResultadoGuardado{}, validation.Nuevo(CodigoRutaNoValida, nil)
+	}
 	base := d.base
 	d.mu.Unlock()
-	return a.escribir(ctx, d, d.ruta, &base)
+	return a.escribir(ctx, d, d.ruta, &base, []byte(texto), revision)
 }
 
 // GuardarComo escribe en destino y lo convierte en la ruta del documento.
@@ -175,7 +202,10 @@ func (a *Almacen) GuardarComo(ctx context.Context, id, destino string) (Resultad
 		return ResultadoGuardado{}, validation.Nuevo(CodigoRutaNoValida, map[string]string{"motivo": "abierto"})
 	}
 	a.mu.Unlock()
-	res, err := a.escribir(ctx, d, destino, nil)
+	d.mu.Lock()
+	datos, rev := []byte(d.texto), d.revision
+	d.mu.Unlock()
+	res, err := a.escribir(ctx, d, destino, nil, datos, rev)
 	if err != nil {
 		return res, err
 	}
@@ -194,9 +224,8 @@ func (a *Almacen) GuardarComo(ctx context.Context, id, destino string) (Resultad
 // escribir sigue R-005: comprueba el destino, escribe un temporal forzado a
 // disco, vuelve a comprobar y sustituye. Con esperada nil no compara (Guardar
 // como hacia un destino nuevo). Requiere d.guardar.
-func (a *Almacen) escribir(ctx context.Context, d *documento, ruta string, esperada *Huella) (ResultadoGuardado, error) {
+func (a *Almacen) escribir(ctx context.Context, d *documento, ruta string, esperada *Huella, datos []byte, rev int64) (ResultadoGuardado, error) {
 	d.mu.Lock()
-	datos, rev := []byte(d.texto), d.revision
 	d.estado = Guardando
 	ev := d.eventoEstado()
 	d.mu.Unlock()
@@ -318,7 +347,10 @@ func (a *Almacen) ResolverConflicto(ctx context.Context, id string, accion Accio
 		esperada := d.conflicto
 		ruta := d.ruta
 		d.mu.Unlock()
-		if _, err := a.escribir(ctx, d, ruta, &esperada); err != nil {
+		d.mu.Lock()
+		datos, rev := []byte(d.texto), d.revision
+		d.mu.Unlock()
+		if _, err := a.escribir(ctx, d, ruta, &esperada, datos, rev); err != nil {
 			return Instantanea{}, err
 		}
 		return a.Instantanea(id)

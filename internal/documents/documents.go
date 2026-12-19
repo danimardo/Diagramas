@@ -232,6 +232,20 @@ func (a *Almacen) doc(id string) (*documento, error) {
 // Abrir lee un archivo y devuelve su documento. Una ruta ya abierta devuelve
 // el mismo documento: nunca hay dos fuentes en memoria (RF-016).
 func (a *Almacen) Abrir(ruta, tipo string) (Instantanea, error) {
+	return a.abrir(ids.Nuevo(), ruta, tipo, false)
+}
+
+// AbrirComo abre un archivo con un identificador estable, el del manifiesto o
+// el que la base local asigna a su ruta. Una ruta ya abierta con otro
+// identificador se rechaza.
+func (a *Almacen) AbrirComo(id, ruta, tipo string) (Instantanea, error) {
+	if !ids.Valido(id) {
+		return Instantanea{}, validation.Nuevo(CodigoNoEncontrado, nil)
+	}
+	return a.abrir(id, ruta, tipo, true)
+}
+
+func (a *Almacen) abrir(nuevoID, ruta, tipo string, estable bool) (Instantanea, error) {
 	if !TiposAdmitidos[tipo] {
 		return Instantanea{}, validation.Nuevo(CodigoTipoNoAdmitido, nil)
 	}
@@ -242,6 +256,9 @@ func (a *Almacen) Abrir(ruta, tipo string) (Instantanea, error) {
 	if id, ok := a.porRuta[claveRuta(ruta)]; ok {
 		d := a.docs[id]
 		a.mu.Unlock()
+		if estable && id != nuevoID {
+			return Instantanea{}, validation.Nuevo(CodigoRutaNoValida, map[string]string{"motivo": "otro-identificador"})
+		}
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		return d.instantanea(), nil
@@ -251,7 +268,7 @@ func (a *Almacen) Abrir(ruta, tipo string) (Instantanea, error) {
 	if err != nil {
 		return Instantanea{}, err
 	}
-	d := &documento{id: ids.Nuevo(), nombre: filepath.Base(ruta), ruta: ruta, tipo: tipo,
+	d := &documento{id: nuevoID, nombre: filepath.Base(ruta), ruta: ruta, tipo: tipo,
 		texto: string(datos), estado: Limpio, base: h}
 	a.mu.Lock()
 	defer a.mu.Unlock()

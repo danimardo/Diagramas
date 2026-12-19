@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"diagramas/internal/clock"
+	"diagramas/internal/ids"
 	"diagramas/internal/validation"
 )
 
@@ -125,6 +126,21 @@ func (h *Historial) registrar(ctx context.Context, tx *sql.Tx, e EntradaDeshacer
 		return err
 	}
 	if hay {
+		// Cambios consecutivos del mismo grupo son un solo paso de deshacer,
+		// salvo sobre el estado de partida.
+		var grupo string
+		var posteriores, previos int
+		if err = tx.QueryRowContext(ctx, `SELECT grupo,
+			(SELECT count(*) FROM deshacer WHERE documento_id = ?1 AND ambito = ?2 AND secuencia > ?3),
+			(SELECT count(*) FROM deshacer WHERE documento_id = ?1 AND ambito = ?2 AND secuencia < ?3)
+			FROM deshacer WHERE documento_id = ?1 AND secuencia = ?3`, e.DocumentoID, e.Ambito, cur).Scan(&grupo, &posteriores, &previos); err != nil {
+			return err
+		}
+		if grupo == e.Grupo && posteriores == 0 && previos > 0 {
+			_, err = tx.ExecContext(ctx, `UPDATE deshacer SET contenido_hash = ?, huella_complemento = ?, usado = ? WHERE documento_id = ? AND secuencia = ?`,
+				hash, nulo(e.HuellaComplemento), h.ahora(), e.DocumentoID, cur)
+			return err
+		}
 		if _, err = tx.ExecContext(ctx, `DELETE FROM deshacer WHERE documento_id = ? AND ambito = ? AND secuencia > ?`,
 			e.DocumentoID, e.Ambito, cur); err != nil {
 			return err
@@ -134,13 +150,9 @@ func (h *Historial) registrar(ctx context.Context, tx *sql.Tx, e EntradaDeshacer
 			return err
 		}
 	}
-	var huella any
-	if e.HuellaComplemento != "" {
-		huella = e.HuellaComplemento
-	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO deshacer(documento_id, secuencia, grupo, origen, ambito, huella_complemento, contenido_hash, posicion_actual, usado)
 		VALUES (?, (SELECT COALESCE(max(secuencia), 0) + 1 FROM deshacer WHERE documento_id = ?), ?, ?, ?, ?, ?, 1, ?)`,
-		e.DocumentoID, e.DocumentoID, e.Grupo, e.Origen, e.Ambito, huella, hash, h.ahora())
+		e.DocumentoID, e.DocumentoID, e.Grupo, e.Origen, e.Ambito, nulo(e.HuellaComplemento), hash, h.ahora())
 	return err
 }
 
@@ -295,4 +307,28 @@ func (h *Historial) purgarDeshacer(ctx context.Context) (int64, error) {
 	n1, _ := r1.RowsAffected()
 	n2, _ := r2.RowsAffected()
 	return n1 + n2, nil
+}
+
+func nulo(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// DocumentoPorRuta devuelve el identificador estable de un archivo
+// independiente, sin distinguir mayúsculas, y lo crea si no existe. Así el
+// deshacer y la sesión sobreviven a cerrar y abrir.
+func (h *Historial) DocumentoPorRuta(ctx context.Context, ruta string) (string, error) {
+	var id string
+	err := h.db.QueryRowContext(ctx, `SELECT id FROM documento WHERE ruta_local = ? COLLATE NOCASE`, ruta).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", noDisponible(err)
+	}
+	id = ids.Nuevo()
+	_, err = h.db.ExecContext(ctx, `INSERT INTO documento(id, ruta_local, revision) VALUES (?, ?, 0)`, id, ruta)
+	return id, noDisponible(err)
 }
