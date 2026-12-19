@@ -518,7 +518,7 @@ func (n *Nucleo) Tic(ctx context.Context) {
 	// y el punto automático no dependen de él.
 	autoguardado, intervalo := false, documents.IntervaloInicial
 	if n.op.Preferencias != nil && len(planes) > 0 {
-		autoguardado, intervalo = n.op.Preferencias.Autoguardado()
+		autoguardado, intervalo = n.op.Preferencias.Autoguardado() //nolint:contextcheck // lectura breve de preferencias, sin cancelación
 	}
 	for id, p := range planes {
 		_ = p.FijarIntervalo(intervalo) // los valores de preferencias ya están validados
