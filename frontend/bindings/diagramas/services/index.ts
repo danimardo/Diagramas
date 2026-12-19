@@ -62,6 +62,7 @@ export type {
     EventoFrontendDTO,
     GrupoBusquedaDTO,
     GuardarComoDTO,
+    MenuAccionEventoDTO,
     MotorDTO,
     NuevoDTO,
     OpcionesEscenaDTO,

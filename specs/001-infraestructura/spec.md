@@ -111,11 +111,11 @@ Estados posibles: Propuesta, Contrastada, Verificada (con evidencia ejecutada en
 | PAR-021 | HU-011 | SVG | Abrir el archivo exportado y cotejar etiquetas. | [E-PAR-021](paridad-v0.0.4.md#par-021) | Contrastada | — |
 | PAR-022 | HU-011 | PNG | Cotejar dimensiones y fondo con la configuración. | [E-PAR-022](paridad-v0.0.4.md#par-022) | Contrastada | — |
 | PAR-023 | HU-011 | PDF | Comprobar que la paginación conserva el contenido. | [E-PAR-023](paridad-v0.0.4.md#par-023) | Contrastada | — |
-| PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. | [E-PAR-024](paridad-v0.0.4.md#par-024) | Contrastada | — |
-| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. | [E-PAR-025](paridad-v0.0.4.md#par-025) | Contrastada | — |
-| PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. | [E-PAR-026](paridad-v0.0.4.md#par-026) | Contrastada | — |
-| PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. | [E-PAR-027](paridad-v0.0.4.md#par-027) | Contrastada | — |
-| PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. | [E-PAR-028](paridad-v0.0.4.md#par-028) | Contrastada | — |
+| PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. | [E-PAR-024](paridad-v0.0.4.md#par-024) · Diagramas, T028 (19-12-2026): e2e `tests/e2e/proyectos/proyectos.spec.ts` «PAR-024» (selección recuperada al volver a la pestaña) | Contrastada | — |
+| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. | [E-PAR-025](paridad-v0.0.4.md#par-025) · Diagramas, T028 (19-12-2026): e2e `proyectos.spec.ts` UI-TEST-011 (reciente movido: motivo con Quitar y Relocalizar) | Contrastada | — |
+| PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. | [E-PAR-026](paridad-v0.0.4.md#par-026) · Diagramas, T028 (19-12-2026): e2e `tests/e2e/proyectos/guardado.spec.ts` «PAR-026» (desactivado no guarda; activado guarda tras el intervalo) y `proyectos.spec.ts` UI-TEST-008 (conflicto) | Contrastada | — |
+| PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. | [E-PAR-027](paridad-v0.0.4.md#par-027) · Diagramas, T028 (19-12-2026): e2e `proyectos.spec.ts` «PAR-027» (Cancelar conserva texto y estado) y UI-TEST-007 | Contrastada | — |
+| PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. | [E-PAR-028](paridad-v0.0.4.md#par-028) · Diagramas, T028 (19-12-2026): e2e `proyectos.spec.ts` UI-TEST-013 y PAR-028 (pestañas, activa, selección y «Sin título» tras recargar) y Go `TestSesionRestauraPestanasYBorradores` (reinicio) | Contrastada | — |
 | PAR-029 | HU-001 | Temas | Alternar claro y oscuro en cada familia sin modificar la fuente. | [E-PAR-029](paridad-v0.0.4.md#par-029) | Contrastada | — |
 | PAR-030 | HU-001 | Uso local | Abrir y editar sin red ni cuenta. | [E-PAR-030](paridad-v0.0.4.md#par-030) | Contrastada | — |
 | PAR-031 | HU-017 | Privacidad | Comprobar ausencia de telemetría y envío de documentos durante la edición local. | [E-PAR-031](paridad-v0.0.4.md#par-031) | Contrastada | — |

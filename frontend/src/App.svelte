@@ -12,14 +12,17 @@
   import { crearEspacio } from "./features/proyectos/espacio.svelte";
   import { fijarPuertosEscena, type PuertosEscena } from "./shared/puertos-escena";
   import { EstadoEscena } from "./features/escena/escena.svelte";
+  import type { PuertosMenu } from "./shared/puertos-menu";
 
   interface Props {
     puertos: Puertos;
     puertosEspacio: PuertosEspacio;
     puertosEscena: PuertosEscena;
+    /** Barra de menú nativa (001 T053); ausente en la server build y en el arnés aislado. */
+    puertosMenu?: PuertosMenu | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -72,5 +75,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} />
 {/if}

@@ -1,11 +1,13 @@
 import { diagnosticos } from "../diagnosticos/catalogo";
 import { espacio } from "./espacio";
 import { escena } from "./escena";
+import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
 
 export const en = {
   ...espacio.en,
   ...escena.en,
+  ...menu.en,
   ...diagnosticos.en,
   "app.titulo": "Diagramas",
   "region.actividades": "Activity bar",

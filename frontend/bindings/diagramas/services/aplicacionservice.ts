@@ -21,3 +21,12 @@ import * as $models from "./models.js";
 export function Estado(): $CancellablePromise<$models.EstadoAplicacionDTO> {
     return $Call.ByID(2369330849);
 }
+
+/**
+ * FijarMenu recibe de la interfaz las etiquetas traducidas de la barra de menú
+ * nativa y la reconstruye; la interfaz lo llama al arrancar y al cambiar de
+ * idioma (001 T053). Sin menú nativo no hace nada.
+ */
+export function FijarMenu(etiquetas: { [_ in string]?: string } | null): $CancellablePromise<void> {
+    return $Call.ByID(4079255576, etiquetas);
+}

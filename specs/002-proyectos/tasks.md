@@ -96,7 +96,7 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 - [x] T023 [P] [US1] Implementar en `frontend/src/features/proyectos/` la Bienvenida, el explorador, Nuevo documento, Acceso y Propiedades del ui-spec.
 - [x] T024 [P] [US1] Implementar en `frontend/src/features/guardado/` las marcas de estado, el cierre con cambios agrupados en un diálogo (RF-007) y la banda de conflicto.
 - [x] T025 [P] [US1] Implementar en `frontend/src/features/recuperacion/` la pestaña Recuperación.
-- [ ] T026 [US1] Escribir y pasar UI-TEST-007 a UI-TEST-013 y el escenario 10 de la guía en `tests/e2e/proyectos/`.
+- [x] T026 [US1] Escribir y pasar UI-TEST-007 a UI-TEST-013 y el escenario 10 de la guía en `tests/e2e/proyectos/`.
 
 **Punto de control**: escenarios 1 a 10 de la [guía](quickstart.md) en verde.
 
@@ -104,8 +104,8 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ## Fase 4: Cierre
 
-- [ ] T027 Reserva humana: recorrido nativo guiado del escenario 11 (dos ventanas y dos monitores desconectados y reconectados) y registro de la evidencia (CA-016, CA-018).
-- [ ] T028 Recorrer PAR-024 a PAR-028 y anotar la evidencia en la tabla PAR de `specs/001-infraestructura/spec.md` (RF-001a).
+- [ ] T027 Reserva humana: recorrido nativo guiado del escenario 11 (dos ventanas y dos monitores desconectados y reconectados) y registro de la evidencia (CA-016, CA-018), y comprobación del corte real del proceso a mitad de un guardado (UI-TEST-009 nativa: la server build solo simula la operación interrumpida) y de la segunda instancia real (T039; la detección por el sistema se recorre también en 001 T041).
+- [x] T028 Recorrer PAR-024 a PAR-028 y anotar la evidencia en la tabla PAR de `specs/001-infraestructura/spec.md` (RF-001a).
 - [ ] T029 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
 
 ---
@@ -147,7 +147,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T036 Con T013: rechazar flujos alternativos (`archivo:flujo`), nombres con punto o espacio final, nombres reservados con extensión (`con.txt`), nombres cortos con `~`, prefijos `\\?\` y letras de unidad; contar los bytes realmente descomprimidos en streaming; fixtures en el corpus de CA-097 (R1-16).
 - [x] T037 Con T003: copiar `historial.db` a `historial.db.antes-v<N>` antes de migrar y restaurarlo al arrancar si la migración quedó a medias; prueba de interrupción (R1-17).
 - [x] T038 Antes de T020: crear `internal/credentials` con la interfaz `Almacen` (`Guardar`, `Leer`, `Olvidar`), un adaptador del Administrador de credenciales de Windows y otro en memoria para pruebas; prueba primero de guardar, leer, olvidar que elimina el secreto, rechazo y revocación (ADR-004). La consumen 002 T020 y 013 T017 (R1-18, R2-23).
-- [ ] T039 Con T022: conectar las rutas que envía otra instancia (evento de 001) al flujo de apertura; prueba e2e (R1-18).
+- [x] T039 Con T022: conectar las rutas que envía otra instancia (evento de 001) al flujo de apertura; prueba e2e (R1-18).
 - [x] T040 Antes de T022: `TextoDeRevision(documento, revision)` en `internal/documents` devuelve la revisión vigente o `REN-REVISION-DESCONOCIDA`; prueba primero. 003, 004 y 005 citan además 002 T022 como requisito previo (R1-22).
 
 ## Decisiones del promotor (19-12-2026)

@@ -5,6 +5,8 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -62,5 +64,57 @@ func TestSecretoObligatorio(t *testing.T) {
 	}
 	if _, err := secretoDeEntorno("corto"); err == nil {
 		t.Fatal("un secreto corto debe rechazarse")
+	}
+}
+
+// T039: la server build simula una segunda instancia con un archivo en la
+// carpeta de datos de la prueba (la instancia única nativa no existe aquí).
+func TestLeerSegundaInstancia(t *testing.T) {
+	dir := t.TempDir()
+	ruta := filepath.Join(dir, "segunda-instancia.json")
+
+	if _, ok := leerSegundaInstancia(ruta); ok {
+		t.Fatal("sin archivo no hay segunda instancia")
+	}
+	if err := os.WriteFile(ruta, []byte("no es json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := leerSegundaInstancia(ruta); ok {
+		t.Fatal("un JSON inválido se ignora")
+	}
+	if err := os.WriteFile(ruta, []byte(`{"args":["a.dbml","b.mmd"],"dir":"C:/x","extra":1}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := leerSegundaInstancia(ruta); ok {
+		t.Fatal("campos desconocidos se rechazan")
+	}
+	if err := os.WriteFile(ruta, []byte(`{"args":["a.dbml","b.mmd"],"dir":"C:/x"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, ok := leerSegundaInstancia(ruta)
+	if !ok || len(s.Args) != 2 || s.Dir != "C:/x" {
+		t.Fatalf("lectura %+v %v", s, ok)
+	}
+}
+
+// UI-TEST-009: la interrupción simulada se pide con interrupcion-simulada.json.
+func TestLeerInterrupcion(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "interrupcion-simulada.json")
+	if _, ok := leerInterrupcion(ruta); ok {
+		t.Fatal("sin archivo no hay interrupción")
+	}
+	for _, malo := range []string{"x", `{}`, `{"carpeta":"C:/p","extra":1}`} {
+		if err := os.WriteFile(ruta, []byte(malo), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := leerInterrupcion(ruta); ok {
+			t.Fatalf("%q debe ignorarse", malo)
+		}
+	}
+	if err := os.WriteFile(ruta, []byte(`{"carpeta":"C:/p"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s, ok := leerInterrupcion(ruta); !ok || s.Carpeta != "C:/p" {
+		t.Fatalf("lectura %+v %v", s, ok)
 	}
 }

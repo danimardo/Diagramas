@@ -9,7 +9,7 @@ import (
 // superficie es la lista de contracts/servicios.md de 001 y de 002. Un método nuevo
 // que no figure aquí hace fallar la prueba (principio IV: superficie mínima).
 var superficie = map[string][]string{
-	"AplicacionService":   {"Estado"},
+	"AplicacionService":   {"Estado", "FijarMenu"},
 	"PreferenciasService": {"Actualizar", "Obtener", "Restablecer"},
 	"RegistroService":     {"Registrar"},
 	// 002 · contracts/servicios.md
