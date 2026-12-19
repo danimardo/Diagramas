@@ -114,3 +114,5 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | golang.org/x/sys | v0.51.0 | BSD-3-Clause | 001 (Windows) y 007 (R1-19). |
 | golang.org/x/crypto | v0.62.0 | BSD-3-Clause | 002, cifrado de copias (R1-19). |
 | Inter y JetBrains Mono | @fontsource/inter 5.3.2 y @fontsource/jetbrains-mono 5.3.1 | OFL-1.1 | Archivos WOFF2 incluidos en el paquete; sin descarga en ejecución. |
+| @types/node | 24.19.5 | MIT | Decidido por delegación el 19-12-2026: tipos para las pruebas de Vitest que leen archivos y para `vite.config.ts`. Línea 24, la del Node instalado (v24.22.2). Solo desarrollo. |
+| Lucide (trazos de iconos) | Los del sistema de diseño de origen | ISC | 70 iconos lineales copiados en `frontend/src/design-system/icons/catalog.ts`; sin paquete npm. |

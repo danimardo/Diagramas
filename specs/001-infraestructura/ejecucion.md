@@ -12,3 +12,10 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 | 19-12-2026 | T020 | `go test ./internal/platform/windows` | FAIL: `undefined: AparienciaSistema`, `RutasDesde`, `IdiomaSistema` | Adaptador de Windows sin implementar. |
 | 19-12-2026 | T032 | `go test ./internal/preferences` | FAIL: `undefined: ResolverIdioma`, `Abrir`… | Caso de uso sin implementar. |
 | 19-12-2026 | T021, T035, T048 | `go test ./services` | FAIL: `undefined: Registrados`, `NuevoAplicacion`, `CambioPreferenciaDTO`… | Servicios sin implementar. |
+| 19-12-2026 | T030 | `npx vitest run` en `frontend/` | FAIL: menciones de la marca en `buttons/types.ts`, `forms/types.ts` y los CSS; falta `INVENTARIO.md`; contraste del vidrio sutil sobre texto claro en tema oscuro 3,63 < 4,5 | Derivación aún sin limpiar ni documentar, y opacidad sutil insuficiente en oscuro (UI-DEU-004). |
+
+## Verde
+
+| Fecha | Tareas | Comando | Resultado |
+|---|---|---|---|
+| 19-12-2026 | T031 | `npx vitest run` y `npx svelte-check --fail-on-warnings` en `frontend/` | 8 de 8 pruebas; 0 errores y 0 avisos. Vidrio sutil en oscuro subido a 0,66. |
