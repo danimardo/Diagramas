@@ -150,6 +150,7 @@ func ejecutar() error {
 		application.NewService(c.Renderizado),
 		application.NewService(c.Busqueda),
 		application.NewService(c.Conversion),
+		application.NewService(c.MotorPlantUML),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

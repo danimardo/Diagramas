@@ -151,6 +151,14 @@ export interface ConcederDTO {
 }
 
 /**
+ * ConfigurarMotorDTO son las rutas que la persona elige.
+ */
+export interface ConfigurarMotorDTO {
+    "javaRuta": string;
+    "motorRuta": string;
+}
+
+/**
  * ConsultaBusquedaDTO es la entrada de Buscar. Go valida la expresión y los
  * topes (VAL-001); Zod solo da el mensaje inmediato. DocumentoID identifica el
  * documento del ámbito «documento».
@@ -394,6 +402,20 @@ export interface InformeConversionDTO {
 export interface MotorDTO {
     "nombre": string;
     "version": string;
+}
+
+/**
+ * MotorPlantUMLDTO es el estado del motor oficial opcional.
+ */
+export interface MotorPlantUMLDTO {
+    "javaRuta"?: string;
+    "motorRuta"?: string;
+
+    /**
+     * no-configurado, disponible o no-disponible
+     */
+    "estado": string;
+    "motivo"?: string;
 }
 
 /**

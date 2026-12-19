@@ -7,6 +7,7 @@ import * as ConversionService from "./conversionservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
+import * as MotorPlantUMLService from "./motorplantumlservice.js";
 import * as PreferenciasService from "./preferenciasservice.js";
 import * as ProyectosService from "./proyectosservice.js";
 import * as RecuperacionService from "./recuperacionservice.js";
@@ -20,6 +21,7 @@ export {
     CopiasService,
     DocumentosService,
     HistorialService,
+    MotorPlantUMLService,
     PreferenciasService,
     ProyectosService,
     RecuperacionService,
@@ -46,6 +48,7 @@ export type {
     ClaveDTO,
     CoincidenciaDTO,
     ConcederDTO,
+    ConfigurarMotorDTO,
     ConsultaBusquedaDTO,
     ConversionDTO,
     ConvertirDTO,
@@ -69,6 +72,7 @@ export type {
     GuardarComoDTO,
     InformeConversionDTO,
     MotorDTO,
+    MotorPlantUMLDTO,
     NuevoDTO,
     OpcionesEscenaDTO,
     OperacionDTO,

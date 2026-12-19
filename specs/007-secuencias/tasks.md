@@ -65,7 +65,7 @@ description: "Tareas de 007 Secuencias"
 
 ### Motor PlantUML opcional (RF-110)
 
-- [ ] T017 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/motorplantuml.go` y `internal/platform/windows/jobs/`:
+- [x] T017 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/motorplantuml.go` y `internal/platform/windows/jobs/`:
   - `os/exec` sin shell, `SANDBOX`, `-Xmx512m` y 30 s;
   - Job Object con límite de memoria;
   - las rutas de Java y del motor guardadas solo en el almacén local;
