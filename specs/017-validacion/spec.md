@@ -36,6 +36,7 @@ Recorrer el modelo de referencia por teclado en cada plataforma declarada; en la
 
 - **RNF-072**. Activar e indicar modo de rendimiento con renderizado visible, detalle por zoom, reducción de efectos, carga progresiva, filtros y exploración selectiva. Conservar búsqueda completa y cancelación. El modo se activa al superar alguno de los tamaños de RNF-071 o cuando la navegación cae por debajo de 45 FPS de forma sostenida, con la ventana de medida que fije el plan. Es independiente de los umbrales de recálculo de RF-063p (M-1).
 - **CA-072 · EV-072**. Probar 5.000 tablas y 15.000 relaciones como ejemplo de estrés (ajustado el 19-12-2026 a los topes de 003 y 006, PLN-002). Buscar una tabla oculta y cancelar sin perder el modelo. No extender automáticamente los umbrales de 071.
+- **RNF-072a**. El modo de rendimiento se activa también, con aviso, cuando una distribución automática o inteligente supera el tope de RF-104a de 003, fijado en 200 tablas o nodos de forma provisional. En ese caso coloca en cuadrícula determinista o conserva las posiciones guardadas. Decidido por el promotor el 19-12-2026.
 
 
 ### Recálculo de simulaciones · ACL-035

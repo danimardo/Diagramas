@@ -39,6 +39,7 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 ### M-5 · Modos de distribución
 
 - **RF-107**. Distinguir tres modos. **Manual**: la persona coloca cada elemento. **Automática**: un algoritmo recoloca todo el diagrama o la selección sin tener en cuenta la disposición anterior. **Inteligente**: recoloca reduciendo cruces y longitud de conexiones, respeta los elementos fijados y minimiza el desplazamiento respecto a la disposición anterior. La reorganización completa aplica la automática o la inteligente a todo el diagrama, crea antes una versión (RF-010) y se deshace en un solo paso.
+- **RF-107a**. La distribución automática e inteligente respeta el tope de RF-104a de 003: hasta 200 tablas o nodos, provisional hasta T015. Por encima se aplica el modo de rendimiento de 017 y se avisa. Decidido por el promotor el 19-12-2026.
 - **CA-107 · EV-107**. Fijar dos tablas y aplicar la distribución inteligente: las fijadas no se mueven y el desplazamiento medio de las demás es menor que con la automática sobre la misma escena. Aplicar la reorganización completa y deshacerla en un paso.
 
 **CA-LIENZO-01 · PI-001 §7.1**. Permitir distribución manual, automática e inteligente, alineación y ajuste a cuadrícula magnética. Partir de una escena con conexiones cruzadas y una disposición conocida con menos cruces. Comprobar el ajuste de los nodos a la cuadrícula, la alineación y la reducción de cruces en ese caso. Reabrir y cotejar posiciones y estilos. En una operación parcial, mantener las coordenadas externas.
