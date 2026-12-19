@@ -99,7 +99,7 @@ func Nuevo(op Opciones) (*Registrador, error) {
 	}
 	if op.Abrir == nil {
 		op.Abrir = func(ruta string) (io.WriteCloser, error) {
-			return os.OpenFile(ruta, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+			return os.OpenFile(ruta, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600) //nolint:gosec // ruta construida por el registrador dentro de op.Dir
 		}
 	}
 	r := &Registrador{op: op, estado: EstadoActivo}
@@ -215,7 +215,7 @@ func (r *Registrador) cambiar(e Estado) {
 
 func (r *Registrador) suspender(ahora time.Time) {
 	if r.actual != nil {
-		r.actual.Close()
+		_ = r.actual.Close() // el disco ya falló; se suspende igualmente
 		r.actual = nil
 	}
 	if r.estado != EstadoSuspendido {
@@ -301,7 +301,7 @@ func (r *Registrador) sanear(s string) string {
 
 func (r *Registrador) escribir(ahora time.Time, linea []byte) error {
 	if r.actual != nil && r.tamano > 0 && r.tamano+int64(len(linea)) > r.op.MaxArchivo {
-		r.actual.Close()
+		_ = r.actual.Close() // se rota igualmente; el siguiente archivo es nuevo
 		r.actual = nil
 	}
 	if r.actual == nil {
@@ -356,7 +356,7 @@ func (r *Registrador) purgar(ahora time.Time) {
 		}
 		ruta := filepath.Join(r.op.Dir, e.Name())
 		if ahora.Sub(info.ModTime()) > r.op.MaxEdad {
-			os.Remove(ruta)
+			_ = os.Remove(ruta) // purga por antigüedad: un fallo se reintenta en la próxima rotación
 			continue
 		}
 		cerrados = append(cerrados, arch{e.Name(), info.Size(), info.ModTime()})
@@ -364,7 +364,7 @@ func (r *Registrador) purgar(ahora time.Time) {
 	}
 	sort.Slice(cerrados, func(i, j int) bool { return cerrados[i].nombre < cerrados[j].nombre })
 	for len(cerrados) > 0 && total+r.op.MaxArchivo > r.op.MaxTotal {
-		os.Remove(filepath.Join(r.op.Dir, cerrados[0].nombre))
+		_ = os.Remove(filepath.Join(r.op.Dir, cerrados[0].nombre))
 		total -= cerrados[0].tam
 		cerrados = cerrados[1:]
 	}

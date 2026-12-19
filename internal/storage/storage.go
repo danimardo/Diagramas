@@ -57,12 +57,12 @@ func dsn(ruta string, soloLectura bool) string {
 }
 
 func comprobarCabecera(ruta string) (existe bool, err error) {
-	f, err := os.Open(ruta)
+	f, err := os.Open(ruta) //nolint:gosec // ruta de la base local fijada por la composición
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%w: %v", ErrIlegible, err)
+		return false, fmt.Errorf("%w: %w", ErrIlegible, err)
 	}
 	defer f.Close()
 	buf := make([]byte, len(cabeceraSQLite))
@@ -90,7 +90,7 @@ func Abrir(ctx context.Context, ruta string, migraciones []Migracion) (*Base, er
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
+	if err = os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
 		return nil, err
 	}
 	db, err := sql.Open("sqlite", dsn(ruta, false))
@@ -100,12 +100,12 @@ func Abrir(ctx context.Context, ruta string, migraciones []Migracion) (*Base, er
 	db.SetMaxOpenConns(1)
 	version, err := leerVersion(ctx, db)
 	if err != nil {
-		db.Close()
-		return nil, fmt.Errorf("%w: %v", ErrIlegible, err)
+		_ = db.Close()
+		return nil, fmt.Errorf("%w: %w", ErrIlegible, err)
 	}
 	conocida := len(migraciones)
 	if version > conocida {
-		db.Close()
+		_ = db.Close()
 		ro, err := sql.Open("sqlite", dsn(ruta, true))
 		if err != nil {
 			return nil, err
@@ -118,16 +118,16 @@ func Abrir(ctx context.Context, ruta string, migraciones []Migracion) (*Base, er
 		if existe && version > 0 {
 			copia = fmt.Sprintf("%s.antes-v%d", ruta, version)
 			if err := copiarArchivo(ctx, db, copia); err != nil {
-				db.Close()
+				_ = db.Close()
 				return nil, fmt.Errorf("copia previa a la migración: %w", err)
 			}
 		}
 		if err := migrar(ctx, db, version, migraciones); err != nil {
-			db.Close()
+			_ = db.Close()
 			return nil, err
 		}
 		if copia != "" {
-			os.Remove(copia)
+			_ = os.Remove(copia) // la copia previa solo sobra si la migración salió bien
 		}
 		version = conocida
 	}
@@ -141,7 +141,7 @@ func leerVersion(ctx context.Context, db *sql.DB) (int, error) {
 	var v int
 	err := db.QueryRowContext(ctx, `SELECT version FROM esquema LIMIT 1`).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
-		if _, err := db.ExecContext(ctx, `INSERT INTO esquema(version) VALUES (0)`); err != nil {
+		if _, err = db.ExecContext(ctx, `INSERT INTO esquema(version) VALUES (0)`); err != nil {
 			return 0, err
 		}
 		return 0, nil
@@ -154,7 +154,7 @@ func migrar(ctx context.Context, db *sql.DB, desde int, migraciones []Migracion)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }() // sin efecto tras Commit
 	for _, m := range migraciones[desde:] {
 		if err := m.Aplicar(ctx, tx); err != nil {
 			return fmt.Errorf("migración a la versión %d: %w", m.Version, err)
@@ -168,7 +168,7 @@ func migrar(ctx context.Context, db *sql.DB, desde int, migraciones []Migracion)
 
 // copiarArchivo usa VACUUM INTO para obtener una copia coherente.
 func copiarArchivo(ctx context.Context, db *sql.DB, destino string) error {
-	os.Remove(destino)
+	_ = os.Remove(destino) // VACUUM INTO exige que el destino no exista
 	_, err := db.ExecContext(ctx, `VACUUM INTO ?`, destino)
 	return err
 }

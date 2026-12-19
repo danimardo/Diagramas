@@ -15,7 +15,8 @@
     "allowJs": true,
     "checkJs": true,
     "isolatedModules": true,
+    "noEmit": true,
     "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "bindings", "vite.config.ts", "vitest.config.ts", "vitest.setup.ts"]
+  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "bindings", "vite.config.ts", "vitest.config.ts", "vitest.setup.ts", "vigilancia.js"]
 }

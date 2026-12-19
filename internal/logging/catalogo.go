@@ -1,6 +1,9 @@
 package logging
 
-import "log/slog"
+import (
+	"log/slog"
+	"maps"
+)
 
 // Entrada del catálogo: nivel fijado por el catálogo y campos permitidos.
 type Entrada struct {
@@ -36,9 +39,7 @@ func Ampliar(entradas map[string]Entrada) error {
 			return &errCodigoDuplicado{c}
 		}
 	}
-	for c, e := range entradas {
-		catalogo[c] = e
-	}
+	maps.Copy(catalogo, entradas)
 	return nil
 }
 

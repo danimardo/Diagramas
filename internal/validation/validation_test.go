@@ -86,8 +86,7 @@ func FuzzDecodificarEstricto(f *testing.F) {
 		var d dto
 		err := DecodificarEstricto(datos, &d, 512)
 		if err != nil {
-			var e *Error
-			if !errors.As(err, &e) {
+			if _, ok := errors.AsType[*Error](err); !ok {
 				t.Fatalf("error no estable: %v", err)
 			}
 		}

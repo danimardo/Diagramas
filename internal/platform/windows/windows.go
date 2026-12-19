@@ -67,7 +67,7 @@ func AparienciaSistema() Apariencia {
 		if v, _, err := k.GetIntegerValue("EnableTransparency"); err == nil {
 			a.Transparencia = v != 0
 		}
-		k.Close()
+		_ = k.Close()
 	}
 	a.MovimientoReducido = !animacionActiva()
 	return a
@@ -82,7 +82,7 @@ const spiGetClientAreaAnimation = 0x1042
 
 func animacionActiva() bool {
 	var activa int32 = 1
-	r, _, _ := systemParametersInfoW.Call(spiGetClientAreaAnimation, 0, uintptr(unsafe.Pointer(&activa)), 0)
+	r, _, _ := systemParametersInfoW.Call(spiGetClientAreaAnimation, 0, uintptr(unsafe.Pointer(&activa)), 0) //nolint:gosec // SystemParametersInfoW exige un puntero a la variable de salida
 	if r == 0 {
 		return true
 	}

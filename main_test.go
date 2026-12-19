@@ -16,13 +16,13 @@ func TestComposicionRegistraTodoElConjunto(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	campos := reflect.TypeOf(services.Conjunto{})
+	campos := reflect.TypeFor[services.Conjunto]()
 	if n := strings.Count(string(fuente), "application.NewService(c."); n != campos.NumField() {
 		t.Fatalf("main.go registra %d servicios y Conjunto tiene %d", n, campos.NumField())
 	}
-	for i := 0; i < campos.NumField(); i++ {
-		if !strings.Contains(string(fuente), "application.NewService(c."+campos.Field(i).Name+")") {
-			t.Fatalf("main.go no registra %s", campos.Field(i).Name)
+	for field := range campos.Fields() {
+		if !strings.Contains(string(fuente), "application.NewService(c."+field.Name+")") {
+			t.Fatalf("main.go no registra %s", field.Name)
 		}
 	}
 }

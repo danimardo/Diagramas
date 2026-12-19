@@ -26,7 +26,7 @@ func TestAbrirCreaEsquemaVersion1(t *testing.T) {
 	if b.Version() != 1 || b.SoloLectura() {
 		t.Fatalf("versión %d, solo lectura %v", b.Version(), b.SoloLectura())
 	}
-	if _, err := b.DB().Exec(`INSERT INTO ejemplo VALUES ('a','b')`); err != nil {
+	if _, err = b.DB().ExecContext(t.Context(), `INSERT INTO ejemplo VALUES ('a','b')`); err != nil {
 		t.Fatalf("la tabla migrada debe existir: %v", err)
 	}
 }
@@ -67,7 +67,7 @@ func TestVersionMayorAbreSoloLectura(t *testing.T) {
 	if !b.SoloLectura() || b.Version() != 2 {
 		t.Fatalf("solo lectura %v, versión %d", b.SoloLectura(), b.Version())
 	}
-	if _, err := b.DB().Exec(`INSERT INTO ejemplo VALUES ('a','b')`); err == nil {
+	if _, err = b.DB().ExecContext(t.Context(), `INSERT INTO ejemplo VALUES ('a','b')`); err == nil {
 		t.Fatal("una base en solo lectura no debe aceptar escrituras")
 	}
 }
@@ -93,14 +93,14 @@ func TestMigracionFallidaRestauraCopia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.DB().Exec(`INSERT INTO ejemplo VALUES ('k','v')`); err != nil {
+	if _, err = b.DB().ExecContext(t.Context(), `INSERT INTO ejemplo VALUES ('k','v')`); err != nil {
 		t.Fatal(err)
 	}
 	b.Cerrar()
 	rota := append(append([]Migracion{}, migracionesPrueba...), Migracion{Version: 2, Aplicar: func(ctx context.Context, tx *sql.Tx) error {
 		return errors.New("fallo simulado")
 	}})
-	if _, err := Abrir(context.Background(), ruta, rota); err == nil {
+	if _, err = Abrir(context.Background(), ruta, rota); err == nil {
 		t.Fatal("la migración rota debe fallar")
 	}
 	b, err = Abrir(context.Background(), ruta, migracionesPrueba)
@@ -109,7 +109,7 @@ func TestMigracionFallidaRestauraCopia(t *testing.T) {
 	}
 	defer b.Cerrar()
 	var v string
-	if err := b.DB().QueryRow(`SELECT valor FROM ejemplo WHERE clave='k'`).Scan(&v); err != nil || v != "v" {
+	if err := b.DB().QueryRowContext(t.Context(), `SELECT valor FROM ejemplo WHERE clave='k'`).Scan(&v); err != nil || v != "v" {
 		t.Fatalf("datos perdidos: %v %q", err, v)
 	}
 	if b.Version() != 1 {

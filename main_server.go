@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -44,4 +45,12 @@ func nuevoEntorno() (entorno, error) {
 		},
 		ventana: func(*application.App) {},
 	}, nil
+}
+
+// dirAbsoluto exige una ruta absoluta.
+func dirAbsoluto(nombre, ruta string) (string, error) {
+	if ruta == "" || !filepath.IsAbs(ruta) {
+		return "", fmt.Errorf("%s debe ser una ruta absoluta", nombre)
+	}
+	return ruta, nil
 }

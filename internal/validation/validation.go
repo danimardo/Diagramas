@@ -98,8 +98,8 @@ func DecodificarEstricto(datos []byte, destino any, maxBytes int) error {
 	dec := json.NewDecoder(bytes.NewReader(datos))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(destino); err != nil {
-		if strings.HasPrefix(err.Error(), "json: unknown field ") {
-			campo := strings.Trim(strings.TrimPrefix(err.Error(), "json: unknown field "), `"`)
+		if after, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
+			campo := strings.Trim(after, `"`)
 			return Nuevo(CodigoCampoDesconocido, map[string]string{"campo": acotar(campo)})
 		}
 		return Nuevo(CodigoJSONInvalido, nil)

@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
@@ -117,7 +118,7 @@ func (s *Servicio) leer() (Preferencias, error) {
 	if s.base == nil {
 		return p, validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	filas, err := s.base.DB().Query(`SELECT clave, valor FROM preferencias`)
+	filas, err := s.base.DB().QueryContext(context.Background(), `SELECT clave, valor FROM preferencias`)
 	if err != nil {
 		return p, validation.Nuevo(CodigoNoDisponible, nil)
 	}
@@ -143,12 +144,7 @@ func (s *Servicio) leer() (Preferencias, error) {
 }
 
 func admitido(clave, valor string) bool {
-	for _, v := range Admitidos[clave] {
-		if v == valor {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(Admitidos[clave], valor)
 }
 
 // Validar comprueba una actualización sin aplicarla.
@@ -185,7 +181,7 @@ func (s *Servicio) Actualizar(clave, valor string) (Preferencias, error) {
 	if s.base == nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	if _, err := s.base.DB().Exec(`INSERT INTO preferencias(clave, valor) VALUES (?, ?)
+	if _, err := s.base.DB().ExecContext(context.Background(), `INSERT INTO preferencias(clave, valor) VALUES (?, ?)
 		ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`, clave, valor); err != nil {
 		p, _ := s.leer()
 		return p, validation.Nuevo(CodigoNoDisponible, nil)
@@ -216,7 +212,7 @@ func (s *Servicio) Restablecer() (Preferencias, error) {
 	if s.base == nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	if _, err := s.base.DB().Exec(`DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos')`); err != nil {
+	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos')`); err != nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
 	return s.leer()

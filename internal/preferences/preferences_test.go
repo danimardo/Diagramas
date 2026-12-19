@@ -78,7 +78,7 @@ func TestRechazos(t *testing.T) {
 func TestClavesDesconocidasSeConservan(t *testing.T) {
 	ruta := filepath.Join(t.TempDir(), "preferencias.db")
 	s := abrir(t, ruta)
-	if _, err := s.base.DB().Exec(`INSERT INTO preferencias(clave, valor) VALUES ('futura', '42')`); err != nil {
+	if _, err := s.base.DB().ExecContext(t.Context(), `INSERT INTO preferencias(clave, valor) VALUES ('futura', '42')`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Actualizar("idioma", "en"); err != nil {
@@ -88,7 +88,7 @@ func TestClavesDesconocidasSeConservan(t *testing.T) {
 		t.Fatal(err)
 	}
 	var v string
-	if err := s.base.DB().QueryRow(`SELECT valor FROM preferencias WHERE clave='futura'`).Scan(&v); err != nil || v != "42" {
+	if err := s.base.DB().QueryRowContext(t.Context(), `SELECT valor FROM preferencias WHERE clave='futura'`).Scan(&v); err != nil || v != "42" {
 		t.Fatalf("clave desconocida perdida: %v %q", err, v)
 	}
 }

@@ -143,7 +143,7 @@ func TestRotacionYPurgaPorTamano(t *testing.T) {
 		o.MaxArchivo = 400
 		o.MaxTotal = 1200
 	})
-	for i := 0; i < 60; i++ {
+	for i := range 60 {
 		reloj.Avanzar(time.Second)
 		r.Registrar("ARR-CIERRE", "", Campos{"duracionMs": i})
 	}
@@ -244,7 +244,7 @@ func TestEventoFrontendSoloFRT(t *testing.T) {
 		t.Fatalf("FRT válido rechazado: %v", err)
 	}
 	demasiados := Campos{}
-	for i := 0; i < 17; i++ {
+	for i := range 17 {
 		demasiados[strings.Repeat("c", i+1)] = "v"
 	}
 	if err := r.RegistrarFrontend("FRT-ERROR-NO-CONTROLADO", "", demasiados); err == nil {

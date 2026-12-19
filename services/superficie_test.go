@@ -20,9 +20,9 @@ var ciclo = map[string]bool{"ServiceStartup": true, "ServiceShutdown": true, "Se
 func metodos(v any) []string {
 	t := reflect.TypeOf(v)
 	var out []string
-	for i := 0; i < t.NumMethod(); i++ {
-		if !ciclo[t.Method(i).Name] {
-			out = append(out, t.Method(i).Name)
+	for method := range t.Methods() {
+		if !ciclo[method.Name] {
+			out = append(out, method.Name)
 		}
 	}
 	sort.Strings(out)
@@ -32,8 +32,8 @@ func metodos(v any) []string {
 func TestSuperficieIgualAlContrato(t *testing.T) {
 	registrados := map[string]any{}
 	c := reflect.ValueOf(Nuevos(nil))
-	for i := 0; i < c.NumField(); i++ {
-		s := c.Field(i).Interface()
+	for _, field := range c.Fields() {
+		s := field.Interface()
 		registrados[reflect.TypeOf(s).Elem().Name()] = s
 	}
 	if len(Registrados(nil)) != c.NumField() {

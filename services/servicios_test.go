@@ -139,7 +139,7 @@ func TestVentanaUtilUnaVez(t *testing.T) {
 	n := 0
 	for _, a := range archivos {
 		datos, _ := os.ReadFile(a)
-		for _, l := range strings.Split(string(datos), "\n") {
+		for l := range strings.SplitSeq(string(datos), "\n") {
 			if strings.Contains(l, `"ARR-VENTANA-UTIL"`) {
 				n++
 				if !strings.Contains(l, `"desdeProcesoMs":1234`) {

@@ -115,7 +115,7 @@ func Validar(args []string, dir string, tipos []string) Resultado {
 			r.descartar(MotivoNoLegible, ruta)
 			continue
 		}
-		f.Close()
+		_ = f.Close() // solo se abrió para comprobar que es legible
 		r.Aceptadas = append(r.Aceptadas, ruta)
 	}
 	return r

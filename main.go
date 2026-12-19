@@ -7,7 +7,6 @@ import (
 	"embed"
 	"fmt"
 	"log"
-	"path/filepath"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -84,7 +83,7 @@ func ejecutar() error {
 	if err != nil {
 		return err
 	}
-	defer reg.Cerrar()
+	defer func() { _ = reg.Cerrar() }()
 	d.Registro = reg
 	d.DesdeProceso = func() time.Duration { return time.Since(inicio) }
 	reg.Registrar("ARR-PROCESO", "", logging.Campos{"monotonicoMs": int64(0)})
@@ -93,7 +92,7 @@ func ejecutar() error {
 	if err != nil {
 		return fmt.Errorf("preferencias: %w", err)
 	}
-	defer prefs.Cerrar()
+	defer func() { _ = prefs.Cerrar() }()
 	if prefs.Ilegible() {
 		reg.Registrar("PRF-ILEGIBLE", "", logging.Campos{"motivo": "base-ilegible"})
 	}
@@ -129,12 +128,4 @@ func ejecutar() error {
 	err = app.Run()
 	reg.Registrar("ARR-CIERRE", "", logging.Campos{"duracionMs": time.Since(inicio).Milliseconds()})
 	return err
-}
-
-// dirAbsoluto exige una ruta absoluta.
-func dirAbsoluto(nombre, ruta string) (string, error) {
-	if ruta == "" || !filepath.IsAbs(ruta) {
-		return "", fmt.Errorf("%s debe ser una ruta absoluta", nombre)
-	}
-	return ruta, nil
 }
