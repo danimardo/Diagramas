@@ -9,6 +9,7 @@ import * as PreferenciasService from "./preferenciasservice.js";
 import * as ProyectosService from "./proyectosservice.js";
 import * as RecuperacionService from "./recuperacionservice.js";
 import * as RegistroService from "./registroservice.js";
+import * as SesionService from "./sesionservice.js";
 export {
     AplicacionService,
     CopiasService,
@@ -17,7 +18,8 @@ export {
     PreferenciasService,
     ProyectosService,
     RecuperacionService,
-    RegistroService
+    RegistroService,
+    SesionService
 };
 
 export type {
@@ -27,6 +29,7 @@ export type {
     AlcanceDTO,
     AlmacenEstadoEventoDTO,
     AparienciaEventoDTO,
+    BorradorDTO,
     CambioDTO,
     CambioPreferenciaDTO,
     CambiosDTO,
@@ -49,6 +52,7 @@ export type {
     NuevoDTO,
     PendienteDTO,
     PermisoDTO,
+    PestanaSesionDTO,
     PreferenciasDTO,
     PrevisualizacionDTO,
     ProyectoDTO,
@@ -67,5 +71,6 @@ export type {
     ResultadoCierreDTO,
     ResultadoGuardadoDTO,
     RevisionDTO,
-    RutaDTO
+    RutaDTO,
+    SesionDTO
 } from "./models.js";

@@ -54,6 +54,7 @@
     window.addEventListener("unhandledrejection", alError);
     void estado.cargar();
     void espacio.comprobarRecuperacion();
+    void espacio.restaurarSesion();
     return () => {
       liberar.forEach((f) => f());
       window.removeEventListener("error", alError);

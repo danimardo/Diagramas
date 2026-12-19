@@ -14,7 +14,9 @@ import type {
   RefDocumento,
   ResultadoCierreDTO,
   ResultadoGuardadoDTO,
+  VistaSesion,
 } from "../../shared/contratos-espacio";
+import { vistaSesion } from "../../shared/contratos-espacio";
 
 export interface DocumentoAbierto extends DocumentoDTO {
   /** Código del último fallo al guardar, hasta el siguiente intento. */
@@ -71,6 +73,57 @@ export function crearEspacio(p: PuertosEspacio) {
 
   const buscar = (id: string) => documentos.find((d) => d.id === id);
 
+  // Origen de cada pestaña para reabrirla en la próxima sesión (PAR-028).
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const rutasProyecto = new Map<string, { ruta: string; paquete: boolean }>();
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const rutasDocumento = new Map<string, string>();
+  let restaurando = false;
+  let temporizadorSesion: ReturnType<typeof setTimeout> | undefined;
+
+  function vistaDe(d: DocumentoAbierto): string | null {
+    let ref: VistaSesion["ref"];
+    if (d.proyectoId) {
+      const pr = rutasProyecto.get(d.proyectoId);
+      if (!pr) return null;
+      ref = { proyecto: pr, proyectoId: d.proyectoId, documentoId: d.id };
+    } else {
+      const ruta = rutasDocumento.get(d.id);
+      ref = ruta ? { rutaLocal: ruta } : { sinTitulo: true, nombre: d.nombre, tipo: d.tipo };
+    }
+    const s = selecciones.get(d.id);
+    return JSON.stringify({ ref, ...(s ? { seleccion: [s.desde, s.hasta] } : {}) });
+  }
+
+  /** Guarda la sesión 500 ms después del último cambio de pestañas o selección. */
+  function programarSesion() {
+    if (restaurando) return;
+    clearTimeout(temporizadorSesion);
+    temporizadorSesion = setTimeout(() => {
+      const pestanas = documentos.flatMap((d) => {
+        const vista = vistaDe(d);
+        return vista ? [{ documentoId: d.id, vista, ...(d.id === activo ? { activa: true } : {}) }] : [];
+      });
+      void p.sesion.guardar(pestanas).catch(() => {});
+    }, 500);
+  }
+
+  async function reabrir(vista: VistaSesion, documentoId: string): Promise<DocumentoDTO> {
+    const r = vista.ref;
+    if ("sinTitulo" in r) return p.sesion.recuperarBorrador(documentoId, r.nombre, r.tipo);
+    if ("rutaLocal" in r) {
+      const dto = await p.documentos.abrir({ rutaLocal: r.rutaLocal });
+      rutasDocumento.set(dto.id, r.rutaLocal);
+      return dto;
+    }
+    if (!proyectos.some((x) => x.id === r.proyectoId)) {
+      const pr = r.proyecto.paquete ? await p.proyectos.abrirPaquete(r.proyecto.ruta) : await p.proyectos.abrirCarpeta(r.proyecto.ruta);
+      incorporarProyecto(pr);
+      rutasProyecto.set(pr.id, r.proyecto);
+    }
+    return p.documentos.abrir({ proyectoId: r.proyectoId, documentoId: r.documentoId });
+  }
+
   function actualizar(id: string, cambios: Partial<DocumentoAbierto>) {
     const d = buscar(id);
     if (d) Object.assign(d, cambios);
@@ -84,6 +137,7 @@ export function crearEspacio(p: PuertosEspacio) {
       documentos.push({ ...dto });
     }
     activo = dto.id;
+    programarSesion();
   }
 
   function incorporarProyecto(pr: ProyectoDTO) {
@@ -143,6 +197,7 @@ export function crearEspacio(p: PuertosEspacio) {
     },
     set activo(id: string | null) {
       activo = id;
+      programarSesion();
     },
     get recientes() {
       return recientes;
@@ -190,12 +245,18 @@ export function crearEspacio(p: PuertosEspacio) {
     },
     async abrirCarpeta(ruta: string) {
       const pr = await intentar(() => p.proyectos.abrirCarpeta(ruta));
-      if (pr) incorporarProyecto(pr);
+      if (pr) {
+        incorporarProyecto(pr);
+        rutasProyecto.set(pr.id, { ruta, paquete: false });
+      }
       return pr;
     },
     async abrirPaquete(ruta: string) {
       const pr = await intentar(() => p.proyectos.abrirPaquete(ruta));
-      if (pr) incorporarProyecto(pr);
+      if (pr) {
+        incorporarProyecto(pr);
+        rutasProyecto.set(pr.id, { ruta, paquete: true });
+      }
       return pr;
     },
     async abrirReciente(r: RecienteDTO) {
@@ -204,6 +265,7 @@ export function crearEspacio(p: PuertosEspacio) {
     },
     async abrirDocumento(ref: RefDocumento) {
       const dto = await intentar(() => p.documentos.abrir(ref));
+      if (dto && ref.rutaLocal && !dto.proyectoId) rutasDocumento.set(dto.id, ref.rutaLocal);
       if (dto) incorporar(dto);
       return dto;
     },
@@ -237,7 +299,9 @@ export function crearEspacio(p: PuertosEspacio) {
     },
     async guardarComo(id: string, destino: string) {
       const r = await intentar(() => p.documentos.guardarComo(id, destino));
+      if (r && !buscar(id)?.proyectoId) rutasDocumento.set(id, destino);
       if (r) await refrescar(id);
+      programarSesion();
       return r;
     },
     async guardarTodo() {
@@ -251,8 +315,39 @@ export function crearEspacio(p: PuertosEspacio) {
       if (dto) incorporar(dto);
       return dto;
     },
+/** Reabre las pestañas de la sesión anterior; las que fallan cuentan en el aviso de apertura. */
+    async restaurarSesion() {
+      const pestanas = await p.sesion.cargar().catch(() => []);
+      let fallidas = 0;
+      let activa: string | null = null;
+      restaurando = true;
+      try {
+        for (const x of pestanas) {
+          let vista: VistaSesion;
+          try {
+            vista = vistaSesion.parse(JSON.parse(x.vista));
+          } catch {
+            fallidas++;
+            continue;
+          }
+          try {
+            const dto = await reabrir(vista, x.documentoId);
+            incorporar(dto);
+            if (vista.seleccion) selecciones.set(dto.id, { desde: vista.seleccion[0], hasta: vista.seleccion[1] });
+            if (x.activa) activa = dto.id;
+          } catch {
+            fallidas++;
+          }
+        }
+      } finally {
+        restaurando = false;
+      }
+      if (activa) activo = activa;
+      if (fallidas) avisoApertura = fallidas;
+    },
     recordarSeleccion(id: string, desde: number, hasta: number) {
       selecciones.set(id, { desde, hasta });
+      programarSesion();
     },
     seleccion(id: string) {
       return selecciones.get(id);
@@ -266,6 +361,7 @@ export function crearEspacio(p: PuertosEspacio) {
       documentos = documentos.filter((d) => !r.cerrados.includes(d.id));
       for (const x of r.abiertos) actualizar(x.documentoId, { error: x.codigo });
       if (activo && !documentos.some((d) => d.id === activo)) activo = documentos.at(-1)?.id ?? null;
+      programarSesion();
       return r;
     },
     /** Nombre de la pestaña; con homónimos añade el proyecto (CA-015). */

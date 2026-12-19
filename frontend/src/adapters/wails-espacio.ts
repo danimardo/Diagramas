@@ -1,7 +1,7 @@
 // Adaptador de los bindings de 002 (único punto que los importa, ARCHITECTURE).
 // Valida cada respuesta con Zod y convierte los rechazos en FalloDominio.
 import { Dialogs, Events } from "@wailsio/runtime";
-import { CopiasService, DocumentosService, HistorialService, ProyectosService, RecuperacionService } from "../../bindings/diagramas/services";
+import { CopiasService, DocumentosService, HistorialService, ProyectosService, RecuperacionService, SesionService } from "../../bindings/diagramas/services";
 import { AlmacenEstado, AplicacionAbrir, DocumentoEstado, DocumentoRevision, RecuperacionPendiente } from "../../bindings/events";
 import { aErrorDominio } from "../shared/contratos";
 import * as c from "../shared/contratos-espacio";
@@ -85,6 +85,11 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       listar: (proyectoId) => llamar(CopiasService.Listar({ proyectoId }), c.copiaDTO.array().nullable()).then((r) => r ?? []),
       verificar: (copiaId, contrasena) => llamar(CopiasService.Verificar({ copiaId, ...(contrasena ? { contrasena } : {}) }), null),
       restaurar: (copiaId, destino, contrasena) => llamar(CopiasService.Restaurar({ copiaId, destino, ...(contrasena ? { contrasena } : {}) }), c.restauracionDTO),
+    },
+    sesion: {
+      guardar: (pestanas) => llamar(SesionService.Guardar({ pestanas: pestanas.map((x) => ({ documentoId: x.documentoId, vista: x.vista, ...(x.activa ? { activa: true } : {}) })) }), null),
+      cargar: () => llamar(SesionService.Cargar(), c.sesionDTO).then((r) => r.pestanas ?? []),
+      recuperarBorrador: (documentoId, nombre, tipo) => llamar(SesionService.RecuperarBorrador({ documentoId, nombre, tipo }), c.documentoDTO),
     },
     eventos: {
       alRevision: (cb) => oir(DocumentoRevision, c.revisionEventoDTO, cb),

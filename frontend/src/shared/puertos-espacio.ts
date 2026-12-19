@@ -8,6 +8,7 @@ import type {
   CopiaDTO,
   DecisionCierre,
   DocumentoDTO,
+  PestanaSesionDTO,
   EstadoAlmacen,
   EstadoEvento,
   PendienteDTO,
@@ -64,6 +65,11 @@ export interface PuertosEspacio {
     listar(proyectoId: string): Promise<CopiaDTO[]>;
     verificar(copiaId: string, contrasena?: string): Promise<void>;
     restaurar(copiaId: string, destino: string, contrasena?: string): Promise<RestauracionDTO>;
+  };
+  sesion: {
+    guardar(pestanas: PestanaSesionDTO[]): Promise<void>;
+    cargar(): Promise<PestanaSesionDTO[]>;
+    recuperarBorrador(documentoId: string, nombre: string, tipo: string): Promise<DocumentoDTO>;
   };
   eventos: {
     alRevision(cb: (e: RevisionEvento) => void): Liberar;

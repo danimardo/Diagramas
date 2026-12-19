@@ -59,6 +59,11 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       verificar: vi.fn(async () => {}),
       restaurar: vi.fn(async () => ({ carpeta: "", proyectoId: "p2", dependencias: 0 })),
     },
+    sesion: {
+      guardar: vi.fn(async () => {}),
+      cargar: vi.fn(async () => []),
+      recuperarBorrador: vi.fn(async (id: string, nombre: string, tipo: string) => doc({ id, nombre, tipo, texto: "x", estado: "modificado" })),
+    },
     eventos: {
       alRevision: (cb) => ((oyentes.revision = cb as (d: unknown) => void), () => {}),
       alEstado: (cb) => ((oyentes.estado = cb as (d: unknown) => void), () => {}),
@@ -180,5 +185,63 @@ describe("espacio de trabajo", () => {
     emitir("abrir", { documentos: ["r1"], proyectos: [], fallidas: 1 });
     await vi.waitFor(() => expect(e.activo).toBe("r1"));
     expect(e.avisoApertura).toBe(1);
+  });
+});
+
+describe("sesión (PAR-028, UI-TEST-013)", () => {
+  it("guarda las pestañas con su origen y selección medio segundo después del último cambio", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p } = puertos();
+      p.documentos.abrir = vi.fn(async (ref) => doc({ id: ref.documentoId ?? "s1", ...(ref.proyectoId ? { proyectoId: ref.proyectoId } : {}) }));
+      const e = crearEspacio(p);
+      await e.abrirCarpeta("C:\\ventas");
+      await e.abrirDocumento({ proyectoId: "p1", documentoId: "d1" });
+      e.recordarSeleccion("d1", 2, 5);
+      await e.abrirDocumento({ rutaLocal: "C:\\suelto.dbml" });
+      await e.nuevo("dbml");
+      expect(p.sesion.guardar).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(p.sesion.guardar).toHaveBeenCalledTimes(1);
+      const [pestanas] = vi.mocked(p.sesion.guardar).mock.calls[0]!;
+      expect(pestanas.map((x) => x.documentoId)).toEqual(["d1", "s1", "n1"]);
+      const vistas = pestanas.map((x) => JSON.parse(x.vista));
+      expect(vistas[0]).toEqual({ ref: { proyecto: { ruta: "C:\\ventas", paquete: false }, proyectoId: "p1", documentoId: "d1" }, seleccion: [2, 5] });
+      expect(vistas[1]).toEqual({ ref: { rutaLocal: "C:\\suelto.dbml" } });
+      expect(vistas.at(-1)).toEqual({ ref: { sinTitulo: true, nombre: "Sin título 1", tipo: "dbml" } });
+      expect(pestanas.at(-1)?.activa).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("restaura proyecto, documento suelto y borrador; cuenta lo que no se puede reabrir y no vuelve a guardar mientras restaura", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p } = puertos();
+      const abrir = vi.fn(async (ref: { proyectoId?: string; documentoId?: string; rutaLocal?: string }) => {
+        if (ref.rutaLocal === "C:\\falta.dbml") throw new FalloDominio({ codigo: "DOC-NO-ENCONTRADO", parametros: {} });
+        return doc({ id: ref.documentoId ?? "s1", ...(ref.proyectoId ? { proyectoId: ref.proyectoId } : {}) });
+      });
+      p.documentos.abrir = abrir;
+      p.sesion.cargar = vi.fn(async () => [
+        { documentoId: "d1", vista: JSON.stringify({ ref: { proyecto: { ruta: "C:\\ventas", paquete: false }, proyectoId: "p1", documentoId: "d1" }, seleccion: [2, 5] }) },
+        { documentoId: "s9", vista: JSON.stringify({ ref: { rutaLocal: "C:\\falta.dbml" } }) },
+        { documentoId: "n1", activa: true, vista: JSON.stringify({ ref: { sinTitulo: true, nombre: "Sin título 1", tipo: "dbml" } }) },
+        { documentoId: "x", vista: "no es json" },
+      ]);
+      const e = crearEspacio(p);
+      await e.restaurarSesion();
+      expect(p.proyectos.abrirCarpeta).toHaveBeenCalledWith("C:\\ventas");
+      expect(p.sesion.recuperarBorrador).toHaveBeenCalledWith("n1", "Sin título 1", "dbml");
+      expect(e.documentos.map((d) => d.id)).toEqual(["d1", "n1"]);
+      expect(e.activo).toBe("n1");
+      expect(e.seleccion("d1")).toEqual({ desde: 2, hasta: 5 });
+      expect(e.avisoApertura).toBe(2);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(p.sesion.guardar).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

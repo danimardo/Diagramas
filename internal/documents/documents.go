@@ -453,3 +453,30 @@ func (a *Almacen) Abiertos() []string {
 	}
 	return res
 }
+
+// Recuperar vuelve a abrir un documento sin ruta con el texto de su borrador
+// y su identificador (RF-007, UI-TEST-013). Queda con cambios sin guardar.
+// La numeración de «Sin título» continúa después de la recuperada.
+func (a *Almacen) Recuperar(id, nombre, tipo, texto string) (Instantanea, error) {
+	if !ids.Valido(id) {
+		return Instantanea{}, validation.Nuevo(CodigoNoEncontrado, nil)
+	}
+	if !TiposAdmitidos[tipo] {
+		return Instantanea{}, validation.Nuevo(CodigoTipoNoAdmitido, nil)
+	}
+	if err := validation.BytesMax("texto", texto, MaxTexto); err != nil {
+		return Instantanea{}, err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if d, ok := a.docs[id]; ok {
+		return d.instantanea(), nil
+	}
+	var n int
+	if _, err := fmt.Sscanf(nombre, "Sin título %d", &n); err == nil && n > a.nuevos {
+		a.nuevos = n
+	}
+	d := &documento{id: id, nombre: nombre, tipo: tipo, texto: texto, estado: Modificado}
+	a.docs[id] = d
+	return d.instantanea(), nil
+}

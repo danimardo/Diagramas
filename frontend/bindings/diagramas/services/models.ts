@@ -54,6 +54,15 @@ export interface AparienciaEventoDTO {
 }
 
 /**
+ * BorradorDTO identifica un «Sin título» que recuperar.
+ */
+export interface BorradorDTO {
+    "documentoId": string;
+    "nombre": string;
+    "tipo": string;
+}
+
+/**
  * CambioDTO sustituye [desde, hasta) en unidades UTF-16.
  */
 export interface CambioDTO {
@@ -272,6 +281,16 @@ export interface PermisoDTO {
 }
 
 /**
+ * PestanaSesionDTO es una pestaña con su vista: un objeto JSON opaco que la
+ * interfaz usa para reabrirla (referencia, selección, zoom…).
+ */
+export interface PestanaSesionDTO {
+    "documentoId": string;
+    "activa"?: boolean;
+    "vista": string;
+}
+
+/**
  * PreferenciasDTO es el estado completo de las preferencias.
  */
 export interface PreferenciasDTO {
@@ -434,4 +453,11 @@ export interface RevisionDTO {
  */
 export interface RutaDTO {
     "ruta": string;
+}
+
+/**
+ * SesionDTO es la sesión de la ventana principal (RF-006).
+ */
+export interface SesionDTO {
+    "pestanas": PestanaSesionDTO[] | null;
 }

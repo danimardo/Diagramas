@@ -125,3 +125,25 @@ test("PAR-024: cambiar de pestaña y volver recupera la selección del documento
   await page.getByRole("tab", { name: /^ventas\.dbml — Este/ }).click();
   await expect.poll(() => editor(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([6, 14]);
 });
+
+test("UI-TEST-013 y PAR-028: al recargar vuelven las pestañas, la activa, la selección y el «Sin título» sin guardar", async ({ page }) => {
+  const { carpeta } = copiaProyecto("Sesion");
+  await abrirCarpeta(page, carpeta);
+  await abrirDocumento(page, "Sesion");
+  await editor(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(3, 9));
+  await editor(page).dispatchEvent("select");
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("button", { name: "Nuevo documento…" }).click();
+  await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
+  const sinTitulo = page.getByRole("tab", { name: /^Sin título \d+/ });
+  await expect(sinTitulo).toBeVisible();
+  const nombre = (await sinTitulo.textContent())?.match(/Sin título \d+/)?.[0] ?? "";
+  await editor(page).fill("Table borrador {}\n");
+  await page.waitForTimeout(1500);
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: new RegExp(`^${nombre}`) })).toHaveAttribute("aria-selected", "true");
+  await expect(editor(page)).toHaveValue("Table borrador {}\n");
+  await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
+  await expect.poll(() => editor(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([3, 9]);
+});

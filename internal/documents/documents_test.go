@@ -239,3 +239,23 @@ func TestCerrarLiberaElDocumento(t *testing.T) {
 		t.Fatalf("abiertos: %v", a.Abiertos())
 	}
 }
+
+// 002 T022: un «Sin título» se recupera de su borrador con el mismo
+// identificador, sin ruta y con cambios sin guardar.
+func TestRecuperarSinTitulo(t *testing.T) {
+	a, _ := nuevoAlmacen(t, nil)
+	id := "8a2d4b9e-61f0-4f73-b1c5-7e3a90d4c222"
+	d, err := a.Recuperar(id, "Sin título 3", "mermaid", "graph TD")
+	if err != nil || d.ID != id || d.Ruta != "" || d.Estado != Modificado || d.Texto != "graph TD" || d.Nombre != "Sin título 3" {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if n, _ := a.Nuevo("dbml"); n.Nombre != "Sin título 4" {
+		t.Fatalf("la numeración sigue a la recuperada: %q", n.Nombre)
+	}
+	if _, err = a.Recuperar("no-uuid", "x", "dbml", ""); !validation.Es(err, CodigoNoEncontrado) {
+		t.Fatalf("id: %v", err)
+	}
+	if _, err = a.Recuperar(id, "x", "exe", ""); !validation.Es(err, CodigoTipoNoAdmitido) {
+		t.Fatalf("tipo: %v", err)
+	}
+}

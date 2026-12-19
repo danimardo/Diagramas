@@ -19,6 +19,7 @@ import (
 	"diagramas/internal/history"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
+	"diagramas/internal/session"
 	"diagramas/internal/trust"
 	"diagramas/internal/validation"
 )
@@ -74,6 +75,7 @@ type Nucleo struct {
 	recientes *trust.Recientes
 	vinculos  *projects.Vinculos
 	copias    *backups.Copias
+	sesion    *session.Almacen
 
 	mu          sync.Mutex
 	proyectos   map[string]*proyectoAbierto
@@ -98,6 +100,7 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 	n.confianza = trust.NuevaConfianza(op.Base, op.Reloj)
 	n.recientes = trust.NuevosRecientes(op.Base, op.Reloj, nil)
 	n.vinculos = projects.NuevosVinculos(op.Base)
+	n.sesion = session.Nuevo(op.Base)
 	n.copias = backups.Nuevas(op.Base, backups.Opciones{Reloj: op.Reloj, Credenciales: op.Credenciales, Parametros: op.Parametros})
 	return n
 }

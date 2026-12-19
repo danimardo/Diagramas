@@ -54,6 +54,8 @@ type entorno002 struct {
 	em      *emisorEventos
 	reloj   *clock.Fijo
 	carpeta string
+	base    *storage.Base
+	datos   string
 }
 
 func copiarArbol(t *testing.T, origen, destino string) {
@@ -96,7 +98,7 @@ func nuevo002(t *testing.T) *entorno002 {
 	d.Nucleo = n
 	carpeta := filepath.Join(t.TempDir(), "ventas")
 	copiarArbol(t, "../tests/fixtures/proyectos/ventas", carpeta)
-	return &entorno002{c: Nuevos(d), n: n, em: em, reloj: reloj, carpeta: carpeta}
+	return &entorno002{c: Nuevos(d), n: n, em: em, reloj: reloj, carpeta: carpeta, base: b, datos: dir}
 }
 
 const idVentas = "8a2d4b9e-61f0-4f73-b1c5-7e3a90d4c222"
@@ -383,5 +385,56 @@ func TestRecuperacionPendienteRestringe(t *testing.T) {
 	}
 	if doc, _ = e.c.Documentos.Abrir(AbrirDTO{DocumentoID: idVentas}); doc.SoloLectura {
 		t.Fatalf("resuelto: %+v", doc)
+	}
+}
+
+// Reinicio simulado: un núcleo nuevo sobre la misma base y los mismos datos.
+func (e *entorno002) reiniciar(t *testing.T) *entorno002 {
+	t.Helper()
+	d, _ := entorno(t)
+	em := &emisorEventos{}
+	d.Emisor = em
+	n := NuevoNucleo(OpcionesNucleo{Base: e.base.DB(), Datos: e.datos, Reloj: e.reloj, Credenciales: credentials.NuevaMemoria(), Emisor: em,
+		Parametros: backups.Parametros{MemoriaKiB: 8 * 1024, Pasadas: 1, Hilos: 1}})
+	d.Nucleo = n
+	return &entorno002{c: Nuevos(d), n: n, em: em, reloj: e.reloj, carpeta: e.carpeta, base: e.base, datos: e.datos}
+}
+
+// PAR-028 y UI-TEST-013: la sesión conserva las pestañas con su vista y un
+// «Sin título» con cambios se recupera de su borrador tras reiniciar.
+func TestSesionRestauraPestanasYBorradores(t *testing.T) {
+	e := nuevo002(t)
+	p := e.abrirVentas(t, true)
+	nuevo, err := e.c.Documentos.Nuevo(NuevoDTO{Tipo: "dbml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reemplazarTodo(t, e, nuevo, "Table borrador {}", "g")
+	e.reloj.Avanzar(6 * time.Second)
+	e.n.Tic(t.Context())
+	vista := `{"ref":{"carpeta":"x"},"seleccion":[1,2]}`
+	s := SesionDTO{Pestanas: []PestanaSesionDTO{
+		{DocumentoID: idVentas, Vista: vista},
+		{DocumentoID: nuevo.ID, Activa: true, Vista: `{"ref":{"sinTitulo":true}}`},
+	}}
+	if err = e.c.Sesion.Guardar(s); err != nil {
+		t.Fatal(err)
+	}
+	_ = p
+
+	r := e.reiniciar(t)
+	c, err := r.c.Sesion.Cargar()
+	if err != nil || len(c.Pestanas) != 2 || c.Pestanas[0].Vista != vista || !c.Pestanas[1].Activa {
+		t.Fatalf("cargar: %+v %v", c, err)
+	}
+	doc, err := r.c.Sesion.RecuperarBorrador(BorradorDTO{DocumentoID: nuevo.ID, Nombre: nuevo.Nombre, Tipo: "dbml"})
+	if err != nil || doc.ID != nuevo.ID || doc.Texto != "Table borrador {}" || doc.Estado != "modificado" || doc.Nombre != nuevo.Nombre {
+		t.Fatalf("borrador: %+v %v", doc, err)
+	}
+	if _, err = r.c.Sesion.RecuperarBorrador(BorradorDTO{DocumentoID: "7b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c44", Nombre: "x", Tipo: "dbml"}); !validation.Es(err, documents.CodigoNoEncontrado) {
+		t.Fatalf("sin borrador: %v", err)
+	}
+	if err = r.c.Sesion.Guardar(SesionDTO{Pestanas: []PestanaSesionDTO{{DocumentoID: "a", Vista: "[]"}}}); !validation.Es(err, "SES-SESION-NO-VALIDA") {
+		t.Fatalf("vista no objeto: %v", err)
 	}
 }

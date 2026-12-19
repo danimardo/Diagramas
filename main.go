@@ -128,6 +128,7 @@ func ejecutar() error {
 		application.NewService(c.Historial),
 		application.NewService(c.Recuperacion),
 		application.NewService(c.Copias),
+		application.NewService(c.Sesion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

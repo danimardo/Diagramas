@@ -128,6 +128,21 @@ export const recuperacionEventoDTO = z.strictObject({ proyectos: z.array(id) });
 export const abrirEventoDTO = z.strictObject({ documentos: z.array(id), proyectos: z.array(proyectoDTO), fallidas: z.number().int().nonnegative() });
 export type AbrirEvento = z.infer<typeof abrirEventoDTO>;
 
+export const pestanaSesionDTO = z.strictObject({ documentoId: z.string().max(128), activa: z.boolean().optional(), vista: z.string().max(65536) });
+export const sesionDTO = z.strictObject({ pestanas: z.array(pestanaSesionDTO).nullable() });
+export type PestanaSesionDTO = z.infer<typeof pestanaSesionDTO>;
+
+/** Vista opaca de una pestaña en la sesión: cómo reabrirla y su selección. */
+export const vistaSesion = z.object({
+  ref: z.union([
+    z.object({ proyecto: z.object({ ruta: z.string().max(1024), paquete: z.boolean() }), proyectoId: id, documentoId: id }),
+    z.object({ rutaLocal: z.string().max(1024) }),
+    z.object({ sinTitulo: z.literal(true), nombre: z.string().max(260), tipo: z.string().max(32) }),
+  ]),
+  seleccion: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+});
+export type VistaSesion = z.infer<typeof vistaSesion>;
+
 export interface RefDocumento {
   proyectoId?: string;
   documentoId?: string;
