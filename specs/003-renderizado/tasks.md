@@ -29,15 +29,15 @@ description: "Tareas de 003 Contrato de renderizado"
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T005 [P] Escribir en rojo en `internal/diagrams/contrato_test.go` las pruebas de los tipos del contrato:
+- [x] T005 [P] Escribir en rojo en `internal/diagrams/contrato_test.go` las pruebas de los tipos del contrato:
   - `SolicitudEscena` con revisión, lenguaje, fuente, opciones y operación (RF-099);
   - identificadores estables con prefijo de tipo (RF-100), como `tabla:ventas.pedidos`;
   - diagnósticos con código, gravedad, rango, parámetros y documento (RF-101).
   - Citas de `data-model.md`: `Opciones.tema` (solo tokens), `Elemento.id` y `Elemento.rango`, `Relacion.origen` y `Relacion.destino` (existen en la escena), `Diagnostico.codigo` y `Diagnostico.clase` (sin texto libre).
 
   Según [escena.md](contracts/escena.md) y `data-model.md`.
-- [ ] T006 [P] Escribir en rojo la prueba de serialización canónica en `internal/diagrams/canonico/canonico_test.go`: dos renderizados iguales dan bytes idénticos.
-- [ ] T007 Implementar los tipos, las capacidades y la interfaz `Motor` (`Capacidades` y `Renderizar(ctx, SolicitudEscena)`) en `internal/diagrams/`, y la serialización en `internal/diagrams/canonico/`, hasta pasar T005 y T006.
+- [x] T006 [P] Escribir en rojo la prueba de serialización canónica en `internal/diagrams/canonico/canonico_test.go`: dos renderizados iguales dan bytes idénticos.
+- [x] T007 Implementar los tipos, las capacidades y la interfaz `Motor` (`Capacidades` y `Renderizar(ctx, SolicitudEscena)`) en `internal/diagrams/`, y la serialización en `internal/diagrams/canonico/`, hasta pasar T005 y T006.
 
 ---
 

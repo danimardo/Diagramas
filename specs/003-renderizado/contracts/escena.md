@@ -34,3 +34,11 @@ JSON UTF-8 con claves en orden fijo, números con un máximo de 3 decimales y si
 ## Códigos de 003
 
 `REN-REVISION-DESCONOCIDA`, `REN-LENGUAJE-NO-ADMITIDO`, `REN-OPERACION-DESCONOCIDA`, `REN-MOTOR-FALLO`, `REN-TOPE-SUPERADO` y `REN-CANCELADA`. Cada lenguaje añade los suyos con su prefijo (`DBML-`, `SEQ-`, `BPMN-`, `MMD-`).
+
+## Notas de implementación (T007, decididas por delegación)
+
+- `REN-SOLICITUD-NO-VALIDA` (parámetro `campo`): opciones fuera del contrato, como un tema que no es un token o un detalle distinto de `completo` y `resumen`.
+- Una escena o un diagnóstico que no cumplen este contrato (identificador repetido o sin prefijo, referencia inexistente, rango invertido, estilo literal) son un fallo del motor: `REN-MOTOR-FALLO` con `motivo` `escena-no-valida` o `diagnostico-no-valido` y el `campo`.
+- «Sin revisión» se representa con -1, porque las revisiones de 002 empiezan en 0.
+- El tope de 25.000 de D-003-1 cuenta elementos más relaciones.
+- Solo un diagnóstico de clase `sintaxis` y gravedad `error` suspende el guardado automático.
