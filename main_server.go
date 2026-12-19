@@ -31,19 +31,34 @@ func nuevoEntorno() (entorno, error) {
 		idioma = "es-ES"
 	}
 	oscuro := os.Getenv("DIAGRAMAS_TEMA_SISTEMA") == "oscuro"
+	secreto, err := secretoDeEntorno(os.Getenv("DIAGRAMAS_SECRETO"))
+	if err != nil {
+		return entorno{}, err
+	}
+	origen := "http://127.0.0.1:" + strconv.Itoa(puerto)
+	ficheroSistema := filepath.Join(datos, "sistema.json")
+	inicial := services.AparienciaSistema{Oscuro: oscuro, Transparencia: true}
+	var deps *services.Dependencias
 	return entorno{
 		rutas: rutas{
 			Registros:    filepath.Join(datos, "Registros"),
 			Preferencias: filepath.Join(datos, "preferencias.db"),
 		},
 		idiomaSistema: func() string { return idioma },
-		apariencia: func() services.AparienciaSistema {
-			return services.AparienciaSistema{Oscuro: oscuro, Transparencia: true}
+		apariencia:    func() services.AparienciaSistema { return leerSistema(ficheroSistema, inicial) },
+		ajustar: func(op *application.Options, d *services.Dependencias, _ *logging.Registrador) {
+			deps = d
+			op.Server = application.ServerOptions{
+				Host:                     "127.0.0.1",
+				Port:                     puerto,
+				WebSocketOriginPatterns:  []string{"127.0.0.1:" + strconv.Itoa(puerto)},
+				WebSocketAllowAllOrigins: false,
+			}
+			op.Assets.Middleware = proteger(secreto, origen)
 		},
-		ajustar: func(op *application.Options, _ *services.Dependencias, _ *logging.Registrador) {
-			op.Server = application.ServerOptions{Host: "127.0.0.1", Port: puerto}
+		ventana: func(app *application.App) {
+			go vigilarSistema(app.Context(), ficheroSistema, func() { services.NotificarApariencia(deps) })
 		},
-		ventana: func(*application.App) {},
 	}, nil
 }
 

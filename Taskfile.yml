@@ -1,0 +1,152 @@
+version: '3'
+
+# Taskfile raíz de Diagramas (001 T026). Parte de la plantilla de Wails 3.1.0,
+# limitada a Windows x64 (DEC-022) y ampliada con las puertas de
+# docs/governance/quality-gates.md. Se invoca como `wails3 task <nombre>`.
+
+vars:
+  APP_NAME: "diagramas"
+  BIN_DIR: "bin"
+  PACKAGE_MANAGER: "npm"
+  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+  GOOS: windows
+  PAQUETES_GO: ". ./internal/... ./services"
+  SERVIDOR: ".task/diagramas-server.exe"
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+
+env:
+  GOTOOLCHAIN: local
+
+tasks:
+  build:
+    summary: Compila la aplicación de escritorio.
+    cmds:
+      - task: windows:build
+
+  package:
+    summary: Empaqueta una compilación de producción.
+    cmds:
+      - task: windows:package
+
+  run:
+    summary: Ejecuta la aplicación.
+    cmds:
+      - task: windows:run
+
+  dev:
+    summary: Modo desarrollo de Wails (preferir `arrancar`).
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  arrancar:
+    summary: Arranque acompañado con un único wails3 dev y medición (ARCHITECTURE, R-012).
+    cmds:
+      - node scripts/arrancar.mjs
+
+  # --- Comprobaciones parciales -------------------------------------------
+
+  go:formato:
+    internal: true
+    cmds:
+      - cmd: |
+          sin_formato=$(gofmt -l . | grep -v '^frontend/' || true)
+          if [ -n "$sin_formato" ]; then echo "Sin formato gofmt:"; echo "$sin_formato"; exit 1; fi
+
+  go:analisis:
+    internal: true
+    cmds:
+      - go vet {{.PAQUETES_GO}}
+      - go vet -tags server .
+      - golangci-lint run ./...
+      - golangci-lint run --build-tags server .
+
+  go:pruebas:
+    internal: true
+    cmds:
+      - go test -count=1 {{.PAQUETES_GO}}
+      - go test -count=1 -tags server -run 'Proteccion|Secreto' .
+
+  frontend:comprobar:
+    internal: true
+    dir: frontend
+    cmds:
+      - npm run check
+      - npm run lint
+      - npm run test
+
+  frontend:dist:
+    internal: true
+    dir: frontend
+    sources: ["src/**/*", "index.html", "public/**/*", "vite.config.ts", "package-lock.json"]
+    generates: ["dist/index.html"]
+    cmds:
+      - npm run build
+
+  bindings:estables:
+    summary: Regenera los bindings y falla si cambian (T023, contratos).
+    cmds:
+      - wails3 generate bindings -clean=true -ts -i
+      - git diff --exit-code -- frontend/bindings
+      - cmd: |
+          nuevos=$(git ls-files --others --exclude-standard -- frontend/bindings)
+          if [ -n "$nuevos" ]; then echo "Bindings no versionados:"; echo "$nuevos"; exit 1; fi
+
+  build:server:
+    summary: Server build solo para pruebas de extremo a extremo (TST-001). Nunca se distribuye.
+    deps: [frontend:dist]
+    cmds:
+      - go build -tags server -o {{.SERVIDOR}} .
+
+  test:e2e:
+    summary: Playwright contra la server build con secreto y datos temporales por ejecución.
+    deps: [build:server]
+    dir: frontend
+    env:
+      NODE_PATH: '{{joinPath .ROOT_DIR "frontend" "node_modules"}}'
+    cmds:
+      - npx playwright test -c ../tests/e2e/playwright.config.ts
+
+  verify:paquete:
+    summary: Comprueba que el binario de escritorio no contiene el modo servidor.
+    deps: [frontend:dist]
+    cmds:
+      - go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o .task/diagramas-paquete.exe .
+      - cmd: |
+          info=$(go version -m .task/diagramas-paquete.exe)
+          if echo "$info" | grep -q -- '-tags=.*server'; then echo "El paquete se compiló con la etiqueta server"; exit 1; fi
+          if grep -a -q 'DIAGRAMAS_SECRETO' .task/diagramas-paquete.exe; then echo "El paquete contiene código de la server build"; exit 1; fi
+          echo "Paquete sin modo servidor."
+
+  # --- Puertas (quality-gates.md) -------------------------------------------
+
+  verify:quick:
+    summary: Formato, análisis estático, exclusiones de watchers y pruebas unitarias.
+    cmds:
+      - task: go:formato
+      - task: frontend:dist
+      - task: go:analisis
+      - task: go:pruebas
+      - task: frontend:comprobar
+
+  verify:impact:
+    summary: Integración de una entrega. Mientras no haya selección por impacto, ejecuta el conjunto afectado completo.
+    cmds:
+      - task: verify:quick
+      - task: bindings:estables
+
+  verify:
+    summary: Cierre o cambio transversal. Conjunto completo aplicable a Windows.
+    cmds:
+      - task: verify:impact
+      - task: test:e2e
+      - task: verify:paquete
+
+  mutacion:
+    summary: Piloto no bloqueante de mutaciones (TST-003, T029). No forma parte de ninguna puerta.
+    cmds:
+      - gremlins unleash ./internal/validation ./internal/preferences
+      - cmd: npx stryker run
+        dir: frontend

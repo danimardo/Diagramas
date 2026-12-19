@@ -97,6 +97,12 @@ func TestIlegibleNoEscribeYRestablece(t *testing.T) {
 	dir := t.TempDir()
 	ruta := filepath.Join(dir, "preferencias.db")
 	basura := []byte("contenido que no es SQLite y no debe tocarse jamás.")
+	// T052 (R1-05): el historial de 002 vive en otra base del mismo directorio.
+	historial := filepath.Join(dir, "historial.db")
+	contenidoHistorial := []byte("historial de 002")
+	if err := os.WriteFile(historial, contenidoHistorial, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(ruta, basura, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -117,6 +123,9 @@ func TestIlegibleNoEscribeYRestablece(t *testing.T) {
 	}
 	if _, err := s.Restablecer(); err != nil {
 		t.Fatalf("restablecer: %v", err)
+	}
+	if d, err := os.ReadFile(historial); err != nil || string(d) != string(contenidoHistorial) {
+		t.Fatalf("restablecer las preferencias no debe tocar historial.db: %v", err)
 	}
 	if s.Ilegible() {
 		t.Fatal("tras restablecer debe volver a Normal")

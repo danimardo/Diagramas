@@ -106,6 +106,47 @@ func TestCodigoRecibidoHostilSeAcota(t *testing.T) {
 	}
 }
 
+// T047 (R1-14): clave y extension también se acotan a [A-Za-z0-9._-]{1,32}.
+func TestCamposAcotadosHostiles(t *testing.T) {
+	r, _, dir := nuevo(t, nil)
+	hostiles := []string{"a b", "x\ny", "<script>", strings.Repeat("k", 33), "", "C:\\Users\\ana", "ñ"}
+	for _, h := range hostiles {
+		r.Registrar("PRF-VALOR-RECHAZADO", "", Campos{"clave": h, "motivo": "valor-no-admitido"})
+	}
+	r.Registrar("PRF-VALOR-RECHAZADO", "", Campos{"clave": "idioma", "motivo": "valor-no-admitido"})
+	r.Registrar("PRF-VALOR-RECHAZADO", "", Campos{"clave": 42, "motivo": "valor-no-admitido"})
+	r.Cerrar()
+	ev := leerEventos(t, dir)
+	if len(ev) != len(hostiles)+2 {
+		t.Fatalf("eventos: %d", len(ev))
+	}
+	for i := range hostiles {
+		if c := ev[i]["campos"].(map[string]any)["clave"]; c != "desconocido" {
+			t.Fatalf("clave hostil %q registrada como %v", hostiles[i], c)
+		}
+	}
+	if c := ev[len(hostiles)]["campos"].(map[string]any)["clave"]; c != "idioma" {
+		t.Fatalf("clave válida alterada: %v", c)
+	}
+	if c := ev[len(hostiles)+1]["campos"].(map[string]any)["clave"]; c != "desconocido" {
+		t.Fatalf("clave no textual registrada como %v", c)
+	}
+}
+
+func TestExtensionAcotada(t *testing.T) {
+	r, _, dir := nuevo(t, nil)
+	r.Registrar("INS-ARGUMENTO-DESCARTADO", "", Campos{"motivo": "extension", "extension": ".exe\u0000malo"})
+	r.Registrar("INS-ARGUMENTO-DESCARTADO", "", Campos{"motivo": "extension", "extension": ".dbml"})
+	r.Cerrar()
+	ev := leerEventos(t, dir)
+	if c := ev[0]["campos"].(map[string]any)["extension"]; c != "desconocido" {
+		t.Fatalf("extensión hostil registrada como %v", c)
+	}
+	if c := ev[1]["campos"].(map[string]any)["extension"]; c != ".dbml" {
+		t.Fatalf("extensión válida alterada: %v", c)
+	}
+}
+
 func TestRutasSembradasNormalizadas(t *testing.T) {
 	r, _, dir := nuevo(t, nil)
 	r.Registrar("FRT-ERROR-NO-CONTROLADO", "", Campos{"componente": `C:\Users\ana\Documentos\x.dbml`, "codigo": "c:/users/ana/y"})

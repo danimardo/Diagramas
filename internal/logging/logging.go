@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -82,6 +83,31 @@ var (
 	usuariosWindows = regexp.MustCompile(`(?i)[a-z]:[\\/]+users[\\/]+[^\\/"\s]+`)
 	codigoSeguro    = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
 )
+
+// camposAcotados son los campos de texto que llegan de fuera (R1-14, T047):
+// fuera del patrón se registran como «desconocido».
+var camposAcotados = map[string]bool{"codigoRecibido": true, "clave": true, "extension": true}
+
+func acotarCampos(campos Campos) Campos {
+	var res Campos
+	for k, v := range campos {
+		if !camposAcotados[k] {
+			continue
+		}
+		if txt, ok := v.(string); ok && codigoSeguro.MatchString(txt) {
+			continue
+		}
+		if res == nil {
+			res = make(Campos, len(campos))
+			maps.Copy(res, campos)
+		}
+		res[k] = "desconocido"
+	}
+	if res == nil {
+		return campos
+	}
+	return res
+}
 
 // Nuevo crea un registrador. No abre el archivo hasta el primer evento.
 func Nuevo(op Opciones) (*Registrador, error) {
@@ -182,6 +208,7 @@ func (r *Registrador) Registrar(codigo, operacion string, campos Campos) {
 		codigo, entrada, operacion = CodigoEventoInvalido, catalogo[CodigoEventoInvalido], ""
 		campos = Campos{"codigoRecibido": recibido}
 	}
+	campos = acotarCampos(campos)
 	if entrada.Nivel == slog.LevelDebug && !r.op.Depuracion {
 		return
 	}

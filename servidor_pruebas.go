@@ -1,0 +1,120 @@
+//go:build server
+
+package main
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"diagramas/services"
+)
+
+// Infraestructura de la server build, que solo usan las pruebas de extremo a
+// extremo (TST-001, T049, R1-29). Nunca entra en la build de escritorio.
+
+const cookieSesion = "diagramas_prueba"
+
+// secretoDeEntorno exige un secreto aleatorio por ejecución en DIAGRAMAS_SECRETO.
+func secretoDeEntorno(v string) (string, error) {
+	if len(v) < 32 {
+		return "", errors.New("DIAGRAMAS_SECRETO debe tener al menos 32 caracteres aleatorios")
+	}
+	return v, nil
+}
+
+func iguales(a, b string) bool {
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
+}
+
+// proteger exige el secreto de la ejecución y el origen de la prueba. La
+// primera carga presenta ?secreto=…, que se canjea por una cookie HttpOnly
+// SameSite=Strict; el resto de peticiones (recursos y llamadas) llevan la
+// cookie. Cualquier cabecera Origin distinta de la de la prueba se rechaza.
+func proteger(secreto, origen string) application.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if o := r.Header.Get("Origin"); o != "" && o != origen {
+				http.Error(w, "origen no admitido", http.StatusForbidden)
+				return
+			}
+			if s := r.URL.Query().Get("secreto"); s != "" {
+				if !iguales(s, secreto) {
+					http.Error(w, "secreto no válido", http.StatusForbidden)
+					return
+				}
+				// Sin Secure: el servidor de pruebas sirve HTTP en 127.0.0.1.
+				http.SetCookie(w, &http.Cookie{ //nolint:gosec // HTTP en el bucle local, solo pruebas
+					Name: cookieSesion, Value: secreto, Path: "/",
+					HttpOnly: true, SameSite: http.SameSiteStrictMode,
+				})
+				http.Redirect(w, r, "/", http.StatusSeeOther)
+				return
+			}
+			c, err := r.Cookie(cookieSesion)
+			if err != nil || !iguales(c.Value, secreto) {
+				http.Error(w, "falta el secreto de la ejecución", http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// sistemaFalso es el contenido de <datos>/sistema.json, con el que las pruebas
+// simulan la apariencia de Windows (UI-TEST-001 y UI-TEST-002).
+type sistemaFalso struct {
+	Tema               string `json:"tema"`
+	Transparencia      *bool  `json:"transparencia"`
+	MovimientoReducido bool   `json:"movimientoReducido"`
+}
+
+func leerSistema(ruta string, porDefecto services.AparienciaSistema) services.AparienciaSistema {
+	datos, err := os.ReadFile(ruta) //nolint:gosec // archivo de la carpeta temporal de la prueba
+	if err != nil {
+		return porDefecto
+	}
+	var s sistemaFalso
+	if json.Unmarshal(datos, &s) != nil {
+		return porDefecto
+	}
+	a := porDefecto
+	if s.Tema != "" {
+		a.Oscuro = s.Tema == "oscuro"
+	}
+	if s.Transparencia != nil {
+		a.Transparencia = *s.Transparencia
+	}
+	a.MovimientoReducido = s.MovimientoReducido
+	return a
+}
+
+// vigilarSistema emite sistema:apariencia cuando cambia sistema.json, como
+// haría Windows al cambiar el tema (SystemThemeChanged).
+func vigilarSistema(ctx context.Context, ruta string, notificar func()) {
+	var ultima time.Time
+	if fi, err := os.Stat(ruta); err == nil { //nolint:gosec // archivo de la carpeta temporal de la prueba
+		ultima = fi.ModTime()
+	}
+	t := time.NewTicker(150 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			fi, err := os.Stat(ruta) //nolint:gosec // archivo de la carpeta temporal de la prueba
+			if err != nil || !fi.ModTime().After(ultima) {
+				continue
+			}
+			ultima = fi.ModTime()
+			notificar()
+		}
+	}
+}

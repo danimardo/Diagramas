@@ -4,7 +4,7 @@ Fase 1 del [plan](plan.md). Entidades de la ventana base y de los servicios tran
 
 ## Preferencias
 
-Dueño: `internal/preferences`. Escritor único: el caso de uso `ActualizarPreferencia`. Almacén: base interna SQLite (D-001-1).
+Dueño: `internal/preferences`. Escritor único: el caso de uso `ActualizarPreferencia`. Almacén: base interna SQLite propia, `preferencias.db` en la carpeta de datos del usuario (D-001-1). El historial de 002 usa otra base, `historial.db`, para que restablecer unas preferencias ilegibles nunca afecte al historial (T052, R1-05).
 
 | Campo | Tipo | Valores | Inicial | Requisito |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ Dueño: `internal/preferences`. Escritor único: el caso de uso `ActualizarPrefe
 
 - **Invariantes.** Un valor fuera del conjunto se rechaza con `PRF-VALOR-NO-ADMITIDO` y no se guarda (UI-TEST-005). Las claves desconocidas se conservan al reescribir (VAL-002). Clave de hasta 64 caracteres y valor de hasta 4 KiB (VAL-003).
 - **Resolución.** `idioma = sistema` se resuelve con el idioma de Windows si es es, en, pt o fr; si no, `es`. `apariencia = sistema` sigue al tema de Windows y cambia con él.
-- **Estados.** *Normal*, *Ilegible* (la base no abre o el esquema no es válido): se usan los valores iniciales en memoria, no se escribe y se ofrece restablecer. El archivo original se renombra a `.ilegible-<instante UTC>` solo al restablecer.
+- **Estados.** *Normal*, *Ilegible* (la base no abre o el esquema no es válido): se usan los valores iniciales en memoria, no se escribe y se ofrece restablecer. Al restablecer solo se renombra `preferencias.db` a `preferencias.db.ilegible-<instante UTC>`; ningún otro archivo de la carpeta cambia (prueba `TestIlegibleNoEscribeYRestablece`).
 
 ## Esquema interno
 
