@@ -86,8 +86,8 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Copias y cifrado (RF-081 a RF-083)
 
-- [ ] T019 [P] [US1] Escribir en rojo las pruebas de copias cifradas en `internal/backups/backups_test.go`: restaurar en otro perfil, clave errónea y copia manipulada rechazadas sin salida en claro (CA-083).
-- [ ] T020 [US1] Implementar en `internal/backups/` las copias manuales y programadas (diez por proyecto), Argon2id con AES-256-GCM por bloques de 1 MiB (R-008) y la clave voluntaria en el llavero mediante `internal/credentials/` (D-002-4), hasta pasar T019.
+- [x] T019 [P] [US1] Escribir en rojo las pruebas de copias cifradas en `internal/backups/backups_test.go`: restaurar en otro perfil, clave errónea y copia manipulada rechazadas sin salida en claro (CA-083).
+- [x] T020 [US1] Implementar en `internal/backups/` las copias manuales y programadas (diez por proyecto), Argon2id con AES-256-GCM por bloques de 1 MiB (R-008) y la clave voluntaria en el llavero mediante `internal/credentials/` (D-002-4), hasta pasar T019.
 
 ### Servicios e interfaz
 
@@ -143,7 +143,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T032 Con T009: `AplicarCambios` devuelve en `DOC-REVISION-OBSOLETA` los cambios desde la revisión base (`CambiosDesde`) para que la vista rebase sus cambios pendientes; Go sigue decidiendo. Prueba primero con dos vistas que editan a la vez sin perder pulsaciones (R1-03; la cola vive en 004 T019).
 - [x] T033 Con T007: un destino bloqueado (antivirus, OneDrive u otro editor) se reintenta tres veces en 1 s y después falla conservando el temporal y el original; declarar en `research.md` la ventana residual entre la comprobación y la sustitución; pruebas de destino bloqueado (R1-10).
 - [ ] T034 Antes de cerrar 002: conservar los 20 borradores más recientes por documento, contar el deshacer dentro del tope de 1 GB y medir D-002-1 y D-002-2 con un corpus; registrar la medición en `docs/mediciones/historial.md` y ajustar las cifras si no se cumplen (R1-11, R1-18).
-- [ ] T035 Con T019: el nonce de cada fragmento es un prefijo aleatorio de 8 bytes por copia más el índice de 32 bits, y el AAD incluye la bandera de último fragmento; pruebas de truncamiento en un límite, reordenación y fragmento final borrado (R1-15).
+- [x] T035 Con T019: el nonce de cada fragmento es un prefijo aleatorio de 8 bytes por copia más el índice de 32 bits, y el AAD incluye la bandera de último fragmento; pruebas de truncamiento en un límite, reordenación y fragmento final borrado (R1-15).
 - [x] T036 Con T013: rechazar flujos alternativos (`archivo:flujo`), nombres con punto o espacio final, nombres reservados con extensión (`con.txt`), nombres cortos con `~`, prefijos `\\?\` y letras de unidad; contar los bytes realmente descomprimidos en streaming; fixtures en el corpus de CA-097 (R1-16).
 - [x] T037 Con T003: copiar `historial.db` a `historial.db.antes-v<N>` antes de migrar y restaurarlo al arrancar si la migración quedó a medias; prueba de interrupción (R1-17).
 - [x] T038 Antes de T020: crear `internal/credentials` con la interfaz `Almacen` (`Guardar`, `Leer`, `Olvidar`), un adaptador del Administrador de credenciales de Windows y otro en memoria para pruebas; prueba primero de guardar, leer, olvidar que elimina el secreto, rechazo y revocación (ADR-004). La consumen 002 T020 y 013 T017 (R1-18, R2-23).

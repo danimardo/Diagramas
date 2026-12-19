@@ -129,7 +129,13 @@ var esquema002 = []string{
 		destino TEXT NOT NULL,
 		creada TEXT NOT NULL,
 		huella TEXT NOT NULL,
-		estado TEXT NOT NULL
+		estado TEXT NOT NULL CHECK (estado IN ('verificada', 'danada')),
+		cifrada INTEGER NOT NULL DEFAULT 0 CHECK (cifrada IN (0, 1))
+	)`,
+	`CREATE TABLE copia_ajuste(
+		proyecto_id TEXT PRIMARY KEY,
+		cifrar INTEGER NOT NULL DEFAULT 0 CHECK (cifrar IN (0, 1)),
+		referencia TEXT
 	)`,
 	`CREATE TABLE preferencia_proyecto(
 		proyecto_id TEXT NOT NULL,
