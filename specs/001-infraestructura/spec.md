@@ -1,6 +1,6 @@
 # Especificación de HU-001 · Infraestructura, Wails y sistema de diseño
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -30,53 +30,95 @@ Con la red desconectada, abrir la ventana, cambiar el tema y recorrer los contro
 - **RF-069**. Ofrecer español, inglés, portugués y francés desde la primera versión, con detección inicial del sistema, selección manual y traducciones ampliables. Conservar el contenido del usuario y las novedades en español con aviso traducido.
 - **CA-069 · EV-069**. Cambiar idioma y comprobar que el código del documento se conserva. Verificar primer inicio en cada idioma y disponibilidad del aviso sin red.
 
+### DS-001 a DS-003 · Sistema de diseño derivado
+
+- **RF-091**. Crear `@diagramas/design-system` derivado de `@becall/design-system` 1.14.0 según [DS-001](../../Historias.md#cambio-006--experiencia-de-uso-y-sistema-de-diseño). Conservar componentes, API, temas y vidrio. Excluir libro de marca, recursos gráficos, Poppins y cualquier identidad de BeCall. Aplicar la paleta «D · Pizarra y teja» de DS-002, con los tokens de editor y los ocho tonos de categoría armonizados, e incluir Inter y JetBrains Mono en el paquete según DS-003. La interfaz solo usa tokens y componentes del sistema.
+- **CA-091 · EV-091**. Revisar el inventario de lo copiado y lo excluido. Buscar en el repositorio y en el paquete instalado los recursos, nombres y fuentes de BeCall y no encontrar ninguno. Medir automáticamente el contraste de cada par de tokens en ambos temas: 4,5:1 en texto y 3:1 en controles, foco y gráficos. Arrancar sin red y comprobar que las fuentes se cargan del paquete. Una regla de análisis rechaza colores y medidas literales en los componentes.
+
+### DS-005 · Apariencia
+
+- **RF-092**. Ofrecer el selector Sistema, Claro y Oscuro. Sin preferencia previa, seguir al sistema y actualizarse cuando este cambie. Conservar Claro u Oscuro elegidos hasta volver a elegir Sistema.
+- **CA-092 · EV-092**. Con un documento sin guardar, cambiar el tema del sistema. La aplicación cambia sin perder texto, selección ni historial. Elegir Oscuro, cambiar el sistema a claro y reiniciar: la aplicación sigue en oscuro.
+
+### DS-004 · Vidrio y efectos
+
+- **RF-093**. Aplicar vidrio en los paneles y mantener siempre opacos el lienzo, el editor y las tablas. Respetar una opacidad mínima que conserve el contraste de RF-091. Ofrecer el ajuste Efectos con Automático, Reducidos y Sin efectos. Automático sigue las preferencias del sistema de transparencia y movimiento. Si el sistema no admite el efecto, usar la variante opaca sin pérdida de función.
+- **CA-093 · EV-093**. Activar en el sistema la reducción de transparencia y la de movimiento. Con Automático, los paneles pasan a opacos y las transiciones a cambios inmediatos. Repetir con cada valor del ajuste y medir el contraste del texto sobre el panel con el fondo más desfavorable.
+
+### OUT-015 y principio VI · Teclado y foco
+
+- **RF-094**. Hacer operables por teclado todos los controles de la ventana base, con orden de foco lógico, foco siempre visible y nombre accesible. Al volver a la ventana, restaurar el foco en el último control activo.
+- **CA-094 · EV-094**. Sin ratón, recorrer la ventana base, cambiar idioma, tema y efectos, y volver al documento. Medir el contraste del indicador de foco. Comprobar con Narrador de Windows el nombre de cada control.
+
+### Decisiones de preparación que entrega 001
+
+Esta funcionalidad entrega la base que aplican las demás. Las decisiones están en [Historias.md](../../Historias.md).
+
+| Decisión | Entrega en 001 | Comprobación |
+|---|---|---|
+| VAL-001 | Zod solo en formularios y validación decisiva en Go, con la versión fijada en el plan. | Casos compartidos con el mismo veredicto en Zod y en Go. |
+| VAL-002 y VAL-003 | Política de campos desconocidos y topes para los métodos expuestos de la ventana base. | Pruebas Go por frontera. Comprobar en el plan cómo decodifica Wails 3.1.0 los campos desconocidos. |
+| VAL-004 | Utilidades de fecha y hora con reloj y zona inyectados. | Cambio de hora y entradas ambiguas. |
+| VAL-006 | Instancia única del escritorio. La segunda solo reenvía archivos validados en Go. | Prueba Go del validador y prueba manual guiada en Windows. |
+| LOG-001, LOG-002 y LOG-005 | Envoltorio de `slog` con catálogo, depuración por defecto antes de 1.0.0 con indicador, rotación de 10 MB, 200 MB y 14 días, y rutas normalizadas. | CA-077 con depuración activa. Límite, purga, disco lleno simulado y rutas sembradas. |
+| TST-001 | *Server build* para extremo a extremo, excluida del paquete. | Comando, etiquetas y comprobación de que el paquete no contiene el servidor. |
+| TST-002 | Prueba primero en el núcleo Go y en los contratos de servicios y bindings. | Registro del fallo previo esperado. |
+| TST-003 | Gremlins y StrykerJS aprobados como dependencias del plan, sin puerta. | Primera medición de tiempo y ruido. |
+| [ARCHITECTURE.md](../../ARCHITECTURE.md) | Copia ajustada de la guía de Go, versión de golangci-lint v2 y `.golangci.yml` de partida. Prueba de regresión de exclusiones de watchers y primera medición de arranque. | La prueba rechaza una copia anidada y una salida generada, y detecta la retirada simulada de la exclusión. |
+
 
 ## Criterios de éxito compartidos
 
 - **OUT-015**. Los flujos principales son utilizables mediante teclado y admiten temas claro y oscuro.
-- **OUT-016**. Los flujos principales se validan en Windows, macOS y Linux.
+- **OUT-016**. Los flujos principales se validan en Windows x64 en la primera versión, y en macOS Apple Silicon y Linux x64 al incorporarlos.
 
 ## Dependencias y límites
 
 - 001 define el inventario de paridad con una versión de referencia registrada y una fila por capacidad, evidencia, responsable y exclusión justificada. 017 lo coteja con las pruebas. No dar por completa la lista a partir del README.
+- HALL-001 sigue abierto y bloquea declarar paridad. Lo resuelve RF-001a.
 
 ## Inventario preliminar de referencia
 
-Escenarios propuestos, pendientes de contraste con la versión etiquetada.
+Escenarios propuestos, todavía sin contrastar con la versión etiquetada. Versión de referencia de todas las filas: Diagrams v0.0.4 (093a4f9). Las «familias» de PAR-029 son los cuatro lenguajes: DBML y ER, secuencias, BPMN y Mermaid.
 
-| ID | Responsable | Capacidad | Comprobación |
-|---|---|---|---|
-| PAR-001 | HU-006 | Cardinalidad ER | Comprobar ambos extremos de una relación uno a muchos tras reabrir. |
-| PAR-002 | HU-005 | Distribución automática | Reordenar sin perder conexiones ni mover elementos externos a la selección. |
-| PAR-003 | HU-007 | Secuencias | Contrastar participantes, orden de mensajes y líneas de vida. |
-| PAR-004 | HU-007 | Activaciones | Conservar inicio y fin de una activación al reabrir. |
-| PAR-005 | HU-007 | Notas | Conservar texto y participante asociado. |
-| PAR-006 | HU-007 | Fragmentos | Distinguir ramas alt y repeticiones loop. |
-| PAR-007 | HU-008 | BPMN textual | Abrir una fuente de texto y recuperar los carriles. |
-| PAR-008 | HU-008 | Flujo BPMN | Conservar eventos, compuertas y destinos de las ramas. |
-| PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. |
-| PAR-010 | HU-004 | Errores en línea | Localizar un error y retirar el aviso al corregirlo. |
-| PAR-011 | HU-004 | Vista previa | Mostrar solo el resultado de la revisión vigente. |
-| PAR-012 | HU-005 | Desplazamiento | Recorrer un modelo extenso sin cambiar coordenadas del modelo. |
-| PAR-013 | HU-005 | Zoom | Variar la escala sin modificar la fuente. |
-| PAR-014 | HU-005 | Encuadre | Mostrar todos los elementos tras alejarse del contenido. |
-| PAR-015 | HU-005 | Minimapa | Identificar el área visible y comprobar que cambia al desplazarse. |
-| PAR-016 | HU-005 | Relaciones bajo el puntero | Destacar conexiones y ofrecer información equivalente con teclado. |
-| PAR-017 | HU-005 | Selección de conexiones | Distinguir la conexión seleccionada mediante clic o teclado. |
-| PAR-018 | HU-005 | Animación de selección | Sustituir la animación por una señal estática con movimiento reducido. |
-| PAR-019 | HU-011 | Importación SQL | Leer DDL y obtener las tablas sin ejecutar sentencias. |
-| PAR-020 | HU-011 | Salida SQL desde DBML | Contrastar las claves del SQL generado con el esquema. |
-| PAR-021 | HU-011 | SVG | Abrir el archivo exportado y cotejar etiquetas. |
-| PAR-022 | HU-011 | PNG | Cotejar dimensiones y fondo con la configuración. |
-| PAR-023 | HU-011 | PDF | Comprobar que la paginación conserva el contenido. |
-| PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. |
-| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. |
-| PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. |
-| PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. |
-| PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. |
-| PAR-029 | HU-001 | Temas | Alternar claro y oscuro en cada familia sin modificar la fuente. |
-| PAR-030 | HU-001 | Uso local | Abrir y editar sin red ni cuenta. |
-| PAR-031 | HU-017 | Privacidad | Comprobar ausencia de telemetría y envío de documentos durante la edición local. |
+- **RF-001a**. Contrastar cada fila con la versión de referencia antes de cerrar 001. Registrar por fila el resultado observado, la evidencia o la exclusión propuesta, y el estado. Una capacidad que solo figura en `main` o en el README se eleva a decisión humana según RF-001.
+- **CA-001a · EV-001a**. Ninguna fila queda en estado «Propuesta» al cerrar 001. Cada fila «Contrastada» enlaza su evidencia. Cada fila «Excluida» tiene un motivo y la aprobación del promotor.
+
+Estados posibles: Propuesta, Contrastada, Verificada (con evidencia ejecutada en 017) y Excluida (con aprobación).
+
+| ID | Responsable | Capacidad | Comprobación | Evidencia | Estado | Exclusión |
+|---|---|---|---|---|---|---|
+| PAR-001 | HU-006 | Cardinalidad ER | Comprobar ambos extremos de una relación uno a muchos tras reabrir. | — | Propuesta | — |
+| PAR-002 | HU-005 | Distribución automática | Reordenar sin perder conexiones ni mover elementos externos a la selección. | — | Propuesta | — |
+| PAR-003 | HU-007 | Secuencias | Contrastar participantes, orden de mensajes y líneas de vida. | — | Propuesta | — |
+| PAR-004 | HU-007 | Activaciones | Conservar inicio y fin de una activación al reabrir. | — | Propuesta | — |
+| PAR-005 | HU-007 | Notas | Conservar texto y participante asociado. | — | Propuesta | — |
+| PAR-006 | HU-007 | Fragmentos | Distinguir ramas alt y repeticiones loop. | — | Propuesta | — |
+| PAR-007 | HU-008 | BPMN textual | Abrir una fuente de texto y recuperar los carriles. | — | Propuesta | — |
+| PAR-008 | HU-008 | Flujo BPMN | Conservar eventos, compuertas y destinos de las ramas. | — | Propuesta | — |
+| PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. | — | Propuesta | — |
+| PAR-010 | HU-004 | Errores en línea | Localizar un error y retirar el aviso al corregirlo. | — | Propuesta | — |
+| PAR-011 | HU-004 | Vista previa | Mostrar solo el resultado de la revisión vigente. | — | Propuesta | — |
+| PAR-012 | HU-005 | Desplazamiento | Recorrer un modelo extenso sin cambiar coordenadas del modelo. | — | Propuesta | — |
+| PAR-013 | HU-005 | Zoom | Variar la escala sin modificar la fuente. | — | Propuesta | — |
+| PAR-014 | HU-005 | Encuadre | Mostrar todos los elementos tras alejarse del contenido. | — | Propuesta | — |
+| PAR-015 | HU-005 | Minimapa | Identificar el área visible y comprobar que cambia al desplazarse. | — | Propuesta | — |
+| PAR-016 | HU-005 | Relaciones bajo el puntero | Destacar conexiones y ofrecer información equivalente con teclado. | — | Propuesta | — |
+| PAR-017 | HU-005 | Selección de conexiones | Distinguir la conexión seleccionada mediante clic o teclado. | — | Propuesta | — |
+| PAR-018 | HU-005 | Animación de selección | Sustituir la animación por una señal estática con movimiento reducido. | — | Propuesta | — |
+| PAR-019 | HU-011 | Importación SQL | Leer DDL y obtener las tablas sin ejecutar sentencias. | — | Propuesta | — |
+| PAR-020 | HU-011 | Salida SQL desde DBML | Contrastar las claves del SQL generado con el esquema. | — | Propuesta | — |
+| PAR-021 | HU-011 | SVG | Abrir el archivo exportado y cotejar etiquetas. | — | Propuesta | — |
+| PAR-022 | HU-011 | PNG | Cotejar dimensiones y fondo con la configuración. | — | Propuesta | — |
+| PAR-023 | HU-011 | PDF | Comprobar que la paginación conserva el contenido. | — | Propuesta | — |
+| PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. | — | Propuesta | — |
+| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. | — | Propuesta | — |
+| PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. | — | Propuesta | — |
+| PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. | — | Propuesta | — |
+| PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. | — | Propuesta | — |
+| PAR-029 | HU-001 | Temas | Alternar claro y oscuro en cada familia sin modificar la fuente. | — | Propuesta | — |
+| PAR-030 | HU-001 | Uso local | Abrir y editar sin red ni cuenta. | — | Propuesta | — |
+| PAR-031 | HU-017 | Privacidad | Comprobar ausencia de telemetría y envío de documentos durante la edición local. | — | Propuesta | — |
 
 ## Diseño de interacción
 
@@ -84,4 +126,6 @@ Consultar [UX-001 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes. RF-001a y RF-091 a RF-094 son nuevos de esta especificación y se trasladarán a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

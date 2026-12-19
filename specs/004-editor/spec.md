@@ -1,6 +1,6 @@
 # Especificación de HU-004 · Editor de código y previsualización
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -37,6 +37,19 @@ Introducir un error y corregirlo antes de recibir el primer diagnóstico. Compro
 
 - **HU-003 y HU-004**. Cancelar un renderizado y editar otra vez. Una respuesta anterior no sustituye la escena de la revisión actual. Conservar el texto ante errores del motor.
 
+### PAR-009 a PAR-011 · Resaltado, errores en línea y vista previa
+
+- **RF-106**. Resaltar la sintaxis de cada lenguaje admitido, al menos palabras clave, identificadores, literales y comentarios, con colores del sistema de diseño ([RF-091](../001-infraestructura/spec.md)) y contraste suficiente en ambos temas. Mostrar los diagnósticos de [RF-101](../003-renderizado/spec.md) en su rango de fuente y retirarlos cuando la revisión vigente ya no los produce. La vista previa muestra solo la escena de la revisión vigente o la última válida marcada como obsoleta ([RF-102](../003-renderizado/spec.md)).
+- **CA-106 · EV-106**. Abrir un documento de cada lenguaje y comprobar que palabras clave y comentarios se distinguen en ambos temas con contraste de 4,5:1. Introducir un error, verlo subrayado en su rango y corregirlo: el aviso desaparece con la nueva revisión. Con un error sin corregir, la vista previa indica que está obsoleta.
+
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 004 |
+|---|---|
+| VAL-001 | Expresiones regulares y filtros de búsqueda se validan en Go. Zod solo da el mensaje inmediato. |
+| VAL-003 | Tope de resultados y de tiempo de búsqueda en proyecto. Superarlo informa sin bloquear la edición. |
+| DS-002 | Colores de resaltado y de gravedad desde tokens, sin depender solo del color para distinguir gravedades. |
+
 ## Criterios de éxito compartidos
 
 - **OUT-001**. El inventario funcional de referencia queda cubierto, salvo exclusiones aprobadas.
@@ -46,10 +59,11 @@ Introducir un error y corregirlo antes de recibir el primer diagnóstico. Compro
 
 - 002 posee la revisión del documento. 004, 005 y 010 la consumen. 005 puede probar la geometría con escenas fijas antes de integrar la persistencia de posiciones de 002.
 - 003 publica el contrato de escena y diagnósticos. 006–009 lo implementan en paralelo. Las pruebas de extremo a extremo de 004 y 005 necesitan adaptadores reales. 011 puede preparar codificadores con escenas de prueba, pero se cierra con los lenguajes reales.
+- Aristas de verificación (A-8): CA-048 resalta el elemento en el lienzo de 005, y RF-051 usa el deshacer de 010. Esos criterios se cierran cuando 005 y 010 estén integrados. Antes se prueban con dobles enumerados que no cuentan como extremo a extremo (TST-001).
 
 ## Inventario preliminar de referencia
 
-Escenarios propuestos, pendientes de contraste con la versión etiquetada.
+Escenarios propuestos, pendientes de contraste con la versión etiquetada según [RF-001a](../001-infraestructura/spec.md). El estado y la evidencia de cada fila se registran en 001.
 
 | ID | Responsable | Capacidad | Comprobación |
 |---|---|---|---|
@@ -63,4 +77,6 @@ Consultar [UX-004 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes. RF-106 es nuevos de esta especificación y se trasladarán a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

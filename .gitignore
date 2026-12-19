@@ -2,10 +2,10 @@
 /CAMBIO-*
 *.bak
 /.local/
-/.claude/
-/.specify/
+# Gobierno de Spec Kit, Claude Code y Antigravity en Git; solo lo personal fuera.
+# El estado local de Spec Kit lo excluye .specify/.gitignore.
+/.claude/settings.local.json
 /.codex/
-/.agents/
 /.aws/
 .env*
 *.key

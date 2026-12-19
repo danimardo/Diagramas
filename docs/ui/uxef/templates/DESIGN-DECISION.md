@@ -1,0 +1,11 @@
+# UX Decision — [ID]
+- Feature / pantalla / fecha / versión:
+- Objetivo y contexto:
+- Reglas aplicables y obligaciones:
+- Alternativa A, pros/contras y riesgos:
+- Alternativa B, pros/contras y riesgos:
+- Elección, justificación y condiciones de reflow:
+- Orden de foco, estados, guardado y errores:
+- Desviaciones SHOULD, motivo, alternativa y responsable:
+- Criterios de aceptación, pruebas y responsables:
+- Estado: propuesta / aprobada / sustituida

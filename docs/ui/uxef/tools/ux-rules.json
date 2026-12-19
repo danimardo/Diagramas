@@ -1,0 +1,629 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "UX-FORM-001",
+      "level": "MUST",
+      "title": "Etiquetas y unidades",
+      "module": "FORMS",
+      "rule": "Cada control tiene nombre accesible y etiqueta visible cuando proceda; explicita unidades, obligatoriedad y formato no evidente.",
+      "acceptance": "Etiqueta asociada, unidad comprensible y estado requerido coherente.",
+      "verification": "DOM/axe y teclado; revisión humana.",
+      "exception": "Solo etiqueta visual oculta si el contexto es inequívoco y se conserva el nombre accesible.",
+      "sources": [
+        "S03",
+        "S04",
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "UX-FORM-002",
+      "level": "SHOULD",
+      "title": "Recorrido secuencial",
+      "module": "FORMS",
+      "rule": "Usa una columna principal para entrada secuencial; no alternes recorrido por filas y columnas sin necesidad.",
+      "acceptance": "Orden visual y tabulación previsibles; campos relacionados son una excepción localizada.",
+      "verification": "Captura y teclado.",
+      "exception": "Configuración profesional con grupos independientes y evidencia de beneficio.",
+      "sources": [
+        "S01",
+        "S02"
+      ]
+    },
+    {
+      "id": "UX-FORM-003",
+      "level": "MUST",
+      "title": "Agrupación semántica",
+      "module": "FORMS",
+      "rule": "Agrupa por objetivos y dependencias, con títulos y fieldset/legend cuando corresponda.",
+      "acceptance": "Cada grupo tiene propósito reconocible; las opciones relacionadas se leen juntas.",
+      "verification": "DOM y revisión de tareas.",
+      "exception": "No crear grupos artificiales para formularios triviales.",
+      "sources": [
+        "S01",
+        "S04",
+        "S09"
+      ]
+    },
+    {
+      "id": "UX-FORM-004",
+      "level": "SHOULD",
+      "title": "Anchura proporcional",
+      "module": "FORMS",
+      "rule": "Dimensiona según contenido esperado y edición, sin imponer ancho completo a puertos, duraciones o códigos cortos.",
+      "acceptance": "Valores válidos, etiquetas y errores legibles; anchura limitada cuando sea útil y fluida en estrecho.",
+      "verification": "DOM y captura; no bloquear por anchura sin contexto.",
+      "exception": "Móvil, ampliación, traducciones largas o limitaciones justificadas.",
+      "sources": [
+        "S02",
+        "S03",
+        "S09"
+      ]
+    },
+    {
+      "id": "UX-FORM-005",
+      "level": "MUST",
+      "title": "Validación recuperable",
+      "module": "FORMS",
+      "rule": "Valida sin borrar entradas; identifica campo, causa y acción; conserva valores no sensibles al fallar.",
+      "acceptance": "Error asociado al campo, resumen si hay múltiples errores, foco razonable y datos conservados.",
+      "verification": "Prueba con datos inválidos y fallo servidor.",
+      "exception": "Secretos pueden requerir reentrada por política de seguridad.",
+      "sources": [
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "UX-FORM-006",
+      "level": "SHOULD",
+      "title": "Ayuda contextual",
+      "module": "FORMS",
+      "rule": "Explica efectos, formatos y valores predeterminados cerca del control; no dependas de placeholder.",
+      "acceptance": "Ayuda visible o descubrible por teclado; mensaje no desaparece al escribir.",
+      "verification": "Revisión visual y teclado.",
+      "exception": "No repetir información evidente.",
+      "sources": [
+        "S01",
+        "S03"
+      ]
+    },
+    {
+      "id": "UX-FORM-007",
+      "level": "MUST NOT",
+      "title": "Solicitar datos redundantes",
+      "module": "FORMS",
+      "rule": "No obligues a repetir información ya disponible en el mismo proceso salvo excepción justificada de seguridad o validez.",
+      "acceptance": "Datos previos seleccionables o rellenados cuando corresponda.",
+      "verification": "Prueba de flujo.",
+      "exception": "Excepciones WCAG 3.3.7 y restricciones legítimas.",
+      "sources": [
+        "S08"
+      ]
+    },
+    {
+      "id": "UX-FORM-008",
+      "level": "SHOULD",
+      "title": "Control adecuado",
+      "module": "FORMS",
+      "rule": "Usa el tipo de control que representa el dato, unidades, rango y cardinalidad; evita selector enorme sin búsqueda.",
+      "acceptance": "Control probado con valores extremos, pegado y teclado.",
+      "verification": "Pruebas funcionales.",
+      "exception": "Restricciones de plataforma justificadas.",
+      "sources": [
+        "S03",
+        "S04"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-001",
+      "level": "MUST",
+      "title": "Reflow",
+      "module": "LAYOUT",
+      "rule": "Permite reorganización sin pérdida de contenido o función; en web cumple WCAG 1.4.10, incluido ancho equivalente a 320 CSS px para scroll vertical.",
+      "acceptance": "Sin scroll bidimensional de página salvo contenido que lo requiere por naturaleza.",
+      "verification": "Viewport y zoom manual.",
+      "exception": "Tablas, mapas y otros casos que requieren dos dimensiones; scroll localizado.",
+      "sources": [
+        "S08"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-002",
+      "level": "SHOULD",
+      "title": "Adaptación al contenedor",
+      "module": "LAYOUT",
+      "rule": "Decide columnas según ancho útil del contenedor, etiquetas, textos largos y zoom, no únicamente ancho de monitor.",
+      "acceptance": "Los grupos se recomponen sin recorte y mantienen orden.",
+      "verification": "Viewports y ventana redimensionada.",
+      "exception": "Plataformas sin soporte: alternativa equivalente.",
+      "sources": [
+        "S05",
+        "S06",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-003",
+      "level": "SHOULD",
+      "title": "Longitud de lectura",
+      "module": "LAYOUT",
+      "rule": "Limita líneas de texto explicativo y campos largos cuando mejora lectura; permite ancho suficiente para editar.",
+      "acceptance": "Texto legible sin líneas interminables ni truncar contenido importante.",
+      "verification": "Captura con cadenas reales largas.",
+      "exception": "Tablas, logs y código requieren otros patrones.",
+      "sources": [
+        "S05",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-004",
+      "level": "SHOULD",
+      "title": "Densidad contextual",
+      "module": "LAYOUT",
+      "rule": "Selecciona espaciado compacto, normal o amplio según tareas; opción de densidad solo si aporta valor.",
+      "acceptance": "Sin saturación ni espacios arbitrarios; controles utilizables a cada densidad.",
+      "verification": "Capturas, tareas y teclado.",
+      "exception": "Espacio vacío intencional para lectura o foco.",
+      "sources": [
+        "S04",
+        "S05",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-005",
+      "level": "MUST",
+      "title": "Orden y no superposición",
+      "module": "LAYOUT",
+      "rule": "Mantén orden de lectura y foco coherentes con distribución; evita que elementos fijos tapen contenido o foco.",
+      "acceptance": "Tabulación lógica; contenido y foco alcanzables.",
+      "verification": "Teclado, zoom, captura.",
+      "exception": "Superposición deliberada de diálogos con manejo de foco.",
+      "sources": [
+        "S08",
+        "S10"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-006",
+      "level": "SHOULD",
+      "title": "Paneles simultáneos",
+      "module": "LAYOUT",
+      "rule": "Usa lista-detalle o panel de apoyo cuando reduce cambios de contexto; colapsa en ventanas pequeñas.",
+      "acceptance": "Selección y contexto preservados al cambiar de tamaño.",
+      "verification": "Prueba de resize y navegación.",
+      "exception": "No añadir panel sin utilidad.",
+      "sources": [
+        "S06"
+      ]
+    },
+    {
+      "id": "UX-LAYOUT-007",
+      "level": "SHOULD",
+      "title": "Espacio útil",
+      "module": "LAYOUT",
+      "rule": "Examina espacio infrautilizado y scroll evitable; compara distribución alternativa antes de extender controles.",
+      "acceptance": "Justificación de área libre y estructura en pantallas complejas.",
+      "verification": "Capturas a 1280, 1920 y ultrawide si aplica.",
+      "exception": "Lectura enfocada, flujos secuenciales o baja cantidad de datos.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-NAV-001",
+      "level": "MUST",
+      "title": "Arquitectura de información",
+      "module": "NAVIGATION",
+      "rule": "Organiza por objetivos del usuario y no por tablas de BD; usa nombres comprensibles.",
+      "acceptance": "Cada sección tiene propósito y destino coherente.",
+      "verification": "Escenarios de búsqueda y revisión.",
+      "exception": "Ninguna unilateral.",
+      "sources": [
+        "S07",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-NAV-002",
+      "level": "SHOULD",
+      "title": "Despliegue progresivo",
+      "module": "NAVIGATION",
+      "rule": "Mantén funciones frecuentes visibles; oculta detalles avanzados solo si no impide descubrirlos.",
+      "acceptance": "Lo esencial y errores se ven; avanzado se abre y conserva estado.",
+      "verification": "Pruebas de descubrimiento.",
+      "exception": "Expertos que comparan ajustes simultáneos.",
+      "sources": [
+        "S11"
+      ]
+    },
+    {
+      "id": "UX-NAV-003",
+      "level": "SHOULD",
+      "title": "Navegación interna",
+      "module": "NAVIGATION",
+      "rule": "Para grupos independientes extensos evalúa pestañas, anclas o navegación secundaria; evita esconder dependencias críticas.",
+      "acceptance": "El usuario encuentra y cambia sección sin perder estado; errores fuera de vista se señalan.",
+      "verification": "Prueba navegación y guardado.",
+      "exception": "Una página corta o lectura continua.",
+      "sources": [
+        "S07",
+        "S10",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-NAV-004",
+      "level": "MUST",
+      "title": "Estado y foco",
+      "module": "NAVIGATION",
+      "rule": "Las pestañas, acordeones y diálogos cumplen semántica, estados y teclado del patrón aplicable.",
+      "acceptance": "Foco y roles correctos, panel activo anunciado.",
+      "verification": "Teclado, DOM y lector.",
+      "exception": "Alternativa nativa equivalente.",
+      "sources": [
+        "S08",
+        "S10"
+      ]
+    },
+    {
+      "id": "UX-NAV-005",
+      "level": "SHOULD",
+      "title": "Contexto navegable",
+      "module": "NAVIGATION",
+      "rule": "Preserva selección, filtros y posición cuando se vuelve a un listado; ofrece enlaces a secciones cuando tenga sentido.",
+      "acceptance": "Volver restaura contexto permitido.",
+      "verification": "Pruebas de ida y vuelta.",
+      "exception": "No persistir datos sensibles o estado obsoleto.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-001",
+      "level": "MUST",
+      "title": "Límites de guardado",
+      "module": "INTERACTION",
+      "rule": "El guardado refleja la unidad transaccional real; muestra pendiente, guardando, éxito o fallo.",
+      "acceptance": "No hay confirmación antes de respuesta; errores conservan datos y permiten reintento seguro.",
+      "verification": "Prueba éxito/fallo/red y concurrencia.",
+      "exception": "Ninguna.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-002",
+      "level": "MUST",
+      "title": "Cambios sin guardar",
+      "module": "INTERACTION",
+      "rule": "Evita pérdida silenciosa al cambiar sección, cerrar o navegar.",
+      "acceptance": "Se conserva borrador o hay confirmación útil antes de descartar.",
+      "verification": "Prueba de navegación interna y cierre.",
+      "exception": "Autoguardado fiable y reversible con estado visible.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-003",
+      "level": "MUST",
+      "title": "Operaciones de riesgo",
+      "module": "INTERACTION",
+      "rule": "Diferencia acciones destructivas; confirma según impacto, ofrece deshacer si viable y exige autorización real en backend.",
+      "acceptance": "Prueba permiso denegado, confirmación y cancelación.",
+      "verification": "Funcional y seguridad.",
+      "exception": "Operaciones reversibles de bajo riesgo pueden usar deshacer.",
+      "sources": [
+        "S08",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-004",
+      "level": "MUST",
+      "title": "Estados completos",
+      "module": "INTERACTION",
+      "rule": "Diseña carga, vacío, error, sin permiso, éxito y progreso cuando apliquen.",
+      "acceptance": "Estados visibles y accesibles, acciones de recuperación apropiadas.",
+      "verification": "Pruebas con fixtures y fallos.",
+      "exception": "Marca N/A con motivo si no existe el estado.",
+      "sources": [
+        "S08",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-005",
+      "level": "SHOULD",
+      "title": "Modal y panel",
+      "module": "INTERACTION",
+      "rule": "Elige edición en línea para cambios simples, panel lateral para conservar contexto y página completa para edición compleja.",
+      "acceptance": "El flujo de edición preserva selección y foco.",
+      "verification": "Prueba apertura, cierre y error.",
+      "exception": "Modal requerido para decisión breve y bloqueante.",
+      "sources": [
+        "S06",
+        "S10",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-006",
+      "level": "SHOULD",
+      "title": "Productividad",
+      "module": "INTERACTION",
+      "rule": "Ofrece atajos descubribles, acciones masivas y persistencia de preferencias si tareas repetitivas lo justifican.",
+      "acceptance": "Atajos no interfieren con teclado nativo ni accesibilidad; operaciones masivas reportan fallos parciales.",
+      "verification": "Pruebas con roles y teclado.",
+      "exception": "No añadir automatización peligrosa o inútil.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-INT-007",
+      "level": "MUST NOT",
+      "title": "Interacciones engañosas",
+      "module": "INTERACTION",
+      "rule": "No ocultes errores, cambies contexto inesperadamente, ni simules éxito o progreso no confirmado.",
+      "acceptance": "Los estados reflejan resultados reales.",
+      "verification": "Pruebas de fallo, latencia y cambios de foco.",
+      "exception": "Ninguna.",
+      "sources": [
+        "S08",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-A11Y-001",
+      "level": "MUST",
+      "title": "Objetivo WCAG",
+      "module": "ACCESSIBILITY",
+      "rule": "Para web, verifica criterios aplicables WCAG 2.2 A y AA; registra alcance y evidencias manuales.",
+      "acceptance": "Matriz de criterios; no declarar conformidad si hay incumplimientos o pruebas pendientes.",
+      "verification": "axe + revisión humana/tecnologías de asistencia.",
+      "exception": "Nativa: adaptación de plataforma y normativa aplicable.",
+      "sources": [
+        "S08",
+        "S12"
+      ]
+    },
+    {
+      "id": "UX-A11Y-002",
+      "level": "MUST",
+      "title": "Teclado y foco",
+      "module": "ACCESSIBILITY",
+      "rule": "Operación por teclado sin trampas; foco visible, lógico y no totalmente oculto.",
+      "acceptance": "Completar tareas sin ratón; foco restaurado al cerrar diálogos.",
+      "verification": "Teclado manual, DOM.",
+      "exception": "Excepciones normativas específicas, no preferencias.",
+      "sources": [
+        "S08",
+        "S10"
+      ]
+    },
+    {
+      "id": "UX-A11Y-003",
+      "level": "MUST",
+      "title": "Contraste y señal",
+      "module": "ACCESSIBILITY",
+      "rule": "Cumple contraste aplicable; no uses solo color para comunicar estado.",
+      "acceptance": "Texto normal 4.5:1, grande 3:1, elementos no textuales aplicables 3:1; respeta excepciones WCAG.",
+      "verification": "axe, contraste manual en fondos complejos.",
+      "exception": "Solo excepciones normativas.",
+      "sources": [
+        "S08"
+      ]
+    },
+    {
+      "id": "UX-A11Y-004",
+      "level": "MUST",
+      "title": "Objetivos de puntero",
+      "module": "ACCESSIBILITY",
+      "rule": "Cumple WCAG 2.5.8: objetivos de 24×24 CSS px o alternativa permitida (espaciado u otra excepción).",
+      "acceptance": "Controles y acciones evaluados con criterio completo.",
+      "verification": "Geometría y revisión manual.",
+      "exception": "Excepciones de 2.5.8.",
+      "sources": [
+        "S08"
+      ]
+    },
+    {
+      "id": "UX-A11Y-005",
+      "level": "MUST",
+      "title": "Semántica y avisos",
+      "module": "ACCESSIBILITY",
+      "rule": "Usa HTML nativo cuando sea viable, nombres/roles/estados correctos y avisos accesibles sin exceso.",
+      "acceptance": "Estado, errores y controles comprensibles con lector.",
+      "verification": "axe y lector de pantalla.",
+      "exception": "Controles personalizados con equivalencia comprobada.",
+      "sources": [
+        "S08",
+        "S10"
+      ]
+    },
+    {
+      "id": "UX-A11Y-006",
+      "level": "SHOULD",
+      "title": "Movimiento y ergonomía",
+      "module": "ACCESSIBILITY",
+      "rule": "Respeta reduced motion cuando exista; elimina animación no esencial y verifica ampliación y temas.",
+      "acceptance": "Sin información dependiente de animaciones ni cortes por escalado.",
+      "verification": "Preferencias del sistema y pruebas.",
+      "exception": "Movimiento esencial accesible.",
+      "sources": [
+        "S08",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-VIS-001",
+      "level": "MUST",
+      "title": "Identidad visual",
+      "module": "VISUAL",
+      "rule": "Reutiliza tokens y componentes del sistema de diseño; no introduzcas estilos paralelos sin aprobación.",
+      "acceptance": "Sin nuevos valores arbitrarios donde existan tokens equivalentes.",
+      "verification": "Lint y diff.",
+      "exception": "Nuevo token aprobado y documentado.",
+      "sources": [
+        "S05",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-VIS-002",
+      "level": "SHOULD",
+      "title": "Jerarquía",
+      "module": "VISUAL",
+      "rule": "Utiliza escala tipográfica, proximidad y alineación para destacar propósito y acciones primarias.",
+      "acceptance": "Título y acción principal reconocibles, grupos claros.",
+      "verification": "Captura y revisión de tareas.",
+      "exception": "Vistas deliberadamente densas con jerarquía equivalente.",
+      "sources": [
+        "S05",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-VIS-003",
+      "level": "SHOULD",
+      "title": "Sobriedad",
+      "module": "VISUAL",
+      "rule": "Evita tarjetas anidadas, separadores, iconos, sombras y glassmorphism sin función.",
+      "acceptance": "Cada recurso visual tiene propósito; transparencia conserva contraste.",
+      "verification": "Revisión visual claro/oscuro.",
+      "exception": "Identidad o función justificada.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-VIS-004",
+      "level": "SHOULD",
+      "title": "Ritmo y proporción",
+      "module": "VISUAL",
+      "rule": "Alinea elementos relacionados, aplica espaciado por tokens y evita botones primarios desproporcionados.",
+      "acceptance": "Sin saltos arbitrarios de alineación o escala.",
+      "verification": "Captura y revisión CSS.",
+      "exception": "Necesidad táctil o llamada a acción particular.",
+      "sources": [
+        "S05",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-DATA-001",
+      "level": "SHOULD",
+      "title": "Tabla o tarjeta",
+      "module": "DATA",
+      "rule": "Usa tabla para comparación estructurada y tarjetas para exploración de entidades con contenido variable.",
+      "acceptance": "Comparaciones importantes visibles; encabezados inequívocos.",
+      "verification": "Prueba con datos reales anonimizados y extremos.",
+      "exception": "Visualización alternativa justificada.",
+      "sources": [
+        "S10",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-DATA-002",
+      "level": "MUST",
+      "title": "Filtros y resultados",
+      "module": "DATA",
+      "rule": "Muestra filtros activos, resultados y estados vacíos; distingue ausencia de datos de ausencia de coincidencias.",
+      "acceptance": "Restablecer filtros y recuperar resultados es posible.",
+      "verification": "Prueba filtros y error.",
+      "exception": "Ninguna para pantallas con filtros.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-DATA-003",
+      "level": "MUST",
+      "title": "Tablas accesibles",
+      "module": "DATA",
+      "rule": "Usa encabezados semánticos, ordenación anunciada y controles accesibles; scroll horizontal localizado si necesario.",
+      "acceptance": "Lector y teclado alcanzan datos y acciones.",
+      "verification": "DOM, axe, teclado.",
+      "exception": "Grid interactivo con patrón APG completo.",
+      "sources": [
+        "S08",
+        "S10"
+      ]
+    },
+    {
+      "id": "UX-DATA-004",
+      "level": "SHOULD",
+      "title": "Dashboard accionable",
+      "module": "DATA",
+      "rule": "Prioriza indicadores vinculados a decisiones; muestra unidades, período, fuente, estado y comparación pertinente.",
+      "acceptance": "Cada indicador tiene propósito, contexto y alternativa textual.",
+      "verification": "Revisión de datos y usuario.",
+      "exception": "Vista exploratoria justificada.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-DATA-005",
+      "level": "SHOULD",
+      "title": "Grandes volúmenes",
+      "module": "DATA",
+      "rule": "Usa paginación o virtualización cuando sea necesario; preserva selección y estado de acciones masivas.",
+      "acceptance": "Prueba volumen, teclado y selección entre páginas.",
+      "verification": "Pruebas funcionales y rendimiento.",
+      "exception": "Listado pequeño.",
+      "sources": [
+        "P"
+      ]
+    },
+    {
+      "id": "UX-PLAT-001",
+      "level": "SHOULD",
+      "title": "Escritorio profesional",
+      "module": "PLATFORMS",
+      "rule": "Considera ventanas pequeñas, ultrawide, DPI, atajos, foco y menús nativos cuando proceda.",
+      "acceptance": "Prueba resize y escalado del sistema en plataformas objetivo.",
+      "verification": "Prueba nativa y webview.",
+      "exception": "Limitaciones de plataforma documentadas.",
+      "sources": [
+        "S05",
+        "S06",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-PLAT-002",
+      "level": "SHOULD",
+      "title": "Móvil",
+      "module": "PLATFORMS",
+      "rule": "Prioriza tareas esenciales, controles táctiles, teclado virtual, áreas seguras y navegación de plataforma.",
+      "acceptance": "Prueba orientación, teclado y tamaño objetivo.",
+      "verification": "Dispositivo o emulador.",
+      "exception": "Plataforma sin soporte de orientación justificada.",
+      "sources": [
+        "S06",
+        "S08",
+        "P"
+      ]
+    },
+    {
+      "id": "UX-PLAT-003",
+      "level": "MUST",
+      "title": "Adaptación tecnológica",
+      "module": "PLATFORMS",
+      "rule": "No asumas que una prueba de navegador valida integración nativa, permisos o empaquetado.",
+      "acceptance": "Pruebas específicas de plataforma donde apliquen.",
+      "verification": "Ejecutar build objetivo y flujos.",
+      "exception": "Sin acceso: registrar no verificado.",
+      "sources": [
+        "P"
+      ]
+    }
+  ]
+}

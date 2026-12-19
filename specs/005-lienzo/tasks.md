@@ -1,0 +1,98 @@
+---
+description: "Tareas de 005 Lienzo, estilos y distribución"
+---
+
+# Tareas · 005 Lienzo, estilos y distribución
+
+**Entrada**: [plan](plan.md) aprobado el 19-12-2026, [especificación](spec.md), [ui-spec](ui-spec.md) (UI-DEC-010), [investigación](research.md), [modelo de datos](data-model.md), [servicios](contracts/servicios.md) y [guía de validación](quickstart.md).
+
+**Pruebas**: obligatorias, con prueba primero (TST-002).
+
+**Organización**: una historia, HU-005 (US1). **Requisitos previos**: fase 2 de 001, T009 y T010 de 002 (revisiones y deshacer), y T007 y T011 de 003 (contrato y anfitrión JS).
+
+## Formato: `[ID] [P?] [Historia] Descripción`
+
+- **[P]**: se puede ejecutar en paralelo.
+- **[US1]**: HU-005.
+- **Reserva humana**: requiere autorización expresa.
+
+---
+
+## Fase 1: Preparación
+
+- [ ] T001 Añadir @xyflow/svelte 2.1.0, konva 10.14.0, dagre 3.1.1 y elkjs 0.12.2, con las versiones de `docs/versiones.md`.
+- [ ] T002 Preparar en `tests/piloto-dibujo/` el banco de pruebas en WebView2 con 1.000 tablas y 3.000 relaciones, para medir los FPS de navegación y zoom con @xyflow y con konva.
+- [ ] T003 Reserva humana (D-005-2): con el informe de T002, confirmar @xyflow para grafos y konva para secuencias si alcanzan 45 FPS o más. Si no los alcanzan, decidir la alternativa.
+
+---
+
+## Fase 2: Base de la funcionalidad
+
+- [ ] T004 [P] Escribir en rojo en `internal/styles/styles_test.go` las pruebas de precedencia (vista manual > manual > regla > estilo > tipo > tema) y del origen de cada valor:
+  - `ValorResuelto.origen` según `data-model.md`;
+  - un color libre exige contraste validado (`AjusteEstilo.valor`).
+  - `ReglaCondicional.orden` (gana la primera) y `EstiloReutilizable.propiedades` según `data-model.md`.
+- [ ] T005 Implementar `internal/styles/` hasta pasar T004.
+
+---
+
+## Fase 3: Historia 1. Organizar el lienzo con estilos y distribución sin tocar la fuente (P1) 🎯 MVP
+
+**Objetivo**: estilos con su origen, distribución manual, automática e inteligente, complemento visual con historial compartido, paneles y vista estructurada.
+
+**Comprobación independiente**: escenarios 1 a 9 de la [guía](quickstart.md).
+
+### Distribución (RF-107)
+
+- [ ] T006 [P] [US1] Escribir en rojo en `internal/layout/layout_test.go` las pruebas de distribución con una escena de cruces conocida:
+  - en modo inteligente, los elementos fijados no se mueven y el desplazamiento medio es menor;
+  - las coordenadas externas a la selección no cambian (CA-LIENZO-01);
+  - `SolicitudDistribucion.modo` según `data-model.md`.
+- [ ] T007 [US1] Implementar `internal/layout/` con dagre y elkjs en el anfitrión JS de 003 (D-005-1) y los modos manual, automático e inteligente, hasta pasar T006.
+
+### Complemento visual (RF-043, RF-044)
+
+- [ ] T008 [P] [US1] Escribir en rojo en `services/complemento_test.go` la prueba de integración que aplica estilos y posiciones y compara la fuente byte a byte (CA-043). Debe incluir `ComplementoVisual.revisionVisual` con el historial compartido y `origen=lienzo`.
+- [ ] T009 [US1] Implementar `services/complemento.go` (`AplicarCambiosVisuales`) y `services/distribucion.go` (`DistribucionService`). La reorganización completa crea una versión y se deshace en un paso (CA-107). Deben pasar T008.
+
+### Lienzo e interfaz (RF-017, RF-105)
+
+- [ ] T010 [US1] Implementar en `frontend/src/features/lienzo/` el dibujo con el motor de T003, la selección, la cuadrícula, el minimapa y la señal estática con movimiento reducido (PAR-018).
+- [ ] T011 [P] [US1] Implementar la sección Estilo del inspector (UI-DEC-010), con el origen de cada valor y la acción de quitar el ajuste, en `frontend/src/features/inspector/`.
+- [ ] T012 [P] [US1] Implementar en `frontend/src/features/paneles/` las divisiones, el movimiento de pestañas entre paneles y ventanas, maximizar y restaurar, y las distribuciones guardadas.
+- [ ] T013 [P] [US1] Implementar la vista estructurada en `frontend/src/features/estructura/`, operable por teclado y con extremos y cardinalidad legibles por Narrador (RF-105).
+- [ ] T014 [US1] Escribir y pasar UI-TEST-029 a UI-TEST-034 y el escenario 5 en `tests/e2e/lienzo.spec.ts`.
+
+---
+
+## Fase 4: Cierre
+
+- [ ] T015 Reserva humana: recorridos nativos de los escenarios 7 (dos monitores, solo teclado), 8 (Narrador con 50 tablas) y 9 (sin efectos), con evidencia.
+- [ ] T016 Convertir `tests/piloto-dibujo/` en el banco reutilizable `tests/rendimiento/fps/` tras registrar D-005-2 (R1-24) y ejecutar `wails3 task verify`.
+
+## Dependencias y orden
+
+- **Piloto de dibujo.** T002 → T003 → T010.
+- **Núcleo.** T005←T004 y T007←T006. T009 depende de T005 y T007.
+- **Interfaz.** T011 a T013 dependen de T009.
+- **Consumidores.** 006 a 010 usan el lienzo, el complemento y la distribución.
+
+## Ejecución en paralelo
+
+```text
+T002 y T004 a la vez; T006 y T008 a la vez; T011, T012 y T013 a la vez.
+```
+
+## Estrategia
+
+1. **MVP.** Estilos y complemento sin tocar la fuente (T004, T005, T008 y T009) con el lienzo (T010).
+2. **Después.** Distribución, paneles y vista estructurada.
+
+## Correcciones de la revisión independiente de planes
+
+Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../revision-independiente-planes.md). Cada tarea indica antes de qué tarea se ejecuta; la verificación final de la funcionalidad las incluye. No se renumera ninguna tarea anterior.
+
+**Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
+
+- [ ] T017 Antes de T004: generar `frontend/src/design-system/tokens.json` con los colores de lienzo de cada tema desde los tokens CSS y embeberlo en `internal/styles`; prueba de coincidencia en `tests/tokens/` (R1-23).
+- [ ] T018 Antes de T009: prueba en rojo de superficie y contrato de `DistribucionService` en `services/distribucion_test.go` (R1-20).

@@ -1,0 +1,59 @@
+# Modelo de datos · 002 Persistencia, proyectos e historial
+
+Fase 1 del [plan](plan.md). PRO-001 contrastado en [R-001](research.md#r-001--contraste-de-pro-001-y-pro-002-hall-005). Instantes en UTC con RFC 3339 (VAL-004).
+
+## Portable: proyecto en carpeta o `.diagramas`
+
+### Manifiesto
+
+Contrato en [manifiesto](contracts/manifiesto.md). Campos: `formato`, `producto`, `proyecto.id`, `proyecto.nombre`, `documentos[]` y `vistas[]`. Las propiedades desconocidas se conservan (VAL-002, RF-080).
+
+### Documento del proyecto
+
+| Campo | Regla |
+|---|---|
+| id | UUID estable; no cambia al mover, renombrar ni convertir el proyecto. |
+| ruta | Relativa al proyecto. |
+| tipo | `dbml`, `mermaid`, `plantuml`, `bpmn` y los que añadan otras funcionalidades. |
+| vinculado | Booleano; la ruta del vínculo nunca va en el manifiesto (RF-098). |
+
+### Complemento visual
+
+`nombre.extensión.diagramas.json` con posiciones y estilos por identificador de elemento, con su versión de formato (RF-045).
+
+## Local: base interna (esquema 2)
+
+| Tabla | Campos | Invariante |
+|---|---|---|
+| documento | id PK, proyecto_id?, ruta_local?, revision, huella_base?, tamano_base?, modificado_base? | Una identidad por documento, también sin nombre. La huella base es la de lo último leído o escrito. |
+| vista | id PK, documento_id FK, ventana, estado (JSON local) | La navegación es independiente por vista. |
+| contenido | hash PK (SHA-256), datos BLOB comprimido, tamano | Inmutable. Se borra cuando ningún punto ni grupo de deshacer lo referencia. |
+| punto | id PK, documento_id FK, contenido_hash FK, clase, creado, etiqueta? | Las clases `borrador`, `manual` y `emergencia` no se purgan automáticamente. |
+| deshacer | documento_id FK, secuencia, grupo, origen, contenido_hash FK, posicion_actual | PK (documento_id, secuencia). Retención según D-002-1. |
+| operacion | id PK, proyecto_id?, tipo, estado, creada | Se registra antes de la primera escritura. |
+| elemento | operacion_id FK, documento_id FK, ruta_relativa, hash_previo?, hash_final, respaldo? | PK (operacion_id, documento_id). |
+| sesion | ventana, orden, documento_id, activo, disposicion | Se reescribe al cerrar y cada 30 s con cambios. |
+| reciente | clave PK, tipo, nombre, ultimo_uso | Sin rutas en registros ni diagnósticos. |
+| confianza | proyecto_id, recurso, lectura, escritura, concedida | Nunca viaja (RF-022). |
+| vinculo | documento_id, ruta_local | Solo local (RF-098). |
+| copia | id PK, proyecto_id, destino, creada, huella, estado | Diez por proyecto por defecto (RF-081). |
+| preferencia_proyecto | proyecto_id, clave, valor | Excepciones locales (RF-018a). |
+
+## Estados del documento
+
+```text
+limpio ──editar──▶ modificado ──guardar──▶ guardando ──ok──▶ limpio
+                       │                       ├──conflicto──▶ en conflicto ──resolver──▶ limpio | modificado
+                       │                       └──fallo──▶ fallo al guardar ──reintentar──▶ guardando
+                       └──error de sintaxis──▶ modificado (guardado automático suspendido)
+```
+
+Solo lectura es un atributo independiente con su motivo: formato incompatible, recuperación pendiente, proyecto ajeno o modo restringido.
+
+## Estados de una operación multidocumento (RF-090)
+
+`preparada → aplicando → verificando → cerrada`. Desde `aplicando` o `verificando`, una interrupción lleva a `revirtiendo` o a `manual` tras contrastar cada destino con sus huellas. Los respaldos se liberan solo en `cerrada`.
+
+## Retención (RF-009, RF-088)
+
+90 días, 100 versiones por documento y 1 GB en total. Se purgan primero los puntos `automatico` más antiguos. Si solo quedan objetos protegidos, se avisa sin borrar. Cachés: renderizado 500 MB y miniaturas 100 MB, reconstruibles.

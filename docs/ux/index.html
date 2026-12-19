@@ -1,22 +1,204 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagramas · Estudio de ventas</title>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagramas · Prototipo de espacio de trabajo</title>
 <style>
-*{box-sizing:border-box}body{--paper:#fff;--bg:#f4f6fa;--ink:#17243c;--muted:#586880;--line:#dce3ed;--grid:#c9d4e4;--accent:#414ccc;--soft:#eceeff;--ok:#087359;--warn:#984508;--bad:#b43243;margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 "Segoe UI",sans-serif}body.dark{color-scheme:dark;--paper:#192337;--bg:#111a2b;--ink:#edf3ff;--muted:#acbcd4;--line:#34435e;--grid:#354762;--accent:#abb4ff;--soft:#303963;--ok:#63e2ba;--warn:#ffc486;--bad:#ff9da7}
-button,input,select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 13px}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;white-space:nowrap}button:hover,.active{background:var(--soft);color:var(--accent)}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #3485ff;outline-offset:2px}.primary{background:#4753d7;border-color:transparent;color:white}.primary:hover{color:white;background:#333eae}.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}.row,header,footer,.bar{display:flex;align-items:center;gap:12px}.grow{flex:1}.plain{background:transparent;border:0;padding:8px}header{height:60px;background:#111b32;color:#fff;padding:0 20px;gap:16px}header b{font-size:19px;letter-spacing:-.7px}header .plain{color:#e6eeff}header .plain:hover,nav button:hover{background:#304161;color:white}header small{color:#adc0db}.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;background:var(--soft);color:var(--accent)}header .badge{background:#273654;color:#bacdf0}.logo{width:30px;height:30px}.sep{height:22px;border-right:1px solid #46536c}
-main{display:flex;height:calc(100dvh - 60px)}nav{display:flex;flex-direction:column;gap:10px;padding:14px 9px;width:72px;background:#111b32;color:#bbcae1}nav button{font-size:11px;flex-direction:column;border:none;background:none;gap:4px;padding:10px 0}nav button.on{color:#91f5de;background:#253c55}nav .icon{width:21px;height:21px}article{min-width:0;flex:1;display:flex;flex-direction:column;overflow:auto}.bar{min-height:56px;background:var(--paper);border-bottom:1px solid var(--line);padding:0 18px}.bar strong{font-size:15px}.muted,small{color:var(--muted)}small{font-size:12px}.seg{display:flex;border-radius:9px;padding:3px;background:var(--bg);border:1px solid var(--line)}.seg button{padding:5px 11px;background:none;border:0;color:var(--muted);font-size:13px}.seg .active{background:var(--paper);box-shadow:0 1px 4px #08163221;color:var(--accent)}
-#work{flex:1;display:flex;min-height:0}aside{width:clamp(280px,25vw,420px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--paper)}.sub{padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}.sub .icon{color:var(--accent)}.code{flex:1;overflow:auto;position:relative;font:14px/1.78 Consolas,monospace;tab-size:2}pre,textarea{font:inherit;margin:0;white-space:pre;padding:16px 16px 24px 50px;min-width:100%;min-height:100%;border:0}textarea{position:absolute;inset:0;background:transparent;color:transparent;caret-color:var(--ink);resize:none;overflow:auto;outline-offset:-3px!important}textarea::selection{background:#808cfa59}pre{pointer-events:none;position:absolute;overflow:hidden;width:100%;height:100%}pre i{color:var(--muted);width:32px;text-align:right;display:inline-block;margin-left:-50px;margin-right:18px;font:12px/24.92px Consolas,monospace}pre b{color:var(--accent)}pre em{color:var(--ok);font-style:normal}pre span{color:var(--warn)}
-#stage{flex:1;overflow:hidden;position:relative;background:radial-gradient(var(--grid) .85px,transparent 1px) center/18px 18px;touch-action:none;cursor:grab}#world{width:960px;height:640px;position:absolute;transform-origin:0 0}.box{position:absolute;width:234px;border:1px solid var(--line);background:var(--paper);border-radius:12px;box-shadow:0 4px 12px #11274c0d,0 1px 2px #11274c12;overflow:hidden}.box.sel{outline:2px solid var(--accent);outline-offset:3px}.box button{justify-content:flex-start;background:var(--paper);width:100%;border:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 14px;cursor:move;font-size:16px}.box button:focus-visible{outline-offset:-4px}.box button:before{content:'';position:absolute;top:0;left:0;height:48px;width:5px;background:var(--tone)}.box button svg{color:var(--tone)}.field{display:flex;align-items:center;gap:7px;padding:0 14px;height:32px;font-size:14px}.field:last-child{margin-bottom:7px}.key{width:20px;font:bold 10px Consolas;color:var(--warn)}.fk{color:var(--accent)}.field small{margin-left:auto;font:12px Consolas;color:var(--muted)}.float{position:absolute;background:var(--paper);border:1px solid var(--line);box-shadow:0 3px 12px #0f24481a;border-radius:10px;padding:4px;gap:2px;cursor:default}.zoom{bottom:18px;left:18px}.tools{right:18px;top:16px}.legend{position:absolute;bottom:20px;right:20px;color:var(--muted);font-size:12px;background:var(--bg);padding:4px}.ok{color:var(--ok)}.bad{color:var(--bad)}footer{min-height:32px;background:var(--paper);border-top:1px solid var(--line);padding:0 16px;font-size:12px;color:var(--muted)}
-.page{width:min(1060px,100%);padding:36px 5%;margin:0 auto}h1{font-size:29px;letter-spacing:-.8px;margin:6px 0}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0 20px;color:var(--muted)}.panel,dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}.item{padding:15px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.item:last-child{border:0}.item b{display:block}.tile{background:var(--soft);color:var(--accent);border-radius:10px;padding:13px;display:grid;place-items:center}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}dialog{margin:auto;width:min(480px,95vw);box-shadow:0 20px 90px #0003}dialog::backdrop{background:#07182c88}label{display:block;margin:10px 0}input[type=checkbox]{accent-color:#4954d8;width:17px;height:17px;vertical-align:middle}input[type=text],select{width:100%;margin-top:5px}#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#14263f;color:white;padding:13px 20px;border-radius:10px;z-index:5}.sql{padding:16px;min-height:0;background:var(--bg);font:14px/1.6 Consolas,monospace;white-space:pre-wrap;position:static;border-radius:8px} [hidden]{display:none!important}
-@media(max-width:980px){.wide,.legend{display:none}.bar{gap:6px;padding:0 10px}header{gap:9px}.two{grid-template-columns:1fr}}
-@media(max-width:740px){main{flex-direction:column-reverse}nav{width:100%;height:60px;flex-direction:row;justify-content:space-evenly;padding:0;gap:0}nav button{flex:1}nav .grow,.mobile{display:none}header{padding:0 10px}header b{font-size:16px}.bar{flex-wrap:wrap;padding:6px;min-height:48px}.seg button{padding:5px 7px}#work{flex-direction:column}aside{width:100%;height:36%;border-bottom:1px solid var(--line)}aside:only-child{height:100%}.page{padding:20px 12px}.panel{padding:16px}.row{gap:6px}.zoom{bottom:6px;left:6px}.tools{top:6px;right:6px}footer{padding:0 8px}.item{gap:10px}}
+/* Tokens DS-002 «D · Pizarra y teja». Los nombres anticipan @diagramas/design-system (RF-091). */
+:root{
+  --bg:#F6F5F3;--surface:#FFFFFF;--surface2:#EEECE8;--border:#D8D4CD;--control-border:#84807A;
+  --text:#1D1E22;--muted:#55565C;--primary:#2F5A8A;--on-primary:#FFFFFF;--accent:#B5532E;--accent-text:#9E4A2A;
+  --canvas:#FAF9F7;--grid:#E5E2DC;--relation:#6A6E76;--add:#1D7344;--remove:#B3261E;--change:#875700;--loss:#A03E00;
+  --cat-1:#2F5A8A;--cat-2:#B5532E;--cat-3:#1D7344;--cat-4:#7A4F9A;--cat-5:#8A6400;--cat-6:#2B7272;--cat-7:#A03E5C;--cat-8:#5B6470;
+  --shadow:0 6px 20px rgb(29 30 34 / .10),0 1px 3px rgb(29 30 34 / .08);
+  --font-ui:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --font-code:"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+  --glass-alpha:80%;--blur:18px;--radius:8px;--dur:.16s;
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#121417;--surface:#1A1D21;--surface2:#23262B;--border:#3A3E45;--control-border:#80858E;
+  --text:#ECEBE8;--muted:#ADADB0;--primary:#86A9D6;--on-primary:#0E1520;--accent:#E59A77;--accent-text:#E59A77;
+  --canvas:#15171A;--grid:#26292E;--relation:#989CA4;--add:#62C38F;--remove:#F28B82;--change:#E3B45C;--loss:#F2A268;
+  --cat-1:#86A9D6;--cat-2:#E59A77;--cat-3:#62C38F;--cat-4:#C3A0E0;--cat-5:#E3B45C;--cat-6:#6CC6C4;--cat-7:#F09AB4;--cat-8:#A9B0BA;
+  --shadow:0 6px 20px rgb(0 0 0 / .45),0 1px 3px rgb(0 0 0 / .4);
+  color-scheme:dark;
+}
+:root[data-effects=opaque]{--glass-alpha:100%;--blur:0px;--dur:0s}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{min-width:1024px;min-height:640px;background:var(--bg);color:var(--text);font:14px/1.5 var(--font-ui);display:flex;flex-direction:column;overflow:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover:not(:disabled){background:var(--surface2)}
+button:disabled{cursor:not-allowed;color:var(--muted)}
+button.primary{background:var(--primary);color:var(--on-primary);font-weight:600}
+button.primary:hover:not(:disabled){background:var(--primary);filter:brightness(.92)}
+button.outline{border-color:var(--control-border)}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass{background:color-mix(in srgb,var(--surface) var(--glass-alpha),transparent);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.15);backdrop-filter:blur(var(--blur)) saturate(1.15)}
+.opaque{background:var(--surface)}
+.muted{color:var(--muted)}small{font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;border:1px solid var(--control-border);color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* UI-REG-001 · simulación del marco y menú nativos */
+.titlebar{height:32px;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:12px}
+.titlebar .grow{flex:1}.winbtn{width:46px;height:32px;border-radius:0;justify-content:center;color:var(--muted)}
+.menubar{display:flex;gap:2px;padding:0 6px;height:30px;align-items:center;background:var(--surface);border-bottom:1px solid var(--border)}
+.menubar>div{position:relative}.menubar button{padding:3px 9px;font-size:13px}
+.menu{position:absolute;top:28px;left:0;min-width:240px;z-index:30;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:4px;display:flex;flex-direction:column}
+.menu button{justify-content:space-between;width:100%;padding:6px 10px}.menu kbd{font:12px var(--font-ui);color:var(--muted)}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0;width:100%}
+
+/* Espacio de trabajo */
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:48px auto 1fr auto}
+.activity{grid-column:1}.side{grid-column:2}.center{grid-column:3}.inspector{grid-column:4}
+.activity{display:flex;flex-direction:column;gap:4px;padding:6px 4px;border-right:1px solid var(--border)}
+.activity button{width:40px;height:40px;justify-content:center;padding:0;color:var(--muted);position:relative}
+.activity button[aria-pressed=true]{color:var(--primary);background:var(--surface2)}
+.activity button[aria-pressed=true]::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--primary)}
+.activity .count{position:absolute;right:2px;top:2px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--on-primary);font-size:10px;font-weight:700;display:grid;place-items:center}
+:root[data-theme=dark] .activity .count{color:#1A1D21}
+.activity .grow{flex:1}
+.side{width:260px;border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.panel-title{display:flex;align-items:center;gap:6px;padding:10px 12px 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tree{list-style:none;margin:0;padding:0 6px 10px}.tree ul{list-style:none;margin:0;padding-left:18px}
+.tree button{width:100%;justify-content:flex-start;padding:3px 8px;border-radius:4px}
+.tree button[aria-current=true]{background:var(--surface2);color:var(--primary);font-weight:600}
+.tree .type{margin-left:auto;font:12px var(--font-code);color:var(--muted)}
+.card{margin:6px 10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.card b{display:block}.card .row{margin-top:8px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.grow{flex:1}
+.env{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600}
+.env.prod{color:var(--remove)}.env.dev{color:var(--add)}
+.lvl{font-size:12px;font-weight:600}.lvl.alta{color:var(--remove)}.lvl.media{color:var(--change)}.lvl.baja{color:var(--muted)}
+
+.center{display:flex;flex-direction:column;min-width:0;min-height:0}
+/* UI-REG-011 */
+.banner{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border-bottom:2px solid var(--change);font-size:13px}
+.banner .icon{color:var(--change)}
+/* UI-REG-004 */
+.tabs{display:flex;align-items:stretch;gap:2px;padding:4px 6px 0;border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden}
+.tab{display:flex;align-items:center;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0}
+.tab[aria-selected=true]{background:var(--surface);border-color:var(--border);margin-bottom:-1px}
+.tab>button:first-child{padding:6px 4px 6px 10px;border-radius:6px 0 0 0}
+.tab .close{padding:4px;margin-right:4px;color:var(--muted)}
+.dirty{color:var(--accent-text);font-weight:700}
+/* UI-REG-005 */
+.docbar{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid var(--border);min-height:40px}
+.seg{display:inline-flex;border:1px solid var(--control-border);border-radius:6px;padding:2px}
+.seg button{padding:3px 10px;border-radius:4px;font-size:13px}.seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+/* UI-REG-006 */
+.docarea{flex:1;min-height:0;display:flex;background:var(--surface)}
+.code{position:relative;flex:0 0 clamp(300px,34%,520px);border-right:1px solid var(--border);background:var(--surface);font:13px/22px var(--font-code)}
+.code.full{flex:1}
+.code pre,.code textarea{position:absolute;inset:0;margin:0;padding:12px 12px 24px 56px;white-space:pre;font:inherit;tab-size:2;border:0;overflow:auto}
+.code pre{pointer-events:none;color:var(--text)}
+.code textarea{background:transparent;color:transparent;caret-color:var(--text);resize:none;outline-offset:-2px}
+.code textarea::selection{background:color-mix(in srgb,var(--primary) 30%,transparent)}
+.code pre i{display:inline-block;width:36px;margin-left:-48px;margin-right:12px;text-align:right;font-style:normal;color:var(--muted)}
+.code pre .kw{color:var(--primary);font-weight:600}.code pre .ty{color:var(--add)}.code pre .at{color:var(--accent-text)}
+.code pre .err{text-decoration:wavy underline var(--remove);text-underline-offset:4px}
+.stage{flex:1;position:relative;overflow:hidden;background:var(--canvas) radial-gradient(var(--grid) 1px,transparent 1.2px) 0 0/20px 20px;touch-action:none;cursor:grab}
+.stage.obsolete::after{content:"Vista obsoleta · se muestra la última escena válida";position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--change);color:var(--change);font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px}
+.world{position:absolute;transform-origin:0 0}
+.box{position:absolute;width:230px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.box.sel{outline:2px solid var(--primary);outline-offset:2px}
+.box>button{width:100%;border-radius:0;justify-content:flex-start;padding:9px 12px;font-weight:600;border-bottom:1px solid var(--border);border-left:5px solid var(--tone);cursor:move}
+.box>button:focus-visible{outline-offset:-3px}
+.field{display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;font-size:13px}
+.field .k{width:22px;font:600 11px var(--font-code);color:var(--accent-text)}.field .k.fk{color:var(--primary)}
+.field small{margin-left:auto;font:12px var(--font-code);color:var(--muted)}
+.float{position:absolute;display:flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.float.tools{top:12px;right:12px}.float.zoom{left:12px;bottom:12px;align-items:center}
+.legend{position:absolute;right:12px;bottom:12px;font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px}
+.page{flex:1;overflow:auto;padding:28px 36px;background:var(--surface)}
+.page h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}.page h2{font-size:16px;margin:24px 0 8px}
+.page p{margin:4px 0 12px;color:var(--muted);max-width:72ch}
+.list{border:1px solid var(--border);border-radius:var(--radius);max-width:760px}
+.list>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border)}.list>div:last-child{border:0}
+fieldset{border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin:0 0 12px;max-width:760px}
+legend{font-weight:600;padding:0 4px}
+fieldset label{display:inline-flex;align-items:center;gap:6px;margin-right:18px}
+input[type=radio],input[type=checkbox]{accent-color:var(--primary);width:16px;height:16px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1000px}
+.sql{font:13px/1.6 var(--font-code);background:var(--surface2);border-radius:6px;padding:12px;white-space:pre-wrap;margin:8px 0}
+.risk{color:var(--remove);font-weight:600}
+/* UI-REG-009 */
+.bottom{height:150px;border-top:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.bottom [role=tablist]{display:flex;gap:2px;padding:2px 8px;border-bottom:1px solid var(--border)}
+.bottom [role=tab]{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-radius:0;border-bottom:2px solid transparent}
+.bottom [role=tab][aria-selected=true]{color:var(--text);border-bottom-color:var(--primary)}
+.bottom .content{overflow:auto;padding:6px 10px;font-size:13px}
+.diag{display:flex;gap:8px;width:100%;justify-content:flex-start}.diag .icon{color:var(--remove)}
+/* UI-REG-008 */
+.inspector{width:280px;border-left:1px solid var(--border);overflow:auto;padding-bottom:12px}
+.prop{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;padding:4px 12px;font-size:13px}.prop dt{color:var(--muted)}.prop dd{margin:0;word-break:break-word}
+/* UI-REG-010 */
+.status{height:26px;display:flex;align-items:center;gap:14px;padding:0 10px;border-top:1px solid var(--border);font-size:12px;background:var(--surface)}
+.status button{padding:0 6px;font-size:12px;height:22px}
+.ok{color:var(--add)}.bad{color:var(--remove)}.warn{color:var(--change)}
+/* UI-REG-012 / UI-REG-013 */
+dialog{border:1px solid var(--border);border-radius:12px;padding:20px 22px;width:min(520px,92vw);color:var(--text);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgb(18 20 23 / .45)}
+dialog h2{margin:0 0 6px;font-size:18px}dialog p{color:var(--muted);margin:4px 0 12px}
+dialog label{display:block;margin:8px 0}dialog input[type=text],dialog select{width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--control-border);border-radius:6px;background:var(--surface)}
+dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.overlay{position:fixed;z-index:40;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:8px}
+.palette{top:72px;left:50%;transform:translateX(-50%);width:min(560px,90vw)}
+.palette input{width:100%;padding:8px 10px;border:1px solid var(--control-border);border-radius:6px;background:var(--surface)}
+.palette ul{list-style:none;margin:6px 0 0;padding:0;max-height:320px;overflow:auto}
+.palette li button{width:100%;justify-content:space-between}.palette li[aria-selected=true] button{background:var(--surface2)}
+.notifs{right:12px;bottom:34px;width:360px}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:var(--text);color:var(--bg);z-index:50;font-size:13px}
+@media (max-width:1279px){.code{flex-basis:clamp(280px,40%,420px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<header><svg class="logo" viewBox="0 0 32 32"><path d="M7 7H24V25H7ZM7 7L24 25" stroke="#7eeed5" stroke-width="2.5" fill="none"/><g fill="#7eeed5"><rect x="2" y="2" width="10" height="10" rx="3"/><rect x="19" y="20" width="10" height="10" rx="3"/><circle cx="24" cy="7" r="4"/><circle cx="7" cy="25" r="4"/></g></svg><b>Diagramas</b><span class="sep mobile"></span><span class="mobile" id="project">Comercio</span><small class="wide">/</small><span class="wide">Modelo de ventas</span><span class="grow"></span><span class="badge">Prototipo</span><div id="actions" class="row"></div></header>
-<main><nav aria-label="Secciones"></nav><article></article></main><dialog></dialog><div id="toast" role="status" hidden></div>
+</head>
+<body>
+<div class="titlebar" aria-hidden="true">
+  <svg class="icon" viewBox="0 0 24 24" style="color:var(--primary)"><path d="M4 4H11V11H4ZM13 13H20V20H13ZM11 7.5H16.5V13M7.5 11V16.5H13"/></svg>
+  <span id="wintitle"></span><span class="grow"></span><small class="muted">Simulación del marco nativo de Windows</small>
+  <span class="winbtn">—</span><span class="winbtn">▢</span><span class="winbtn">✕</span>
+</div>
+<nav class="menubar" aria-label="Menú de la aplicación" id="menubar"></nav>
+<div class="workspace" id="workspace">
+  <nav class="activity glass" aria-label="Actividades" id="activity" data-region="Actividades"></nav>
+  <aside class="side glass" id="side" aria-label="Panel lateral" data-region="Panel lateral"></aside>
+  <main class="center" id="center">
+    <div class="banner" id="banner" role="alert" hidden></div>
+    <div class="tabs glass" role="tablist" aria-label="Documentos abiertos" id="tabs" data-region="Pestañas"></div>
+    <div class="docbar glass" id="docbar"></div>
+    <div class="docarea" id="docarea" data-region="Documento"></div>
+    <section class="bottom glass" id="bottom" aria-label="Panel inferior" data-region="Panel inferior"></section>
+  </main>
+  <aside class="inspector glass" id="inspector" aria-label="Inspector" data-region="Inspector"></aside>
+</div>
+<footer class="status" id="status" data-region="Barra de estado"></footer>
+<dialog id="dialog" class="opaque"></dialog>
+<div class="overlay palette glass" id="palette" role="dialog" aria-label="Paleta de órdenes" hidden></div>
+<div class="overlay notifs glass" id="notifs" role="dialog" aria-label="Centro de notificaciones" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script>
-const $=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const paths={Inicio:'M3 10L12 3 21 10V21H15V14H9V21H3Z',Editor:'M3 3H10V9H3ZM14 15H21V21H14ZM10 6H18V15M6 9V18H14',Datos:'M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12',Cambios:'M7 3V21M3 7L7 3 11 7M17 21V3M13 17L17 21 21 17',Ajustes:'M3 7H8M12 7H21M3 17H14M18 17H21M8 4H12V10H8ZM14 14H18V20H14Z',sol:'M12 7a5 5 0 1 0 .1 0M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M5 19L6 18M18 6L19 5',salir:'M12 15V3M7 8L12 3 17 8M4 13V20H20V13',tabla:'M3 4H21V20H3ZM3 10H21M9 10V20',menos:'M5 12H19',mas:'M5 12H19M12 5V19',fit:'M9 4H4V9M15 4H20V9M4 15V20H9M15 20H20V15',code:'M8 6L2 12 8 18M16 6L22 12 16 18',undo:'M9 5L3 11 9 17M3 11H15Q21 11 21 19',edit:'M4 16L16 4 20 8 8 20H4ZM13 7L17 11',bell:'M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20H14',save:'M4 3H17L21 7V21H4ZM8 3V9H16V3M8 21V14H17V21'}
-const icon=n=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>',btn=(n,t,fn,c='plain',show=false)=>'<button class="'+c+'" title="'+t+'" aria-label="'+t+'" onclick="'+fn+'">'+(n?icon(n):'')+(show?t:'')+'</button>'
-let docTitle='ventas.dbml';let page='Editor',mode='Dividido',name='Comercio',sel=1,compact=false,scale=1,dx=0,dy=0,drag=null,tm,historyList=[],models=[],dirty=false,valid=true
-const base=`Table clientes {
+'use strict'
+const $=s=>document.querySelector(s)
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const P={explorador:'M3 6H9L11 8H21V19H3Z',estructura:'M4 5H10M4 12H10M4 19H10M14 5H20M14 12H20M14 19H20',conexiones:'M4 6C4 2 20 2 20 6S4 10 4 6V18C4 22 20 22 20 18V6M4 12C4 16 20 16 20 12',catalogo:'M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20H14',ajustes:'M12 9A3 3 0 1 0 12.1 9M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M5 19L7 17M17 7L19 5',
+tabla:'M3 4H21V20H3ZM3 10H21M9 10V20',undo:'M9 5L3 11 9 17M3 11H15Q21 11 21 19',redo:'M15 5L21 11 15 17M21 11H9Q3 11 3 19',save:'M4 3H17L21 7V21H4ZM8 3V9H16V3M8 21V14H17V21',export:'M12 15V3M7 8L12 3 17 8M4 13V20H20V13',edit:'M4 16L16 4 20 8 8 20H4Z',detail:'M4 6H20M4 12H14M4 18H10',reset:'M4 4V9H9M4 9A8 8 0 1 1 6 17',
+menos:'M5 12H19',mas:'M5 12H19M12 5V19',fit:'M9 4H4V9M15 4H20V9M4 15V20H9M15 20H20V15',close:'M6 6L18 18M18 6L6 18',warn:'M12 3L22 20H2ZM12 10V14M12 17V17.5',error:'M12 3A9 9 0 1 0 12.1 3M9 9L15 15M15 9L9 15',lock:'M6 11H18V21H6ZM8 11V7A4 4 0 0 1 16 7V11',inspector:'M3 4H21V20H3ZM15 4V20',panel:'M3 4H21V20H3ZM3 15H21'}
+const icon=(n,label)=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P[n]+'"/></svg>'+(label?'<span class="sr">'+label+'</span>':'')
+
+/* ---------- Estado ---------- */
+const S={theme:'sistema',effects:'auto',activity:'explorador',inspector:true,bottom:true,bottomTab:'problemas',
+  tabs:[{id:'bienvenida',title:'Bienvenida'},{id:'doc',title:'ventas.dbml'}],active:'doc',mode:'Dividido',
+  sel:1,compact:false,scale:1,dx:0,dy:0,restricted:false,dirty:false,history:[],future:[],
+  conns:[{id:'dev',name:'Ventas · PostgreSQL',env:'Desarrollo',read:false},{id:'prod',name:'Facturación · SQL Server',env:'Producción',auto:false}],
+  activeEnv:null,notifs:[],ops:[true,true,false],sim:null,narrow:false,lastFocus:null}
+let source=`Table clientes {
   id int [pk]
   nombre varchar
   email varchar
@@ -51,89 +233,215 @@ Table productos {
   precio decimal
   stock int
 }`
-let source=base,positions,origin=[[22,65],[363,65],[704,65],[363,383],[704,383]],dark=false
-function msg(t){clearTimeout(tm);$('#toast').textContent=t;$('#toast').hidden=false;tm=setTimeout(()=>$('#toast').hidden=true,3200)}
+const origin=[[20,40],[330,40],[640,40],[330,330],[640,330]]
+let positions=origin.map(p=>[...p]),models=[],problems=[],ratio=1,drag=null
+
+/* ---------- Analizador del subconjunto DBML del prototipo ---------- */
 function parse(s){
-let a=[],cur
-for(let line of s.split('\n')){
-let l=line.trim(),m;if(!l)continue
-if(!cur&&(m=l.match(/^Table +(\w+) *\{$/))){cur={n:m[1],f:[]};a.push(cur)}
-else if(cur&&l==='}'&&cur.f.length)cur=null
-else if(cur&&(m=l.match(/^(\w+) +(\w+)(?: +\[(pk|ref: *> *(\w+)\.(\w+))\])?$/)))cur.f.push(m.slice(1))
-else return false}
-if(cur||!a.length||new Set(a.map(t=>t.n)).size!==a.length)return false
-for(let t of a)if(new Set(t.f.map(f=>f[0])).size!==t.f.length||t.f.some(f=>f[3]&&!a.some(x=>x.n===f[3]&&x.f.some(y=>y[0]===f[4]))))return false
-models=a;sel=Math.min(sel,a.length-1);return true}
-function reset(){positions=origin.map(a=>[...a]);dx=dy=0;scale=1}
-reset();parse(source)
-function openBox(title,body){let d=$('dialog');d.innerHTML='<div class="row"><h2 class="grow">'+title+'</h2><button class="plain" aria-label="Cerrar" onclick="this.closest(\'dialog\').close()">✕</button></div>'+body;if(!d.open)d.showModal()}
-function hide(){$('dialog').close()}
-function theme(){document.body.classList.toggle('dark');if($('#world'))draw();if(page==='Ajustes')go(page)}
-function go(p){page=p;$('#project').textContent=name;$('#actions').innerHTML=btn('sol','Alternar tema','theme()')+btn('bell','Avisos','alerts()')+btn('salir','Exportar','exportBox()','primary',true)
-$('nav').innerHTML=['Inicio','Editor','Datos','Cambios','Ajustes'].map(n=>(n==='Ajustes'?'<div class="grow"></div>':'')+btn(n,n,"go('"+n+"')",n===p?'on':'',true)).join('')
-if(p==='Editor')editor();else section(p)}
-function editor(){
-$('article').innerHTML='<div class="bar">'+icon('tabla')+'<strong class="mobile">'+esc(docTitle)+'</strong><small id="state" class="wide"></small><div class="grow"></div><div class="seg">'+['Código','Dividido','Lienzo'].map(x=>btn('',x,"mode=\'"+x+"\';editor()",x===mode?'active':'',true)).join('')+'</div>'+btn('undo','Deshacer cambio','undo()')+btn('save','Guardar fuente DBML','save()')+'</div><div id="work">'+(mode==='Lienzo'?'':'<aside><div class="row sub">'+icon('code')+'<b>Fuente</b><div class="grow"></div><span class="badge">DBML</span></div><div class="code"><pre aria-hidden="true"></pre><textarea aria-label="Fuente DBML" wrap="off" spellcheck="false"></textarea></div></aside>')+(mode==='Código'?'':'<div id="stage"><div id="world"></div><div class="row float tools">'+btn('edit','Editar tabla seleccionada','editTable()')+btn('tabla','Alternar detalle','compact=!compact;draw()')+btn('Editor','Restablecer distribución','reset();draw()')+'</div><div class="row float zoom">'+btn('menos','Reducir','zoom(.85)')+'<button class="plain" id="pct" onclick="scale=1;draw()"></button>'+btn('mas','Ampliar','zoom(1.18)')+btn('fit','Encuadrar','fit()')+'</div><div class="legend">PK · Primaria　 FK · Externa</div></div>')+'</div><footer><span id="status" role="status"></span><span class="grow"></span><span id="count"></span><span class="wide">Local · Datos de ejemplo</span></footer>'
-let a=$('textarea');if(a){a.value=source;a.oninput=()=>{remember();source=a.value;refresh()};a.onscroll=sync}
-let stage=$('#stage');if(stage){stage.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.91)};stage.onpointerdown=start;stage.onpointermove=move;stage.onpointerup=()=>drag=null;stage.onpointerleave=()=>drag=null;stage.onlostpointercapture=()=>drag=null}
-refresh()}
-function sync(){let a=$('textarea'),p=$('pre');p.scrollTop=a.scrollTop;p.scrollLeft=a.scrollLeft}
-function remember(){historyList.push(source);if(historyList.length>100)historyList.shift();dirty=true}
-function undo(){if(!historyList.length)return msg('Sin cambios anteriores');source=historyList.pop();dirty=true;editor()}
-function refresh(){valid=parse(source);$('#state').textContent=dirty?'• Sin descargar':'';$('#status').className=valid?'ok':'bad';$('#status').textContent=valid?'✓  Modelo válido':'Revisa la sintaxis o referencias · Última vista válida';$('#count').textContent=models.length+' tablas · '+models.flatMap(t=>t.f).filter(f=>f[3]).length+' relaciones'
-if($('textarea')){$('pre').innerHTML=source.split('\n').map((l,i)=>'<i>'+(i+1)+'</i>'+esc(l).replace(/\bTable\b/g,'<b>Table</b>').replace(/\b(int|varchar|date|decimal)\b/g,'<em>$1</em>').replace(/\[.*?\]/g,'<span>$&</span>')).join('\n')+'\n';sync()}draw()}
-function pos(i){return positions[i]??(positions[i]=[22+341*(i%3),720+310*Math.floor((i-5)/3)])}
-function bounds(){let xs=models.map((t,i)=>pos(i)[0]),ys=models.map((t,i)=>pos(i)[1]);return [Math.min(0,...xs),Math.min(0,...ys),Math.max(960,...xs.map(x=>x+252)),Math.max(640,...ys.map((y,i)=>y+80+32*models[i].f.length))]}
-function fit(){scale=1;dx=dy=0;draw()}
-function zoom(f){scale=Math.max(.4,Math.min(4,scale*f));draw()}
-let ratio=1
-function draw(){let w=$('#world'),s=$('#stage');if(!w)return
-let [x,y,r,b]=bounds(),width=r-x,height=b-y
-ratio=Math.min((s.clientWidth-24)/width,(s.clientHeight-68)/height)*scale;ratio=Math.max(.1,ratio)
-w.style.transform='translate('+(dx+(s.clientWidth-width*ratio)/2-x*ratio)+'px,'+(dy+(s.clientHeight-height*ratio)/2-y*ratio)+'px) scale('+ratio+')'
-$('#pct').textContent=Math.round(ratio*100)+'%'
-let links='',boxes='',colors=['#248b91','#6366ef','#d08830','#9e67ce','#2985cd']
-models.forEach((t,i)=>{let [a,b]=pos(i)
-t.f.forEach((f,j)=>{if(!f[3])return
-let k=models.findIndex(q=>q.n===f[3]),[c,d]=pos(k),color=sel===i||sel===k?'var(--accent)':'#8296b4',path
-if(Math.abs(a-c)>255){let start=a+(a<c?234:0),end=c+(a<c?0:234),mid=(start+end)/2,sy=b+(compact?24:65+32*j),ey=d+(compact?24:65+32*models[k].f.findIndex(v=>v[0]===f[4]));path='M'+start+' '+sy+'H'+mid+'V'+ey+'H'+end}
-else{let sy=b+(compact?24:65+j*32),ey=d+(compact?24:65);path='M'+a+' '+sy+'H'+(Math.min(a,c)-43)+'V'+ey+'H'+c}
-links+='<path d="'+path+'" stroke="'+color+'" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-start="url(#dot)" marker-end="url(#dot)"/>'})
-boxes+='<section style="--tone:'+colors[i%5]+';left:'+a+'px;top:'+b+'px" class="box '+(sel===i?'sel':'')+'"><button data-i="'+i+'" title="Seleccionar · Doble clic para editar" onkeydown="keyTable(event,'+i+')" ondblclick="editTable()">'+icon('tabla')+esc(t.n)+'</button>'+(compact?'':t.f.map(f=>'<div class="field"><span class="key '+(f[3]?'fk':'')+'">'+(f[3]?'FK':f[2]?'PK':'')+'</span>'+esc(f[0])+'<small>'+esc(f[1])+'</small></div>').join(''))+'</section>'})
-w.innerHTML='<svg width="960" height="640" style="overflow:visible;position:absolute"><defs><marker id="dot" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5"><circle cx="2.5" cy="2.5" r="1.8" fill="#7586cb"/></marker></defs>'+links+'</svg>'+boxes}
-function keyTable(e,i){sel=i;if(e.key==='Enter'||e.key===' '){e.preventDefault();editTable();return}let q={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key];if(q){e.preventDefault();positions[i]=pos(i).map((v,j)=>v+q[j]);draw();$('[data-i="'+i+'"]').focus({preventScroll:true})}}
-function start(e){if(e.target.closest('.float'))return
-let el=e.target.closest('[data-i]'),i=el?+el.dataset.i:-1;if(i>=0){sel=i;document.querySelectorAll('.box').forEach((q,j)=>q.classList.toggle('sel',i===j))}
-drag=[i,e.clientX,e.clientY,...(i<0?[dx,dy]:pos(i))];if(i<0)$('#stage').setPointerCapture(e.pointerId)}
-function move(e){if(!drag||!e.buttons)return;let [i,x,y,a,b]=drag;if(i<0){dx=a+e.clientX-x;dy=b+e.clientY-y}else positions[i]=[a+(e.clientX-x)/ratio,b+(e.clientY-y)/ratio];draw()}
-window.onresize=draw
-function editTable(){if(!valid)return msg('Corrige la fuente antes de editar el lienzo.')
-let t=models[sel];openBox('Editar tabla','<p>Al cambiar el nombre se actualizarán también sus referencias en la fuente.</p><form onsubmit="renameTable(event)"><label>Nombre de la tabla<input type="text" id="rename" pattern="[A-Za-z_][A-Za-z_0-9]*" required value="'+t.n+'"></label><p class="bad" id="problem"></p><button class="primary">Aplicar en el modelo</button></form>')}
-function renameTable(e){e.preventDefault();let n=$('#rename').value,o=models[sel].n;if(n===o)return hide();if(models.some(t=>t.n===n))return $('#problem').textContent='Ya existe una tabla con ese nombre.'
-remember();source=source.replace(new RegExp('(Table +|> *)'+o+'(?= *[{.])','g'),(_,a)=>a+n);hide();editor();msg('Fuente y relaciones actualizadas')}
-function download(file,str,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([str],{type}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function save(){download(docTitle,source,'text/plain');dirty=false;if($('#state'))$('#state').textContent=''}
-function exportBox(){openBox('Exportar modelo','<p>Descarga del ejemplo actual. El archivo DBML incluye la fuente, sin las posiciones del lienzo.</p><label>Formato<select id="format"><option>DBML</option><option '+(!valid?'disabled':'')+'>SVG</option></select></label><p>El SVG incluye las tablas y sus relaciones.</p><button class="primary" onclick="out()">Descargar archivo</button>')}
-function out(){if($('#format').value==='DBML'){save();hide();return}
-let [x,y,r,b]=bounds(),v='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x-60,y-20,r-x+90,b-y+50].join(' ')+'" font-family="Segoe UI, sans-serif" font-size="14"><rect x="'+(x-60)+'" y="'+(y-20)+'" width="100%" height="100%" fill="#f3f6fa"/>'
-models.forEach((t,i)=>t.f.forEach((f,j)=>{if(!f[3])return;let [a,h]=pos(i),[c,d]=pos(models.findIndex(q=>q.n===f[3])),m=a===c?a-42:(a+c+234)/2
-v+='<path d="M'+(a+(a<c?234:0))+' '+(h+64+32*j)+'H'+m+'V'+(d+64+32*models.find(t=>t.n===f[3]).f.findIndex(q=>q[0]===f[4]))+'H'+(c+(c<a?234:0))+'" stroke="#5766bf" stroke-width="2" fill="none"/>'}))
-models.forEach((t,i)=>{let [a,h]=pos(i);v+='<g transform="translate('+a+' '+h+')"><rect width="234" height="'+(56+32*t.f.length)+'" rx="10" stroke="#a9b5ce" fill="white"/><text x="12" y="30" fill="#3946b7" font-weight="bold">'+t.n+'</text>'+t.f.map((f,j)=>'<text x="12" y="'+(68+32*j)+'">'+(f[3]?'FK ':f[2]?'PK ':'')+f[0]+' · '+f[1]+'</text>').join('')+'</g>'})
-download(docTitle.replace(/\.[^.]+$/,'')+'.svg',v+'</svg>','image/svg+xml');hide()}
-let checked=[true,true,false],online=false,sim=false,prod=false,reminders=false
-function item(ic,title,detail,action){return '<div class="row item"><div class="tile">'+icon(ic)+'</div><div class="grow"><b>'+title+'</b><small>'+detail+'</small></div>'+action+'</div>'}
-function alerts(){openBox('Notificaciones','<span class="badge">Ejemplo · Ventas</span><h2>3 cambios en el catálogo</h2><p>Dos incorporaciones y una eliminación para revisar. El modelo local sigue intacto.</p><button class="primary" onclick="hide();go(\'Cambios\')">Comparar esquemas</button>')}
-function section(p){let pageTitle={Inicio:'Tus proyectos',Datos:'Conexiones',Cambios:'Comparar esquemas',Ajustes:'Preferencias'}[p]
-let body=''
-if(p==='Inicio')body='<p>Continúa con el modelo de ejemplo o abre una fuente DBML local.</p><div class="panel"><h2>En esta sesión</h2>'+item('Editor',esc(name),models.length+' tablas · '+esc(docTitle),btn('','Abrir editor',"go('Editor')",'primary',true))+'</div><div class="panel"><h2>Abrir un archivo</h2><p>Este prototipo admite bloques Table con un campo por línea, tipos simples, [pk] y referencias [ref: &gt; tabla.campo]. Tus cambios se mantienen en memoria. Descarga la fuente antes de cerrar.</p><input type="file" accept=".dbml,.txt" onchange="loadFile(this)"></div>'
-if(p==='Datos')body='<p>Catálogo de demostración · Las conexiones se simulan sin acceder a servidores.</p><div class="panel">'+item('Datos','Ventas · PostgreSQL','Desarrollo · Solo lectura',btn('',online?'Ver diferencias':'Consultar ejemplo',online?"go('Cambios')":'online=true;section(page)','primary',true))+(online?'<div class="item"><span class="ok">Lectura simulada completa</span> · 5 tablas · 3 cambios pendientes</div>':'')+item('Datos','Facturación · SQL Server','Producción · Solo lectura',btn('',prod?'Pausar':'Activar comprobaciones','production()','',true))+'</div><div class="panel"><h2>Programación de producción</h2><p>'+(prod?'Activa · Lunes a viernes, 09:00–18:00 · Cada hora':'Desactivada por defecto')+'</p>Zona del equipo · '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+'</div>'
-if(p==='Cambios')body='<p>Ejemplo independiente del editor · Ventas local → Catálogo de desarrollo</p><div class="two"><div class="panel"><h2>3 diferencias</h2>'+['Añadir pedidos.canal','Crear índice de fecha','Eliminar clientes.ciudad'].map((l,i)=>'<label class="item row"><input type="checkbox" '+(checked[i]?'checked':'')+' onchange="checked['+i+']=this.checked;sim=false;section(page)">'+l+'</label>').join('')+'<p class="bad">Eliminar una columna puede causar pérdida de datos.</p><button class="primary" '+(!checked.some(Boolean)?'disabled':'')+' onclick="sim=true;section(page)">Simular selección</button></div><div class="panel"><h2>Resultado estimado</h2>'+(sim?'<span class="badge">'+checked.filter(Boolean).length+' cambios · Simulación local</span><pre class="sql">'+['+ pedidos.canal : varchar','+ índice sobre pedidos.fecha','− clientes.ciudad'].filter((_,i)=>checked[i]).join('\n')+'</pre><p>'+(checked[2]?'Riesgo alto · Recuperar las filas originales requiere una copia.':'Sin eliminaciones seleccionadas.')+'</p>':'<p>Elige las operaciones y simula su efecto. Modificar la selección requiere repetir la simulación.</p>')+'<small>La aplicación no ejecuta migraciones.</small></div></div>'
-if(p==='Ajustes')body='<p>Preferencias de esta sesión de demostración.</p><div class="panel">'+item('sol','Apariencia','Contraste y color del espacio de trabajo',btn('',document.body.classList.contains('dark')?'Usar tema claro':'Usar tema oscuro','theme()','',true))+item('bell','Avisos del sistema','Preferencia simulada · Sin permisos del sistema','<label><input type="checkbox" '+(reminders?'checked':'')+' onchange="reminders=this.checked"> Activar</label>')+item('save','Actualizaciones','Descargar y preguntar antes de instalar',btn('','Buscar actualizaciones',"msg('Demostración sin servicio de actualizaciones')",'',true))+'</div><div class="panel"><h2>Acerca de Diagramas</h2>Prototipo de diseño · Sin versión publicada<p>Editor local de modelos y documentación de datos.</p></div>'
-$('article').innerHTML='<div class="page"><span class="badge">Diagramas / '+p+'</span><h1>'+pageTitle+'</h1>'+body+'</div>'}
-function production(){if(prod){prod=false;section(page);return}
-openBox('Conexión de producción','<p>Facturación · SQL Server</p><p>Simular consultas de solo lectura cada hora de lunes a viernes de 09:00 a 18:00, en la zona del equipo.</p><div class="row"><button onclick="hide()">Cancelar</button><button class="primary" onclick="prod=true;hide();section(page)">Autorizar simulación</button></div>')}
-async function loadFile(el){let file=el.files[0];if(!file)return;if(file.size>50000)return msg('Límite del prototipo: 50 KB');let str=await file.text();if(dirty&&!confirm('¿Sustituir los cambios de esta sesión?'))return
-if(!parse(str))return msg('DBML no compatible. Se conserva el documento actual.');source=str;name=file.name;docTitle=file.name;dirty=false;historyList=[];reset();go('Editor')}
-document.addEventListener('keydown',e=>{if($('dialog').open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}})
-go(page)
-</script></html>
+  const out=[],errs=[];let cur=null
+  s.split('\n').forEach((line,i)=>{const l=line.trim();let m;if(!l)return
+    if(!cur&&(m=l.match(/^Table +(\w+) *\{$/))){cur={n:m[1],f:[],line:i};out.push(cur)}
+    else if(cur&&l==='}'){if(!cur.f.length)errs.push([i,'La tabla «'+cur.n+'» no tiene campos.']);cur=null}
+    else if(cur&&(m=l.match(/^(\w+) +(\w+)(?: +\[(pk|ref: *> *(\w+)\.(\w+))\])?$/)))cur.f.push({n:m[1],t:m[2],pk:m[3]==='pk',rt:m[4],rf:m[5],line:i})
+    else errs.push([i,cur?'Línea de campo no reconocida. Formato: nombre tipo [pk] o [ref: > tabla.campo].':'Se esperaba «Table nombre {».'])})
+  if(cur)errs.push([cur.line,'Falta la llave de cierre de «'+cur.n+'».'])
+  const names=out.map(t=>t.n)
+  out.forEach(t=>{if(names.indexOf(t.n)!==names.lastIndexOf(t.n))errs.push([t.line,'Nombre de tabla duplicado: «'+t.n+'».'])
+    t.f.forEach(f=>{if(f.rt&&!out.some(x=>x.n===f.rt&&x.f.some(y=>y.n===f.rf)))errs.push([f.line,'La referencia '+f.rt+'.'+f.rf+' no existe.'])})})
+  return {out,errs}
+}
+function refresh(){const r=parse(source);problems=r.errs;if(!r.errs.length){models=r.out;S.sel=Math.min(S.sel,models.length-1)}}
+
+/* ---------- Apariencia (RF-092, RF-093) ---------- */
+const mqDark=matchMedia('(prefers-color-scheme: dark)'),mqTransp=matchMedia('(prefers-reduced-transparency: reduce)'),mqMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function applyAppearance(){const dark=S.theme==='oscuro'||(S.theme==='sistema'&&mqDark.matches)
+  document.documentElement.dataset.theme=dark?'dark':'light'
+  const opaque=S.effects==='sin'||S.effects==='reducidos'||(S.effects==='auto'&&(mqTransp.matches||mqMotion.matches))
+  document.documentElement.dataset.effects=opaque?'opaque':'glass';if($('#world'))draw()}
+mqDark.addEventListener('change',applyAppearance);mqTransp.addEventListener('change',applyAppearance);mqMotion.addEventListener('change',applyAppearance)
+
+/* ---------- Utilidades ---------- */
+let tm;function toast(t){clearTimeout(tm);const e=$('#toast');e.textContent=t;e.hidden=false;tm=setTimeout(()=>e.hidden=true,3200)}
+function blocked(){return S.restricted?' disabled title="No disponible en modo restringido"':''}
+function doc(){return S.tabs.find(t=>t.id===S.active)}
+function openTab(id,title){if(!S.tabs.some(t=>t.id===id))S.tabs.push({id,title});S.active=id;render()}
+function closeTab(id){if(id==='doc'&&S.dirty){askClose();return}S.tabs=S.tabs.filter(t=>t.id!==id);if(S.active===id)S.active=S.tabs.at(-1)?.id??null;render()}
+function remember(){S.history.push(source);if(S.history.length>100)S.history.shift();S.future=[];S.dirty=true}
+function undo(){if(!S.history.length)return toast('No hay cambios que deshacer');S.future.push(source);source=S.history.pop();S.dirty=true;refresh();render()}
+function redo(){if(!S.future.length)return toast('No hay cambios que rehacer');S.history.push(source);source=S.future.pop();S.dirty=true;refresh();render()}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function save(){download('ventas.dbml',source,'text/plain');S.dirty=false;render();toast('Fuente descargada · El prototipo no guarda posiciones')}
+
+/* ---------- Menú y paleta de órdenes ---------- */
+const commands=[
+ ['Archivo','Nueva pestaña de bienvenida','',()=>openTab('bienvenida','Bienvenida')],
+ ['Archivo','Guardar','Ctrl+S',save],['Archivo','Guardar como…','',()=>toast('Guardar como abre el diálogo nativo de Windows')],
+ ['Archivo','Exportar…','Ctrl+E',()=>exportDialog()],['Archivo','Cerrar pestaña','Ctrl+W',()=>S.active&&closeTab(S.active)],
+ ['Editar','Deshacer','Ctrl+Z',undo],['Editar','Rehacer','Ctrl+Y',redo],['Editar','Paleta de órdenes','Ctrl+Mayús+P',()=>openPalette()],
+ ['Ver','Explorador','Ctrl+Mayús+E',()=>setActivity('explorador')],['Ver','Estructura del diagrama','',()=>setActivity('estructura')],
+ ['Ver','Mostrar u ocultar inspector','Ctrl+Alt+I',()=>{S.inspector=!S.inspector;render()}],['Ver','Mostrar u ocultar panel inferior','Ctrl+J',()=>{S.bottom=!S.bottom;render()}],
+ ['Ver','Centro de notificaciones','',()=>toggleNotifs()],['Ver','Siguiente región','F6',()=>cycle(1)],
+ ['Diagrama','Editar tabla seleccionada','F2',()=>editTable()],['Diagrama','Restablecer distribución','',()=>{positions=origin.map(p=>[...p]);draw()}],['Diagrama','Encuadrar','Ctrl+0',()=>{S.scale=1;S.dx=S.dy=0;draw()}],
+ ['Datos','Conexiones','',()=>setActivity('conexiones')],['Datos','Comparar esquemas','',()=>openTab('cmp','Comparación · Ventas')],
+ ['Ayuda','Preferencias','Ctrl+,',()=>openTab('prefs','Preferencias')],['Ayuda','Acerca de Diagramas','',()=>about()]]
+function renderMenu(){const groups=[...new Set(commands.map(c=>c[0]))]
+  $('#menubar').innerHTML=groups.map(g=>'<div><button aria-haspopup="true" aria-expanded="false" data-menu="'+g+'">'+g+'</button></div>').join('')
+  $('#menubar').querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>openMenu(b))}
+function openMenu(b){closeMenus();b.setAttribute('aria-expanded','true');const g=b.dataset.menu,m=document.createElement('div');m.className='menu glass';m.setAttribute('role','menu')
+  commands.forEach((c,i)=>{if(c[0]!==g)return;const it=document.createElement('button');it.setAttribute('role','menuitem');it.innerHTML='<span>'+c[1]+'</span><kbd>'+c[2]+'</kbd>';it.onclick=()=>{closeMenus();c[3]()};m.append(it)})
+  m.addEventListener('keydown',e=>{const items=[...m.querySelectorAll('button')],k=items.indexOf(document.activeElement)
+    if(e.key==='ArrowDown'){e.preventDefault();items[(k+1)%items.length].focus()}if(e.key==='ArrowUp'){e.preventDefault();items[(k-1+items.length)%items.length].focus()}
+    if(e.key==='Escape'){closeMenus();b.focus()}})
+  b.parentElement.append(m);m.querySelector('button').focus()}
+function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.remove());document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'))}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menubar'))closeMenus();if(!e.target.closest('#palette'))$('#palette').hidden=true;if(!e.target.closest('#notifs,[data-notifs]'))$('#notifs').hidden=true})
+let palSel=0
+function openPalette(){S.lastFocus=document.activeElement;const p=$('#palette');p.hidden=false
+  p.innerHTML='<label class="sr" for="palq">Buscar orden</label><input id="palq" placeholder="Escribe una orden…" autocomplete="off" role="combobox" aria-controls="pallist" aria-expanded="true"><ul id="pallist" role="listbox"></ul>'
+  const q=$('#palq');const list=()=>{const f=q.value.toLowerCase(),items=commands.filter(c=>(c[0]+' '+c[1]).toLowerCase().includes(f));palSel=Math.min(palSel,Math.max(items.length-1,0))
+    $('#pallist').innerHTML=items.map((c,i)=>'<li role="option" aria-selected="'+(i===palSel)+'"><button tabindex="-1" data-i="'+commands.indexOf(c)+'"><span>'+c[0]+': '+c[1]+'</span><kbd class="muted">'+c[2]+'</kbd></button></li>').join('')||'<li class="muted">Sin coincidencias</li>'
+    $('#pallist').querySelectorAll('button').forEach(b=>b.onclick=()=>runPal(+b.dataset.i));return items}
+  q.oninput=()=>{palSel=0;list()};q.onkeydown=e=>{const items=list()
+    if(e.key==='ArrowDown'){e.preventDefault();palSel=(palSel+1)%items.length;list()}if(e.key==='ArrowUp'){e.preventDefault();palSel=(palSel-1+items.length)%items.length;list()}
+    if(e.key==='Enter'&&items[palSel])runPal(commands.indexOf(items[palSel]));if(e.key==='Escape'){p.hidden=true;S.lastFocus?.focus()}}
+  list();q.focus()}
+function runPal(i){$('#palette').hidden=true;commands[i][3]()}
+
+/* ---------- Regiones ---------- */
+function setActivity(a){S.activity=S.activity===a?null:a;render();if(S.activity)$('#side').querySelector('button,input')?.focus()}
+function renderActivity(){const items=[['explorador','Explorador'],['estructura','Estructura del diagrama'],['conexiones','Conexiones'],['catalogo','Cambios del catálogo']]
+  const n=S.notifs.filter(x=>!x.read).length
+  $('#activity').innerHTML=items.map(([id,l])=>'<button aria-pressed="'+(S.activity===id)+'" title="'+l+'" data-a="'+id+'">'+icon(id,l)+(id==='catalogo'&&n?'<span class="count" aria-hidden="true">'+n+'</span><span class="sr">, '+n+' sin leer</span>':'')+'</button>').join('')+'<span class="grow"></span><button title="Preferencias" data-p>'+icon('ajustes','Preferencias')+'</button>'
+  $('#activity').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>setActivity(b.dataset.a));$('#activity [data-p]').onclick=()=>openTab('prefs','Preferencias')}
+function renderSide(){const s=$('#side');s.hidden=!S.activity;if(!S.activity)return;let h=''
+  if(S.activity==='explorador')h='<div class="panel-title">Explorador</div><ul class="tree" role="tree" aria-label="Proyectos"><li role="treeitem" aria-expanded="true"><button>'+icon('explorador')+' Comercio</button><ul role="group"><li role="treeitem"><button aria-current="'+(S.active==='doc')+'" data-open>'+icon('tabla')+' ventas.dbml'+(S.dirty?' <span class="dirty" aria-label="con cambios sin guardar">●</span>':'')+'</button></li><li role="treeitem"><button onclick="toast(\'Documento de ejemplo no incluido en el prototipo\')">'+icon('tabla')+' pedidos.mmd</button></li></ul></li></ul>'
+  if(S.activity==='estructura')h='<div class="panel-title">Estructura · ventas.dbml</div>'+(models.length?'<ul class="tree" aria-label="Tablas y campos">'+models.map((t,i)=>'<li><button aria-current="'+(S.sel===i)+'" data-sel="'+i+'">'+icon('tabla')+esc(t.n)+'<span class="type">'+t.f.length+' campos</span></button><ul>'+t.f.map(f=>'<li><button data-sel="'+i+'">'+esc(f.n)+'<span class="type">'+(f.pk?'PK ':'')+(f.rt?'FK → '+esc(f.rt)+' ':'')+esc(f.t)+'</span></button></li>').join('')+'</ul></li>').join('')+'</ul>':'<p class="card muted">Sin elementos. Corrige la fuente para ver la estructura.</p>')
+  if(S.activity==='conexiones')h='<div class="panel-title">Conexiones · solo lectura</div>'+S.conns.map(c=>'<div class="card"><b>'+c.name+'</b><span class="env '+(c.env==='Producción'?'prod':'dev')+'">'+icon(c.env==='Producción'?'lock':'conexiones')+' '+c.env+'</span>'+
+    (c.id==='dev'?'<div class="row"><button class="outline" data-read'+blocked()+'>'+(c.read?'Volver a leer':'Leer catálogo')+'</button>'+(c.read?'<small class="ok">Lectura completa · 5 tablas</small>':'')+'</div>':'<div class="row"><small class="muted">Comprobaciones automáticas: '+(c.auto?'activas en este proyecto':'desactivadas')+'</small><button class="outline" data-prod'+blocked()+'>'+(c.auto?'Desactivar':'Activar…')+'</button></div>')+'</div>').join('')+'<p class="card muted"><small>Simulación local. El prototipo no abre conexiones ni guarda credenciales.</small></p>'
+  if(S.activity==='catalogo')h='<div class="panel-title">Cambios del catálogo</div>'+(S.notifs.length?S.notifs.map((n,i)=>'<div class="card"><span class="lvl '+n.lvl+'">Importancia '+n.lvl+'</span><b>'+n.title+'</b><small class="muted">'+n.src+'</small><div class="row"><button class="outline" data-cmp="'+i+'">Ver diferencias</button></div></div>').join(''):'<p class="card muted">No hay cambios detectados. Lee el catálogo desde Conexiones.</p>')
+  s.innerHTML=h
+  s.querySelector('[data-open]')?.addEventListener('click',()=>openTab('doc','ventas.dbml'))
+  s.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.sel=+b.dataset.sel;if(S.active!=='doc')S.active='doc';render();$('#side [data-sel="'+S.sel+'"]')?.focus()})
+  s.querySelector('[data-read]')?.addEventListener('click',readCatalog);s.querySelector('[data-prod]')?.addEventListener('click',prodDialog)
+  s.querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>{S.notifs[+b.dataset.cmp].read=true;openTab('cmp','Comparación · Ventas')})}
+function renderBanner(){const b=$('#banner');b.hidden=!S.restricted;if(!S.restricted)return
+  b.innerHTML=icon('warn')+'<span class="grow"><b>Esta versión es inferior a la mínima requerida.</b> Puedes abrir proyectos en solo lectura, exportar una copia, generar el diagnóstico, actualizar o salir.</span><button class="primary" onclick="toast(\'Demostración sin servicio de actualizaciones\')">Buscar actualizaciones</button><button class="outline" onclick="exportDialog()">Exportar copia</button>'}
+function renderTabs(){$('#tabs').innerHTML=S.tabs.map(t=>'<div class="tab" role="presentation" aria-selected="'+(t.id===S.active)+'"><button role="tab" aria-selected="'+(t.id===S.active)+'" data-t="'+t.id+'">'+esc(t.title)+(t.id==='doc'&&S.dirty?' <span class="dirty" aria-label="con cambios sin guardar">●</span>':'')+(t.id==='doc'&&S.restricted?' '+icon('lock','solo lectura'):'')+'</button><button class="close" title="Cerrar '+esc(t.title)+'" data-c="'+t.id+'">'+icon('close','Cerrar '+t.title)+'</button></div>').join('')
+  $('#tabs').querySelectorAll('[data-t]').forEach(b=>{b.onclick=()=>{S.active=b.dataset.t;render()};b.onkeydown=e=>{const ids=S.tabs.map(t=>t.id),k=ids.indexOf(S.active);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();S.active=ids[(k+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length];render();$('#tabs [data-t="'+S.active+'"]').focus()}}})
+  $('#tabs').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>closeTab(b.dataset.c))}
+function renderDocbar(){const d=$('#docbar');if(S.active!=='doc'){d.hidden=true;return}d.hidden=false
+  d.innerHTML=icon('tabla')+'<b>ventas.dbml</b><small class="muted">Comercio</small><span class="grow"></span><div class="seg" role="group" aria-label="Vista">'+['Código','Dividido','Lienzo'].map(m=>'<button aria-pressed="'+(S.mode===m)+'" data-m="'+m+'">'+m+'</button>').join('')+'</div>'+
+  '<button title="Deshacer (Ctrl+Z)"'+blocked()+' data-u>'+icon('undo','Deshacer')+'</button><button title="Rehacer (Ctrl+Y)"'+blocked()+' data-r>'+icon('redo','Rehacer')+'</button><button title="Guardar (Ctrl+S)"'+blocked()+' data-s>'+icon('save','Guardar')+'</button><button class="primary" data-e>'+icon('export')+' Exportar</button><button title="Inspector" aria-pressed="'+S.inspector+'" data-i>'+icon('inspector','Inspector')+'</button>'
+  d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;render()});d.querySelector('[data-u]').onclick=undo;d.querySelector('[data-r]').onclick=redo;d.querySelector('[data-s]').onclick=save;d.querySelector('[data-e]').onclick=exportDialog;d.querySelector('[data-i]').onclick=()=>{S.inspector=!S.inspector;render()}}
+function renderDocarea(){const a=$('#docarea');const id=S.active
+  if(!id){a.innerHTML='<div class="page"><h1>No hay pestañas abiertas</h1><p>Abre un documento desde el explorador o la paleta de órdenes (Ctrl+Mayús+P).</p></div>';return}
+  if(id==='bienvenida'){a.innerHTML='<div class="page"><h1>Bienvenida</h1><p>Continúa con un proyecto reciente o abre una fuente local. Los recientes se guardan solo en este equipo.</p><h2>Recientes</h2><div class="list"><div>'+icon('explorador')+'<span class="grow"><b>Comercio</b><br><small class="muted">ventas.dbml · '+models.length+' tablas</small></span><button class="primary" data-open>Abrir</button></div><div>'+icon('explorador')+'<span class="grow"><b>Facturación</b><br><small class="bad">No se encuentra la carpeta del proyecto</small></span><button class="outline" onclick="toast(\'Relocalizar abre el diálogo nativo\')">Relocalizar</button><button onclick="toast(\'Quitado de recientes\')">Quitar</button></div></div><h2>Abrir un archivo DBML</h2><p>Subconjunto del prototipo: bloques Table, un campo por línea, tipos simples, [pk] y [ref: &gt; tabla.campo]. Máximo 50 KB.</p><input type="file" accept=".dbml,.txt" id="file"'+blocked()+'></div>';a.querySelector('[data-open]').onclick=()=>openTab('doc','ventas.dbml');a.querySelector('#file').onchange=loadFile;return}
+  if(id==='prefs'){a.innerHTML='<div class="page"><h1>Preferencias</h1><p>Se guardan solo en este equipo.</p><fieldset><legend>Apariencia</legend>'+['sistema','claro','oscuro'].map(v=>'<label><input type="radio" name="th" value="'+v+'"'+(S.theme===v?' checked':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</label>').join('')+'<p><small>Sistema sigue el tema de Windows y cambia con él sin perder trabajo.</small></p></fieldset><fieldset><legend>Efectos</legend>'+[['auto','Automático'],['reducidos','Reducidos'],['sin','Sin efectos']].map(([v,l])=>'<label><input type="radio" name="fx" value="'+v+'"'+(S.effects===v?' checked':'')+'>'+l+'</label>').join('')+'<p><small>Automático usa superficies opacas si Windows pide reducir la transparencia o el movimiento.</small></p></fieldset><fieldset><legend>Demostración</legend><label><input type="checkbox" id="restr"'+(S.restricted?' checked':'')+'>Simular una versión inferior a la mínima firmada (modo restringido)</label></fieldset><h2>Actualizaciones</h2><div class="list"><div><span class="grow">Comprobar al iniciar y cada 24 horas. Preguntar antes de instalar.</span><button class="outline" onclick="toast(\'Demostración sin servicio de actualizaciones\')">Buscar actualizaciones</button></div></div></div>'
+    a.querySelectorAll('[name=th]').forEach(r=>r.onchange=()=>{S.theme=r.value;applyAppearance();toast('Apariencia: '+r.parentElement.textContent)})
+    a.querySelectorAll('[name=fx]').forEach(r=>r.onchange=()=>{S.effects=r.value;applyAppearance()});a.querySelector('#restr').onchange=e=>{S.restricted=e.target.checked;render()};return}
+  if(id==='cmp'){const labels=['Añadir columna pedidos.canal','Crear índice sobre pedidos.fecha','Eliminar columna clientes.ciudad'],risk=['Bajo','Bajo','Crítico · pérdida de datos']
+    a.innerHTML='<div class="page"><h1>Comparación · Ventas</h1><p>Modelo local → catálogo de desarrollo. Instantánea del destino: '+new Date().toLocaleString('es-ES')+'. La aplicación genera scripts, nunca los ejecuta.</p><div class="cmp"><fieldset><legend>Operaciones</legend>'+labels.map((l,i)=>'<label style="display:flex;margin:6px 0"><input type="checkbox" data-op="'+i+'"'+(S.ops[i]?' checked':'')+blocked()+'> '+l+' <small class="'+(i===2?'risk':'muted')+'" style="margin-left:auto">'+risk[i]+'</small></label>').join('')+'<p><small>Las operaciones destructivas están excluidas por defecto.</small></p><button class="primary" data-sim'+blocked()+(S.ops.some(Boolean)?'':' disabled')+'>Simular selección</button></fieldset><fieldset><legend>Resultado de la simulación</legend>'+
+    (S.sim?'<div class="sql">'+labels.map((l,i)=>S.ops[i]?(i===2?'-- ':'')+l:null).filter(Boolean).join('\n')+'</div>'+(S.ops[2]?'<p class="risk">Riesgo crítico: recuperar las filas exige una copia de seguridad.</p>':'<p class="ok">Sin operaciones destructivas.</p>'):(S.sim===false?'<p class="warn"><b>Simulación desactualizada.</b> La selección cambió; repite la simulación.</p>':'<p>Elige operaciones y simula su efecto.</p>'))+'</fieldset></div></div>'
+    a.querySelectorAll('[data-op]').forEach(c=>c.onchange=()=>{S.ops[+c.dataset.op]=c.checked;if(S.sim)S.sim=false;render()});a.querySelector('[data-sim]').onclick=()=>{S.sim=true;render();toast('Simulación local completada')};return}
+  /* Vista de documento */
+  a.innerHTML=(S.mode!=='Lienzo'?'<div class="code'+(S.mode==='Código'?' full':'')+'"><pre aria-hidden="true" id="pre"></pre><textarea id="src" aria-label="Fuente DBML" spellcheck="false" wrap="off"'+(S.restricted?' readonly':'')+'></textarea></div>':'')+
+   (S.mode!=='Código'?'<div class="stage" id="stage"><div class="world" id="world"></div><div class="float tools glass">'+'<button title="Editar tabla seleccionada (F2)" data-edit'+blocked()+'>'+icon('edit','Editar tabla')+'</button><button title="Alternar detalle" data-detail>'+icon('detail','Alternar detalle')+'</button><button title="Restablecer distribución"'+blocked()+' data-reset>'+icon('reset','Restablecer distribución')+'</button></div><div class="float zoom glass"><button title="Reducir" data-z="0.85">'+icon('menos','Reducir')+'</button><button id="pct" title="Zoom al 100 %"></button><button title="Ampliar" data-z="1.18">'+icon('mas','Ampliar')+'</button><button title="Encuadrar" data-fit>'+icon('fit','Encuadrar')+'</button></div><div class="legend glass" aria-hidden="true">PK primaria · FK externa</div></div>':'')
+  const t=$('#src');if(t){t.value=source;t.oninput=()=>{remember();source=t.value;refresh();paintCode();draw();renderStatus();renderBottom();renderTabs();renderSide()};t.onscroll=syncCode;t.onkeyup=t.onclick=renderStatus;paintCode()}
+  const st=$('#stage');if(st){st.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.91)};st.onpointerdown=pstart;st.onpointermove=pmove;st.onpointerup=st.onpointerleave=()=>drag=null
+    st.querySelector('[data-edit]').onclick=editTable;st.querySelector('[data-detail]').onclick=()=>{S.compact=!S.compact;draw()};st.querySelector('[data-reset]').onclick=()=>{positions=origin.map(p=>[...p]);draw()}
+    st.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zoom(+b.dataset.z));st.querySelector('[data-fit]').onclick=()=>{S.scale=1;S.dx=S.dy=0;draw()};$('#pct').onclick=()=>{S.scale=1;draw()};draw()}}
+function paintCode(){const bad=new Set(problems.map(p=>p[0]));$('#pre').innerHTML=source.split('\n').map((l,i)=>{let h=esc(l).replace(/\bTable\b/g,'<span class="kw">Table</span>').replace(/\b(int|varchar|date|decimal)\b/g,'<span class="ty">$1</span>').replace(/\[[^\]]*\]/g,'<span class="at">$&</span>');return '<i>'+(i+1)+'</i>'+(bad.has(i)?'<span class="err">'+h+'</span>':h)}).join('\n')+'\n';syncCode()}
+function syncCode(){const t=$('#src'),p=$('#pre');if(t&&p){p.scrollTop=t.scrollTop;p.scrollLeft=t.scrollLeft}}
+function renderBottom(){const b=$('#bottom');b.hidden=!S.bottom;if(!S.bottom)return
+  b.innerHTML='<div role="tablist" aria-label="Panel inferior"><button role="tab" aria-selected="'+(S.bottomTab==='problemas')+'" data-bt="problemas">Problemas ('+problems.length+')</button><button role="tab" aria-selected="'+(S.bottomTab==='actividad')+'" data-bt="actividad">Actividad</button><span class="grow"></span><button title="Ocultar panel (Ctrl+J)" data-h>'+icon('close','Ocultar panel inferior')+'</button></div><div class="content" role="tabpanel">'+
+  (S.bottomTab==='problemas'?(problems.length?problems.map(p=>'<button class="diag" data-line="'+p[0]+'">'+icon('error')+'<span>'+esc(p[1])+'</span><span class="muted">ventas.dbml · línea '+(p[0]+1)+'</span></button>').join(''):'<span class="ok">Sin problemas en la fuente.</span>'):(S.activity_log||['Sin operaciones en curso.']).map(x=>'<div>'+esc(x)+'</div>').join(''))+'</div>'
+  b.querySelectorAll('[data-bt]').forEach(x=>x.onclick=()=>{S.bottomTab=x.dataset.bt;renderBottom()});b.querySelector('[data-h]').onclick=()=>{S.bottom=false;render()}
+  b.querySelectorAll('[data-line]').forEach(x=>x.onclick=()=>goLine(+x.dataset.line))}
+function goLine(n){if(S.active!=='doc'){S.active='doc'}if(S.mode==='Lienzo')S.mode='Dividido';render();const t=$('#src'),lines=source.split('\n');let p=0;for(let i=0;i<n;i++)p+=lines[i].length+1;t.focus();t.setSelectionRange(p,p+lines[n].length);t.scrollTop=Math.max(0,n*22-60);renderStatus()}
+function renderInspector(){const i=$('#inspector');const show=S.inspector&&S.active==='doc';i.hidden=!show;if(!show)return;const t=models[S.sel]
+  if(!t){i.innerHTML='<div class="panel-title">Inspector</div><p class="card muted">Sin selección.</p>';return}
+  const out=t.f.filter(f=>f.rt).map(f=>f.n+' → '+f.rt+'.'+f.rf),inn=models.flatMap(m=>m.f.filter(f=>f.rt===t.n).map(f=>m.n+'.'+f.n+' → '+f.rf))
+  i.innerHTML='<div class="panel-title">Inspector · tabla</div><dl class="prop"><dt>Nombre</dt><dd><b>'+esc(t.n)+'</b></dd><dt>Campos</dt><dd>'+t.f.length+'</dd><dt>Clave</dt><dd>'+esc(t.f.filter(f=>f.pk).map(f=>f.n).join(', ')||'—')+'</dd><dt>Categoría</dt><dd><span style="color:var(--cat-'+(S.sel%8+1)+')">■</span> Tono '+(S.sel%8+1)+' <small class="muted">· origen: tema general</small></dd></dl><div class="panel-title">Relaciones salientes</div><dl class="prop">'+(out.map(x=>'<dd style="grid-column:1/-1">'+esc(x)+'</dd>').join('')||'<dd class="muted" style="grid-column:1/-1">Ninguna</dd>')+'</dl><div class="panel-title">Relaciones entrantes</div><dl class="prop">'+(inn.map(x=>'<dd style="grid-column:1/-1">'+esc(x)+'</dd>').join('')||'<dd class="muted" style="grid-column:1/-1">Ninguna</dd>')+'</dl><div class="card"><button class="outline" onclick="editTable()"'+blocked()+'>'+icon('edit')+' Renombrar…</button></div>'}
+function renderStatus(){const ok=!problems.length,n=S.notifs.filter(x=>!x.read).length,t=$('#src');let pos=''
+  if(t&&document.activeElement===t){const before=t.value.slice(0,t.selectionStart).split('\n');pos='Lín '+before.length+', col '+(before.at(-1).length+1)}
+  $('#status').innerHTML=(S.active==='doc'?'<span class="'+(ok?'ok':'bad')+'" role="status">'+(ok?'✓ Modelo válido':'✕ '+problems.length+' problema'+(problems.length>1?'s':'')+' · se muestra la última vista válida')+'</span><span>'+models.length+' tablas · '+models.flatMap(m=>m.f).filter(f=>f.rt).length+' relaciones</span>':'')+
+  (S.activeEnv?'<span class="env '+(S.activeEnv==='Producción'?'prod':'dev')+'">'+icon('conexiones')+' Entorno: '+S.activeEnv+'</span>':'')+(S.restricted?'<span class="warn">'+icon('lock')+' Modo restringido · solo lectura</span>':'')+
+  '<span class="grow"></span><span>'+pos+'</span><span class="warn" title="La depuración está activa por defecto antes de la versión 1.0.0">Depuración activa</span><button data-notifs title="Centro de notificaciones">'+icon('catalogo')+(n?n+' sin leer':'Avisos')+'</button><span>Español · UTF-8</span>'
+  $('#status [data-notifs]').onclick=toggleNotifs}
+function render(){document.getElementById('wintitle').textContent='Diagramas — Comercio — '+(doc()?.title??'sin documento')+(S.dirty?' ●':'')
+  renderActivity();renderSide();renderBanner();renderTabs();renderDocbar();renderDocarea();renderBottom();renderInspector();renderStatus()}
+
+/* ---------- Lienzo ---------- */
+function pos(i){return positions[i]??(positions[i]=[20+310*(i%3),620+290*Math.floor((i-5)/3)])}
+function bounds(){const xs=models.map((t,i)=>pos(i)[0]),ys=models.map((t,i)=>pos(i)[1]);return [Math.min(0,...xs),Math.min(0,...ys),Math.max(900,...xs.map(x=>x+250)),Math.max(560,...ys.map((y,i)=>y+60+28*models[i].f.length))]}
+function zoom(f){S.scale=Math.max(.4,Math.min(4,S.scale*f));draw()}
+function draw(){const w=$('#world'),s=$('#stage');if(!w)return;s.classList.toggle('obsolete',problems.length>0)
+  const [x,y,r,b]=bounds(),W=r-x,H=b-y;ratio=Math.max(.1,Math.min((s.clientWidth-40)/W,(s.clientHeight-80)/H)*S.scale)
+  w.style.transform='translate('+(S.dx+(s.clientWidth-W*ratio)/2-x*ratio)+'px,'+(S.dy+(s.clientHeight-H*ratio)/2-y*ratio)+'px) scale('+ratio+')';$('#pct').textContent=Math.round(ratio*100)+' %'
+  let links='',boxes=''
+  models.forEach((t,i)=>{const [a,bb]=pos(i)
+    t.f.forEach((f,j)=>{if(!f.rt)return;const k=models.findIndex(q=>q.n===f.rt);if(k<0)return;const [c,d]=pos(k),hot=S.sel===i||S.sel===k
+      const sy=bb+(S.compact?20:56+28*j),ey=d+(S.compact?20:56+28*models[k].f.findIndex(v=>v.n===f.rf));let path
+      if(Math.abs(a-c)>240){const st=a+(a<c?230:0),en=c+(a<c?0:230),m=(st+en)/2;path='M'+st+' '+sy+'H'+m+'V'+ey+'H'+en}else{path='M'+a+' '+sy+'H'+(Math.min(a,c)-36)+'V'+ey+'H'+c}
+      links+='<path d="'+path+'" stroke="var('+(hot?'--primary':'--relation')+')" stroke-width="'+(hot?2.5:1.75)+'" fill="none" stroke-linejoin="round" marker-end="url(#dot)"/>'})
+    boxes+='<section class="box'+(S.sel===i?' sel':'')+'" style="--tone:var(--cat-'+(i%8+1)+');left:'+a+'px;top:'+bb+'px" aria-label="Tabla '+esc(t.n)+'"><button data-i="'+i+'" title="Seleccionar · F2 o doble clic para editar · flechas para mover">'+icon('tabla')+esc(t.n)+'</button>'+(S.compact?'':t.f.map(f=>'<div class="field"><span class="k'+(f.rt?' fk':'')+'">'+(f.rt?'FK':f.pk?'PK':'')+'</span>'+esc(f.n)+'<small>'+esc(f.t)+'</small></div>').join(''))+'</section>'})
+  w.innerHTML='<svg width="900" height="560" style="overflow:visible;position:absolute" aria-hidden="true"><defs><marker id="dot" markerWidth="6" markerHeight="6" refX="3" refY="3"><circle cx="3" cy="3" r="2.2" fill="var(--relation)"/></marker></defs>'+links+'</svg>'+boxes
+  w.querySelectorAll('[data-i]').forEach(b=>{b.onkeydown=e=>keyTable(e,+b.dataset.i);b.ondblclick=editTable;b.onfocus=()=>{if(S.sel!==+b.dataset.i){S.sel=+b.dataset.i;w.querySelectorAll('.box').forEach((q,j)=>q.classList.toggle('sel',j===S.sel));renderInspector();renderSide()}}})}
+function keyTable(e,i){S.sel=i;if(e.key==='F2'||e.key==='Enter'){e.preventDefault();editTable();return}const q={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key]
+  if(q&&!S.restricted){e.preventDefault();positions[i]=pos(i).map((v,j)=>v+q[j]);draw();$('[data-i="'+i+'"]').focus({preventScroll:true})}}
+function pstart(e){if(e.target.closest('.float'))return;const el=e.target.closest('[data-i]'),i=el?+el.dataset.i:-1
+  if(i>=0){S.sel=i;document.querySelectorAll('.box').forEach((q,j)=>q.classList.toggle('sel',i===j));renderInspector();renderSide()}
+  if(i>=0&&S.restricted)return;drag=[i,e.clientX,e.clientY,...(i<0?[S.dx,S.dy]:pos(i))];if(i<0)$('#stage').setPointerCapture(e.pointerId)}
+function pmove(e){if(!drag||!e.buttons)return;const [i,x,y,a,b]=drag;if(i<0){S.dx=a+e.clientX-x;S.dy=b+e.clientY-y}else positions[i]=[a+(e.clientX-x)/ratio,b+(e.clientY-y)/ratio];draw()}
+
+/* ---------- Diálogos ---------- */
+function dialog(html,onclose){const d=$('#dialog');S.lastFocus=document.activeElement;d.innerHTML=html;d.onclose=()=>{onclose?.();S.lastFocus?.focus?.()};d.showModal();d.querySelector('input,select,button.primary')?.focus()}
+function closeDialog(){$('#dialog').close()}
+function editTable(){if(S.restricted)return toast('No disponible en modo restringido');if(problems.length)return toast('Corrige la fuente antes de editar el lienzo');const t=models[S.sel]
+  dialog('<h2>Renombrar tabla</h2><p>Se actualizarán también sus referencias en la fuente.</p><form method="dialog" id="rf"><label>Nombre<input type="text" id="rn" required pattern="[A-Za-z_][A-Za-z_0-9]*" value="'+esc(t.n)+'" aria-describedby="rp"></label><p id="rp" class="bad" role="alert"></p><div class="actions"><button value="cancel" formnovalidate class="outline">Cancelar</button><button class="primary" value="ok">Aplicar</button></div></form>')
+  $('#rf').onsubmit=e=>{if(e.submitter?.value!=='ok')return;const n=$('#rn').value,o=t.n;if(n===o)return;if(models.some(m=>m.n===n)){e.preventDefault();$('#rp').textContent='Ya existe una tabla con ese nombre. Se conserva «'+o+'».';return}
+    remember();source=source.replace(new RegExp('(Table +|> *)'+o+'(?= *[{.])','g'),(_,a)=>a+n);refresh();setTimeout(()=>{render();toast('Fuente y referencias actualizadas')})}}
+function exportDialog(){dialog('<h2>Exportar</h2><p>'+(S.restricted?'En modo restringido puedes exportar una copia del proyecto o de sus fuentes.':'Exporta el documento activo.')+'</p><label>Formato<select id="fmt"><option value="dbml">DBML · fuente</option><option value="svg"'+(problems.length?' disabled':'')+'>SVG · diagrama'+(problems.length?' (corrige la fuente)':'')+'</option></select></label><p><small>El SVG usa Inter y los tokens del tema claro. La fuente DBML no incluye posiciones.</small></p><div class="actions"><button class="outline" onclick="closeDialog()">Cancelar</button><button class="primary" id="go">Descargar</button></div>')
+  $('#go').onclick=()=>{if($('#fmt').value==='dbml')download('ventas.dbml',source,'text/plain');else exportSvg();closeDialog();toast('Archivo descargado')}}
+function exportSvg(){const [x,y,r,b]=bounds();let v='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x-50,y-20,r-x+80,b-y+40].join(' ')+'" font-family="Inter, Segoe UI, sans-serif" font-size="13"><rect x="'+(x-50)+'" y="'+(y-20)+'" width="100%" height="100%" fill="#FAF9F7"/>'
+  const cats=['#2F5A8A','#B5532E','#1D7344','#7A4F9A','#8A6400','#2B7272','#A03E5C','#5B6470']
+  models.forEach((t,i)=>t.f.forEach((f,j)=>{if(!f.rt)return;const k=models.findIndex(q=>q.n===f.rt),[a,h]=pos(i),[c,d]=pos(k),m=Math.abs(a-c)>240?(a+c+230)/2:Math.min(a,c)-36
+    v+='<path d="M'+(a+(a<c&&Math.abs(a-c)>240?230:0))+' '+(h+56+28*j)+'H'+m+'V'+(d+56+28*models[k].f.findIndex(q=>q.n===f.rf))+'H'+(c+(c<a&&Math.abs(a-c)>240?230:0))+'" stroke="#6A6E76" stroke-width="1.75" fill="none"/>'}))
+  models.forEach((t,i)=>{const [a,h]=pos(i);v+='<g transform="translate('+a+' '+h+')"><rect width="230" height="'+(48+28*t.f.length)+'" rx="8" fill="#FFFFFF" stroke="#D8D4CD"/><rect width="5" height="40" fill="'+cats[i%8]+'"/><text x="14" y="26" font-weight="600" fill="#1D1E22">'+esc(t.n)+'</text>'+t.f.map((f,j)=>'<text x="14" y="'+(62+28*j)+'" fill="#1D1E22">'+(f.rt?'FK ':f.pk?'PK ':'')+esc(f.n)+'</text><text x="216" y="'+(62+28*j)+'" text-anchor="end" fill="#55565C" font-family="JetBrains Mono, Cascadia Mono, monospace" font-size="12">'+esc(f.t)+'</text>').join('')+'</g>'})
+  download('ventas.svg',v+'</svg>','image/svg+xml')}
+function askClose(){dialog('<h2>¿Guardar los cambios de ventas.dbml?</h2><p>Si no guardas, el borrador se conserva hasta que lo descartes.</p><div class="actions"><button class="outline" onclick="closeDialog()">Cancelar</button><button class="outline" id="disc">No guardar</button><button class="primary" id="sv">Guardar</button></div>')
+  $('#disc').onclick=()=>{S.dirty=false;closeDialog();closeTab('doc')};$('#sv').onclick=()=>{save();closeDialog();closeTab('doc')}}
+function prodDialog(){const c=S.conns[1];if(c.auto){c.auto=false;render();toast('Comprobaciones automáticas desactivadas');return}
+  dialog('<h2>Activar comprobaciones en producción</h2><p><span class="env prod">'+icon('lock')+' Producción</span> · Facturación · SQL Server · servidor fact-sql01</p><p>Se consultará solo el catálogo, en solo lectura, de lunes a viernes de 09:00 a 18:00 (zona '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+'), cada hora. La aceptación vale solo para este proyecto y esta conexión; cambiar el servidor la anula.</p><label><input type="checkbox" id="ack"> Entiendo que se consultará una base de producción</label><div class="actions"><button class="outline" onclick="closeDialog()">Cancelar</button><button class="primary" id="ok" disabled>Activar</button></div>')
+  $('#ack').onchange=e=>$('#ok').disabled=!e.target.checked;$('#ok').onclick=()=>{c.auto=true;S.activeEnv='Producción';closeDialog();render();toast('Comprobaciones activadas en este proyecto')}}
+function about(){dialog('<h2>Acerca de Diagramas</h2><p>Prototipo de diseño · sin versión publicada.</p><p>Editor local de diagramas técnicos. Sin cuentas ni telemetría.</p><div class="actions"><button class="primary" onclick="closeDialog()">Cerrar</button></div>')}
+function readCatalog(){const c=S.conns[0];S.activity_log=['Leyendo catálogo de Ventas · PostgreSQL…'];S.bottomTab='actividad';S.bottom=true;render()
+  setTimeout(()=>{c.read=true;S.activeEnv='Desarrollo';S.activity_log=['Lectura completa de Ventas · PostgreSQL · 5 tablas · 3 cambios'];if(!S.notifs.length)S.notifs=[{lvl:'alta',title:'Columna clientes.ciudad eliminada',src:'Ventas · PostgreSQL · Desarrollo'},{lvl:'media',title:'Columna pedidos.canal añadida',src:'Ventas · PostgreSQL · Desarrollo'},{lvl:'baja',title:'Índice sobre pedidos.fecha creado',src:'Ventas · PostgreSQL · Desarrollo'}];render();toast('Catálogo leído · 3 cambios en Cambios del catálogo')},900)}
+function toggleNotifs(){const n=$('#notifs');n.hidden=!n.hidden;if(n.hidden)return
+  n.innerHTML='<div class="panel-title">Centro de notificaciones</div>'+(S.notifs.length?S.notifs.map((x,i)=>'<div class="card"><span class="lvl '+x.lvl+'">Importancia '+x.lvl+(x.read?'':' · sin leer')+'</span><b>'+x.title+'</b><small class="muted">'+x.src+'</small><div class="row"><button class="outline" data-cmp="'+i+'">Ver diferencias</button></div></div>').join(''):'<p class="card muted">Sin avisos.</p>')
+  n.querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>{S.notifs[+b.dataset.cmp].read=true;n.hidden=true;openTab('cmp','Comparación · Ventas')});n.querySelector('button')?.focus()}
+async function loadFile(e){const f=e.target.files[0];if(!f)return;if(f.size>50000)return toast('Límite del prototipo: 50 KB');const txt=await f.text(),r=parse(txt)
+  if(r.errs.length)return toast('DBML no compatible: '+r.errs[0][1]+' Se conserva el documento actual.');remember();source=txt;S.dirty=false;positions=origin.map(p=>[...p]);refresh();openTab('doc',f.name)}
+
+/* ---------- Teclado global y regiones (F6) ---------- */
+function cycle(d){const regs=[...document.querySelectorAll('[data-region]')].filter(r=>!r.hidden&&r.offsetParent!==null);const cur=regs.findIndex(r=>r.contains(document.activeElement))
+  const next=regs[(cur+d+regs.length)%regs.length];(next.querySelector('[aria-selected=true],[aria-pressed=true],textarea,button,input')||next).focus()}
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey
+  if(e.key==='F6'){e.preventDefault();cycle(e.shiftKey?-1:1)}
+  else if(c&&e.shiftKey&&k==='p'){e.preventDefault();openPalette()}
+  else if($('#dialog').open)return
+  else if(c&&k==='s'){e.preventDefault();if(!S.restricted)save()}
+  else if(c&&k==='j'){e.preventDefault();S.bottom=!S.bottom;render()}
+  else if(c&&k==='w'){e.preventDefault();S.active&&closeTab(S.active)}
+  else if(c&&k==='e'&&!e.shiftKey){e.preventDefault();exportDialog()}
+  else if(c&&e.shiftKey&&k==='e'){e.preventDefault();setActivity('explorador')}
+  else if(c&&k===','){e.preventDefault();openTab('prefs','Preferencias')}
+  else if(e.key==='Escape'){$('#notifs').hidden=true;closeMenus()}
+  else if(e.altKey&&!c&&k.length===1){const b=[...document.querySelectorAll('[data-menu]')].find(x=>x.textContent[0].toLowerCase()===k);if(b){e.preventDefault();openMenu(b)}}})
+/* Reorganización por anchura (UI-DEC-003) */
+function onResize(){const narrow=innerWidth<1280;if(narrow!==S.narrow){S.narrow=narrow;if(narrow){S.inspector=false;S.activity=null}else{S.inspector=true;S.activity=S.activity??'explorador'}render()}else draw()}
+addEventListener('resize',onResize)
+refresh();applyAppearance();renderMenu();S.narrow=innerWidth<1280;if(S.narrow){S.inspector=false;S.activity=null}render()
+</script>
+</body>
+</html>

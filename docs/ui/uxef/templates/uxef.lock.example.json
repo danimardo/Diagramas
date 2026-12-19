@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "root": "docs/ui/uxef",
+  "modules": [
+    "FORMS",
+    "LAYOUT",
+    "NAVIGATION",
+    "INTERACTION",
+    "ACCESSIBILITY",
+    "VISUAL"
+  ],
+  "coreSha256": null,
+  "localOverrides": "docs/ui/local",
+  "masterRef": null
+}

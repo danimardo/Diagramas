@@ -1,0 +1,90 @@
+# Diagramas · Inventario de versiones
+
+18-12-2026 · [PI-001 v1.1.0](../.specify/memory/product-intent.md) · [Historias](../Historias.md) · [Funcionalidades](governance/feature-map.md)
+
+Este inventario recoge las decisiones técnicas para preparar la primera versión. La aprobación de una versión no acredita su instalación, compatibilidad conjunta ni revisión de seguridad. Las restricciones y permisos siguen en las fuentes de gobierno.
+
+## Base aprobada
+
+El promotor eligió la opción A de la pregunta 17. Las versiones siguientes son exactas para la preparación de 001 y 011.
+
+| Componente | Versión | Uso |
+|---|---|---|
+| [Wails](https://pkg.go.dev/github.com/wailsapp/wails/v3@v3.1.0) | 3.1.0 | CON-001 · módulo Go de escritorio |
+| wails3 | 3.1.0 | CON-005 · CLI del mismo módulo y Taskfile |
+| [Go](https://go.dev/doc/devel/release) | 1.27.5 | CON-002 · núcleo y CLI |
+| [Svelte](https://github.com/sveltejs/svelte/releases) | 5.61.1 | CON-003 · runes |
+| [TypeScript](https://github.com/microsoft/TypeScript/releases) | 7.1.2 | CON-003 · modo estricto |
+| [Vite](https://registry.npmjs.org/vite/8.4.4) | 8.4.4 | CON-004 · desarrollo y construcción |
+| [Tailwind CSS](https://registry.npmjs.org/tailwindcss/4.3.5) | 4.3.5 | CON-004 · tema CSS |
+| [@sveltejs/vite-plugin-svelte](https://github.com/sveltejs/vite-plugin-svelte/releases) | 7.3.3 | Integración de Svelte con Vite |
+| [svelte-check](https://github.com/sveltejs/language-tools/releases) | 4.8.1 | Comprobación del frontend |
+| Node.js | 24.22.2 | Herramientas de construcción |
+| npm | 11.19.1 | Dependencias del frontend |
+| [Rust](https://blog.rust-lang.org/releases/) | 1.100.1 | Compilador del auxiliar de exportación |
+
+CON-006 se mantiene. La interfaz empaquetada usa recursos locales sin SvelteKit, SSR, Server Actions ni servidor Node.
+
+## Componentes seleccionados y referencias de integración
+
+Las versiones de esta tabla corresponden a las opciones elegidas. Probarlas antes de fijar los archivos de bloqueo. Cuando se indica una referencia o un piloto, no implica redistribución ni una versión mínima para terceros.
+
+| Funcionalidad | Componente y versión | Alcance |
+|---|---|---|
+| 001 | @diagramas/design-system, derivado de @becall/design-system 1.14.0 | Variante propia dentro del repositorio ([CAMBIO-006](../Historias.md#cambio-006--experiencia-de-uso-y-sistema-de-diseño)). Base en `F:\Apps\desigm-systems\becall-design-system`, versión comprobada el 19-12-2026. Paleta «D · Pizarra y teja» y exclusión de libro de marca, recursos gráficos y Poppins. La numeración inicial de la variante sigue sin asignar. Revisar licencias, recursos y ausencia de marca corporativa. |
+| 001 y 011 | Inter y JetBrains Mono, licencia OFL | Tipografías de interfaz y de código incluidas en el paquete y usadas en las exportaciones. Fijar versión y origen en el plan de 001 y registrarlas en el inventario de ADR-011. |
+| 002 y 013 | modernc.org/sqlite v1.64.0 con SQLite 3.54.1 | SQL directo sin ORM. Separar la base interna de los catálogos externos de solo lectura. |
+| 003 y 012 | github.com/fastschema/qjs v0.0.6 | Piloto con QuickJS. Si falla, evaluar Node.js empaquetado. Probar sin red, sin sesión gráfica y sin Node instalado por el usuario. |
+| 004 | codemirror 6.0.2 | Paquete base. Las extensiones llevan versiones propias. |
+| 005 | @xyflow/svelte 2.1.0 y konva 10.14.0 | Lienzo principal y escenas personalizadas sobre el mismo modelo. |
+| 005 | @dagrejs/dagre 3.1.1 y elkjs 0.12.2 | Distribución sencilla y compleja. Verificar licencia y rendimiento a escala. |
+| 006 | @dbml/core 13.1.1 | Modelo semántico Go. Verificar cobertura de cada dialecto, especialmente MariaDB y SQLite. |
+| 007 | PlantUML 1.2026.10 como referencia opcional | Solo secuencias. Adaptador Go sin Java y motor oficial local opcional en SANDBOX. |
+| 008 | bpmn-moddle 10.4.0 | XML BPMN y editor propio. Conservar también la sintaxis textual original. |
+| 009 | mermaid 13.0.0 | Distribución estándar. Validar fuentes y carga de módulos sin conexión. |
+| 011 | svg2pdf 0.13.0, resvg 0.45.1, usvg 0.45.1 e image 0.25.10 | Auxiliar Rust empaquetado, invocado desde Go por entrada y salida estándar. PDF vectorial, PNG, JPEG y WebP sin pérdida para este último. |
+| 013 | github.com/zalando/go-keyring v0.2.9 | Almacén seguro opcional. Si falta, solicitar la contraseña sin persistirla. |
+
+## Controladores candidatos para 013
+
+La estrategia aprobada usa controladores nativos preferentes y ODBC complementario. Detectar controladores instalados y ofrecer instrucciones y enlaces oficiales para los ausentes. No redistribuir controladores ODBC de fabricantes.
+
+| Destino | Referencia para validar |
+|---|---|
+| SQL Server | [github.com/microsoft/go-mssqldb v1.12.0](https://pkg.go.dev/github.com/microsoft/go-mssqldb@v1.12.0) |
+| PostgreSQL | [github.com/jackc/pgx/v5 v5.13.0](https://pkg.go.dev/github.com/jackc/pgx/v5@v5.13.0) |
+| MySQL y MariaDB | [github.com/go-sql-driver/mysql v1.11.0](https://pkg.go.dev/github.com/go-sql-driver/mysql@v1.11.0) |
+| SQLite | El mismo controlador de 002, con apertura externa de solo lectura. |
+| ODBC | [github.com/alexbrainman/odbc](https://pkg.go.dev/github.com/alexbrainman/odbc), revisión a1826c3cff41. Resolver la pseudoversión completa con Go antes de fijarla. Verificar unixODBC y CGO en Linux y macOS. |
+
+## Herramientas pendientes de fijar en el plan
+
+Decididas en [CAMBIO-004](../Historias.md#cambio-004--registro-y-diagnóstico) y [CAMBIO-005](../Historias.md#cambio-005--estrategia-de-pruebas). Comprobar la versión vigente y su documentación antes de fijarlas. Ninguna está instalada en el proyecto.
+
+| Uso | Candidata | Plan |
+|---|---|---|
+| Rotación del registro, LOG-002 | Biblioteca de rotación compatible con `log/slog`, a elegir | 001 |
+| Pruebas de extremo a extremo e interfaz aislada, TST-001 | Playwright | 001 |
+| Unidad y componentes del frontend | Vitest y Testing Library | 001 |
+| Mutation testing, TST-003 | Gremlins para Go y StrykerJS para TypeScript | 001 |
+| Motores reales en contenedores, TST-006 | testcontainers-go con Docker Desktop | 013 |
+| Análisis estático de Go | golangci-lint v2 con configuración de partida | 001 |
+
+## Destinos de la primera versión
+
+Por decisión del promotor del 19-12-2026 ([TST-005](../Historias.md#cambio-005--estrategia-de-pruebas)), la primera versión se limita a Windows x64, escritorio y CLI. macOS Apple Silicon y Linux x64 se abordarán después. La decisión quedó aplicada como DEC-022 en PI-001 1.2.0 y en la constitución 2.0.0, que redefinen CON-007 y OUT-016. Las referencias de este inventario a Linux y macOS quedan para esa fase posterior.
+
+## Validación pendiente
+
+- En 001, comprobar Wails y CLI con la misma versión, generación de bindings, versión compatible de @wailsio/runtime, integración Tailwind, complementos de CodeMirror y herramientas de calidad. Fijar dependencias directas y transitivas con los manifiestos y archivos de bloqueo de cada ecosistema.
+- En 003 y 012, comparar los motores JavaScript con las mismas entradas y medir fidelidad, memoria y duración. El uso de Node.js en construcción no decide el resultado del piloto.
+- En 011, validar fuentes, transparencia, cancelación, fallos del auxiliar y paridad de exportación entre escritorio y CLI. Incluir Cargo.lock y dependencias Rust en el inventario de distribución.
+- En 013 y 016, comprobar en cada destino los requisitos externos, licencias y vulnerabilidades. Aplicar [pruebas](../TESTING.md) y [controles de calidad](governance/quality-gates.md).
+
+## Entorno observado el 18-12-2026
+
+Windows · Node.js 24.22.2 y npm 11.19.1 coinciden. rustc y cargo informan 1.98.1. Go y wails3 no se localizaron en PATH. No se realizó instalación ni compilación.
+
+## Entorno observado el 19-12-2026
+
+Windows 11 · Go 1.25.3 en `C:\Program Files\Go\bin`, inferior a CON-002 (≥ 1.26) y a la base aprobada 1.27.5. Actualizarlo es una instalación que requiere autorización antes de 001. wails3 sigue sin estar en PATH. Docker Desktop 28.4.0 activo. Claude Code 2.1.353. Antigravity (`agy`) instalado, sin versión obtenida. No se realizó instalación ni compilación.

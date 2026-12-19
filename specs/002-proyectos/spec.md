@@ -1,6 +1,6 @@
 # Especificación de HU-002 · Persistencia, proyectos e historial
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -27,7 +27,7 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 ### DEC-024 · Sintaxis inválida
 
-- **RF-003**. Permitir guardar manualmente texto incorrecto. Suspender el guardado automático del original durante errores de sintaxis y seguir recuperando borradores.
+- **RF-003**. Permitir guardar manualmente texto incorrecto. Suspender el guardado automático del original durante errores de sintaxis y seguir recuperando borradores. «Error de sintaxis» es la clase de diagnóstico definida en [RF-101](../003-renderizado/spec.md); las advertencias y recomendaciones no suspenden el guardado.
 - **CA-003 · EV-003**. Introducir un error y comprobar que el original no cambia automáticamente. Señalar la última escena válida como desactualizada si no se puede interpretar con seguridad. Ver PREG-052.
 
 ### DEC-025 · Frecuencia
@@ -67,7 +67,7 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 ### DEC-034 · Unidad de guardado
 
-- **RF-013**. Ctrl+S guarda el documento activo con fuente, posiciones, estilos y metadatos. Ctrl+Shift+S guarda todo. Usar Cmd en macOS. Señalar cambios por pestaña y separar el atajo de Guardar como.
+- **RF-013**. Ctrl+S guarda el documento activo con fuente, posiciones, estilos y metadatos. Ctrl+Shift+S guarda todo. Usar Cmd en macOS. Señalar cambios por pestaña y separar el atajo de Guardar como. Guardar como no tiene atajo predeterminado y está en el menú Archivo y en la paleta de órdenes.
 - **CA-013 · EV-013**. Con tres documentos modificados, guardar uno y reabrir el proyecto desde otro perfil. Los otros dos siguen pendientes en la sesión original. Repetir en carpeta y paquete.
 
 ### DEC-035 · Guardado múltiple
@@ -82,7 +82,7 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 ### DEC-037 · Vistas sincronizadas
 
-- **RF-016**. Mantener una fuente en memoria por documento, con cambios e historial compartidos. Cada vista controla cursor, selección, zoom y desplazamiento.
+- **RF-016**. Mantener una fuente en memoria por documento, con cambios e historial compartidos. Cada vista controla cursor, selección, zoom y desplazamiento. Un archivo reenviado por una segunda instancia (VAL-006) se abre por este mismo flujo y nunca crea una segunda fuente en memoria.
 - **CA-016 · EV-016**. Editar en una ventana y guardar en otra. Ambas reflejan contenido y estado de guardado sin mover sus respectivos cursores.
 
 ### DEC-039 · Distribución local
@@ -132,7 +132,7 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 ### DEC-103 · Contenido de copia
 
-- **RF-082**. Incluir documentos internos, diagramas, estilos y configuración visual. Archivos vinculados y definiciones SQL completas requieren inclusión explícita por proyecto. Excluir secretos, confianza y diagnósticos.
+- **RF-082**. Incluir documentos internos, diagramas, estilos y configuración visual. Archivos vinculados y definiciones SQL completas requieren inclusión explícita por proyecto. Excluir secretos, confianza y diagnósticos. «Diagnósticos» son los registros y paquetes de diagnóstico de CAMBIO-004. La última simulación de RF-063k es contenido del proyecto y se incluye.
 - **CA-082 · EV-082**. Revisar manifiesto de incluidos, excluidos e inaccesibles. Avisar si la restauración depende de recursos externos.
 
 ### DEC-104 · Cifrado
@@ -205,6 +205,37 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Evita decisi
 - **RF-ACL-074**. Ante cambios externos en un documento con varias vistas, resolver el conflicto una vez por documento y propagar el resultado a las vistas. Al cancelar, conservar el texto local, los borradores y la advertencia pendiente.
 - **CA-ACL-074**. Abrir dos vistas, cambiar la fuente externamente y cancelar la recarga. Verificar que las dos mantienen la misma revisión local y que sus posiciones de navegación siguen independientes.
 
+### PAR-025 · Recientes
+
+- **RF-095**. Mantener localmente una lista de proyectos y documentos recientes por usuario, sin incluirla en el proyecto. Al reabrir un elemento que ya no existe o no es accesible, explicar el motivo y ofrecer quitarlo o relocalizarlo.
+- **CA-095 · EV-095**. Abrir tres proyectos, mover uno y quitar el permiso de lectura a otro. Al reabrir desde la lista, cada caso muestra su motivo. El tercero abre normalmente.
+
+### A-10 · Formato portable y vínculos
+
+Concreta ADR-003 y PRO-001. El formato físico del contenedor `.diagramas` se fija en el plan.
+
+- **RF-096**. La carpeta y el archivo `.diagramas` contienen el mismo manifiesto, con versión de formato (RF-080), identificadores de documento, fuentes, estilos, posiciones y vistas guardadas de modelo, todos con rutas relativas. Permitir convertir carpeta en paquete y paquete en carpeta conservando identificadores. Las rutas absolutas locales, la confianza (RF-022) y las credenciales nunca entran en ninguno de los dos.
+- **CA-096 · EV-096**. Convertir una carpeta en paquete y el paquete de nuevo en carpeta. El manifiesto y las fuentes son equivalentes y ningún archivo contiene rutas absolutas ni el nombre de usuario.
+- **RF-097**. Validar en Go el paquete antes de extraerlo. Rechazar rutas absolutas, componentes `..`, enlaces simbólicos, nombres duplicados o que difieran solo en mayúsculas, y entradas que superen los topes de VAL-003. Extraer en una ubicación temporal y sustituir solo tras validar.
+- **CA-097 · EV-097**. Abrir paquetes con `../fuera.txt`, una ruta absoluta, un enlace simbólico, dos nombres que difieren solo en mayúsculas y una entrada de tamaño excesivo. Cada uno se rechaza con un diagnóstico identificable y no se escribe nada fuera de la ubicación temporal.
+- **RF-098**. Guardar el vínculo a un archivo externo de RF-021 solo en el almacén local del equipo. El manifiesto registra que el documento está vinculado, sin la ruta. En otro equipo, el vínculo aparece pendiente de relocalizar.
+- **CA-098 · EV-098**. Vincular un archivo externo, compartir el proyecto y abrirlo en otro equipo. El documento aparece como vínculo pendiente y no se intenta abrir ninguna ruta del equipo original.
+
+### A-11 · Términos de vista
+
+- **Vista de documento**: ventana o pestaña que muestra una fuente en memoria (RF-016).
+- **Estado de navegación**: cursor, selección, zoom y desplazamiento de una vista de documento. Es local y no viaja (RF-006 y RF-018).
+- **Vista guardada de modelo**: presentación de un subconjunto del modelo con posiciones, estilos y filtros propios (RF-055c y RF-061b). Viaja con el proyecto (CA-013a y CA-013b).
+
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 002 |
+|---|---|
+| VAL-002 | Conservar los campos desconocidos del manifiesto y de los archivos de proyecto según RF-080, y los de las preferencias locales al reescribirlas. |
+| VAL-003 | Topes de tamaño y número de elementos al abrir carpetas y paquetes. |
+| VAL-004 | Instantes del historial y de las copias en UTC con RFC 3339, mostrados en la zona del usuario. |
+| VAL-006 | Archivos recibidos de una segunda instancia: RF-016 y RF-022. |
+
 ## Criterios de éxito compartidos
 
 - **OUT-009**. Un proyecto recupera sus diagramas, posiciones, estilos y metadatos sin pérdidas.
@@ -213,15 +244,17 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Evita decisi
 ## Dependencias y límites
 
 - 002 posee la revisión del documento. 004, 005 y 010 la consumen. 005 puede probar la geometría con escenas fijas antes de integrar la persistencia de posiciones de 002.
+- Decisiones que se trasladan al plan, conforme a la revisión independiente: modelo de datos y retención del historial de deshacer frente a los puntos de RF-010 (M-2, HALL-005), y esquema criptográfico de RF-083 con la clave guardada en el llavero según ADR-004 (L-2).
+- En las referencias a CA-037b y CA-038a, citar «002 · CA-037b» y «002 · CA-038a» para distinguirlas de 011, 015 y 017 (REV-005).
 
 ## Inventario preliminar de referencia
 
-Escenarios propuestos, pendientes de contraste con la versión etiquetada.
+Escenarios propuestos, pendientes de contraste con la versión etiquetada según [RF-001a](../001-infraestructura/spec.md). El estado y la evidencia de cada fila se registran en 001.
 
 | ID | Responsable | Capacidad | Comprobación |
 |---|---|---|---|
 | PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. |
-| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. |
+| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. Ver RF-095. |
 | PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. |
 | PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. |
 | PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. |
@@ -232,4 +265,6 @@ Consultar [UX-002 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes y se contrastan en el plan (HALL-005). RF-095 a RF-098 son nuevos de esta especificación y se trasladarán a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

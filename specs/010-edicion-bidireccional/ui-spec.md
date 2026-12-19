@@ -1,0 +1,71 @@
+# Especificación UX/UI · 010 Edición bidireccional
+
+Propuesta del 19-12-2026 · Lote 2 de diseño · Aprobado por el promotor el 19-12-2026 · [Especificación](spec.md) · [Contrato visual](../../docs/ui/arquitectura-visual.md) · [UXEF](../../docs/ui/uxef/CORE.md)
+
+## Impacto
+
+**Nivel 2.** Define el historial compartido entre código y lienzo, el renombrado multidocumento, la aplicación de grupos de cambios y el comportamiento de las operaciones gráficas que la fuente no admite. Requiere ampliar el contrato con una pestaña Historial en el panel inferior.
+
+## Tareas
+
+| Tarea | Persona y frecuencia | Entrada | Resultado |
+|---|---|---|---|
+| T1 · Volver a un estado anterior | USR-001, USR-002 · frecuente | Panel inferior › Historial | Documento en el estado elegido, sin perder el abandonado. |
+| T2 · Renombrar en varios documentos | USR-001, USR-002 · ocasional | F2 sobre un elemento o Editar › Renombrar | Referencias inequívocas actualizadas tras revisar diferencias. |
+| T3 · Editar en el lienzo | USR-001 · diaria | Lienzo | Cambio reflejado en la fuente con la edición mínima, o motivo de por qué no se puede. |
+
+## Pantallas
+
+| ID | Pantalla | Región | Motivo |
+|---|---|---|---|
+| UI-SCR-020 | Historial del documento | UI-REG-009, pestaña | Junto a Problemas y Actividad, siempre del documento activo (UI-DEC-013). |
+| UI-SCR-008 | Diferencias antes de aplicar | UI-REG-012, diálogo | Contrato. Renombrado multidocumento (RF-049) y grupos de cambios (RF-089). |
+
+Esquemas: [historial](design/wireframes/historial.md) y [renombrado](design/wireframes/renombrado.md).
+
+## UI-DEC-013 · Ubicación del historial
+
+- **Tarea comparada.** T1: tras varias ediciones en código y lienzo, volver al estado anterior a una reorganización. Caso de error: el estado elegido ya no se puede restaurar por retención.
+- **A · Actividad en el panel lateral.** Mucho alto disponible, pero compite con Explorador y Estructura, que se usan a la vez que se edita.
+- **B · Pestaña Historial en el panel inferior** (elegida). Está junto a Problemas y Actividad, que también se refieren al documento activo, y no tapa la navegación. Cada entrada muestra hora, origen (código o lienzo) y descripción del grupo de operaciones. Elegir una entrada previsualiza ese estado en el documento con la etiqueta «Previsualización del historial»; Restaurar lo aplica y Escape vuelve al actual. El estado abandonado queda como versión recuperable (RF-012).
+- **Cambio de contrato, aplicado el 19-12-2026.** Añadir `historial-del-documento` a UI-REG-009 y la pantalla UI-SCR-020.
+
+## Recorridos y foco
+
+- **T1.** Ver la decisión UI-DEC-013. Ctrl+Z y Ctrl+Y siguen deshaciendo un grupo cada vez; el historial muestra la posición actual con una marca y texto.
+- **T2.** F2 sobre un elemento abre el campo de nombre en línea. Entrar comprueba duplicados y, si hay referencias en otros documentos, abre UI-SCR-008 con las ocurrencias agrupadas por documento y casillas marcadas. Las ambiguas aparecen sin marcar y deshabilitadas con su motivo. Aplicar crea un punto recuperable (RF-049).
+- **T3.** Lo que la matriz de RF-116 admite se aplica al momento y la fuente se actualiza con la edición mínima. Lo que no admite aparece deshabilitado con su motivo en la información emergente y en el inspector. Con la escena obsoleta, los cambios gráficos no vinculables se deshabilitan con «La vista está obsoleta: corrige la fuente» y la edición textual sigue disponible (RF-ACL-075).
+- **Grupos de cambios.** Si una operación afecta a varios elementos o documentos, UI-SCR-008 muestra los grupos con su estado: aplicable, bloqueado con motivo o independiente. Solo se aplican los seguros con confirmación; un grupo que falla se revierte y se informa (RF-089).
+
+## Componentes
+
+Lista cronológica con marca de posición, previsualización del estado, campo de renombrado en línea, diálogo de diferencias con casillas agrupadas y motivo de deshabilitado.
+
+## Estados
+
+| Estado | Activación | Comportamiento |
+|---|---|---|
+| Previsualización del historial | Entrada elegida | Etiqueta textual; el documento no cambia hasta Restaurar. |
+| Estado no restaurable | Retención agotada | Entrada atenuada con «Ya no disponible» y su motivo. |
+| Nombre duplicado | Renombrado a un nombre existente | Error junto al campo; se conserva el nombre anterior. |
+| Referencia ambigua | Varias interpretaciones | Ocurrencia sin marcar y deshabilitada con motivo. |
+| Grupo bloqueado | Dependencias o conflicto | En UI-SCR-008, bloqueado con motivo; no se aplica. |
+| Operación no admitida | Matriz de RF-116 | Control deshabilitado con motivo. |
+
+## Criterios de aceptación visuales
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-040 | RF-011 | Editar en código y en lienzo, elegir una entrada del historial, previsualizar, pulsar Escape y después restaurar: el estado abandonado aparece como versión recuperable. |
+| UI-TEST-041 | RF-049 | Renombrar una tabla referenciada en tres documentos: las ocurrencias ambiguas aparecen deshabilitadas con motivo; aplicar crea un punto recuperable. |
+| UI-TEST-042 | RF-116 | Una operación que la matriz no admite aparece deshabilitada y Narrador lee su motivo. |
+| UI-TEST-043 | RF-ACL-075 | Con la escena obsoleta, mover una tabla está deshabilitado con motivo y el texto sigue editable. |
+| UI-TEST-044 | RF-089 | Aplicar un grupo con un elemento bloqueado: solo se aplican los seguros tras confirmar y el informe nombra el bloqueado. |
+
+## Reglas UXEF aplicadas
+
+UX-INT-002, UX-INT-003, UX-INT-004, UX-INT-005, UX-A11Y-005, UX-NAV-005.
+
+## Aprobaciones
+
+Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 2.

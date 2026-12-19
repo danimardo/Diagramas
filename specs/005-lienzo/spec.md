@@ -1,6 +1,6 @@
 # Especificación de HU-005 · Lienzo y distribución inteligente
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -27,14 +27,19 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 
 ### DEC-064 · Estilos
 
-- **RF-043**. Editar colores, tipografías, tamaños, bordes y conectores con grosor, recorrido y terminaciones. Permitir edición múltiple, estilos reutilizables, formato condicional, copiar, pegar y restablecer formato.
-- **CA-043 · EV-043**. Asignar color por esquema, distinguir hechos y dimensiones y destacar claves sin introducir cambios innecesarios en la fuente.
+- **RF-043**. Editar colores, tipografías, tamaños, bordes y conectores con grosor, recorrido y terminaciones. Permitir edición múltiple, estilos reutilizables, formato condicional, copiar, pegar y restablecer formato. Los estilos nunca se escriben en la fuente: se guardan en el complemento o en el proyecto (RF-045). Los colores se eligen entre los tokens de categoría del sistema de diseño o se validan contra el contraste mínimo.
+- **CA-043 · EV-043**. Asignar color por esquema, distinguir grupos de tablas mediante una etiqueta definida por el usuario (por ejemplo, hechos y dimensiones) y destacar claves. Comparar la fuente byte a byte antes y después: no cambia.
 
 ### DEC-065 · Precedencia visual
 
-- **RF-044**. Resolver por propiedad en orden descendente de ajuste manual, regla condicional ordenada, estilo reutilizable, valor del tipo y tema general. Mostrar origen y permitir quitar la excepción manual.
+- **RF-044**. Resolver por propiedad en orden descendente de ajuste manual, regla condicional ordenada, estilo reutilizable, valor del tipo y tema general. Mostrar origen y permitir quitar la excepción manual. Con vistas guardadas (ACL-010), el ajuste manual de la vista precede al ajuste manual del modelo, y ambos preceden a las demás capas.
 - **CA-044 · EV-044**. Cambiar el fondo a rojo y conservar el borde heredado. Quitar el fondo local y recuperar el azul de la regla.
 
+
+### M-5 · Modos de distribución
+
+- **RF-107**. Distinguir tres modos. **Manual**: la persona coloca cada elemento. **Automática**: un algoritmo recoloca todo el diagrama o la selección sin tener en cuenta la disposición anterior. **Inteligente**: recoloca reduciendo cruces y longitud de conexiones, respeta los elementos fijados y minimiza el desplazamiento respecto a la disposición anterior. La reorganización completa aplica la automática o la inteligente a todo el diagrama, crea antes una versión (RF-010) y se deshace en un solo paso.
+- **CA-107 · EV-107**. Fijar dos tablas y aplicar la distribución inteligente: las fijadas no se mueven y el desplazamiento medio de las demás es menor que con la automática sobre la misma escena. Aplicar la reorganización completa y deshacerla en un paso.
 
 **CA-LIENZO-01 · PI-001 §7.1**. Permitir distribución manual, automática e inteligente, alineación y ajuste a cuadrícula magnética. Partir de una escena con conexiones cruzadas y una disposición conocida con menos cruces. Comprobar el ajuste de los nodos a la cuadrícula, la alineación y la reducción de cruces en ese caso. Reabrir y cotejar posiciones y estilos. En una operación parcial, mantener las coordenadas externas.
 
@@ -58,6 +63,19 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 
 - **CA-062j**. Crear una correspondencia gráfica según [RF-062d](../015-migraciones/spec.md). Repetir la vinculación mediante la lista usando solo el teclado. Verificar que ambos métodos identifican los mismos extremos y producen la misma comparación. Cancelar una corrección y comprobar que se conserva el vínculo confirmado.
 
+### A-13 · Vista estructurada
+
+- **RF-105**. Ofrecer, para cada diagrama, una vista estructurada alternativa al lienzo: lista jerárquica de elementos y sus relaciones, operable por teclado y legible con lector de pantalla. Seleccionar en ella selecciona en el lienzo y en el código, y a la inversa. Es la vista que recorre [RNF-070](../017-validacion/spec.md).
+- **CA-105 · EV-105**. Con Narrador de Windows y sin ratón, recorrer un diagrama de 50 tablas en la vista estructurada, llegar a una relación, oír sus dos extremos y su cardinalidad, y seleccionarla: el lienzo la destaca.
+
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 005 |
+|---|---|
+| DS-002 y DS-004 | Lienzo siempre opaco. Tonos de categoría, selección, rejilla y relaciones desde tokens con contraste de 3:1. |
+| VAL-003 | Tope de elementos por escena con diagnóstico identificable (RF-104). |
+| Principio VI | Movimiento reducido según el ajuste Efectos (RF-093). PAR-018 lo verifica. |
+
 ## Criterios de éxito compartidos
 
 - **OUT-004**. Se puede navegar y trabajar con diagramas de al menos 1.000 elementos y miles de relaciones.
@@ -67,10 +85,11 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 
 - 002 posee la revisión del documento. 004, 005 y 010 la consumen. 005 puede probar la geometría con escenas fijas antes de integrar la persistencia de posiciones de 002.
 - 003 publica el contrato de escena y diagnósticos. 006–009 lo implementan en paralelo. Las pruebas de extremo a extremo de 004 y 005 necesitan adaptadores reales. 011 puede preparar codificadores con escenas de prueba, pero se cierra con los lenguajes reales.
+- Aristas de verificación (A-8): CA-044a usa las vistas de 014 (RF-061b); CA-055b y CA-055d, la exploración de 006 (RF-055a y RF-055b); CA-062d y CA-062j, la comparación de 015 (RF-062a a RF-062d); la persistencia de posiciones, la revisión de 002. 005 entrega primero la geometría con escenas fijas, y esos criterios se cierran cuando el productor correspondiente está integrado.
 
 ## Inventario preliminar de referencia
 
-Escenarios propuestos, pendientes de contraste con la versión etiquetada.
+Escenarios propuestos, pendientes de contraste con la versión etiquetada según [RF-001a](../001-infraestructura/spec.md). El estado y la evidencia de cada fila se registran en 001.
 
 | ID | Responsable | Capacidad | Comprobación |
 |---|---|---|---|
@@ -89,4 +108,6 @@ Consultar [UX-005 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes. RF-105 y RF-107 son nuevos de esta especificación y se trasladarán a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

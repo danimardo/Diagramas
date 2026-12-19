@@ -1,0 +1,53 @@
+{
+  "version": "1.0.0",
+  "root": "docs/ui/uxef",
+  "modules": [
+    "ACCESSIBILITY",
+    "DATA",
+    "FORMS",
+    "INTERACTION",
+    "LAYOUT",
+    "NAVIGATION",
+    "PLATFORMS",
+    "VISUAL"
+  ],
+  "coreSha256": "deeb0abd964d1ed51583fe94b01bd06e0df428b689d4f7a80affbb0f1c5db734",
+  "localOverrides": "docs/ui/local",
+  "masterRef": "S:\\Manuales\\Spec Kit\\_comun\\uxef\\v1.0.0",
+  "copiedOn": "2026-12-19",
+  "excluded": [
+    "respaldo-previo-2026-12-13.zip",
+    "tools/README.md",
+    "tools/ux-audit.schema.json",
+    "tools/ux-audit.spec.ts.example",
+    "tools/ux-viewports.json"
+  ],
+  "files": {
+    "CAPACIDADES.md": "8a23d3b58fb909691618790e86080a283add1eff264fb77c957056979951648c",
+    "CASE-STUDY.md": "c886549a971b10d55ad31a6283c646584ca950bc9bec801b45e9712ed8107dec",
+    "COMPOSICION.md": "8b465cf785fc19cc999ef229d55bb9d62b42e1707a1d33e08d552900fc9a6b47",
+    "CORE.md": "deeb0abd964d1ed51583fe94b01bd06e0df428b689d4f7a80affbb0f1c5db734",
+    "DECISION-MATRIX.md": "d6bdd92acd936b6e3339a7cd0587d1588ed766f1912b950cb03f50ed7bff9ec3",
+    "GOVERNANCE.md": "48c0253137e1eae0924bf652642d6081bc7aea205697714ea28b01689cad67d1",
+    "INDEX.md": "29dd5ee14447dfddae018c087aa92cb02c999e6b55699f5998d26dd73dbf6fb9",
+    "PATTERNS.md": "7f3ac4e867d5530417ccf2407a4eb5a1e62f192a2a5168892389123002d66a83",
+    "QUALITY-GATE.md": "4f570adacf8b16b6e6c3f828ebb90ad7e282a93f2389825a16adebfcd3b70f22",
+    "README.md": "936af870c7dbe951d70df8ccce469f2a94d2a7ac92bfb0fdc143fbe5ab3e7722",
+    "SOURCES.md": "d3a9fc39f1d01ed4de7ac78301db377ef0612622674403bfd9e9cf7285090939",
+    "SPECKIT.md": "f774e7f10f415ca2b61883dd01bff558ea64556c3c3a93ff163a12faec08ea6f",
+    "standards/ACCESSIBILITY.md": "27e648819c40413f496f5f4d4dea38e3956e6c94747135a41968510e727d19bf",
+    "standards/DATA.md": "1ebc4b98757e31f703f110f0c467854b3d1daed602366ec870e1e5d130b59967",
+    "standards/FORMS.md": "8c3539f7b61fafa2a5b2106557751ebe2c59367b7d361ccdae03f3870f0fae35",
+    "standards/INTERACTION.md": "f431285b0299b6ea89e13b189d71591c30616d69957fa3a33a37c4dd74e59bd6",
+    "standards/LAYOUT.md": "b5beee5f587dc88fb89e2f44caea8b447c1ccbee7f332ba56e571db2272d2ddc",
+    "standards/NAVIGATION.md": "56997da02a2a1da6ec2cf16d8acb12e7cfb743854c24c63b53194527f0f44d3b",
+    "standards/PLATFORMS.md": "30d3ff9eb89c96ee9d78d8da996b7555e229a4a6643acda232ab83f4cc196c51",
+    "standards/VISUAL.md": "877789798e49c54c1b9ecc0ae7a539fd0a9456ea50e6135df194246138595874",
+    "templates/AUDIT.md": "f7bc084076f2f4c102c3a81f30a494e2787f87ee1db3817c539a58c205294d5c",
+    "templates/DESIGN-DECISION.md": "410309e4ee565f5bf5ef67cf9f97697666efc5bed79ff67991916005e6d8657d",
+    "templates/FEATURE-UX.md": "de9265b0dee8cafb160ee68823b1ad9bdddb5d15f386c7aecf0e2f5c5e2a4f80",
+    "templates/UX-CONTEXT-PROFILE.md": "0c64158f38e527f688a1e563ceda90249a2db4b3350d5a43d28a57853c854663",
+    "templates/uxef.lock.example.json": "4000e1b9e153f68f169c2346f4310ea11fe49a16c2515cd9e74cf4a2556ca949",
+    "tools/ux-rules.json": "73b340c4ae5e75b5d312b31b97863b592896f922bd609376a213c19f89bae5fd"
+  }
+}

@@ -1,6 +1,6 @@
 # Especificación de HU-014 · Ingeniería inversa
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -27,13 +27,13 @@ Importar un esquema, retirar acceso a una tabla y actualizar. Distinguir acceso 
 
 ### DEC-078 · Linaje
 
-- **RF-057**. Rastrear columnas y transformaciones, agregaciones, conversiones, filtros y uniones. Recorrer dependencias ascendentes, descendentes, directas e indirectas y exportar el linaje por separado.
+- **RF-057**. Rastrear columnas y transformaciones, agregaciones, conversiones, filtros y uniones. Recorrer dependencias ascendentes, descendentes, directas e indirectas y exportar el linaje por separado. El linaje guarda referencias entre columnas y el tipo de transformación, nunca el texto de expresiones, filtros o condiciones de unión, que forma parte de las definiciones de RF-058 y sigue su permiso (A-19). El linaje se exporta en los formatos de documentación de RF-032 y respeta las exclusiones de RF-087.
 - **CA-057 · EV-057**. Seguir Ventas.Importe hasta una vista agregada. Resaltar la cadena y distinguir enlaces inciertos. No leer registros de negocio.
 
 ### DEC-079 · Definiciones SQL
 
 - **RF-058**. Guardar por defecto solo estructura y dependencias calculadas. Exigir permiso para conservar definiciones completas, advertir de datos sensibles y permitir excluirlas al compartir o retirarlas conservando estructura.
-- **CA-058 · EV-058**. Tras retirar las definiciones, consultar sin red el linaje calculado. El proyecto compartido sin SQL no contiene las definiciones ni credenciales.
+- **CA-058 · EV-058**. Tras retirar las definiciones, consultar sin red el linaje calculado. El proyecto compartido sin SQL no contiene las definiciones ni credenciales. Buscar en el proyecto y en el linaje exportado fragmentos de una expresión, un filtro y una condición de unión conocidos: no aparece ninguno.
 
 ### DEC-080 · Actualizar modelo
 
@@ -97,7 +97,7 @@ Opción C aprobada en la revisión transversal. Concreta ACL-039.
 
 Opción A aprobada en la revisión transversal. Delimita ACL-040.
 
-- **RF-059c**. Ejecutar las comprobaciones programadas de bases de datos únicamente mientras la aplicación esté abierta. Al confirmar la salida, detener la programación. Esta función no mantiene la aplicación en la bandeja del sistema ni configura el inicio automático.
+- **RF-059c**. Ejecutar las comprobaciones programadas de bases de datos únicamente mientras la aplicación esté abierta y el proyecto que las programa esté abierto en ella (M-12). Al confirmar la salida, detener la programación. Esta función no mantiene la aplicación en la bandeja del sistema ni configura el inicio automático.
 - **CA-059e**. Programar una comprobación, cancelar la salida y comprobar que el calendario sigue activo. Después, cerrar la aplicación antes del siguiente intervalo y verificar que no se consulta el catálogo durante el cierre ni mientras la aplicación permanece cerrada. Al volver a abrirla, comprobar que se conservan el calendario y las pausas de cada conexión.
 
 ### ACL-042 · Comprobaciones pendientes al reabrir
@@ -119,7 +119,7 @@ Opción C aprobada en la revisión transversal. Complementa RF-059a.
 
 Opción C aprobada en la revisión transversal. Amplía RF-059e.
 
-- **RF-059f**. Clasificar automáticamente la importancia de cada aviso según el riesgo estructural, las dependencias afectadas y el impacto potencial del cambio. Permitir personalizar la clasificación por proyecto, esquema, tabla y tipo de cambio. La importancia del aviso no modifica los controles de riesgo de [RF-064](../015-migraciones/spec.md).
+- **RF-059f**. Clasificar automáticamente la importancia de cada aviso en alta, media, baja o informativa (M-9) según el riesgo estructural, las dependencias afectadas y el impacto potencial del cambio. Permitir personalizar la clasificación por proyecto, esquema, tabla y tipo de cambio. La importancia del aviso no modifica los controles de riesgo de [RF-064](../015-migraciones/spec.md).
 - **CA-059i**. Comparar dos eliminaciones de columnas equivalentes en un catálogo completo. Una columna interviene en varias vistas y la otra carece de dependencias. Sin reglas personalizadas, comprobar que la clasificación refleja el mayor impacto de la primera. Si la cobertura del catálogo es parcial, distinguir las dependencias desconocidas de la ausencia comprobada de dependencias.
 - **CA-059j**. Aplicar por separado una regla de cada ámbito y comprobar su efecto en los avisos correspondientes frente a otros fuera de su alcance. Reducir la importancia de un aviso de eliminación y verificar que la operación destructiva sigue excluida por defecto al preparar una migración.
 
@@ -135,7 +135,7 @@ Opción C aprobada en la revisión transversal. Concreta ACL-044.
 
 Opción C aprobada en la revisión transversal. Amplía ACL-043 a ACL-045.
 
-- **RF-059h**. Agrupar en un solo aviso las detecciones del mismo cambio pendiente de revisión en un proyecto y una conexión. Mostrar la fecha y hora de la primera y la última detección y el número de repeticiones posteriores a la inicial. Permitir configurar recordatorios según la importancia del cambio. Una nueva detección no genera por sí sola otro aviso ni un recordatorio.
+- **RF-059h**. Agrupar en un solo aviso las detecciones del mismo cambio pendiente de revisión en un proyecto y una conexión. Dos detecciones son el mismo cambio si coinciden el objeto, el tipo de cambio y los valores anterior y posterior (L-11). Mostrar la fecha y hora de la primera y la última detección y el número de repeticiones posteriores a la inicial. Permitir configurar recordatorios según la importancia del cambio. Una nueva detección no genera por sí sola otro aviso ni un recordatorio.
 - **CA-059m**. Detectar el mismo cambio pendiente a las 09:00, 09:15 y 09:30. Comprobar que hay un aviso con primera detección a las 09:00, última a las 09:30 y dos repeticiones. Detectar otro cambio en la misma tabla y comprobar que no se cuenta como repetición del anterior.
 - **CA-059n**. Activar recordatorios para una categoría de importancia y desactivarlos para otra. Mantener un cambio pendiente en cada categoría. Al cumplirse el plazo configurado, comprobar que solo se recuerda el primero y que el recordatorio no incrementa el contador de detecciones.
 
@@ -167,7 +167,7 @@ Opción C aprobada en la revisión transversal. Complementa ACL-047 y ACL-048.
 
 Opción A aprobada en la revisión transversal. Delimita ACL-049.
 
-- **RF-059l**. Guardar localmente por usuario las tres modalidades de exclusión de RF-059k. Aplicarlas solo al usuario que las creó en ese equipo. No incluirlas en el proyecto compartido.
+- **RF-059l**. Guardar localmente por usuario las tres modalidades de exclusión de RF-059k. Aplicarlas solo al usuario que las creó en ese equipo. No incluirlas en el proyecto compartido. «Usuario» es la cuenta del sistema operativo, sin cuentas propias (CON-010). Avisos, historial y exclusiones se guardan en el almacén local de esa cuenta (M-14).
 - **CA-059u**. Dos usuarios del mismo equipo comprueban la misma diferencia. El primero la excluye y vuelve a abrir el proyecto. Comprobar que la exclusión vigente sigue aplicándose al primero y que el segundo recibe el aviso. Repetir con cada modalidad de exclusión.
 
 ### Avisos de fallo y recuperación · ACL-051
@@ -188,14 +188,15 @@ Opción A aprobada en la revisión transversal. Delimita ACL-049.
 Opción C elegida expresamente el 19 de diciembre de 2026. El usuario puede comprobar desde su equipo cuándo se consultará el servidor.
 
 - **RF-ACL-061**. Usar por defecto la zona horaria del equipo. Permitir seleccionar otra por conexión y aplicar sus cambios de horario de verano. Evaluar días y ventanas en la zona elegida y mostrar la próxima ejecución en hora local del equipo, con fecha y zona para distinguir cambios de día.
+- **RF-ACL-061a**. En una conexión de producción que usa la zona del equipo, un cambio de zona del equipo se trata como cambio sensible de RF-CONEX-04: las comprobaciones automáticas se detienen hasta una nueva aceptación que muestra las ventanas resultantes (A-17).
 - **CA-ACL-061**. Configurar dos conexiones con zonas distintas y comparar su próxima ejecución antes y después de un cambio estacional. Cambiar la zona del equipo y comprobar que la conexión con zona explícita conserva su horario de origen.
 
 ### ACL-062 · Horas repetidas o inexistentes
 
 Recomendación aceptada por delegación el 19 de diciembre de 2026. Evita consultas duplicadas y respeta las ventanas autorizadas.
 
-- **RF-ACL-062**. En un cambio estacional, ejecutar una cita de hora local repetida una sola vez. Si la hora no existe, tratarla como una comprobación pendiente y aplicar ACL-042 en la primera oportunidad permitida. Mantener las pausas y autorizaciones de producción.
-- **CA-ACL-062**. Simular un salto que omita las 02:30 y una transición que repita las 02:30. Verificar una sola lectura en el intervalo permitido y ninguna fuera de él.
+- **RF-ACL-062**. En un cambio estacional, ejecutar una cita de hora local repetida una sola vez. Si la hora no existe, tratarla como una comprobación pendiente y aplicar ACL-042 en la primera oportunidad permitida. Mantener las pausas y autorizaciones de producción. Los intervalos periódicos se miden en tiempo transcurrido, no en hora local. Tras una suspensión del equipo o un salto de reloj, los intervalos vencidos se agrupan como en ACL-042 y nunca se ejecuta una lectura fuera de la ventana permitida (A-17).
+- **CA-ACL-062**. Simular un salto que omita las 02:30 y una transición que repita las 02:30. Verificar una sola lectura en el intervalo permitido y ninguna fuera de él. Con un intervalo de 15 minutos, cruzar la hora repetida: las lecturas siguen separadas 15 minutos reales. Suspender el equipo durante tres intervalos y reanudarlo fuera de la ventana: no hay lectura hasta la siguiente ventana, y entonces solo una.
 
 ### ACL-064 · Diferencias con cobertura parcial
 
@@ -218,7 +219,16 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Hace reprodu
 ## Dependencias y límites
 
 - 011 y 014 acuerdan la representación del esquema para SQL y DBML. 015 reutiliza esa representación. Importar texto SQL nunca abre una sesión de escritura.
+- Aristas de verificación (A-8): RF-059a a RF-059d se ejecutan con los conectores de 013, y sus criterios CA-CRED-02 a CA-CRED-05 están en 013.
 - 017 integra los resultados. Cada responsable mide rendimiento, accesibilidad y seguridad desde su primera entrega. La integración con 013 incluye SQL Server, PostgreSQL, MySQL, MariaDB y SQLite. Los ocho motores posteriores de PI-001 quedan fuera.
+
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 014 |
+|---|---|
+| LOG-004 | Cada lectura programada o manual queda en el registro de actividad de conexiones de 013. |
+| VAL-004 | Horarios con zona IANA, instantes de detección y resolución en UTC, mostrados en la zona del usuario. |
+| TST-006 | Ingeniería inversa contra los cuatro motores en contenedores y SQLite. |
 
 ## Diseño de interacción
 
@@ -226,4 +236,6 @@ Consultar [UX-014 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes. RF-ACL-061a es nuevo de esta especificación y se trasladará a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

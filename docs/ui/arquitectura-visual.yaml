@@ -1,0 +1,180 @@
+# Contrato de arquitectura visual de Diagramas.
+# Fuente de los campos formalizados. El razonamiento está en arquitectura-visual.md.
+# Estado: aprobado por el promotor el 19-12-2026 (DS-006).
+# origin: observado = existe en el prototipo docs/ux/index.html; propuesto = no existe aún.
+schema_version: '1.0'
+status: aprobado
+uxef: {version: '1.0.0', lock: docs/ui/uxef.lock.json}
+design_system: {package: '@diagramas/design-system', source: RF-091, palette: DS-002, fonts: DS-003, glass: DS-004, appearance: DS-005}
+profile: [escritorio, windows-x64]
+window_rules:
+  minimum_size: {width: 1024, height: 640, unit: px-logicos}
+  scaling: [100, 125, 150, 175, 200]
+  compact_below_width: 1280
+
+windows:
+  - id: UI-WIN-001
+    name: principal
+    origin: observado
+    multiple: true
+    refs: [RF-015, RF-006, RF-018]
+    regions: [UI-REG-001, UI-REG-002, UI-REG-003, UI-REG-004, UI-REG-005, UI-REG-006, UI-REG-007, UI-REG-008, UI-REG-009, UI-REG-010, UI-REG-011, UI-REG-012, UI-REG-013]
+  - id: UI-WIN-002
+    name: dialogos-del-sistema
+    origin: propuesto
+    note: abrir, guardar y elegir carpeta con los diálogos nativos de Windows
+    regions: []
+
+regions:
+  - id: UI-REG-001
+    name: marco-y-menu
+    origin: propuesto
+    responsibility: identificacion-de-la-ventana-y-ordenes-de-la-aplicacion
+    allowed_content: [titulo-con-proyecto-y-documento, menu-archivo, menu-editar, menu-ver, menu-diagrama, menu-datos, menu-ayuda]
+    forbidden_content: [estado-de-operaciones, avisos, controles-de-documento]
+    material: nativo
+  - id: UI-REG-002
+    name: barra-de-actividades
+    origin: observado
+    responsibility: elegir-el-contenido-del-panel-lateral
+    allowed_content: [explorador, busqueda, estructura, conexiones, cambios-del-catalogo, acceso-a-preferencias]
+    forbidden_content: [acciones-sobre-el-documento, cambio-del-area-de-documentos]
+    material: vidrio
+  - id: UI-REG-003
+    name: panel-lateral
+    origin: propuesto
+    responsibility: navegar-proyectos-elementos-y-fuentes-de-datos
+    allowed_content: [arbol-de-proyectos, vistas-guardadas, resultados-de-busqueda, vista-estructurada, lista-de-conexiones, avisos-del-catalogo-por-proyecto]
+    forbidden_content: [edicion-de-fuente, resultados-de-comparacion]
+    material: vidrio
+    collapsible: true
+  - id: UI-REG-004
+    name: pestanas-de-documentos
+    origin: propuesto
+    responsibility: documentos-abiertos-y-su-estado
+    allowed_content: [pestana-por-vista, marca-de-cambios-sin-guardar, marca-de-solo-lectura, proyecto-de-pertenencia]
+    forbidden_content: [acciones-globales]
+    material: vidrio
+  - id: UI-REG-005
+    name: barra-del-documento
+    origin: observado
+    responsibility: acciones-y-modo-de-la-vista-activa
+    allowed_content: [identificacion-del-documento, selector-codigo-dividido-lienzo, deshacer, rehacer, guardar, exportar, reorganizar, alinear-y-distribuir]
+    forbidden_content: [preferencias-globales, notificaciones]
+    material: vidrio
+  - id: UI-REG-006
+    name: area-de-documento
+    origin: observado
+    responsibility: contenido-de-la-vista-activa
+    allowed_content: [editor-de-codigo, lienzo, comparacion, bienvenida, preferencias]
+    forbidden_content: [avisos-persistentes, navegacion-principal]
+    material: opaco
+  - id: UI-REG-007
+    name: controles-flotantes-del-lienzo
+    origin: observado
+    responsibility: navegar-y-ajustar-el-lienzo
+    allowed_content: [zoom, encuadrar, minimapa, leyenda, edicion-de-la-seleccion, alternar-detalle]
+    forbidden_content: [acciones-sobre-el-proyecto]
+    material: vidrio
+  - id: UI-REG-008
+    name: inspector
+    origin: propuesto
+    responsibility: propiedades-de-la-seleccion
+    allowed_content: [propiedades, origen-del-estilo, relaciones-de-la-seleccion, nivel-de-detalle, acciones-sobre-sugerencias, exploracion-de-relaciones, dependencias-de-la-operacion]
+    forbidden_content: [arbol-de-proyectos, diagnosticos-globales]
+    material: vidrio
+    collapsible: true
+  - id: UI-REG-009
+    name: panel-inferior
+    origin: propuesto
+    responsibility: diagnosticos-y-actividad
+    allowed_content: [problemas-de-la-fuente, actividad-de-operaciones-largas, historial-del-documento]
+    forbidden_content: [edicion, notificaciones-del-catalogo]
+    material: vidrio
+    collapsible: true
+  - id: UI-REG-010
+    name: barra-de-estado
+    origin: observado
+    responsibility: estado-del-documento-y-del-entorno
+    allowed_content: [validez-del-modelo, recuento-de-elementos, entorno-activo, indicador-de-depuracion, indicador-de-modo-restringido, indicador-de-modo-de-rendimiento, indicador-de-actualizacion, posicion-del-cursor, acceso-al-centro-de-notificaciones]
+    forbidden_content: [acciones-destructivas, mensajes-que-exigen-decision]
+    material: opaco
+  - id: UI-REG-011
+    name: banda-de-avisos
+    origin: propuesto
+    responsibility: situaciones-persistentes-que-exigen-atencion
+    allowed_content: [modo-restringido, guardado-suspendido, conflicto-externo, fallo-al-guardar, fallo-del-almacen-local, recuperacion-pendiente, minima-elevada-durante-el-trabajo, proyecto-recibido, preferencias-ilegibles, escena-demasiado-grande]
+    forbidden_content: [confirmaciones-transitorias, publicidad, novedades]
+    material: opaco
+  - id: UI-REG-012
+    name: superposiciones
+    origin: observado
+    responsibility: decisiones-modales-y-paneles-temporales
+    allowed_content: [dialogo-modal, centro-de-notificaciones, paleta-de-ordenes, menu-contextual, panel-de-actualizacion]
+    forbidden_content: [contenido-que-deba-leerse-con-precision-sobre-vidrio-transparente]
+    material: vidrio
+  - id: UI-REG-013
+    name: confirmaciones-transitorias
+    origin: observado
+    responsibility: confirmar-una-accion-completada-sin-decision-pendiente
+    allowed_content: [confirmacion-breve]
+    forbidden_content: [errores, avisos-que-exigen-accion, unica-via-de-informacion]
+    material: opaco
+
+modules:
+  - {id: UI-MOD-001, name: proyectos, features: ['002'], region_entry: UI-REG-002, screens: [UI-SCR-001, UI-SCR-007, UI-SCR-010, UI-SCR-011, UI-SCR-012, UI-SCR-013, UI-SCR-014]}
+  - {id: UI-MOD-002, name: documentos, features: ['003', '004', '005', '006', '007', '008', '009', '010'], region_entry: UI-REG-004, screens: [UI-SCR-002, UI-SCR-008, UI-SCR-015, UI-SCR-016, UI-SCR-017, UI-SCR-018, UI-SCR-019, UI-SCR-020]}
+  - {id: UI-MOD-003, name: intercambio, features: ['011'], region_entry: UI-REG-005, screens: [UI-SCR-006, UI-SCR-021, UI-SCR-022]}
+  - {id: UI-MOD-004, name: conexiones, features: ['013'], region_entry: UI-REG-002, screens: [UI-SCR-009, UI-SCR-026, UI-SCR-027]}
+  - {id: UI-MOD-005, name: catalogo-y-avisos, features: ['014'], region_entry: UI-REG-002, screens: [UI-SCR-003, UI-SCR-028, UI-SCR-029]}
+  - {id: UI-MOD-006, name: comparacion-y-migraciones, features: ['015'], region_entry: UI-REG-004, screens: [UI-SCR-003, UI-SCR-030, UI-SCR-031]}
+  - {id: UI-MOD-007, name: preferencias-y-version, features: ['001', '016'], region_entry: UI-REG-002, screens: [UI-SCR-004, UI-SCR-005, UI-SCR-023, UI-SCR-024, UI-SCR-025]}
+
+screens:
+  - {id: UI-SCR-001, name: bienvenida, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-006, RF-095]}
+  - {id: UI-SCR-002, name: vista-de-documento, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-016, RF-105, RF-106]}
+  - {id: UI-SCR-003, name: comparacion-de-esquemas, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-059, RF-059e, RF-060, RF-062a, RF-063i]}
+  - {id: UI-SCR-004, name: preferencias, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-092, RF-093, RF-018a]}
+  - {id: UI-SCR-005, name: acerca-de, kind: dialogo, origin: observado, region: UI-REG-012, refs: [HU-016-B]}
+  - {id: UI-SCR-006, name: exportar, kind: dialogo, origin: observado, region: UI-REG-012, refs: [RF-032, RF-087]}
+  - {id: UI-SCR-007, name: cierre-con-cambios, kind: dialogo, origin: propuesto, region: UI-REG-012, refs: [RF-007]}
+  - {id: UI-SCR-008, name: diferencias-antes-de-sustituir, kind: dialogo, origin: propuesto, region: UI-REG-012, refs: [RF-049, RF-089, RF-116]}
+  - {id: UI-SCR-009, name: conexion, kind: dialogo, origin: observado, region: UI-REG-012, refs: [RF-CONEX-02, RF-124]}
+  # Pantallas definidas en el ui-spec de cada funcionalidad (lote 1 de diseño, aprobado el 19-12-2026).
+  - {id: UI-SCR-010, name: nuevo-documento, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '002', refs: [RF-020]}
+  - {id: UI-SCR-011, name: recuperacion, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '002', refs: [RF-090]}
+  - {id: UI-SCR-012, name: acceso-del-proyecto, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '002', refs: [RF-022]}
+  - {id: UI-SCR-013, name: configuracion-local-y-compartida, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '002', refs: [RF-046]}
+  - {id: UI-SCR-014, name: propiedades-del-proyecto, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '002', refs: [RF-021, RF-081, RF-082, RF-083]}
+  - {id: UI-SCR-015, name: busqueda-en-proyecto, kind: panel, origin: propuesto, region: UI-REG-003, spec: '004', refs: [RF-048]}
+  - {id: UI-SCR-016, name: vista-previa-de-correcciones, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '004', refs: [RF-051]}
+  - {id: UI-SCR-017, name: exploracion-de-relaciones, kind: panel, origin: propuesto, region: UI-REG-008, spec: '006', refs: [RF-055a, RF-055b]}
+  - {id: UI-SCR-018, name: guardar-vista, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '006', refs: [RF-055c]}
+  - {id: UI-SCR-019, name: revision-de-conversion, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '007', refs: [RF-108]}
+  - {id: UI-SCR-020, name: historial-del-documento, kind: panel, origin: propuesto, region: UI-REG-009, spec: '010', refs: [RF-011, RF-012]}
+  - {id: UI-SCR-021, name: publicacion, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '011', refs: [RF-032, RF-034, RF-035, RF-037, RF-039]}
+  - {id: UI-SCR-022, name: revision-de-importacion, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '011', refs: [RF-067, RF-068]}
+  - {id: UI-SCR-023, name: registros, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '016', refs: [RF-077]}
+  - {id: UI-SCR-024, name: paquete-de-diagnostico, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '016', refs: [RF-077]}
+  - {id: UI-SCR-025, name: novedades-y-licencias, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '016', refs: [HU-016-B]}
+  - {id: UI-SCR-026, name: autorizar-comprobaciones-en-produccion, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '013', refs: [RF-CONEX-03, RF-CONEX-04, RF-124]}
+  - {id: UI-SCR-027, name: credenciales, kind: dialogo, origin: propuesto, region: UI-REG-012, spec: '013', refs: [RF-CRED-06]}
+  - {id: UI-SCR-028, name: importacion-de-catalogo, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '014', refs: [RF-058, RF-061]}
+  - {id: UI-SCR-029, name: reglas-y-exclusiones-de-avisos, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '014', refs: [RF-059f, RF-059g, RF-059k, RF-059l]}
+  - {id: UI-SCR-030, name: migracion, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '015', refs: [RF-127, RF-063m, RF-064, RF-063f]}
+  - {id: UI-SCR-031, name: biblioteca-de-correspondencias, kind: pestana, origin: propuesto, region: UI-REG-006, spec: '015', refs: [RF-062e, RF-062f, RF-062g]}
+
+global_states:
+  - {id: UI-EST-001, name: carga, shown_in: region-afectada}
+  - {id: UI-EST-002, name: vacio-legitimo, shown_in: region-afectada}
+  - {id: UI-EST-003, name: error-recuperable, shown_in: region-afectada}
+  - {id: UI-EST-004, name: resultado-obsoleto, shown_in: UI-REG-006, refs: [RF-102]}
+  - {id: UI-EST-005, name: resultado-parcial, shown_in: region-afectada}
+  - {id: UI-EST-006, name: sin-conexion, shown_in: UI-REG-003}
+  - {id: UI-EST-007, name: sin-permiso, shown_in: region-afectada}
+  - {id: UI-EST-008, name: conflicto, shown_in: UI-REG-011, refs: [RF-005]}
+  - {id: UI-EST-009, name: cancelado, shown_in: UI-REG-009}
+  - {id: UI-EST-010, name: cambios-sin-guardar, shown_in: UI-REG-004}
+  - {id: UI-EST-011, name: solo-lectura, shown_in: [UI-REG-004, UI-REG-010]}
+  - {id: UI-EST-012, name: modo-restringido, shown_in: [UI-REG-011, UI-REG-010], refs: [RF-130]}
+  - {id: UI-EST-013, name: deshabilitado-con-motivo, shown_in: control-afectado}

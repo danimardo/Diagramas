@@ -1,20 +1,25 @@
 # Diseño de interacción · Diagramas
 
-19 de diciembre de 2026 · Propuesta para revisión · [Abrir el prototipo](index.html) · [Tema claro](editor.png) · [Tema oscuro](oscuro.png)
+19 de diciembre de 2026 · Aprobado · [Abrir el prototipo](index.html) · [Tema claro](editor.png) · [Tema oscuro](oscuro.png)
+
+Regenerado y aprobado por el promotor el 19-12-2026 junto con el [contrato de arquitectura visual](../ui/arquitectura-visual.md) (UI-DEC-001 a UI-DEC-003, aprobadas) y [CAMBIO-006](../../Historias.md#cambio-006--experiencia-de-uso-y-sistema-de-diseño): paleta «D · Pizarra y teja», Inter y JetBrains Mono, vidrio en paneles y selector Sistema, Claro y Oscuro. Las propuestas de paleta comparadas están en [primera ronda](propuestas-paletas.html) y [segunda ronda](propuestas-paletas-2.html).
 
 ## Recorrido de cinco minutos
 
-1. Abrir el HTML en el navegador. El ejemplo de ventas tiene cinco tablas y cuatro relaciones. No requiere servidor. Los cambios viven en memoria.
-2. En Dividido, seleccionar pedidos, pulsar el lápiz y renombrarla a ordenes. Revisar las referencias en pagos y lineas. Deshacer con la flecha de la barra superior.
-3. Borrar una llave de cierre, observar el aviso inferior y recuperar la fuente con Deshacer. Usar Tab para enfocar una tabla, flechas para moverla y Entrar para editar. Arrastrar el fondo para desplazar la escena.
-4. Abrir Exportar y descargar SVG. Ctrl+S o Cmd+S descarga el texto DBML. El archivo de texto no conserva la distribución. Usar Inicio para volver a abrirlo.
-5. Abrir Datos, consultar el ejemplo, revisar Cambios y simular con y sin la eliminación. En Ajustes alternar el tema. Ningún control del prototipo abre conexiones reales.
+1. Abrir el HTML en el navegador. No requiere servidor. Los cambios viven en memoria. El marco y el menú simulan los nativos de Windows: en el producto los dibuja el sistema.
+2. En la barra de actividades, alternar Explorador y Estructura. Seleccionar una tabla en la estructura: se selecciona también en el lienzo y en el inspector.
+3. Borrar una llave en la fuente. El lienzo conserva la última vista válida marcada como obsoleta y el panel Problemas lista los errores. Pulsar un problema lleva a su línea. Deshacer con Ctrl+Z.
+4. Con una tabla enfocada, F2 la renombra y actualiza sus referencias. Un nombre repetido se rechaza y conserva el anterior. Las flechas la mueven.
+5. En Conexiones, leer el catálogo de desarrollo. Aparecen tres avisos con su importancia, el entorno en la barra de estado y el contador en Cambios del catálogo. Ver diferencias abre una pestaña de comparación. Simular y cambiar la selección deja la simulación desactualizada.
+6. Activar comprobaciones en producción: el diálogo muestra destino, horario y alcance, y exige confirmar.
+7. En Preferencias, cambiar apariencia y efectos, y simular una versión inferior a la mínima: banda de avisos, documento en solo lectura y exportación disponible.
+8. Ctrl+Mayús+P abre la paleta de órdenes. F6 recorre las regiones. Cerrar la pestaña con cambios abre el diálogo de guardar.
 
 ## Decisiones de diseño
 
-Se prioriza el editor para trabajo frecuente de arquitectura y programación. El analista de BI y el administrador acceden a Datos y Cambios desde la misma barra. La distribución coloca la fuente junto al modelo para reducir los cambios de contexto. El prototipo usa un panel de código del 25 % con un mínimo de 280 px. Bajo 741 px apila los paneles y sitúa la navegación abajo para comprobar el comportamiento de ventanas estrechas de escritorio.
+La ventana es un espacio de trabajo de documentos (UI-DEC-001): la barra de actividades cambia el panel lateral y lo que se edita o revisa se abre en pestañas, de modo que el documento no desaparece al consultar conexiones o avisos. El marco y el menú son nativos (UI-DEC-002). La ventana mínima es de 1024 × 640 px; por debajo de 1280 px el inspector y el panel lateral se pliegan (UI-DEC-003). No hay distribución de móvil.
 
-La revisión del paquete local 1.14.0 y de sus reglas UXEF orientó la escala 12/14/16 px, las jerarquías de peso, los colores semánticos por tema y el foco visible. Se han dibujado un símbolo y pictogramas SVG originales. Azul noche para navegación, índigo para selección, menta para estado y ámbar para advertencias. Segoe UI y Consolas con alternativas del sistema evitan cargar fuentes externas. El prototipo es autónomo y no incorpora el paquete corporativo. La adaptación de componentes Svelte se comprobará en ASM-001.
+Los colores son los tokens de DS-002 con los nombres que tendrá `@diagramas/design-system`. Los ocho tonos de categoría se han armonizado con la paleta D y superan 4,5:1 sobre la superficie y el lienzo en ambos temas. El lienzo, el editor, las tablas, la banda de avisos y la barra de estado son opacos. Los paneles y superposiciones usan vidrio, que pasa a opaco con Efectos Reducidos o Sin efectos, o si el sistema pide reducir la transparencia o el movimiento. El símbolo es un pictograma SVG original sin material de marca de terceros. El prototipo no incorpora el paquete del sistema de diseño ni sus componentes.
 
 ## Cobertura por funcionalidad
 
@@ -22,13 +27,13 @@ Las secciones siguientes describen la interacción y distinguen la demostración
 
 ### UX-001 · Inicio e identidad
 
-La barra superior identifica proyecto y documento. El tema se cambia sin abandonar el trabajo. La marca representa tres entidades conectadas.
+El título de la ventana identifica proyecto y documento. La apariencia se cambia en Preferencias sin abandonar el trabajo.
 
-**Cobertura actual**. Temas y navegación disponibles. Falta validar la ventana nativa y la paridad de PAR-001 a PAR-031.
+**Cobertura actual**. Apariencia, efectos, regiones, paleta de órdenes y recorrido con F6 disponibles. Falta validar la ventana nativa y la paridad de PAR-001 a PAR-031.
 
 ### UX-002 · Proyectos
 
-Desde Inicio, abrir un archivo y reconocer el documento activo. Ante cambios locales pedir confirmación antes de sustituirlo. En producción, el diálogo de cierre agrupa documentos y permite cancelar.
+Desde Bienvenida o el explorador, abrir un archivo y reconocer el documento activo por su pestaña. Ante cambios locales pedir confirmación antes de sustituirlo. En producción, el diálogo de cierre agrupa documentos y permite cancelar.
 
 **Cobertura actual**. Se admite un archivo de ejemplo por sesión. La descarga de fuente no guarda posiciones ni un proyecto portable.
 
@@ -48,7 +53,7 @@ Código, Dividido y Lienzo conservan el texto. El estado inferior informa de err
 
 Seleccionar una tabla y moverla con puntero o flechas. La rueda cambia el zoom y Encuadrar recupera el conjunto. Restablecer distribución conserva la fuente.
 
-**Cobertura actual**. Interacción disponible. Pendientes minimapa, ramas y distribución inteligente.
+**Cobertura actual**. Interacción, inspector y vista estructurada disponibles. Pendientes minimapa, ramas y distribución inteligente.
 
 ### UX-006 · DBML
 
@@ -94,7 +99,7 @@ Sin ventanas. Informar por entrada y formato, distinguir omisión de fallo y con
 
 ### UX-013 · Conexiones
 
-Datos diferencia desarrollo de producción por nombre. Antes de autorizar producción mostrar destino, horario y permiso de lectura. Cancelar mantiene la programación inactiva.
+Conexiones diferencia desarrollo de producción con texto e icono, y la barra de estado muestra el entorno activo. Antes de autorizar producción mostrar destino, horario y permiso de lectura. Cancelar mantiene la programación inactiva.
 
 **Cobertura actual**. Simulación local sin credenciales ni consultas.
 
@@ -106,13 +111,13 @@ Consultar ejemplo y acceder a las diferencias. Los avisos deben indicar proyecto
 
 ### UX-015 · Comparación
 
-En Cambios, revisar origen y destino, seleccionar operaciones, identificar riesgo y simular. La eliminación aparece desmarcada. Al cambiar la selección se retira la estimación anterior del ejemplo.
+En la pestaña de comparación, revisar origen y destino, seleccionar operaciones, identificar riesgo y simular. La eliminación aparece desmarcada. Al cambiar la selección se retira la estimación anterior del ejemplo.
 
 **Cobertura actual**. Escenario fijo independiente del editor. La versión final debe conservar y marcar la simulación desactualizada según ACL-030. No genera ni ejecuta SQL.
 
 ### UX-016 · Distribución
 
-En Ajustes, mostrar política vigente, comprobación manual y versión instalada. Avisar de errores y proteger el trabajo antes de instalar.
+En Preferencias, mostrar política vigente, comprobación manual y versión instalada. Avisar de errores y proteger el trabajo antes de instalar.
 
 **Cobertura actual**. La acción manual explica el modo demostración. Sin red, instalación ni publicación.
 
@@ -124,8 +129,8 @@ Recorrido por teclado, etiquetas legibles, señales además del color y estados 
 
 ## Evidencia y límites
 
-Windows · Chromium headless con Playwright · 19 de diciembre de 2026. Procedimiento local de revisión en .local/ux-review.cjs con Playwright Core y Chromium disponibles en el equipo. Se abrió el archivo local a 1440 × 900, 1024 × 900 y 390 × 840. El documento no presentó desbordamiento horizontal en esas tres medidas. Se revisó visualmente el tema claro a 1440 × 900 y el oscuro a 1366 × 850.
+Windows · Chromium de Playwright, servidor local temporal en 127.0.0.1 · 19 de diciembre de 2026. Ventana de 1440 × 900 y de 1100 × 700. Capturas: [tema claro](editor.png) y [tema oscuro](oscuro.png).
 
-La revisión automatizada registró un desplazamiento de 10 unidades con flecha, renombrado con referencias actualizadas, deshacer, descarga de un SVG válido con cinco grupos, conservación de cinco tablas ante texto incompleto, autorización simulada, simulación y alternancia de tema. No se registraron excepciones de página en el recorrido. No se ha comprobado el conjunto de flujos en todas las medidas.
+Recorrido automatizado con resultado correcto: fuente inválida con escena obsoleta y problemas listados, salto a la línea, deshacer, renombrado con referencias y rechazo de duplicado, lectura simulada del catálogo con tres avisos y entorno visible, comparación con simulación desactualizada al cambiar la selección, modo restringido con fuente de solo lectura y exportación disponible, paleta de órdenes, cambio de tema y de efectos, diálogo de cierre con cambios, F6 entre regiones y ningún botón sin nombre accesible. Sin desbordamiento horizontal en ambas medidas. La consola solo registró la ausencia de favicon.
 
-La sintaxis de ejemplo se limita a nombres simples, campos por línea, tipos de una palabra y marcas pk o ref. No usar con modelos reales para validar fidelidad. La revisión de navegador no acredita el comportamiento de Wails ni el cumplimiento global de accesibilidad. Véanse [pruebas](../../TESTING.md) y [riesgos](../governance/risks.md).
+Límites. Inter y JetBrains Mono no están instaladas en el equipo de revisión: se vieron con Segoe UI Variable y Cascadia Mono. No se ejecutó axe-core ni un lector de pantalla. El contraste del vidrio se apoya en una opacidad del 80 % sin medición sobre el peor fondo. La sintaxis de ejemplo se limita a nombres simples, campos por línea, tipos de una palabra y marcas pk o ref. La revisión de navegador no acredita el comportamiento de Wails ni el cumplimiento de accesibilidad. Véanse [pruebas](../../TESTING.md) y [riesgos](../governance/risks.md).

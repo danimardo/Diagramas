@@ -1,0 +1,89 @@
+---
+description: "Tareas de 006 DBML y entidad-relación"
+---
+
+# Tareas · 006 DBML y entidad-relación
+
+**Entrada**: [plan](plan.md) aprobado el 19-12-2026, [especificación](spec.md), [ui-spec](ui-spec.md) (UI-DEC-009), [investigación](research.md), [modelo de datos](data-model.md), [servicios](contracts/servicios.md) y [guía de validación](quickstart.md).
+
+**Pruebas**: obligatorias, con prueba primero (TST-002).
+
+**Organización**: una historia, HU-006 (US1). **Requisitos previos**: `Lenguaje` de 004 (T004), anfitrión JS de 003 (T011) y lienzo y complemento de 005 (T009 y T010).
+
+## Formato: `[ID] [P?] [Historia] Descripción`
+
+- **[P]**: se puede ejecutar en paralelo.
+- **[US1]**: HU-006.
+
+---
+
+## Fase 1: Preparación
+
+- [ ] T001 Añadir @dbml/core 13.1.1 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
+- [ ] T002 [P] Crear el corpus válido e inválido en `tests/corpus/dbml/`.
+- [ ] T003 Piloto de rangos: comprobar que @dbml/core devuelve los rangos de fuente que necesita la escena, y registrar el resultado en `specs/006-dbml/research.md`.
+
+---
+
+## Fase 2: Base de la funcionalidad
+
+- [ ] T004 Escribir en rojo en `internal/languages/dbml/modelo_test.go` las pruebas y el fuzzing de la conversión al modelo semántico:
+  - `Tabla.id` con el formato `tabla:<esquema>.<nombre>`;
+  - `Columna.nulable` y `Columna.pk`;
+  - `Relacion.tipo` y rangos presentes;
+  - topes de D-003-1.
+
+  Según `data-model.md`.
+- [ ] T005 Implementar en `internal/languages/dbml/` la conversión del resultado de @dbml/core al modelo en Go, hasta pasar T004.
+
+---
+
+## Fase 3: Historia 1. Modelar bases de datos con niveles, relaciones y exploración (P1) 🎯 MVP
+
+**Objetivo**: motor DBML con símbolos, reglas y correcciones; niveles de detalle; relaciones físicas, lógicas y sugeridas; exploración y vistas guardadas; matriz de edición.
+
+**Comprobación independiente**: escenarios 1 a 7 de la [guía](quickstart.md).
+
+- [ ] T006 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004 (símbolos, reglas y correcciones) en `internal/languages/dbml/`, con su prueba sobre el corpus.
+- [ ] T007 [P] [US1] Escribir en rojo en `internal/schema/relations/relations_test.go` las pruebas de sugerencias con motivo y de exploración con el ciclo A → B → C → A: sin duplicados, y cancelar deja la vista intacta.
+  - Según `data-model.md`: `Sugerencia.motivo`, `Sugerencia.estado` y `Exploracion.direccion`.
+  - Sin dependencia de DBML, para que lo reutilicen 014 y 015.
+- [ ] T008 [US1] Implementar `internal/schema/relations/` hasta pasar T007. Una sugerencia aceptada sigue siendo lógica: no genera clave foránea ni migración (RF-055).
+- [ ] T009 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/modelo.go` (`ModeloService`) con su prueba de superficie.
+- [ ] T010 [P] [US1] Implementar en `frontend/src/features/dbml/` los niveles de detalle con los umbrales de D-006-1 (`NivelDetalle.umbrales` y `NivelDetalle.porTabla` de `data-model.md`), sin que cambie una tabla fijada (RF-054).
+- [ ] T011 [P] [US1] Implementar en `frontend/src/features/dbml/` los indicadores de tablas ausentes, la exploración y la incorporación sin duplicar, solo con teclado (RF-055a y RF-055b).
+- [ ] T012 [US1] Implementar las vistas guardadas, estáticas y dinámicas (`VistaGuardada.modalidad` de `data-model.md`), con escenario 5 de la guía (RF-055c).
+- [ ] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de edición de D-006-2 en `internal/languages/dbml/matriz.go`, con la prueba de integración que compara la fuente (escenario 7).
+- [ ] T014 [US1] Escribir y pasar UI-TEST-024 a UI-TEST-028 en `tests/e2e/dbml.spec.ts`.
+
+---
+
+## Fase 4: Cierre
+
+- [ ] T015 Ejecutar Gremlins sobre la conversión y las sugerencias (TST-003, sin bloquear) y `wails3 task verify`.
+
+## Dependencias y orden
+
+- **Núcleo.** T003 → T005←T004 → T006. T008←T007.
+- **Servicio e interfaz.** T009 depende de T006 y T008; T010 a T012 dependen de T009.
+- **Consumidores.** 011, 014 y 015 dependen de T005 (modelo) y T008 (relaciones). 010 depende de T013.
+
+## Ejecución en paralelo
+
+```text
+T002 y T003 a la vez; T007 en paralelo con T004 a T006; T010 y T011 a la vez.
+```
+
+## Estrategia
+
+1. **MVP.** Modelo y motor (T004 a T006).
+2. **Después.** Relaciones, niveles, exploración y matriz.
+
+## Correcciones de la revisión independiente de planes
+
+Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../revision-independiente-planes.md). Cada tarea indica antes de qué tarea se ejecuta; la verificación final de la funcionalidad las incluye. No se renumera ninguna tarea anterior.
+
+**Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
+
+- [ ] T016 Antes de T012: definir `contracts/modelo-proyecto.md` para relaciones lógicas, sugerencias rechazadas y vistas guardadas en `vistas/*.json` (versión, campos desconocidos conservados, topes) y probarlo primero en `internal/models/proyecto_test.go`; T012 lo implementa (R1-26).
+- [ ] T017 Con T006: `Tabla.id` codifica con `%XX` los caracteres `.`, `"`, `%` y espacio de esquema y nombre, y el esquema por defecto es `public`; casos en el corpus (R1-37).

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagramas · Propuestas de paleta</title>
+<style>
+  :root { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E9EAEC; color: #1B1D22; }
+  .page { max-width: 1440px; margin: 0 auto; padding: 24px 24px 64px; }
+  .page-header h1 { margin: 0 0 6px; font-size: 26px; }
+  .page-header p { margin: 4px 0; max-width: 900px; line-height: 1.5; color: #3A3F48; }
+  .controls { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+    background: #E9EAECee; backdrop-filter: blur(6px); padding: 10px 0; margin: 12px 0 8px; border-bottom: 1px solid #C9CCD2; }
+  .controls fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; align-items: center; }
+  .controls legend { float: left; margin-right: 8px; font-size: 13px; color: #3A3F48; }
+  .controls button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid #8A9099; background: #fff; border-radius: 6px; cursor: pointer; color: #1B1D22; }
+  .controls button[aria-pressed="true"] { background: #1B1D22; color: #fff; border-color: #1B1D22; }
+  .controls nav a { font-size: 13px; color: #1B1D22; margin-right: 10px; }
+
+  section.palette { margin-top: 36px; }
+  .palette-head { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+  .palette-head h2 { margin: 0; font-size: 22px; }
+  .palette-head p { margin: 0; color: #3A3F48; max-width: 760px; line-height: 1.45; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+  .sw { display: flex; align-items: center; gap: 8px; font-size: 12px; background: #fff; padding: 6px 10px 6px 6px; border-radius: 8px; border: 1px solid #D3D6DB; }
+  .sw i { width: 26px; height: 26px; border-radius: 6px; display: inline-block; border: 1px solid #0002; }
+  .sw code { font-size: 11.5px; color: #3A3F48; }
+
+  body[data-view="light"] .mode.dark, body[data-view="dark"] .mode.light { display: none; }
+
+  /* ---- Bloque de un modo: todo usa variables ---- */
+  .mode { background: var(--bg); color: var(--text); border-radius: 14px; padding: 16px; margin-top: 12px;
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; }
+  @media (max-width: 1150px) { .mode { grid-template-columns: 1fr; } }
+  .mode-label { grid-column: 1 / -1; font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+
+  .win { align-self: start; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    background:
+      radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 45%),
+      radial-gradient(circle at 92% 100%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 50%),
+      var(--bg); }
+  .titlebar { height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 12px; color: var(--muted);
+    border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .titlebar .mod { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .panel { background: var(--surface); }
+  body.glass .panel { background: color-mix(in srgb, var(--surface) 66%, transparent); backdrop-filter: blur(16px) saturate(150%); }
+  @media (prefers-reduced-transparency: reduce) { body.glass .panel { background: var(--surface); backdrop-filter: none; } }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .toolbar .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .toolbar .grow { flex: 1; }
+  .wbody { display: grid; grid-template-columns: 150px minmax(0, 1fr) 182px; min-height: 420px; }
+  .explorer { border-right: 1px solid var(--border); padding: 8px 6px; font-size: 12px; }
+  .explorer h4, .inspector h4 { margin: 4px 6px 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .explorer ul { list-style: none; margin: 0 0 10px; padding: 0; }
+  .explorer li { padding: 4px 6px; border-radius: 5px; display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .explorer li.sel { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); box-shadow: inset 2px 0 0 var(--primary); }
+  .pill { font-size: 10px; padding: 0 5px; border-radius: 9px; border: 1px solid currentColor; line-height: 15px; }
+  .pill.prod { color: var(--remove); }
+  .pill.dbg { color: var(--change); }
+  .canvas { position: relative; background-color: var(--canvas);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 20px 20px; }
+  .canvas svg { display: block; width: 100%; height: 100%; }
+  .inspector { border-left: 1px solid var(--border); padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .inspector label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 11px; }
+  .inspector .check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 12px; }
+  .inspector .row { display: flex; gap: 6px; margin-top: auto; }
+  .status { display: flex; gap: 14px; font-size: 11.5px; padding: 4px 10px; border-top: 1px solid var(--border); color: var(--muted); background: var(--surface2); }
+  .status .ok { color: var(--add); }
+  .status .loss { color: var(--loss); }
+  .status .grow { flex: 1; }
+
+  .btn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--controlBorder);
+    background: var(--surface); color: var(--text); cursor: pointer; line-height: 18px; }
+  .btn.primary { background: var(--primary); color: var(--onPrimary); border-color: var(--primary); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--primary); }
+  .btn.danger { color: var(--remove); border-color: var(--remove); }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .input { font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--controlBorder);
+    background: var(--surface); color: var(--text); width: 100%; }
+  .input::placeholder { color: var(--muted); }
+  .input.focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .search { width: 150px; }
+
+  .kit { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 12.5px; }
+  .kit h3 { margin: 0 0 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .kit .wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--controlBorder); border-radius: 7px; overflow: hidden; }
+  .seg span { padding: 4px 12px; font-size: 12px; }
+  .seg span + span { border-left: 1px solid var(--controlBorder); }
+  .seg .on { background: var(--primary); color: var(--onPrimary); }
+  .alert { --c: var(--primary); border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface));
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; line-height: 1.4; }
+  .alert b { color: var(--c); }
+  .alert.add { --c: var(--add); } .alert.remove { --c: var(--remove); } .alert.change { --c: var(--change); } .alert.loss { --c: var(--loss); }
+  .diff { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.6; margin: 0; padding: 0; list-style: none; }
+  .diff .add { color: var(--add); } .diff .remove { color: var(--remove); } .diff .change { color: var(--change); }
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .cats span { font-size: 11px; padding: 5px 6px; border-radius: 5px; text-align: center; }
+  details.contrast { grid-column: 1 / -1; font-size: 12.5px; }
+  details.contrast summary { cursor: pointer; color: var(--text); }
+  details.contrast summary b.ok { color: var(--add); } details.contrast summary b.bad { color: var(--remove); }
+  details.contrast table { border-collapse: collapse; margin-top: 8px; width: 100%; max-width: 900px; }
+  details.contrast td, details.contrast th { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--border); }
+  details.contrast .chip { display: inline-block; width: 46px; height: 16px; border-radius: 3px; vertical-align: middle; border: 1px solid var(--border); }
+
+  svg .grid-line { stroke: var(--grid); stroke-width: 1; }
+  svg .rel { stroke: var(--relation); stroke-width: 1.6; fill: none; }
+  svg .mk { stroke: var(--relation); stroke-width: 1.6; fill: none; }
+  svg .tbl-body { fill: var(--surface); stroke-width: 1.5; }
+  svg .t-head { font-size: 11.5px; font-weight: 600; }
+  svg .t-row { font-size: 11px; fill: var(--text); }
+  svg .t-type { font-size: 10.5px; fill: var(--muted); }
+  svg .t-key { font-size: 9.5px; font-weight: 700; fill: var(--accentText); }
+  svg .sel-ring { fill: none; stroke: var(--primary); stroke-width: 2; }
+  svg .handle { fill: var(--surface); stroke: var(--primary); stroke-width: 1.5; }
+  svg .group-label { font-size: 11px; fill: var(--muted); font-weight: 600; }
+  svg .row-line { stroke: var(--border); stroke-width: 1; }
+
+  .note { margin-top: 40px; font-size: 13.5px; line-height: 1.55; color: #3A3F48; max-width: 960px; }
+</style>
+</head>
+<body class="glass" data-view="both">
+<div class="page">
+  <header class="page-header">
+    <h1>Diagramas · Cuatro propuestas de paleta</h1>
+    <p>Cada propuesta cambia solo la identidad del sistema de diseño derivado (paleta, superficies y acentos). Los componentes, su comportamiento y la estructura de la ventana son los mismos en las cuatro: la maqueta es ilustrativa y no es un diseño aprobado de la interfaz.</p>
+    <p>Debajo de cada propuesta se calcula el contraste WCAG de los pares que importan: texto 4,5:1 y controles, foco, líneas de relación y bordes de tabla 3:1. Los ocho tonos de categoría de las tablas son comunes en esta ronda; se ajustarán a la paleta elegida.</p>
+  </header>
+
+  <div class="controls">
+    <fieldset id="view"><legend>Mostrar</legend>
+      <button data-v="both" aria-pressed="true">Claro y oscuro</button>
+      <button data-v="light" aria-pressed="false">Solo claro</button>
+      <button data-v="dark" aria-pressed="false">Solo oscuro</button>
+    </fieldset>
+    <fieldset id="fx"><legend>Paneles</legend>
+      <button data-fx="glass" aria-pressed="true">Vidrio</button>
+      <button data-fx="opaque" aria-pressed="false">Opacos</button>
+    </fieldset>
+    <nav id="toc"></nav>
+  </div>
+
+  <main id="palettes"></main>
+
+  <p class="note">Para elegir, indica el número de la propuesta. Después se puede afinar un tono concreto, mezclar el fondo de una con el acento de otra o pedir una variante. La tipografía usa por ahora la del sistema (Segoe UI en Windows); se decidirá aparte.</p>
+</div>
+
+<script>
+const CATS = {
+  light: { fill: ['#2B5FA8', '#2E7A4C', '#8A5A12', '#B03A3A', '#8A3F7A', '#4A5A6E', '#1F6E78', '#A14E16'], text: '#FFFFFF' },
+  dark:  { fill: ['#7FA8E0', '#6FC093', '#D9A55A', '#E58C8C', '#D28CC2', '#A7B4C4', '#62BEC6', '#E59A6A'], text: '#0E1116' },
+};
+const CAT_NAMES = ['Azul', 'Verde', 'Ámbar', 'Rojo', 'Ciruela', 'Pizarra', 'Petróleo', 'Teja'];
+
+const PALETTES = [
+  {
+    id: 'plano', name: '1 · Plano',
+    idea: 'Azul de plano técnico con neutros fríos y un acento ámbar. Sobria y familiar para quien trabaja con esquemas y arquitectura; el azul es más profundo y menos cian que el corporativo de BeCall.',
+    light: { bg: '#F4F6F9', surface: '#FFFFFF', surface2: '#EBEFF5', border: '#D3DAE4', controlBorder: '#7D8A9C', text: '#151E2B', muted: '#4D5B6E',
+      primary: '#1F5AA6', onPrimary: '#FFFFFF', accent: '#BF820F', accentText: '#8A5A00', canvas: '#F8FAFC', grid: '#E1E7EF', relation: '#5E708A',
+      add: '#1D7344', remove: '#B3261E', change: '#875700', loss: '#A03E00' },
+    dark: { bg: '#0E141D', surface: '#151E2A', surface2: '#1C2735', border: '#2E3D50', controlBorder: '#71829A', text: '#E6EDF5', muted: '#A6B3C4',
+      primary: '#78A9EC', onPrimary: '#0A1322', accent: '#E3B04B', accentText: '#E3B04B', canvas: '#111924', grid: '#1F2B3A', relation: '#8C9FB8',
+      add: '#62C38F', remove: '#F28B82', change: '#E3B45C', loss: '#F2A268' },
+  },
+  {
+    id: 'bosque', name: '2 · Bosque',
+    idea: 'Verde profundo con neutros ligeramente cálidos y acento miel. Tranquila para sesiones largas; transmite estabilidad y se aleja de los azules habituales de las herramientas técnicas.',
+    light: { bg: '#F4F6F2', surface: '#FFFFFF', surface2: '#EBEFE8', border: '#D2DACD', controlBorder: '#7A8A7D', text: '#17211A', muted: '#4D5B50',
+      primary: '#2C6A4D', onPrimary: '#FFFFFF', accent: '#BB8127', accentText: '#855A10', canvas: '#F8FAF6', grid: '#E0E7DC', relation: '#5C7262',
+      add: '#1E6FA0', remove: '#B3261E', change: '#875700', loss: '#A03E00' },
+    dark: { bg: '#0E1410', surface: '#151E18', surface2: '#1C2720', border: '#2E4034', controlBorder: '#728A78', text: '#E4EDE6', muted: '#A3B5A8',
+      primary: '#7CC39F', onPrimary: '#0B1A12', accent: '#E1B062', accentText: '#E1B062', canvas: '#111813', grid: '#1F2C23', relation: '#8EA897',
+      add: '#7DB6E8', remove: '#F28B82', change: '#E3B45C', loss: '#F2A268' },
+  },
+  {
+    id: 'tinta', name: '3 · Tinta y coral',
+    idea: 'Azul tinta casi negro como color principal, neutros grafito y un acento coral para lo que debe llamar la atención. Elegante y de alto contraste; el color se reserva para estados y selección.',
+    light: { bg: '#F5F5F7', surface: '#FFFFFF', surface2: '#ECECF0', border: '#D5D7DE', controlBorder: '#7E8392', text: '#181B23', muted: '#525866',
+      primary: '#24395C', onPrimary: '#FFFFFF', accent: '#D4553A', accentText: '#B33F25', canvas: '#F9F9FB', grid: '#E3E4EA', relation: '#646C7E',
+      add: '#1D7344', remove: '#B3261E', change: '#875700', loss: '#A03E00' },
+    dark: { bg: '#111319', surface: '#191C24', surface2: '#21252F', border: '#363B48', controlBorder: '#7B8294', text: '#ECEEF3', muted: '#AAB0BE',
+      primary: '#9DB5E0', onPrimary: '#10141D', accent: '#F28C70', accentText: '#F28C70', canvas: '#14161D', grid: '#242833', relation: '#959DAF',
+      add: '#62C38F', remove: '#F28B82', change: '#E3B45C', loss: '#F2A268' },
+  },
+  {
+    id: 'arcilla', name: '4 · Arcilla',
+    idea: 'Terracota como color principal, neutros cálidos de papel y un acento azul pizarra. Cercana y distinta de cualquier herramienta técnica; recuerda al papel de dibujo.',
+    light: { bg: '#F8F5F1', surface: '#FFFFFF', surface2: '#F0EAE3', border: '#DDD2C6', controlBorder: '#8C7D70', text: '#221A14', muted: '#5C5047',
+      primary: '#9E4A2A', onPrimary: '#FFFFFF', accent: '#3E6283', accentText: '#3E6283', canvas: '#FBF8F5', grid: '#EAE2D8', relation: '#76665A',
+      add: '#1D7344', remove: '#B3261E', change: '#7F5300', loss: '#9A3B00' },
+    dark: { bg: '#16110E', surface: '#1F1814', surface2: '#29201B', border: '#44362D', controlBorder: '#8E7E71', text: '#F2E9E1', muted: '#BCAEA2',
+      primary: '#E59A77', onPrimary: '#1E110B', accent: '#93B6D6', accentText: '#93B6D6', canvas: '#1A1411', grid: '#2D241E', relation: '#A99787',
+      add: '#62C38F', remove: '#F28B82', change: '#E3B45C', loss: '#F2A268' },
+  },
+];
+
+/* ---------- Contraste WCAG ---------- */
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function hex(c) { return '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+function mix(a, b, t) { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v * t + y[i] * (1 - t))); }
+function lum(h) { return rgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+  .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0); }
+function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+function checks(t, mode) {
+  const rows = [
+    ['Texto principal / fondo', t.text, t.bg, 4.5],
+    ['Texto principal / superficie', t.text, t.surface, 4.5],
+    ['Texto principal / lienzo', t.text, t.canvas, 4.5],
+    ['Texto secundario / superficie', t.muted, t.surface, 4.5],
+    ['Texto secundario / superficie 2', t.muted, t.surface2, 4.5],
+    ['Texto secundario / fondo', t.muted, t.bg, 4.5],
+    ['Primario como texto / superficie', t.primary, t.surface, 4.5],
+    ['Texto / botón primario', t.onPrimary, t.primary, 4.5],
+    ['Borde de control / superficie', t.controlBorder, t.surface, 3],
+    ['Foco y selección / lienzo', t.primary, t.canvas, 3],
+    ['Foco / fondo', t.primary, t.bg, 3],
+    ['Línea de relación / lienzo', t.relation, t.canvas, 3],
+    ['Acento (indicador) / superficie', t.accent, t.surface, 3],
+    ['Texto de clave / superficie', t.accentText, t.surface, 4.5],
+    ['Alta / superficie', t.add, t.surface, 4.5],
+    ['Baja / superficie', t.remove, t.surface, 4.5],
+    ['Cambio / superficie', t.change, t.surface, 4.5],
+    ['Pérdida / superficie', t.loss, t.surface, 4.5],
+    ['Texto / elemento seleccionado', t.text, mix(t.primary, t.surface, .14), 4.5],
+  ];
+  for (const [k, c] of [['Información', t.primary], ['Alta', t.add], ['Baja', t.remove], ['Cambio', t.change], ['Pérdida', t.loss]]) {
+    const bg = mix(c, t.surface, .14);
+    rows.push([`Aviso «${k}»: título / fondo tintado`, c, bg, 4.5]);
+    rows.push([`Aviso «${k}»: texto / fondo tintado`, t.text, bg, 4.5]);
+  }
+  CATS[mode].fill.forEach((f, i) => {
+    rows.push([`Categoría ${CAT_NAMES[i]}: borde / lienzo`, f, t.canvas, 3]);
+    rows.push([`Categoría ${CAT_NAMES[i]}: texto / cabecera`, CATS[mode].text, f, 4.5]);
+  });
+  return rows.map(([name, fg, bg, min]) => ({ name, fg, bg, min, r: ratio(fg, bg) }));
+}
+
+/* ---------- Maqueta ---------- */
+function vars(t, mode) {
+  const v = Object.entries(t).map(([k, val]) => `--${k}:${val}`);
+  CATS[mode].fill.forEach((f, i) => v.push(`--cat${i}:${f}`));
+  v.push(`--catText:${CATS[mode].text}`);
+  return v.join(';');
+}
+
+function table(x, y, w, name, rows, cat, selected) {
+  const h = 22 + rows.length * 18;
+  let s = `<g>`;
+  if (selected) {
+    s += `<rect class="sel-ring" x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="7"/>`;
+    for (const [hx, hy] of [[x - 4, y - 4], [x + w + 4, y - 4], [x - 4, y + h + 4], [x + w + 4, y + h + 4]])
+      s += `<rect class="handle" x="${hx - 3.5}" y="${hy - 3.5}" width="7" height="7" rx="1.5"/>`;
+  }
+  s += `<rect class="tbl-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="5" style="stroke:var(--cat${cat})"/>`;
+  s += `<path d="M${x} ${y + 22} V${y + 5} a5 5 0 0 1 5 -5 H${x + w - 5} a5 5 0 0 1 5 5 V${y + 22} Z" style="fill:var(--cat${cat})"/>`;
+  s += `<text class="t-head" x="${x + 8}" y="${y + 15}" style="fill:var(--catText)">${name}</text>`;
+  rows.forEach(([col, type, key], i) => {
+    const ry = y + 22 + i * 18;
+    if (i > 0) s += `<line class="row-line" x1="${x + 1}" x2="${x + w - 1}" y1="${ry}" y2="${ry}"/>`;
+    if (key) s += `<text class="t-key" x="${x + 7}" y="${ry + 13}">${key}</text>`;
+    s += `<text class="t-row" x="${x + 26}" y="${ry + 13}">${col}</text>`;
+    s += `<text class="t-type" x="${x + w - 7}" y="${ry + 13}" text-anchor="end">${type}</text>`;
+  });
+  return s + `</g>`;
+}
+
+function canvasSvg(uid) {
+  let s = `<svg viewBox="0 0 570 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagrama de entidad-relación de ejemplo">
+  <defs>
+    <marker id="one${uid}" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path class="mk" d="M4 1 V9"/></marker>
+    <marker id="many${uid}" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path class="mk" d="M11 1 L2 6 L11 11 M2 1 V11"/></marker>
+  </defs>
+  <rect x="204" y="10" width="356" height="280" rx="10" style="fill:var(--cat1);fill-opacity:.08;stroke:var(--cat1);stroke-opacity:.6;stroke-dasharray:5 4"/>
+  <text class="group-label" x="216" y="28">Ventas</text>
+  <path class="rel" d="M174 61 H197 V159 H220" marker-start="url(#one${uid})" marker-end="url(#many${uid})"/>
+  <path class="rel" d="M380 141 H400 V83 H420" marker-start="url(#one${uid})" marker-end="url(#many${uid})"/>
+  <path class="rel" d="M410 241 H394 V101 H420" marker-start="url(#one${uid})" marker-end="url(#many${uid})"/>`;
+  s += table(24, 30, 150, 'clientes', [['id', 'int', 'PK'], ['nombre', 'text'], ['email', 'text'], ['alta', 'date']], 0, false);
+  s += table(220, 110, 160, 'pedidos', [['id', 'int', 'PK'], ['cliente_id', 'int', 'FK'], ['fecha', 'date'], ['total', 'decimal']], 1, true);
+  s += table(420, 34, 128, 'lineas', [['id', 'int', 'PK'], ['pedido_id', 'int', 'FK'], ['producto_id', 'int', 'FK'], ['cantidad', 'int']], 1, false);
+  s += table(410, 210, 138, 'productos', [['id', 'int', 'PK'], ['nombre', 'text'], ['precio', 'decimal']], 2, false);
+  return s + `</svg>`;
+}
+
+function modeBlock(p, mode) {
+  const t = p[mode];
+  const uid = `${p.id}-${mode}`;
+  const res = checks(t, mode);
+  const fails = res.filter(r => r.r < r.min);
+  const label = mode === 'light' ? 'Tema claro' : 'Tema oscuro';
+  return `<div class="mode ${mode}" style="${vars(t, mode)}">
+  <div class="mode-label">${p.name} · ${label}</div>
+  <div class="win">
+    <div class="titlebar"><span class="mod" title="Cambios sin guardar"></span>Diagramas — ventas.dbml</div>
+    <div class="toolbar panel">
+      <button class="btn">Nuevo</button><button class="btn">Abrir</button><button class="btn primary">Guardar</button>
+      <span class="sep"></span>
+      <button class="btn ghost" aria-label="Deshacer">↶ Deshacer</button><button class="btn ghost" disabled>↷ Rehacer</button>
+      <span class="sep"></span>
+      <button class="btn">Validar</button><button class="btn">Exportar…</button>
+      <span class="grow"></span>
+      <span class="pill dbg" title="Registro en nivel de depuración (LOG-001)">DEPURACIÓN</span>
+      <input class="input search" placeholder="Buscar en el diagrama…">
+    </div>
+    <div class="wbody">
+      <aside class="explorer panel">
+        <h4>Proyecto</h4>
+        <ul>
+          <li class="sel"><span>ventas.dbml</span></li>
+          <li><span>clientes.dbml</span></li>
+          <li><span>pedido.seq</span></li>
+          <li><span>alta-cliente.bpmn</span></li>
+          <li><span>flujo.mmd</span></li>
+        </ul>
+        <h4>Datos</h4>
+        <ul>
+          <li><span>Pruebas</span></li>
+          <li><span>ERP</span><span class="pill prod">PROD</span></li>
+        </ul>
+      </aside>
+      <div class="canvas">${canvasSvg(uid)}</div>
+      <aside class="inspector panel">
+        <h4>Tabla seleccionada</h4>
+        <label>Nombre<input class="input focus" value="pedidos"></label>
+        <label>Grupo<select class="input"><option>Ventas</option></select></label>
+        <label>Nota<input class="input" placeholder="Sin nota"></label>
+        <label class="check"><input type="checkbox" checked> Fijar posición</label>
+        <div class="row"><button class="btn primary">Aplicar</button><button class="btn">Cancelar</button></div>
+      </aside>
+    </div>
+    <div class="status"><span class="ok">● Guardado hace 2 min</span><span>4 tablas · 3 relaciones</span><span class="loss">⚠ 1 aviso de pérdida</span><span class="grow"></span><span>100 %</span></div>
+  </div>
+  <div class="kit">
+    <div><h3>Selector de tema</h3><span class="seg"><span class="on">Sistema</span><span>Claro</span><span>Oscuro</span></span></div>
+    <div><h3>Botones</h3><div class="wrap"><button class="btn primary">Primario</button><button class="btn">Secundario</button><button class="btn ghost">Discreto</button><button class="btn danger">Eliminar</button><button class="btn" disabled>Desactivado</button></div></div>
+    <div><h3>Campo con foco</h3><input class="input focus" value="decimal(12,2)"></div>
+    <div><h3>Avisos</h3><div style="display:flex;flex-direction:column;gap:6px">
+      <div class="alert"><b>Información.</b> Se detectaron 2 archivos de origen modificados fuera de Diagramas.</div>
+      <div class="alert add"><b>Guardado.</b> El proyecto y su historial están al día.</div>
+      <div class="alert change"><b>Revisión pendiente.</b> La regeneración cambia 3 fragmentos del archivo de origen.</div>
+      <div class="alert remove"><b>Error.</b> No se pudo leer el catálogo: permiso denegado.</div>
+      <div class="alert loss"><b>Pérdida de información.</b> Mermaid no representa las notas de 2 relaciones.</div>
+    </div></div>
+    <div><h3>Diferencias de esquema</h3><ul class="diff">
+      <li class="add">+ tabla devoluciones</li>
+      <li class="remove">− pedidos.fax</li>
+      <li class="change">~ pedidos.total: decimal(10,2) → decimal(12,2)</li>
+    </ul></div>
+    <div><h3>Categorías de tabla</h3><div class="cats">${CATS[mode].fill.map((f, i) => `<span style="background:${f};color:${CATS[mode].text}">${CAT_NAMES[i]}</span>`).join('')}</div></div>
+  </div>
+  <details class="contrast" data-fails="${fails.length}">
+    <summary>Contraste: ${res.length} pares comprobados · ${fails.length ? `<b class="bad">${fails.length} por debajo del mínimo</b>` : '<b class="ok">todos cumplen</b>'}</summary>
+    <table><thead><tr><th>Par</th><th>Muestra</th><th>Colores</th><th>Ratio</th><th>Mínimo</th><th></th></tr></thead><tbody>
+    ${res.map(r => `<tr><td>${r.name}</td><td><span class="chip" style="background:${r.bg};box-shadow:inset 0 0 0 5px ${r.bg}, inset 0 0 0 9px ${r.fg}"></span></td><td><code>${r.fg} / ${r.bg}</code></td><td>${r.r.toFixed(2)}:1</td><td>${r.min}:1</td><td>${r.r >= r.min ? '✔' : '✘'}</td></tr>`).join('')}
+    </tbody></table>
+  </details>
+</div>`;
+}
+
+function swatches(p) {
+  const keys = [['primary', 'Principal'], ['accent', 'Acento'], ['bg', 'Fondo'], ['surface2', 'Superficie'], ['text', 'Texto']];
+  return `<div class="swatches">${keys.map(([k, n]) =>
+    `<span class="sw"><i style="background:${p.light[k]}"></i><i style="background:${p.dark[k]}"></i>${n}<code>${p.light[k]} · ${p.dark[k]}</code></span>`).join('')}</div>`;
+}
+
+document.getElementById('palettes').innerHTML = PALETTES.map(p => `
+<section class="palette" id="${p.id}">
+  <div class="palette-head"><h2>${p.name}</h2><p>${p.idea}</p></div>
+  ${swatches(p)}
+  ${modeBlock(p, 'light')}
+  ${modeBlock(p, 'dark')}
+</section>`).join('');
+document.getElementById('toc').innerHTML = PALETTES.map(p => `<a href="#${p.id}">${p.name}</a>`).join('');
+
+for (const b of document.querySelectorAll('#view button')) b.addEventListener('click', () => {
+  document.body.dataset.view = b.dataset.v;
+  document.querySelectorAll('#view button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+for (const b of document.querySelectorAll('#fx button')) b.addEventListener('click', () => {
+  document.body.classList.toggle('glass', b.dataset.fx === 'glass');
+  document.querySelectorAll('#fx button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+</script>
+</body>
+</html>

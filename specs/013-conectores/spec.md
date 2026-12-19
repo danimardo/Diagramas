@@ -1,6 +1,6 @@
 # Especificación de HU-013 · Conectores y credenciales
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -24,7 +24,24 @@ El criterio de base y los resultados siguientes delimitan el comportamiento de e
 
 - **HU-013 y HU-014**. Denegar permisos de lectura durante una consulta. Informar del alcance incompleto, permitir reconectar y comprobar que el proyecto y los registros no contienen credenciales. Un permiso insuficiente no implica que el objeto haya desaparecido.
 
-**CA-CRED-01 · [ADR-004](../../docs/adr/004-credenciales.md)**. Ofrecer guardado voluntario en Credential Manager, Keychain o Secret Service. Sin almacén disponible, pedir la contraseña para la sesión interactiva. Al cerrar y reabrir, comprobar que se vuelve a solicitar y que la configuración local solo contiene referencias opacas cuando se guarda. Ante un tiempo de espera agotado, cerrar la conexión y liberar los secretos.
+**CA-CRED-01 · [ADR-004](../../docs/adr/004-credenciales.md)**. Ofrecer guardado voluntario en Credential Manager en la primera versión, y en Keychain o Secret Service al incorporar esos sistemas (DEC-022). Sin almacén disponible, pedir la contraseña para la sesión interactiva. Al cerrar y reabrir, comprobar que se vuelve a solicitar y que la configuración local solo contiene referencias opacas cuando se guarda. Ante un tiempo de espera agotado, cerrar la conexión y liberar los secretos.
+
+### A-14 · Solo lectura, controladores y tiempos de espera
+
+- **RF-121**. Cada conector ejecuta únicamente consultas de catálogo de un conjunto fijo por motor, parametrizadas y revisadas en el plan. Nunca ejecuta SQL proporcionado por la persona ni recibido en un proyecto. Con ODBC, usa solo las funciones de catálogo del controlador y ese mismo conjunto fijo. Cuando el motor lo permite, la sesión se abre en modo de solo lectura. SQLite se abre en modo de solo lectura y sin crear ni modificar archivos auxiliares; si el archivo no puede leerse así, se informa y no se abre. Si la credencial tiene permisos de escritura, se recomienda un usuario de solo lectura sin impedir la consulta.
+- **CA-121 · EV-121**. Con un usuario con permisos de escritura en cada motor de TST-006, leer el catálogo y comprobar con la auditoría del servidor que solo se ejecutaron consultas del conjunto fijo. Abrir un archivo SQLite y comprobar que su contenido, su fecha y sus archivos auxiliares no cambian. Un proyecto con una consulta incrustada no la ejecuta.
+- **RF-122**. Si falta el controlador nativo u ODBC que necesita una conexión, informar qué controlador falta, sin afectar a las demás conexiones (ADR-009). Valores iniciales propuestos de tiempo de espera: 15 s para conectar y 120 s para leer el catálogo, configurables por conexión. El plan los mide y los confirma. Al agotarse, cerrar la conexión y liberar los secretos (CA-CRED-01).
+- **CA-122 · EV-122**. Configurar una conexión ODBC con un controlador no instalado y otra válida. La primera informa del controlador ausente y la segunda funciona. Simular un servidor que no responde: la conexión se cierra al agotar el tiempo y no quedan secretos en memoria según la prueba de redacción.
+
+### M-11 · Clases de error
+
+- **RF-123**. Clasificar cada fallo en una de estas clases, con su política: **conectividad** y **tiempo de espera** son transitorios y admiten reintentos (RF-CRED-03); **credenciales rechazadas** y **cuenta bloqueada o caducada** suspenden los intentos automáticos (RF-CRED-02); **TLS o certificado**, **controlador ausente o incompatible**, **versión de servidor no admitida** y **permisos insuficientes** requieren acción de la persona y no se reintentan; un fallo **desconocido** no se reintenta y se notifica.
+- **CA-123 · EV-123**. Provocar un fallo de cada clase en los contenedores de TST-006 y comprobar su clasificación, su política de reintentos y que el aviso no contiene secretos.
+
+### A-15 · Producción protegida y ámbito de la aceptación
+
+- **RF-124**. La clase producción es una propiedad fija de cada categoría de entorno, independiente de su nombre, color o icono (RF-CONEX-02). Renombrar una categoría no cambia su clase. Sacar una conexión de una categoría de clase producción exige una confirmación que identifica la conexión. La aceptación de comprobaciones automáticas de RF-CONEX-03 vale para un par proyecto y conexión: aceptar en un proyecto no autoriza a otro que use la misma conexión global.
+- **CA-124 · EV-124**. Aceptar las comprobaciones de una conexión global de producción en el proyecto A. El proyecto B, con la misma conexión, no consulta hasta aceptarlas. Renombrar «Producción» a «Pruebas»: la clase sigue siendo producción. Mover la conexión a una categoría de otra clase pide confirmación.
 
 ### Comprobaciones automáticas autorizadas · ACL-039
 
@@ -40,14 +57,14 @@ El criterio de base y los resultados siguientes delimitan el comportamiento de e
 
 ### Recuperación escalonada al reabrir · ACL-042
 
-- **CA-CRED-05**. Reabrir con cuatro conexiones pendientes, dos habilitadas, una en pausa y otra sin permiso. Según [RF-059d](../014-ingenieria-inversa/spec.md), comprobar que las dos habilitadas inician sus lecturas de forma escalonada y que las demás no acceden al catálogo. Revocar el permiso de la segunda antes de su turno y verificar que no inicia la consulta.
+- **CA-CRED-05**. Reabrir con cuatro conexiones pendientes, dos habilitadas, una en pausa y otra sin permiso. Según [RF-059d](../014-ingenieria-inversa/spec.md), comprobar que las dos habilitadas inician sus lecturas de forma escalonada, separadas por el intervalo que fije el plan (valor inicial propuesto: 30 s) y que las demás no acceden al catálogo. Revocar el permiso de la segunda antes de su turno y verificar que no inicia la consulta.
 
 ### ACL-051 · Fallos y recuperación de comprobaciones programadas
 
 Opción C aprobada el 19 de diciembre de 2026. Complementa ACL-039 a ACL-043.
 
 - **RF-CRED-01**. Distinguir fallos de conectividad, rechazo de credenciales y permisos insuficientes. Para fallos transitorios de conexión, permitir configurar reintentos con esperas progresivas. Antes de cada intento, comprobar horario, pausa, autorización y ausencia de otra consulta en la misma conexión. Detener los reintentos al cerrar la aplicación.
-- **RF-CRED-02**. Si el servidor rechaza las credenciales, suspender los intentos automáticos con esas credenciales, incluidos los del siguiente intervalo programado. Ante permisos insuficientes, identificar la lectura denegada sin tratarla como un fallo transitorio de red. Notificar el fallo y la recuperación sin divulgar secretos.
+- **RF-CRED-02**. Si el servidor rechaza las credenciales, suspender los intentos automáticos con esas credenciales, incluidos los del siguiente intervalo programado. Ante permisos insuficientes, identificar la lectura denegada sin tratarla como un fallo transitorio de red. Notificar el fallo y la recuperación sin divulgar secretos. La suspensión se levanta cuando la persona introduce o guarda credenciales nuevas, o cuando inicia una comprobación manual y confirma expresamente reutilizar las rechazadas (M-10).
 - **CA-CRED-06**. Simular una interrupción de red y comprobar que las esperas aumentan según la configuración. Pausar la conexión antes del siguiente intento y verificar que no se consulta el catálogo. Repetir al salir del horario permitido y al cerrar la aplicación.
 - **CA-CRED-07**. Rechazar una contraseña y comprobar que el siguiente intervalo no vuelve a enviarla. Corregir las credenciales y repetir la comprobación con permisos de lectura insuficientes. Verificar que se identifica el nuevo problema y que solo se anuncia la recuperación completa cuando la consulta autorizada vuelve a completarse.
 
@@ -111,15 +128,16 @@ Opción C aprobada el 19 de diciembre de 2026. Complementa ACL-039 a ACL-042 y A
 
 Opción C aprobada el 19 de diciembre de 2026. Amplía ACL-058.
 
-- **RF-CONEX-04**. Al guardar cambios sensibles en una conexión de producción autorizada, invalidar la autorización de comprobaciones automáticas y exigir una nueva aceptación explícita antes de reanudarlas. Son sensibles los cambios de servidor, puerto, base de datos, usuario, método de autenticación o entorno. Conservar la autorización ante cambios exclusivamente visuales, de nombre descriptivo o de etiquetas.
+- **RF-CONEX-04**. Al guardar cambios sensibles en una conexión de producción autorizada, invalidar la autorización de comprobaciones automáticas y exigir una nueva aceptación explícita antes de reanudarlas. Son sensibles los cambios de servidor, instancia, puerto, base de datos, ruta del archivo SQLite, DSN o cadena ODBC, controlador, usuario, referencia de credencial, método de autenticación o entorno. Conservar la autorización ante cambios exclusivamente visuales, de nombre descriptivo o de etiquetas. Al cambiar el destino, la credencial guardada no se envía al nuevo destino sin confirmarlo, los avisos pendientes se marcan como del destino anterior y el resultado de una lectura que estaba en curso se descarta (A-16).
 - **CA-CONEX-08**. Partir de una conexión autorizada y modificar cada campo sensible por separado. Comprobar que la apertura, los turnos programados, las comprobaciones pendientes y los reintentos no inician lecturas con la autorización anterior. Revisar el destino actualizado y autorizarlo de nuevo. Verificar que se respetan los horarios y las pausas.
+- **CA-CONEX-08a**. Cambiar el servidor mientras una lectura está en curso. Su resultado no actualiza la referencia. La credencial guardada no se envía al nuevo servidor hasta confirmarlo y los avisos anteriores aparecen marcados como del destino anterior.
 - **CA-CONEX-09**. Cambiar el nombre descriptivo, la etiqueta, el icono y el color sin cambiar el entorno ni el destino. Verificar que el siguiente turno autorizado mantiene su programación y no requiere una nueva aceptación.
 
 ### ACL-060 · Consultas compartidas entre proyectos
 
 Opción C aprobada el 19 de diciembre de 2026. Amplía ACL-040 y ACL-056.
 
-- **RF-CONEX-05**. Agrupar las comprobaciones programadas coincidentes de proyectos que usan la misma conexión global cuando una lectura del catálogo pueda atenderlas respetando el destino, la identidad y los permisos efectivos. Reutilizar los metadatos compatibles sin ampliar el acceso de ningún proyecto. Comprobar la autorización, el horario y las pausas de cada solicitud antes de agruparla. Atender las solicitudes incompatibles autorizadas por separado, sin consultas simultáneas sobre la misma conexión.
+- **RF-CONEX-05**. Agrupar las comprobaciones programadas coincidentes de proyectos que usan la misma conexión global cuando una lectura del catálogo pueda atenderlas respetando el destino, la identidad y los permisos efectivos. Reutilizar los metadatos compatibles sin ampliar el acceso de ningún proyecto. Comprobar la autorización, el horario y las pausas de cada solicitud antes de agruparla. Atender las solicitudes incompatibles autorizadas por separado, sin consultas simultáneas sobre la misma conexión. Dos solicitudes son compatibles si coinciden la conexión, el destino efectivo, la identidad y los filtros de catálogo. Los metadatos compartidos solo existen durante esa lectura: no se crea una caché común persistente y cada proyecto guarda solo lo que admiten sus filtros. El estado de reintentos y suspensión es por conexión, y la autorización, por proyecto y conexión (A-18).
 - **CA-CONEX-10**. Programar dos proyectos autorizados para leer el mismo catálogo a la misma hora. Verificar que se realiza una sola lectura. Repetir con un proyecto en pausa y comprobar que no recibe resultados ni actualiza su referencia. Repetir con permisos incompatibles y comprobar que no se reutilizan metadatos entre ambos proyectos.
 
 ### ACL-063 · Fallo de una lectura compartida
@@ -137,6 +155,15 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Evita multip
 ## Dependencias y límites
 
 - 017 integra los resultados. Cada responsable mide rendimiento, accesibilidad y seguridad desde su primera entrega. La integración con 013 incluye SQL Server, PostgreSQL, MySQL, MariaDB y SQLite. Los ocho motores posteriores de PI-001 quedan fuera.
+- Aristas de verificación (A-8): CA-CRED-02 a CA-CRED-05 verifican RF-059a a RF-059d de [014](../014-ingenieria-inversa/spec.md) y se cierran cuando 014 está integrado.
+
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 013 |
+|---|---|
+| LOG-004 | Registro de actividad de conexiones separado, con una entrada por lectura, 90 días de retención y consulta desde Datos. Sin credenciales, cadenas de conexión ni datos. |
+| TST-006 | SQL Server, PostgreSQL, MySQL y MariaDB en contenedores Docker locales con versión fijada, esquema sintético, usuario de solo lectura y usuario sin permisos. SQLite con el controlador integrado. |
+| VAL-003 y VAL-004 | Topes de objetos y tamaño del catálogo leído. Horarios con zona IANA e instantes en UTC. |
 
 ## Diseño de interacción
 
@@ -144,4 +171,6 @@ Consultar [UX-013 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes. RF-121 a RF-124 y CA-CONEX-08a son nuevos de esta especificación y se trasladarán a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

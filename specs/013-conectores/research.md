@@ -1,0 +1,79 @@
+# Investigación · 013 Conectores
+
+Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
+- [especificación](spec.md) y [ui-spec](ui-spec.md) (UI-DEC-017);
+- [ADR-004](../../docs/adr/004-credenciales.md) y [ADR-009](../../docs/adr/009-conectores.md);
+- [versiones](../../docs/versiones.md): controladores candidatos y go-keyring;
+- [plan de 002](../002-proyectos/plan.md) (D-002-4).
+
+## R-001 · Controladores
+
+- **Decisión.** Los controladores Go preferentes de [versiones](../../docs/versiones.md), con ODBC como complemento:
+  - **Motores.** SQL Server con go-mssqldb, PostgreSQL con pgx, MySQL y MariaDB con go-sql-driver/mysql, y SQLite con el controlador de 002.
+  - **ODBC.** alexbrainman/odbc, con su pseudoversión resuelta en el arranque.
+  - **Interfaz común.** Cada motor implementa `Conector` en su propio paquete.
+  - **Controlador ausente (RF-122).** Un controlador que falta, o un ODBC sin gestor, se informa con el nombre del controlador y no afecta a las demás conexiones. No se redistribuyen controladores de fabricantes.
+
+## R-002 · Solo lectura (RF-121)
+
+- **Decisión.**
+  - **Consultas fijas.** Cada motor tiene un conjunto fijo de consultas de catálogo, incrustadas en el binario y parametrizadas. Ninguna ruta de código acepta SQL de la persona ni del proyecto. Una prueba estática comprueba que el único punto de ejecución recibe identificadores de ese conjunto y no texto.
+  - **Sesión de solo lectura.** Se pide cuando el motor la ofrece. El modo exacto por motor lo fija el piloto con la documentación oficial de cada controlador.
+  - **Credenciales con escritura.** Se recomienda un usuario de solo lectura, pero no se impide la consulta.
+  - **SQLite.** Se abre con un URI de solo lectura que no crea archivos auxiliares. El piloto comprueba que el contenido, la fecha y los auxiliares no cambian; si no se puede abrir así, no se abre.
+- **Revisión (D-013-2).** El conjunto de consultas por motor se escribe en las tareas y se revisa como contrato: [consultas.md](contracts/consultas.md) recoge las vistas y tablas de catálogo admitidas.
+
+## R-003 · Clasificación de fallos (RF-123)
+
+- **Decisión.** Cada adaptador traduce los códigos de error de su controlador a las clases de RF-123:
+  - `conectividad`
+  - `tiempo-de-espera`
+  - `credenciales-rechazadas`
+  - `cuenta-bloqueada`
+  - `tls`
+  - `controlador`
+  - `version-no-admitida`
+  - `permisos`
+  - `desconocido`
+
+  La política de reintento depende solo de la clase. Un código sin traducción es `desconocido`, que no se reintenta y se notifica. Las tablas de traducción tienen prueba por motor.
+
+## R-004 · Tiempos de espera (RF-122)
+
+- **Pendiente del promotor (D-013-1).** Confirmar 15 s para conectar y 120 s para leer el catálogo, configurables por conexión, tras medirlos en el piloto con un catálogo de 1.000 tablas. Al agotarse, se cierra la conexión y se liberan los secretos.
+
+## R-005 · Credenciales (ADR-004 y RF-CRED-06)
+
+- **Decisión.**
+  - **Almacén.** `internal/credentials` (D-002-4) con go-keyring v0.2.9. La configuración solo guarda una referencia opaca.
+  - **Sin almacén o sin consentimiento.** La contraseña vive solo en la memoria de la sesión y se borra al cerrar la conexión o la sesión.
+  - **Diálogo.** Las credenciales solo se piden desde una acción de la persona (UI-SCR-027). Una comprobación automática sin credenciales se omite y deja un aviso, sin diálogo ni robo del foco.
+  - **Fugas.** Los secretos nunca aparecen en errores, registros, argumentos de proceso ni archivos compartidos; la sanitización de 001 se prueba con secretos sembrados.
+
+## R-006 · Conexiones, entornos y autorización de producción
+
+- **Decisión.**
+  - **Dónde se guardan.** Las conexiones de un proyecto se guardan en el proyecto, sin secretos. La biblioteca global está en el almacén local de 001.
+  - **Categorías de entorno.** Tienen una clase fija `produccion` o `no-produccion`, independiente del nombre, el color y el icono (RF-124).
+  - **Autorización de comprobaciones automáticas en producción.** Vale por par proyecto y conexión, con sus horarios, y se guarda localmente con la huella de los campos sensibles de RF-CONEX-04. Si cambia la huella, la autorización se invalida y hay que volver a aceptar en UI-SCR-026, que muestra las tres próximas ejecuciones (UI-DEC-017).
+  - **Zona del equipo.** Un cambio de la zona del equipo en una conexión que la usa cuenta como cambio sensible (RF-ACL-061a, en 014).
+
+## R-007 · Planificador compartido con 014
+
+- **Decisión.** `internal/scheduling` es el único dueño de las lecturas de catálogo:
+  - **Una consulta por conexión.** Cola con exclusión por conexión, para que nunca haya dos consultas a la vez sobre la misma.
+  - **Reintentos (RF-CRED-01 a RF-CRED-05).** Por defecto, 1, 5 y 15 minutos. Una comprobación ordinaria que coincide con un reintento lo sustituye y cuenta en el ciclo. Una manual se atiende al instante si no hay otra activa.
+  - **Suspensión.** Credenciales rechazadas o cuenta bloqueada suspenden los intentos automáticos hasta que cambien las credenciales.
+  - **Agrupación (RF-CONEX-05 y RF-ACL-063).** Una lectura atiende a varios proyectos solo si coinciden el destino, la identidad y los permisos efectivos. Antes de entregar el resultado, se vuelve a comprobar la elegibilidad de cada proyecto.
+  - **Comprobación previa a cada intento.** Horario, pausa, autorización y ausencia de otra consulta activa.
+
+## R-008 · Registro de actividad (LOG-004)
+
+- **Decisión.** Tabla propia en el almacén de 001 con una entrada por lectura:
+  - **Campos.** Instante UTC, conexión por identificador, origen (`manual`, `programada` o `al-abrir`), resultado, clase de fallo y duración.
+  - **Excluido.** Credenciales, cadenas de conexión y datos.
+  - **Retención y consulta.** 90 días, consultable desde el panel Datos.
+
+## R-009 · Versiones de servidor admitidas (RF-123)
+
+- **Pendiente del promotor (D-013-3).** Admitir las versiones de cada motor con soporte del fabricante en la fecha de publicación, fijadas en el arranque con su fuente. Las demás reciben la clase `version-no-admitida`.

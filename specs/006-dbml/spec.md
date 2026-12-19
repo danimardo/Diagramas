@@ -1,6 +1,6 @@
 # Especificación de HU-006 · DBML y entidad-relación
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -23,12 +23,12 @@ Abrir dos tablas con claves y una relación. Reabrir tras guardar y cotejar card
 ### DEC-075 · Detalle de tablas
 
 - **RF-054**. Ofrecer niveles esquemático con nombre y relaciones, relaciones con PK y FK, compacto con columnas sin tipos, completo con tipos, nulabilidad, claves y restricciones, y detallado con índices, valores predeterminados y comentarios. Configurar globalmente, por tabla y por zoom.
-- **CA-054 · EV-054**. Fijar una tabla y cambiar el zoom. Las demás se adaptan. Elegir detalle de exportación sin cambiar la vista.
+- **CA-054 · EV-054**. Fijar una tabla en nivel completo y cambiar el zoom por los umbrales que fije el plan. Las demás pasan al nivel asociado a cada umbral y la fijada no cambia. Elegir detalle de exportación sin cambiar la vista.
 
 ### DEC-076 · Relaciones
 
-- **RF-055**. Distinguir por trazo continuo, discontinuo y punteado relaciones físicas, lógicas y sugeridas. Sugerir por nombres, tipos, claves y convenciones sobre metadatos. Permitir aceptar, rechazar u ocultar.
-- **CA-055 · EV-055**. Aceptar una sugerencia y comprobar que no genera automáticamente una clave foránea ni una migración sin autorización explícita.
+- **RF-055**. Distinguir por trazo continuo, discontinuo y punteado, respectivamente, relaciones físicas, lógicas y sugeridas. Sugerir por nombres, tipos, claves y convenciones sobre metadatos. Permitir aceptar, rechazar u ocultar. Una sugerencia aceptada se convierte en relación lógica, guardada en el proyecto con ese tipo. Ni 011 ni 015 la tratan como clave foránea salvo conversión explícita de la persona.
+- **CA-055 · EV-055**. Aceptar una sugerencia y comprobar que no genera automáticamente una clave foránea ni una migración sin autorización explícita. Reabrir el proyecto: la relación sigue siendo lógica. Exportar a SQL y generar una migración: ninguna incluye la relación.
 
 
 ### Campos visibles por vista · ACL-010
@@ -56,6 +56,14 @@ Opción C aprobada en la revisión transversal. Amplía ACL-012.
 - **RF-055c**. Guardar la exploración como vista estática de la revisión capturada o como vista dinámica vinculada al modelo actual. Conservar en ambas la tabla de origen, profundidad, dirección, filtros, distribución y personalizaciones. La estática conserva la estructura capturada. En la dinámica, previsualizar las diferencias antes de incorporar cambios estructurales.
 - **CA-055e**. Guardar la misma exploración en ambas modalidades. Proponer una nueva tabla relacionada dentro del filtro y otra fuera de él. Comprobar que la vista dinámica anticipa solo la incorporación de la primera y que la estática conserva la composición original tras aceptar el cambio.
 
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 006 |
+|---|---|
+| VAL-003 | Topes de tamaño de fuente, número de tablas y columnas en el analizador. |
+| TST-002 y TST-003 | Prueba primero en el analizador DBML y mutation testing en su cierre. |
+| DS-002 | Trazos de relación y tonos de categoría desde tokens con 3:1. Los tres tipos de relación se distinguen también sin color, por el trazo. |
+
 ## Criterios de éxito compartidos
 
 - **OUT-003**. Se crean, guardan y recuperan diagramas de todos los lenguajes admitidos. Se puede importar, editar, exportar y reabrir una secuencia PlantUML sin Java. Las conversiones entre las tres sintaxis conservan los participantes y el orden de los mensajes compatibles y advierten de pérdidas antes de confirmar.
@@ -63,10 +71,11 @@ Opción C aprobada en la revisión transversal. Amplía ACL-012.
 ## Dependencias y límites
 
 - 003 publica el contrato de escena y diagnósticos. 006–009 lo implementan en paralelo. Las pruebas de extremo a extremo de 004 y 005 necesitan adaptadores reales. 011 puede preparar codificadores con escenas de prueba, pero se cierra con los lenguajes reales.
+- Arista de verificación (A-8): los criterios de reapertura usan la persistencia de 002. 006 entrega su matriz de capacidades de edición gráfica para [010](../010-edicion-bidireccional/spec.md).
 
 ## Inventario preliminar de referencia
 
-Escenarios propuestos, pendientes de contraste con la versión etiquetada.
+Escenarios propuestos, pendientes de contraste con la versión etiquetada según [RF-001a](../001-infraestructura/spec.md). El estado y la evidencia de cada fila se registran en 001.
 
 | ID | Responsable | Capacidad | Comprobación |
 |---|---|---|---|
@@ -78,4 +87,6 @@ Consultar [UX-006 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.

@@ -1,0 +1,97 @@
+# Especificación UX/UI · 002 Proyectos
+
+Propuesta del 19-12-2026 · Lote 1 de diseño · Aprobado por el promotor el 19-12-2026 · [Especificación](spec.md) · [Contrato visual](../../docs/ui/arquitectura-visual.md) · [UXEF](../../docs/ui/uxef/CORE.md)
+
+## Impacto
+
+**Nivel 2.** Define Bienvenida, explorador, pestañas, guardado, cierre, conflictos, recuperación al arrancar, proyectos de terceros y propiedades del proyecto. Todo encaja en las regiones del contrato.
+
+## Tareas
+
+| Tarea | Persona y frecuencia | Entrada | Resultado |
+|---|---|---|---|
+| T1 · Retomar el trabajo | USR-001, USR-002 · diaria | Arranque | Sesión restaurada o Bienvenida con recientes. |
+| T2 · Abrir y crear documentos | Todas · diaria | Explorador, Bienvenida, Ctrl+N | Pestaña con su proyecto de pertenencia visible. |
+| T3 · Guardar y cerrar sin perder nada | Todas · diaria | Ctrl+S, cerrar pestaña o ventana | Cada documento queda guardado, en borrador o descartado por decisión expresa. |
+| T4 · Resolver un cambio externo | USR-002 · ocasional | Guardar un documento cambiado fuera | Decisión informada, sin pisar el archivo ajeno. |
+| T5 · Recuperarse de una interrupción | Todas · rara, crítica | Arranque tras un corte | Completar, revertir o rescatar sin bloquear otros proyectos. |
+| T6 · Abrir un proyecto ajeno | USR-001, USR-004 · ocasional | Abrir un proyecto recibido | Contenido revisable sin conceder acceso ni ejecutar nada. |
+
+## Pantallas
+
+| ID | Pantalla | Región | Motivo |
+|---|---|---|---|
+| UI-SCR-001 | Bienvenida | UI-REG-006, pestaña | Contrato. Recientes, nuevo, abrir y recuperación pendiente. |
+| — | Explorador | UI-REG-003 | Contrato. Árbol de proyectos y documentos, con marcas de estado. |
+| UI-SCR-007 | Cierre con cambios | UI-REG-012, diálogo | Contrato. Decisión breve y bloqueante (UX-INT-005). |
+| UI-SCR-010 | Nuevo documento | UI-REG-012, diálogo | Elegir tipo y destino (RF-020). |
+| UI-SCR-011 | Recuperación | UI-REG-006, pestaña | Revisar operaciones interrumpidas con detalle (RF-090). |
+| UI-SCR-012 | Acceso del proyecto | UI-REG-012, diálogo | Conceder o revocar permisos locales (RF-022). |
+| UI-SCR-013 | Configuración local y compartida | UI-REG-012, diálogo | Previsualizar y elegir (RF-046). |
+| UI-SCR-014 | Propiedades del proyecto | UI-REG-006, pestaña | Copias, cifrado, inclusión y vínculos (RF-021, RF-081 a RF-083). |
+
+Esquemas: [Bienvenida y explorador](design/wireframes/bienvenida-explorador.md), [cierre con cambios](design/wireframes/cierre.md), [conflicto externo](design/wireframes/conflicto.md) y [recuperación](design/wireframes/recuperacion.md).
+
+## UI-DEC-005 · Recuperación al arrancar
+
+- **Tarea comparada.** T5: tras un corte, una operación de 30 escrituras quedó en 18 y un archivo cambió fuera (CA-090). Caso de error: ninguna opción es verificable.
+- **A · Diálogo modal al arrancar.** Obliga a decidir antes de trabajar. Es claro, pero bloquea también los proyectos no afectados, en contra de RF-090.
+- **B · Banda de avisos y pestaña Recuperación** (elegida). La banda indica qué proyectos están afectados y abre la pestaña. Los documentos afectados se abren en solo lectura hasta decidir. Los demás proyectos funcionan con normalidad. La pestaña lista cada archivo con su estado verificado (escrito, pendiente, cambiado fuera) y solo ofrece las acciones verificables: completar, revertir o rescate manual (UX-INT-003, UX-INT-004).
+
+## UI-DEC-006 · Conflicto con un cambio externo
+
+- **Tarea comparada.** T4: guardar un documento que otra herramienta cambió. Caso de error: vuelve a cambiar mientras se decide (CA-005).
+- **A · Diálogo al guardar.** Inmediato, pero desaparece al cancelar y la advertencia se pierde, en contra de RF-ACL-074.
+- **B · Banda de avisos del documento con acciones** (elegida). La banda persiste mientras el documento esté activo y su pestaña muestra una marca de conflicto. Acciones: Ver diferencias, Recargar, Sobrescribir… (con confirmación), Guardar como y Más tarde. Se resuelve una vez por documento aunque tenga varias vistas. Si el archivo cambia otra vez antes de sobrescribir, la comparación se repite.
+
+## Recorridos y foco
+
+- **T1.** Con restauración activa se recuperan ventanas, pestañas, documento activo, cursor, selección, zoom y paneles (RF-006). Sin ella, se abre Bienvenida con el foco en el primer reciente. Un reciente que ya no existe muestra el motivo junto a Quitar y Relocalizar (RF-095).
+- **T2.** Ctrl+N abre UI-SCR-010 con el tipo seleccionado por última vez y el foco en la lista de tipos; Entrar crea «Sin título N» en una pestaña nueva. Las pestañas muestran el proyecto cuando hay dos documentos con el mismo nombre (CA-015). El explorador marca vínculos (icono de enlace) y destinos rotos (texto «no encontrado»), con Relocalizar en su menú contextual.
+- **T3.** La pestaña y el título muestran un punto con cambios. Guardar informa del resultado real por documento: «Guardando…», «Guardado» o el error, sin confirmar antes de terminar (UX-INT-001). Al cerrar con cambios, UI-SCR-007 lista los documentos con casillas, marcados todos, con Guardar seleccionados, Mantener como borradores, Descartar… y Cancelar. El foco inicial está en Guardar seleccionados. Descartar pide una segunda confirmación que nombra los documentos.
+- **T4.** Ver la decisión UI-DEC-006. Ver diferencias abre una pestaña de comparación entre lo local y el archivo.
+- **T6.** Un proyecto ajeno abre en modo restringido con banda de avisos: «Proyecto recibido: no se ejecuta nada y los recursos externos están bloqueados». Revisar acceso abre UI-SCR-012 con lectura y escritura separadas por recurso. Las concesiones se recuerdan solo en este equipo.
+
+## Componentes
+
+Árbol, pestañas con marca, diálogo con lista de casillas, banda de avisos, lista con estado, pestaña de comparación (compartida con 010 y 015), menú contextual y campo de contraseña con indicador de fortaleza para el cifrado.
+
+## Estados
+
+| Estado | Activación | Comportamiento |
+|---|---|---|
+| UI-EST-010 cambios sin guardar | Edición posterior al último guardado | Punto en pestaña, explorador y título. |
+| Guardando | Escritura en curso | Indicador en la pestaña; la edición sigue permitida. |
+| Fallo al guardar | Permiso, disco o conflicto | Banda de avisos con la causa y reintento; el borrador se conserva (RF-014). |
+| UI-EST-008 conflicto | Archivo cambiado fuera al guardar | UI-DEC-006. Guardado automático suspendido para ese documento. |
+| Almacén local caído | Fallo de SQLite (RF-008) | Banda persistente, reintento y copia de emergencia; cierre silencioso deshabilitado con motivo. |
+| UI-EST-011 solo lectura | Formato incompatible (RF-080), recuperación pendiente o proyecto ajeno | Candado en la pestaña y motivo en la barra de estado. |
+| Reciente no disponible | Movido o sin permiso | Motivo, Quitar y Relocalizar. |
+| Vínculo pendiente | Proyecto abierto en otro equipo (RF-098) | Marca en el explorador y acción Relocalizar. |
+| UI-EST-002 vacío | Sin recientes | Bienvenida con Nuevo y Abrir. |
+
+Prioridad cuando coinciden: almacén local caído > recuperación pendiente > conflicto > fallo al guardar > solo lectura.
+
+## Ventana y adaptación
+
+Las pestañas que no caben se desplazan con flechas y un menú de pestañas abiertas. Los nombres largos se recortan por el centro y el nombre completo aparece en la información emergente y en el nombre accesible.
+
+## Criterios de aceptación visuales
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-007 | RF-007 | Cerrar la ventana con un «Sin título» y un documento con ruta: el diálogo lista ambos; Mantener como borradores cierra y al reabrir se recuperan sin cambiar los originales. |
+| UI-TEST-008 | RF-005, RF-ACL-074 | Cambiar fuera un documento abierto en dos vistas y guardar: aparece una sola banda; cancelar la mantiene y las dos vistas conservan la misma revisión. |
+| UI-TEST-009 | RF-090 | Simular una operación interrumpida: la banda aparece, los documentos afectados están en solo lectura y otro proyecto se edita con normalidad. |
+| UI-TEST-010 | RF-015 | Abrir dos documentos homónimos de proyectos distintos: las pestañas muestran el proyecto y Narrador lo anuncia. |
+| UI-TEST-011 | RF-095 | Abrir desde recientes un proyecto movido y otro sin permiso: cada uno muestra su motivo con Quitar y Relocalizar. |
+| UI-TEST-012 | RF-022 | Abrir un proyecto ajeno: no se ejecuta nada, los recursos externos aparecen bloqueados y conceder lectura no concede escritura. |
+| UI-TEST-013 | RF-020 | Ctrl+N, elegir DBML y escribir sin guardar; reiniciar: «Sin título 1» se recupera. |
+
+## Reglas UXEF aplicadas
+
+UX-NAV-004, UX-NAV-005, UX-INT-001, UX-INT-002, UX-INT-003, UX-INT-004, UX-INT-005, UX-A11Y-005, UX-LAYOUT-005.
+
+## Aprobaciones
+
+Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.

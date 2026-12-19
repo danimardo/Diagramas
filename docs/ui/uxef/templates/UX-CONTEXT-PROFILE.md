@@ -1,0 +1,11 @@
+# UX Context Profile
+- Proyecto / feature / versión UXEF:
+- Perfiles, experiencia y permisos:
+- Tareas principales, frecuencia, duración y secuencia:
+- Entorno (dispositivo, entrada, resolución útil, DPI, temas, idioma):
+- Volumen de datos, longitud extrema, latencia y errores:
+- Dependencias, límites de guardado y riesgos:
+- Necesidades de accesibilidad y restricciones:
+- Patrones existentes y sistema de diseño:
+- Criterios de éxito medibles y método de prueba:
+- Evidencia disponible / supuestos por validar:

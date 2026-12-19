@@ -1,0 +1,35 @@
+# Contrato · Escena, diagnósticos y renderizado
+
+Versión 1 · RF-099 a RF-104 · [Modelo de datos](../data-model.md)
+
+## Motor (Go, interno)
+
+```text
+type Motor interface {
+    Capacidades() Capacidades
+    Renderizar(ctx context.Context, s SolicitudEscena) (ResultadoEscena, error)
+}
+```
+
+- **Productores.** Los adaptadores de 006, 007, 008 y 009.
+- **Consumidor.** `internal/rendering`, que elige el motor por lenguaje.
+- **Errores.** Un error de motor se convierte en `Diagnostico` con código `REN-MOTOR-FALLO` y no borra la última escena válida.
+
+## RenderizadoService (escritorio)
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `Solicitar(s)` | `SolicitudEscenaDTO` sin `fuente`: Go toma el texto de la revisión indicada en 002 | `{operacionId}` | `REN-REVISION-DESCONOCIDA`, `REN-LENGUAJE-NO-ADMITIDO` |
+| `Resultado(operacionId)` | — | `ResultadoEscenaDTO` | `REN-OPERACION-DESCONOCIDA` |
+| `Cancelar(operacionId)` | — | — | — |
+
+- **Evento `escena:lista`** con `{documentoId, revision, operacionId}`. Es un aviso; la vista llama a `Resultado`.
+- **Orden y tardanza.** La vista aplica solo el resultado cuya revisión coincide con la suya. Go ya descarta los de revisiones superadas.
+
+## Serialización canónica
+
+JSON UTF-8 con claves en orden fijo, números con un máximo de 3 decimales y sin `-0`, elementos y relaciones ordenados por `id`, y sin campos vacíos. Es la forma que compara RF-103 y la que usa la CLI con `--format scene`, si 012 la adopta.
+
+## Códigos de 003
+
+`REN-REVISION-DESCONOCIDA`, `REN-LENGUAJE-NO-ADMITIDO`, `REN-OPERACION-DESCONOCIDA`, `REN-MOTOR-FALLO`, `REN-TOPE-SUPERADO` y `REN-CANCELADA`. Cada lenguaje añade los suyos con su prefijo (`DBML-`, `SEQ-`, `BPMN-`, `MMD-`).

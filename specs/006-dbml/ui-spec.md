@@ -1,0 +1,71 @@
+# Especificación UX/UI · 006 DBML
+
+Propuesta del 19-12-2026 · Lote 1 de diseño · Aprobado por el promotor el 19-12-2026 · [Especificación](spec.md) · [Contrato visual](../../docs/ui/arquitectura-visual.md) · [UXEF](../../docs/ui/uxef/CORE.md)
+
+## Impacto
+
+**Nivel 2**, revisado desde el nivel 1 propuesto inicialmente. Además de la forma de las tablas, 006 introduce un patrón nuevo: explorar relaciones con previsualización y guardar la exploración como vista (RF-055a a RF-055c). Encaja en las regiones del contrato.
+
+## Tareas
+
+| Tarea | Persona y frecuencia | Entrada | Resultado |
+|---|---|---|---|
+| T1 · Ajustar el detalle | USR-001, USR-003 · frecuente | Controles del lienzo o inspector | Nivel global, por tabla o por zoom aplicado sin cambiar la fuente. |
+| T2 · Revisar relaciones sugeridas | USR-003, USR-004 · ocasional | Lienzo o inspector | Sugerencia aceptada como lógica, rechazada u ocultada. |
+| T3 · Explorar desde una tabla | USR-003 · frecuente | Tabla seleccionada | Previsualización de las tablas relacionadas y expansión progresiva. |
+| T4 · Guardar la exploración | USR-003 · ocasional | Exploración activa | Vista estática o dinámica en el explorador. |
+
+## Pantallas
+
+| ID | Pantalla | Región | Motivo |
+|---|---|---|---|
+| UI-SCR-002 | Vista de documento | UI-REG-006 y UI-REG-007 | Contrato. Esta especificación concreta tablas y relaciones. |
+| UI-SCR-017 | Exploración de relaciones | UI-REG-008, inspector | Parámetros junto a la previsualización en el lienzo (UI-DEC-009). |
+| UI-SCR-018 | Guardar vista | UI-REG-012, diálogo | Nombre y tipo, estática o dinámica (RF-055c). |
+
+Esquema: [exploración](design/wireframes/exploracion.md).
+
+## UI-DEC-009 · Exploración de relaciones
+
+- **Tarea comparada.** T3 con un ciclo A → B → C → A (CA-055c). Caso de error: cancelar a mitad sin alterar la vista.
+- **A · Diálogo de exploración** con parámetros y una miniatura del resultado. Aislado y fácil de cancelar, pero la miniatura no muestra la distribución real y tapa el lienzo.
+- **B · Modo de previsualización en el lienzo con parámetros en el inspector** (elegida). Al pulsar «Explorar relaciones», el inspector muestra profundidad, dirección, tipos de relación y esquemas, y el lienzo dibuja las tablas candidatas en forma atenuada, con borde discontinuo y la etiqueta «Previsualización». Cambiar un parámetro actualiza la previsualización. «Incorporar» las añade a la vista y «Cancelar» o Escape restaura la vista exacta. Las ramas incorporadas se contraen y expanden desde el indicador de la tabla sin perder la distribución personalizada (RF-055b).
+
+## Recorridos y foco
+
+- **T1.** En los controles flotantes, «Detalle» abre un menú con los cinco niveles de RF-054: esquemático, relaciones, compacto, completo y detallado. En el inspector, «Fijar nivel para esta tabla» la excluye del cambio por zoom y muestra un candado en la cabecera de la tabla. Los umbrales de zoom se configuran en Preferencias › Editor.
+- **T2.** Las relaciones físicas, lógicas y sugeridas usan trazo continuo, discontinuo y punteado, y la leyenda lo explica con texto. Seleccionar una sugerida muestra en el inspector su motivo (nombre, tipo o convención) y las acciones Aceptar como lógica, Rechazar y Ocultar. Aceptar no crea una clave foránea (CA-055).
+- **T3.** Las relaciones con tablas ausentes de la vista se indican con un contador en el borde de la tabla: «+2 relacionadas». Su menú ofrece Previsualizar, Incorporar a esta vista e Ir a la vista que las contiene (RF-055a). En la previsualización, Tab recorre las tablas candidatas y Narrador anuncia «previsualización, no incorporada».
+- **T4.** «Guardar como vista» abre UI-SCR-018 con nombre y tipo. Estática conserva la estructura capturada. Dinámica sigue el modelo y, cuando cambia, muestra una marca en el explorador y una previsualización de diferencias antes de incorporar cambios. Las vistas aparecen bajo su documento en el explorador.
+
+## Componentes
+
+Tabla del diagrama (componente de 005 con niveles de 006), trazos de relación con tres estilos, leyenda, menú de detalle, contador de relacionadas, panel de exploración en el inspector y diálogo de guardado.
+
+## Estados
+
+| Estado | Activación | Comportamiento |
+|---|---|---|
+| Previsualización | Exploración activa | Tablas atenuadas con borde discontinuo y etiqueta textual; nada se guarda hasta incorporar. |
+| Ciclo detectado | Recorrido vuelve a una tabla | La tabla no se duplica; el inspector indica «ciclo: vuelve a A». |
+| Sin relacionadas | Profundidad o filtros sin resultados | «No hay tablas relacionadas con estos filtros». |
+| Vista dinámica desactualizada | Cambio estructural del modelo | Marca en el explorador y diferencias antes de incorporar. |
+| Nivel fijado | Tabla con nivel propio | Candado con texto en la cabecera. |
+
+## Criterios de aceptación visuales
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-024 | RF-054 | Fijar una tabla en completo y cambiar el zoom: solo cambian las demás y el candado es visible y anunciado. |
+| UI-TEST-025 | RF-055 | Los tres trazos se distinguen en escala de grises y con la leyenda. Aceptar una sugerencia la deja discontinua y no crea clave foránea. |
+| UI-TEST-026 | RF-055a | Desde Pedidos, previsualizar Clientes de otra vista y cerrar: la vista no cambia. Incorporarla muestra la relación sin duplicar la tabla. |
+| UI-TEST-027 | RF-055b | Con un ciclo de tres tablas, previsualizar a uno, dos y tres niveles: la tabla de origen no se duplica. Escape restaura la vista exacta. |
+| UI-TEST-028 | RF-055c | Guardar una vista dinámica, cambiar el modelo y abrirla: aparece la marca y la previsualización de diferencias. |
+
+## Reglas UXEF aplicadas
+
+UX-NAV-002, UX-INT-005, UX-INT-003, UX-DATA-005, UX-A11Y-003, UX-A11Y-005, UX-VIS-002.
+
+## Aprobaciones
+
+Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.

@@ -1,0 +1,56 @@
+# Contrato · Servicios de proyectos y documentos
+
+Versión 1 · 002 · [Modelo de datos](../data-model.md) · Errores estables y política de campos desconocidos según el [contrato de 001](../../001-infraestructura/contracts/servicios.md).
+
+## DocumentosService
+
+Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005, 007 a 010.
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `Abrir(ref)` | `{proyectoId?, documentoId?, rutaLocal?}` | `DocumentoDTO{id, nombre, tipo, revision, texto, estado, soloLectura?}` | `DOC-NO-ENCONTRADO`, `DOC-SIN-PERMISO`, `VAL-TOPE-SUPERADO` |
+| `Nuevo(tipo)` | `{tipo}` | `DocumentoDTO` («Sin título N») | `DOC-TIPO-NO-ADMITIDO` |
+| `AplicarCambios(cambio)` | `{documentoId, revisionBase, cambios[{desde, hasta, texto}], grupo, origen}` | `{revision}` | `DOC-REVISION-OBSOLETA`, `DOC-SOLO-LECTURA`, `VAL-TOPE-SUPERADO` |
+| `Deshacer(id)` y `Rehacer(id)` | `{documentoId}` | `{revision}` | `DOC-SIN-HISTORIAL` |
+| `Guardar(id)` | `{documentoId}` | `ResultadoGuardadoDTO` | `DOC-CONFLICTO`, `DOC-SIN-PERMISO`, `DOC-SIN-ESPACIO` |
+| `GuardarComo(id, destino)` | `{documentoId, destino}` | `ResultadoGuardadoDTO` | Los de Guardar y `DOC-RUTA-NO-VALIDA` |
+| `GuardarAlcance(alcance)` | `{alcance: todo, proyecto o ventana, id?}` | `ResultadoGuardadoDTO[]` por documento | Se informa por documento (RF-014) |
+| `ResolverConflicto(id, accion)` | `{documentoId, accion: recargar, sobrescribir, guardar-como o mas-tarde}` | `DocumentoDTO` | `DOC-CONFLICTO` si vuelve a cambiar |
+| `Cerrar(ids, decision)` | `{documentos[], decision: guardar, mantener-borradores o descartar}` | `ResultadoCierreDTO` | `DOC-PROTECCION-NO-DISPONIBLE` (RF-008) |
+
+- **Topes.** Hasta 1.000 cambios por llamada y hasta 16 MiB de texto por documento, a confirmar con D-002-2.
+- **Orden.** Los cambios se aplican en el orden de llegada sobre la revisión base. Una respuesta tardía se reconoce por la revisión.
+- **Guardar** no responde hasta terminar o fallar. «Guardado» nunca se emite antes de sustituir el archivo.
+
+## ProyectosService
+
+| Método | Salida | Errores |
+|---|---|---|
+| `AbrirCarpeta(ruta)` y `AbrirPaquete(ruta)` | `ProyectoDTO` con documentos, estado de confianza y vínculos pendientes | `PRY-*` del [manifiesto](manifiesto.md), `PRY-AJENO` |
+| `Convertir(id, destino)` | `ProyectoDTO` | `PRY-*` |
+| `Recientes()` y `QuitarReciente(clave)` | `RecienteDTO[]` con disponibilidad y motivo | — |
+| `Acceso(id)` y `ConcederAcceso(id, recurso, permisos)` | `AccesoDTO` | `PRY-RECURSO-DESCONOCIDO` |
+| `Relocalizar(documentoId, ruta)` | `DocumentoDTO` | `DOC-NO-ENCONTRADO` |
+
+## HistorialService
+
+`Puntos(documentoId)`, `CrearPunto(documentoId, etiqueta)`, `Previsualizar(puntoId)` y `Restaurar(puntoId)`. Restaurar crea antes un punto `previo-a-operacion`.
+
+## RecuperacionService
+
+`Pendientes()` lista las operaciones interrumpidas con el estado verificado de cada archivo. `Resolver(operacionId, accion)` acepta `completar`, `revertir` o `manual`, y solo ofrece las verificables (RF-090).
+
+## CopiasService
+
+`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente.
+
+## Eventos
+
+| Evento | Carga | Uso |
+|---|---|---|
+| `documento:revision` | `{documentoId, revision, origen}` | Las vistas piden el texto si no originaron el cambio. |
+| `documento:estado` | `{documentoId, estado, soloLectura, motivo?}` | Pestañas, explorador y banda de avisos. |
+| `almacen:estado` | `{estado: normal, degradado o recuperado}` | RF-008. |
+| `recuperacion:pendiente` | `{proyectos[]}` | UI-DEC-005. |
+
+Los eventos son avisos y el estado se consulta después (contrato de 001).

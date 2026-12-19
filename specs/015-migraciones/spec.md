@@ -1,6 +1,6 @@
 # Especificación de HU-015 · Comparación y migraciones
 
-Borrador para revisión · 18-12-2026 · CAMBIO-002
+Borrador para revisión · 19-12-2026 · CAMBIO-002 a CAMBIO-007 · [Intención](intent.md)
 
 [Historias](../../Historias.md) · [PI-001](../../.specify/memory/product-intent.md) · [Constitución](../../.specify/memory/constitution.md) · [Mapa](../../docs/governance/feature-map.md)
 
@@ -45,6 +45,18 @@ Comparar esquemas con una eliminación y una conversión ambigua. Inspeccionar e
 - **RF-065**. Entregar migración, reversión de operaciones compatibles, informe de reversibilidad y riesgos y recomendaciones de copia. Distinguir reversibilidad estructural, condicionada, dependiente de copia e indeterminada.
 - **CA-065 · EV-065**. Para una tabla eliminada, advertir que recrear la estructura no restaura filas. No ejecutar ninguno de los scripts.
 
+### A-21 · Migración y conjunto generado
+
+- **RF-127**. Una **migración** es una configuración guardada en el proyecto: origen y destino de la comparación, motor y versión de destino, operaciones seleccionadas, correspondencias aplicadas, estrategia transaccional, última simulación (RF-063i) e identificador del último conjunto generado. Cada generación produce un **conjunto** con identificador propio, fecha en UTC y revisión de origen, escritos en la cabecera de cada archivo y en un manifiesto del conjunto. El conjunto se prepara completo en una ubicación temporal y sustituye entero al conjunto anterior de esa migración. Si la sustitución se interrumpe, se aplica la recuperación de RF-090; no se promete atomicidad entre archivos.
+- **CA-127 · EV-127**. Generar dos veces la misma migración en modalidad múltiple. Todos los archivos del segundo conjunto llevan su identificador y ninguno del primero queda en el destino. Interrumpir la sustitución a mitad: al reabrir se ofrece completar o revertir según RF-090 y nunca quedan mezcladas dos generaciones sin aviso.
+- **RF-127a**. Una simulación desactualizada puede descartarse con la acción «Descartar simulación», que queda registrada en el informe. Tras descartarla, se aplica RF-063m como si no se hubiera simulado.
+- **CA-127a · EV-127a**. Con una simulación desactualizada de una migración de riesgo bajo, la generación está bloqueada (RF-063j). Descartarla: la generación se permite y el informe registra el descarte.
+
+### A-20 · Instantánea del destino
+
+- **RF-128**. Mostrar en la previsualización, el informe y la cabecera de cada archivo la fecha de la instantánea del catálogo de destino usada. Si 014 detecta después cambios en ese catálogo, la migración se marca como basada en una instantánea anterior y su simulación pierde vigencia según RF-063l.
+- **CA-128 · EV-128**. Generar una migración, añadir una columna en el destino y dejar que 014 la detecte. La migración muestra el aviso, la fecha de la instantánea y la simulación queda desactualizada.
+
 
 ### ACL-014 · Comparación de vistas guardadas
 
@@ -81,7 +93,8 @@ Opción C aprobada en la revisión transversal. Complementa RF-062c.
 
 Opción C aprobada en la revisión transversal. Amplía RF-062d.
 
-- **RF-062e**. Permitir guardar conjuntos de correspondencias en el proyecto o en una biblioteca local reutilizable entre proyectos. Permitir exportarlos e importarlos sin credenciales ni información sensible de conexión. Antes de aplicar un conjunto, mostrar los conflictos con los vínculos existentes y permitir revisarlos y cancelar sin alterar los originales.
+- **RF-062e**. Permitir guardar conjuntos de correspondencias en el proyecto o en una biblioteca local reutilizable entre proyectos. Permitir exportarlos e importarlos sin credenciales ni información sensible de conexión. Cada conjunto tiene un identificador propio. Cada extremo se identifica por su nombre calificado y una huella estructural (tipos de columnas y claves). Al importarlo en otro equipo, un extremo cuyo nombre coincide pero su huella no queda pendiente de confirmación según RF-062c (A-22). Antes de aplicar un conjunto, mostrar los conflictos con los vínculos existentes y permitir revisarlos y cancelar sin alterar los originales.
+- **CA-129 · RF-062e**. Exportar un conjunto e importarlo en otro equipo sin las conexiones originales. Los extremos con nombre y huella iguales se reconocen. Uno con el mismo nombre y otra estructura queda pendiente y no se aplica.
 - **CA-062k**. Vincular A con B en el proyecto y proponer A con C desde la biblioteca o un archivo importado. Mostrar las dos alternativas antes de aplicar cambios. Cancelar y comprobar que se conserva A con B. Repetir y elegir expresamente A con C. Comprobar el resultado en la comparación y aplicar RF-062c si algún extremo es ambiguo.
 
 ### ACL-019 · Reutilización de conjuntos de la biblioteca
@@ -112,7 +125,7 @@ Opción C aprobada en la revisión transversal. Amplía RF-063 a RF-065.
 
 Opción C aprobada en la revisión transversal. Amplía ACL-021.
 
-- **RF-063b**. Permitir elegir una transacción global, transacciones por bloques o generación sin instrucciones de transacción. Adaptar el SQL al motor y a la versión de destino. Antes de exportar, señalar las operaciones que impiden aplicar la modalidad elegida, las que no admiten reversión transaccional y aquellas cuya compatibilidad se desconoce.
+- **RF-063b**. Permitir elegir una transacción global, transacciones por bloques o generación sin instrucciones de transacción. En la modalidad de varios archivos no existe transacción global: cada archivo define sus propios bloques (A-21). Adaptar el SQL al motor y a la versión de destino. Antes de exportar, señalar las operaciones que impiden aplicar la modalidad elegida, las que no admiten reversión transaccional y aquellas cuya compatibilidad se desconoce.
 - **RF-065b**. Distinguir en el informe la cobertura de la transacción, la posibilidad de revertir la estructura mediante otro script y la necesidad de una copia para recuperar datos. No presentar una operación de compatibilidad desconocida como reversible.
 - **CA-063b**. Para cada motor inicial, elegir una versión y operaciones con compatibilidad documentada. Comparar el SQL generado en las tres modalidades. Comprobar los límites de la transacción global y de cada bloque, la ausencia de instrucciones de transacción en la tercera modalidad y el orden de dependencias en todas ellas.
 - **CA-065b**. Solicitar una transacción global para un conjunto con una operación incompatible y otra de compatibilidad desconocida. Identificar ambas en la revisión previa y explicar por separado el riesgo de cada una. Comprobar que el informe no promete reversión total y que la aplicación no ejecuta los scripts.
@@ -153,7 +166,7 @@ Opción C aprobada en la revisión transversal. Complementa ACL-021, ACL-023 y A
 
 Opción C aprobada en la revisión transversal. Complementa ACL-021 y ACL-026.
 
-- **RF-063g**. Detectar ciclos entre tablas relacionados con claves foráneas. Mostrar gráficamente las tablas y relaciones que cierran cada ciclo y ofrecer un recorrido textual equivalente. Proponer una estrategia compatible con el motor y la versión de destino. Permitir revisar el orden y las restricciones resultantes antes de generar los scripts. Si no se identifica una solución segura, separar las operaciones afectadas para revisión manual y aplicar RF-063f a sus dependientes.
+- **RF-063g**. Detectar ciclos entre tablas relacionados con claves foráneas. Los ciclos entre vistas, funciones y triggers, y las operaciones cuyas dependencias se desconocen, se separan siempre para revisión manual según RF-063f (M-24). Mostrar gráficamente las tablas y relaciones que cierran cada ciclo y ofrecer un recorrido textual equivalente. Proponer una estrategia compatible con el motor y la versión de destino. Permitir revisar el orden y las restricciones resultantes antes de generar los scripts. Si no se identifica una solución segura, separar las operaciones afectadas para revisión manual y aplicar RF-063f a sus dependientes.
 - **CA-063k**. Comparar dos tablas con claves foráneas recíprocas en un destino que permita añadirlas después de crear las tablas. Identificar ambas relaciones, previsualizar la creación de las dos tablas seguida de las claves y comprobar que el SQL generado conserva ambas restricciones sin duplicarlas.
 - **CA-063l**. Usar un ciclo de tres tablas sin estrategia segura identificada, una operación dependiente y otra independiente. Verificar que la representación cierra el ciclo sin repetir indefinidamente las ramas. Comprobar que el archivo de revisión explica el bloqueo del ciclo y de la operación dependiente, y que solo la independiente pasa al SQL principal.
 
@@ -223,7 +236,7 @@ Opción C aprobada en la revisión transversal. Complementa ACL-030 y ACL-032.
 
 Opción C aprobada en la revisión transversal. Concreta ACL-035.
 
-- **RF-063p**. En el modo predeterminado, pasar a recálculo manual cuando se supere cualquiera de los límites configurables. Los valores iniciales son 1.000 tablas, 10.000 columnas y 3.000 relaciones. Igualar un límite no basta para superarlo. Considerar también la complejidad de las operaciones y la duración de simulaciones anteriores cuando esté disponible. Estos indicadores no requieren conservar resultados anteriores al de RF-063i.
+- **RF-063p**. En el modo predeterminado, pasar a recálculo manual cuando se supere cualquiera de los límites configurables. Los valores iniciales son 1.000 tablas, 10.000 columnas y 3.000 relaciones. Igualar un límite no basta para superarlo. Considerar también la complejidad de las operaciones, medida como número de operaciones seleccionadas y profundidad máxima de su árbol de dependencias (M-24), y la duración de simulaciones anteriores cuando esté disponible. Estos indicadores no requieren conservar resultados anteriores al de RF-063i.
 - **CA-036a**. Con operaciones sencillas y sin tiempos previos, comprobar que el modelo situado exactamente en los tres límites admite recálculo automático. Aumentar de forma aislada en una unidad cada magnitud respecto al caso inicial y comprobar que cada exceso activa el modo manual. Modificar un umbral y repetir el caso correspondiente.
 
 ### ACL-037 · Duración del recálculo automático
@@ -244,8 +257,8 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Conserva el 
 
 Recomendación aceptada por delegación el 19 de diciembre de 2026. Evita interpretar un archivo vacío como una migración válida.
 
-- **RF-ACL-067**. Cuando todas las operaciones estén bloqueadas, ofrecer el informe y el archivo de revisión aplicable. Indicar que no hay SQL principal generable y preservar los archivos principales anteriores.
-- **CA-ACL-067**. Bloquear la única rama por una referencia ausente. Comprobar que el informe explica el bloqueo y que no se genera un script principal vacío. Corregir la referencia y recalcular.
+- **RF-ACL-067**. Cuando todas las operaciones estén bloqueadas, ofrecer el informe y el archivo de revisión aplicable. Indicar que no hay SQL principal generable y preservar los archivos principales anteriores. Aplicar la misma regla cuando no hay diferencias y cuando la única operación es destructiva y está excluida (A-21).
+- **CA-ACL-067**. Bloquear la única rama por una referencia ausente. Comprobar que el informe explica el bloqueo y que no se genera un script principal vacío. Corregir la referencia y recalcular. Repetir con dos esquemas idénticos y con una única eliminación excluida: en ambos casos hay informe y no hay script principal.
 
 ### ACL-068 · Correspondencias locales en conflicto
 
@@ -261,6 +274,16 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Reutiliza la
 ## Dependencias y límites
 
 - 011 y 014 acuerdan la representación del esquema para SQL y DBML. 015 reutiliza esa representación. Importar texto SQL nunca abre una sesión de escritura.
+- Las referencias a CA-035a, CA-035b, CA-036a y CA-037a de esta especificación se citan como «015 · CA-035a» y similares, para distinguirlas de 002, 011 y 017 (REV-005).
+
+### Decisiones de preparación aplicables
+
+| Decisión | Aplicación en 015 |
+|---|---|
+| TST-003 | Mutation testing en la generación de SQL y en la detección de operaciones destructivas. |
+| TST-006 | CA-063b se ejecuta contra los cuatro motores en contenedores y SQLite. |
+| VAL-004 | Fechas de instantánea y de generación en UTC con RFC 3339. |
+| CON-012 | Ningún SQL de migración se ejecuta sobre una conexión. |
 
 ## Diseño de interacción
 
@@ -268,4 +291,6 @@ Consultar [UX-015 y su cobertura en el prototipo](../../docs/ux/README.md) y el 
 
 ## Estado del traspaso
 
-La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes.
+La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 2.1.0. La prioridad y los ejemplos quedan sujetos a revisión. PRO-001 y PRO-002 siguen pendientes. RF-127, RF-127a, RF-128 y CA-129 son nuevos de esta especificación y se trasladarán a Historias.md con el traspaso.
+
+**Evidencia.** Ningún criterio tiene evidencia ejecutada. Los EV son verificaciones futuras. El prototipo de navegador de `docs/ux` no cuenta como evidencia.
