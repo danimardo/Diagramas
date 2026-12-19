@@ -109,6 +109,14 @@ tasks:
     cmds:
       - npx playwright test -c ../tests/e2e/playwright.config.ts
 
+  test:aislado:
+    summary: Playwright sobre la entrada aislada (frontend/aislado.html) con puertos falsos. No es extremo a extremo ni usa la server build.
+    dir: frontend
+    env:
+      NODE_PATH: '{{joinPath .ROOT_DIR "frontend" "node_modules"}}'
+    cmds:
+      - npx playwright test -c ../tests/aislado/playwright.config.ts
+
   verify:paquete:
     summary: Comprueba que el binario de escritorio no contiene el modo servidor.
     deps: [frontend:dist]
@@ -142,6 +150,7 @@ tasks:
     cmds:
       - task: verify:impact
       - task: test:e2e
+      - task: test:aislado
       - task: verify:paquete
 
   piloto:motor-js:

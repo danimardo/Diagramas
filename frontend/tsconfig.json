@@ -18,5 +18,5 @@
     "noEmit": true,
     "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "bindings", "vite.config.ts", "vitest.config.ts", "vitest.setup.ts", "vigilancia.js"]
+  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "bindings", "vite.config.ts", "vite.aislado.config.ts", "vitest.config.ts", "vitest.setup.ts", "vigilancia.js"]
 }

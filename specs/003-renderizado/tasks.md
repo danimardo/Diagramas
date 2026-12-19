@@ -59,7 +59,7 @@ description: "Tareas de 003 Contrato de renderizado"
 - [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/engines/js/` el anfitrión del motor elegido en T004, sin acceso a red ni a archivos, con cancelación por contexto.
 - [x] T012 [P] [US1] Escribir y pasar en Vitest la prueba del catálogo de diagnósticos en `frontend/src/shared/diagnosticos/`: el texto cambia con el idioma y el código no (CA-101).
 - [x] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/renderizado.go` (`Solicitar`, `Resultado` y `Cancelar`, y el evento `escena:lista`) con su prueba de superficie, y regenerar los bindings.
-- [ ] T014 [US1] Implementar en `frontend/src/features/escena/` los estados de progreso desde 500 ms, escena obsoleta y cancelada sin modal, y pasar UI-TEST-020 a UI-TEST-023 en `tests/e2e/escena.spec.ts`.
+- [x] T014 [US1] Implementar en `frontend/src/features/escena/` los estados de progreso desde 500 ms, escena obsoleta y cancelada sin modal, y pasar UI-TEST-020 a UI-TEST-023 en `tests/e2e/escena.spec.ts`.
 - [ ] T015 [US1] Escribir el banco de escala con 1.000 tablas y 3.000 relaciones en `internal/rendering/escala_bench_test.go`, comprobar el presupuesto de D-003-1 (p95 de 2 s y 300 MB) y registrar el resultado (RF-104).
 - [ ] T016 [US1] Escribir la prueba de equivalencia entre la *server build* y un binario sin Wails sobre el corpus, en `tests/equivalencia/` (RF-103).
 

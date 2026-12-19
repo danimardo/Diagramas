@@ -10,20 +10,26 @@
   import { fijarPuertos, type Puertos } from "./shared/puertos";
   import { fijarPuertosEspacio, type PuertosEspacio } from "./shared/puertos-espacio";
   import { crearEspacio } from "./features/proyectos/espacio.svelte";
+  import { fijarPuertosEscena, type PuertosEscena } from "./shared/puertos-escena";
+  import { EstadoEscena } from "./features/escena/escena.svelte";
 
   interface Props {
     puertos: Puertos;
     puertosEspacio: PuertosEspacio;
+    puertosEscena: PuertosEscena;
   }
 
-  let { puertos, puertosEspacio }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
   fijarPuertos(p);
   const pe = (() => puertosEspacio)();
   fijarPuertosEspacio(pe);
+  const pesc = (() => puertosEscena)();
+  fijarPuertosEscena(pesc);
   const espacio = crearEspacio(pe);
+  const escena = new EstadoEscena(pesc);
   const estado = crearEstado(p);
   const i18n = crearTraductor("es");
   fijarTraductor(i18n);
@@ -60,10 +66,11 @@
       window.removeEventListener("error", alError);
       window.removeEventListener("unhandledrejection", alError);
       foco.desconectar();
+      escena.cerrar();
     };
   });
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} />
+  <Ventana {estado} {espacio} {escena} />
 {/if}
