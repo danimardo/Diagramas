@@ -123,10 +123,19 @@ func (n *Nucleo) decidirApertura(id, origen string, modo modoApertura) (bool, er
 		return modo == abrirComoCopia, nil
 	case claveDestino(ex.origen()) == claveDestino(origen):
 		return false, nil
+	case !existe(ex.origen()):
+		// El proyecto abierto se movió o se borró: la ruta nueva lo sustituye
+		// (relocalizar un reciente no es un duplicado).
+		return false, nil
 	case modo == abrirComoCopia:
 		return true, nil
 	}
 	return false, validation.Nuevo(CodigoProyectoDuplicado, map[string]string{"ruta": ex.origen(), "nombre": ex.m.Proyecto.Nombre})
+}
+
+func existe(ruta string) bool {
+	_, err := os.Stat(ruta)
+	return err == nil
 }
 
 // aislar da al proyecto y a sus documentos identificadores propios, que no

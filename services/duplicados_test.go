@@ -144,3 +144,16 @@ func TestPaqueteDuplicadoNoBorraLaCarpetaDeTrabajoDelOriginal(t *testing.T) {
 		t.Fatal("el paquete de la copia no se modifica")
 	}
 }
+
+func TestProyectoMovidoNoEsDuplicado(t *testing.T) {
+	e := nuevo002(t)
+	orig := e.abrirVentas(t, true)
+	nueva := filepath.Join(t.TempDir(), "movida")
+	if err := os.Rename(e.carpeta, nueva); err != nil {
+		t.Fatal(err)
+	}
+	p, err := e.c.Proyectos.AbrirCarpeta(RutaDTO{Ruta: nueva})
+	if err != nil || p.ID != orig.ID || p.Copia {
+		t.Fatalf("relocalizar el proyecto movido lo sustituye sin aviso: %+v %v", p, err)
+	}
+}
