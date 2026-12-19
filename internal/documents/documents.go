@@ -1,0 +1,448 @@
+// Package documents es el dueño de la fuente en memoria de cada documento y
+// de su revisión (002, R-006, RF-016): aplica los cambios de las vistas,
+// guarda con seguridad (R-005) y resuelve el conflicto una vez por documento
+// (RF-ACL-074). No depende de Wails ni de la base interna.
+package documents
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"diagramas/internal/clock"
+	"diagramas/internal/text"
+	"diagramas/internal/validation"
+)
+
+// Códigos de error estables (contrato de servicios de 002).
+const (
+	CodigoNoEncontrado        = "DOC-NO-ENCONTRADO"
+	CodigoRevisionObsoleta    = "DOC-REVISION-OBSOLETA"
+	CodigoSoloLectura         = "DOC-SOLO-LECTURA"
+	CodigoConflicto           = "DOC-CONFLICTO"
+	CodigoSinPermiso          = "DOC-SIN-PERMISO"
+	CodigoSinEspacio          = "DOC-SIN-ESPACIO"
+	CodigoRutaNoValida        = "DOC-RUTA-NO-VALIDA"
+	CodigoTipoNoAdmitido      = "DOC-TIPO-NO-ADMITIDO"
+	CodigoOrigenNoValido      = "DOC-ORIGEN-NO-VALIDO"
+	CodigoAccionNoValida      = "DOC-ACCION-NO-VALIDA"
+	CodigoRevisionDesconocida = "REN-REVISION-DESCONOCIDA"
+)
+
+// Topes del contrato (D-002-2, a confirmar con la medición de T034).
+const (
+	MaxCambios         = 1000
+	MaxTexto           = 16 << 20
+	MaxRegistroCambios = 256
+)
+
+// TiposAdmitidos son los tipos de documento de 002; otras funcionalidades
+// añaden los suyos.
+var TiposAdmitidos = map[string]bool{"dbml": true, "mermaid": true, "plantuml": true, "bpmn": true}
+
+// Origen de un cambio (deshacer.origen, T030).
+type Origen string
+
+// Orígenes admitidos.
+const (
+	OrigenCodigo   Origen = "codigo"
+	OrigenLienzo   Origen = "lienzo"
+	OrigenRefactor Origen = "refactor"
+)
+
+// Estado del documento (data-model.md de 002).
+type Estado string
+
+// Estados del documento.
+const (
+	Limpio         Estado = "limpio"
+	Modificado     Estado = "modificado"
+	Guardando      Estado = "guardando"
+	EnConflicto    Estado = "en-conflicto"
+	FalloAlGuardar Estado = "fallo-al-guardar"
+)
+
+// Cambio sustituye el rango UTF-16 [Desde, Hasta) por Texto (T031).
+type Cambio struct {
+	Desde int    `json:"desde"`
+	Hasta int    `json:"hasta"`
+	Texto string `json:"texto"`
+}
+
+// Solicitud de AplicarCambios.
+type Solicitud struct {
+	DocumentoID  string
+	RevisionBase int64
+	Cambios      []Cambio
+	Grupo        string
+	Origen       Origen
+}
+
+// RegistroCambio es lo que llevó el documento a Revision.
+type RegistroCambio struct {
+	Revision int64    `json:"revision"`
+	Cambios  []Cambio `json:"cambios"`
+	Origen   Origen   `json:"origen"`
+}
+
+// Resultado de AplicarCambios. Con DOC-REVISION-OBSOLETA lleva los cambios
+// desde la revisión base para que la vista rebase los suyos (T032), o pide el
+// texto completo si esos cambios ya no se conservan.
+type Resultado struct {
+	Revision      int64
+	CambiosDesde  []RegistroCambio
+	RequiereTexto bool
+}
+
+// Huella de lo último leído o escrito (R-005).
+type Huella struct {
+	SHA        string
+	Tamano     int64
+	Modificado time.Time
+}
+
+// Instantanea de un documento.
+type Instantanea struct {
+	ID          string
+	Nombre      string
+	Ruta        string
+	Tipo        string
+	Revision    int64
+	Texto       string
+	Estado      Estado
+	SoloLectura bool
+	Motivo      string
+}
+
+// InfoEstado es el estado visible de un documento.
+type InfoEstado struct {
+	Estado      Estado
+	SoloLectura bool
+	Motivo      string
+}
+
+// Tipos de evento (contrato de servicios de 002).
+const (
+	EventoRevision = "documento:revision"
+	EventoEstado   = "documento:estado"
+)
+
+// Evento avisa a las vistas; el estado se consulta después.
+type Evento struct {
+	Tipo        string
+	DocumentoID string
+	Revision    int64
+	Origen      Origen
+	Estado      Estado
+	SoloLectura bool
+	Motivo      string
+}
+
+// Opciones del almacén.
+type Opciones struct {
+	Reloj     clock.Reloj
+	Notificar func(Evento)
+	Sistema   Sistema
+	// Esperar se sustituye en las pruebas para no dormir.
+	Esperar func(time.Duration)
+}
+
+type documento struct {
+	mu          sync.Mutex
+	guardar     sync.Mutex // serializa los guardados del documento
+	id          string
+	nombre      string
+	ruta        string
+	tipo        string
+	texto       string
+	revision    int64
+	estado      Estado
+	soloLectura bool
+	motivo      string
+	base        Huella
+	conflicto   Huella // lo que había en disco al detectar el conflicto
+	registro    []RegistroCambio
+}
+
+func (d *documento) instantanea() Instantanea {
+	return Instantanea{ID: d.id, Nombre: d.nombre, Ruta: d.ruta, Tipo: d.tipo, Revision: d.revision,
+		Texto: d.texto, Estado: d.estado, SoloLectura: d.soloLectura, Motivo: d.motivo}
+}
+
+func (d *documento) eventoEstado() Evento {
+	return Evento{Tipo: EventoEstado, DocumentoID: d.id, Revision: d.revision, Estado: d.estado,
+		SoloLectura: d.soloLectura, Motivo: d.motivo}
+}
+
+// Almacen guarda una fuente en memoria por documento.
+type Almacen struct {
+	mu      sync.Mutex
+	op      Opciones
+	docs    map[string]*documento
+	porRuta map[string]string
+	nuevos  int
+}
+
+// NuevoAlmacen crea el almacén.
+func NuevoAlmacen(op Opciones) *Almacen {
+	if op.Reloj == nil {
+		op.Reloj = clock.Sistema()
+	}
+	if op.Notificar == nil {
+		op.Notificar = func(Evento) {}
+	}
+	if op.Sistema == nil {
+		op.Sistema = SistemaOS{}
+	}
+	if op.Esperar == nil {
+		op.Esperar = time.Sleep
+	}
+	return &Almacen{op: op, docs: map[string]*documento{}, porRuta: map[string]string{}}
+}
+
+func (a *Almacen) notificar(eventos ...Evento) {
+	for _, e := range eventos {
+		a.op.Notificar(e)
+	}
+}
+
+func nuevoUUID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:]) // crypto/rand no falla en las plataformas admitidas
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	h := hex.EncodeToString(b[:])
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+}
+
+func huellaDe(datos []byte) string {
+	s := sha256.Sum256(datos)
+	return hex.EncodeToString(s[:])
+}
+
+func claveRuta(ruta string) string { return strings.ToLower(filepath.Clean(ruta)) }
+
+func (a *Almacen) doc(id string) (*documento, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	d, ok := a.docs[id]
+	if !ok {
+		return nil, validation.Nuevo(CodigoNoEncontrado, nil)
+	}
+	return d, nil
+}
+
+// Abrir lee un archivo y devuelve su documento. Una ruta ya abierta devuelve
+// el mismo documento: nunca hay dos fuentes en memoria (RF-016).
+func (a *Almacen) Abrir(ruta, tipo string) (Instantanea, error) {
+	if !TiposAdmitidos[tipo] {
+		return Instantanea{}, validation.Nuevo(CodigoTipoNoAdmitido, nil)
+	}
+	if !filepath.IsAbs(ruta) {
+		return Instantanea{}, validation.Nuevo(CodigoRutaNoValida, nil)
+	}
+	a.mu.Lock()
+	if id, ok := a.porRuta[claveRuta(ruta)]; ok {
+		d := a.docs[id]
+		a.mu.Unlock()
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		return d.instantanea(), nil
+	}
+	a.mu.Unlock()
+	h, datos, err := a.leerHuella(ruta)
+	if err != nil {
+		return Instantanea{}, err
+	}
+	d := &documento{id: nuevoUUID(), nombre: filepath.Base(ruta), ruta: ruta, tipo: tipo,
+		texto: string(datos), estado: Limpio, base: h}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if id, ok := a.porRuta[claveRuta(ruta)]; ok { // otra llamada lo abrió a la vez
+		return a.docs[id].instantanea(), nil
+	}
+	a.docs[d.id] = d
+	a.porRuta[claveRuta(ruta)] = d.id
+	return d.instantanea(), nil
+}
+
+// Nuevo crea un documento sin ruta con nombre provisional (RF-020).
+func (a *Almacen) Nuevo(tipo string) (Instantanea, error) {
+	if !TiposAdmitidos[tipo] {
+		return Instantanea{}, validation.Nuevo(CodigoTipoNoAdmitido, nil)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.nuevos++
+	d := &documento{id: nuevoUUID(), nombre: fmt.Sprintf("Sin título %d", a.nuevos), tipo: tipo, estado: Limpio}
+	a.docs[d.id] = d
+	return d.instantanea(), nil
+}
+
+// Texto devuelve el texto vigente y su revisión.
+func (a *Almacen) Texto(id string) (string, int64) {
+	d, err := a.doc(id)
+	if err != nil {
+		return "", 0
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.texto, d.revision
+}
+
+// Instantanea devuelve el documento completo.
+func (a *Almacen) Instantanea(id string) (Instantanea, error) {
+	d, err := a.doc(id)
+	if err != nil {
+		return Instantanea{}, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.instantanea(), nil
+}
+
+// TextoDeRevision devuelve el texto si revision es la vigente (T040).
+func (a *Almacen) TextoDeRevision(id string, revision int64) (string, error) {
+	d, err := a.doc(id)
+	if err != nil {
+		return "", err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.revision != revision {
+		return "", validation.Nuevo(CodigoRevisionDesconocida, nil)
+	}
+	return d.texto, nil
+}
+
+// Estado devuelve el estado visible del documento.
+func (a *Almacen) Estado(id string) InfoEstado {
+	d, err := a.doc(id)
+	if err != nil {
+		return InfoEstado{}
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return InfoEstado{Estado: d.estado, SoloLectura: d.soloLectura, Motivo: d.motivo}
+}
+
+// HuellaBase devuelve la huella de lo último leído o escrito.
+func (a *Almacen) HuellaBase(id string) Huella {
+	d, err := a.doc(id)
+	if err != nil {
+		return Huella{}
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.base
+}
+
+// FijarSoloLectura marca el documento con su motivo (formato incompatible,
+// recuperación pendiente, proyecto ajeno o modo restringido).
+func (a *Almacen) FijarSoloLectura(id string, soloLectura bool, motivo string) error {
+	d, err := a.doc(id)
+	if err != nil {
+		return err
+	}
+	d.mu.Lock()
+	d.soloLectura, d.motivo = soloLectura, motivo
+	if !soloLectura {
+		d.motivo = ""
+	}
+	ev := d.eventoEstado()
+	d.mu.Unlock()
+	a.notificar(ev)
+	return nil
+}
+
+func origenValido(o Origen) bool {
+	return o == OrigenCodigo || o == OrigenLienzo || o == OrigenRefactor
+}
+
+// AplicarCambios aplica los cambios en orden sobre la revisión base. Todo o
+// nada: un cambio inválido no deja ninguno aplicado.
+func (a *Almacen) AplicarCambios(s Solicitud) (Resultado, error) {
+	d, err := a.doc(s.DocumentoID)
+	if err != nil {
+		return Resultado{}, err
+	}
+	if !origenValido(s.Origen) {
+		return Resultado{}, validation.Nuevo(CodigoOrigenNoValido, nil)
+	}
+	if len(s.Cambios) > MaxCambios {
+		return Resultado{}, validation.Nuevo(validation.CodigoTope, map[string]string{"campo": "cambios", "maximo": strconv.Itoa(MaxCambios)})
+	}
+	d.mu.Lock()
+	if d.soloLectura {
+		d.mu.Unlock()
+		return Resultado{}, validation.Nuevo(CodigoSoloLectura, nil)
+	}
+	if s.RevisionBase != d.revision {
+		r := Resultado{Revision: d.revision}
+		r.CambiosDesde, r.RequiereTexto = d.cambiosDesde(s.RevisionBase)
+		d.mu.Unlock()
+		return r, validation.Nuevo(CodigoRevisionObsoleta, nil)
+	}
+	nuevo := d.texto
+	for _, c := range s.Cambios {
+		if nuevo, err = text.Reemplazar(nuevo, c.Desde, c.Hasta, c.Texto); err != nil {
+			d.mu.Unlock()
+			return Resultado{}, err
+		}
+		if len(nuevo) > MaxTexto {
+			d.mu.Unlock()
+			return Resultado{}, validation.Nuevo(validation.CodigoTope, map[string]string{"campo": "texto", "maximo": strconv.Itoa(MaxTexto)})
+		}
+	}
+	d.texto = nuevo
+	d.revision++
+	d.registro = append(d.registro, RegistroCambio{Revision: d.revision, Cambios: s.Cambios, Origen: s.Origen})
+	if len(d.registro) > MaxRegistroCambios {
+		d.registro = d.registro[len(d.registro)-MaxRegistroCambios:]
+	}
+	eventos := []Evento{{Tipo: EventoRevision, DocumentoID: d.id, Revision: d.revision, Origen: s.Origen}}
+	if d.estado == Limpio || d.estado == FalloAlGuardar {
+		d.estado = Modificado
+		eventos = append(eventos, d.eventoEstado())
+	}
+	r := Resultado{Revision: d.revision}
+	d.mu.Unlock()
+	a.notificar(eventos...)
+	return r, nil
+}
+
+// cambiosDesde devuelve los cambios posteriores a base o pide el texto si ya
+// no se conservan. Requiere d.mu.
+func (d *documento) cambiosDesde(base int64) ([]RegistroCambio, bool) {
+	if base > d.revision || base < 0 {
+		return nil, true
+	}
+	if len(d.registro) == 0 || base < d.registro[0].Revision-1 {
+		return nil, true
+	}
+	var res []RegistroCambio
+	for _, r := range d.registro {
+		if r.Revision > base {
+			res = append(res, r)
+		}
+	}
+	return res, false
+}
+
+// reemplazarTexto sustituye todo el texto como un cambio más (recargar).
+// Requiere d.mu.
+func (d *documento) reemplazarTexto(nuevo string, origen Origen) {
+	c := Cambio{Desde: 0, Hasta: text.LongitudUTF16(d.texto), Texto: nuevo}
+	d.texto = nuevo
+	d.revision++
+	d.registro = append(d.registro, RegistroCambio{Revision: d.revision, Cambios: []Cambio{c}, Origen: origen})
+	if len(d.registro) > MaxRegistroCambios {
+		d.registro = d.registro[len(d.registro)-MaxRegistroCambios:]
+	}
+}

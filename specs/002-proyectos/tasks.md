@@ -44,14 +44,14 @@ description: "Tareas de 002 Persistencia, proyectos e historial"
 
 ### Documentos y guardado (RF-002 a RF-005, RF-013, RF-014, RF-016, RF-019, RF-020, RF-ACL-074)
 
-- [ ] T006 [P] [US1] Escribir en rojo las pruebas de `AplicarCambios` y de las revisiones en `internal/documents/documents_test.go`: fuente única por documento con varias vistas; `documento.revision` y `documento.huella_base` según `data-model.md`.
-- [ ] T007 [P] [US1] Escribir en rojo las pruebas del guardado seguro (R-005) en `internal/documents/guardado_test.go`:
+- [x] T006 [P] [US1] Escribir en rojo las pruebas de `AplicarCambios` y de las revisiones en `internal/documents/documents_test.go`: fuente única por documento con varias vistas; `documento.revision` y `documento.huella_base` según `data-model.md`.
+- [x] T007 [P] [US1] Escribir en rojo las pruebas del guardado seguro (R-005) en `internal/documents/guardado_test.go`:
   - hash, temporal, nueva comprobación y `os.Rename`;
   - cambio externo entre la lectura y el guardado;
   - disco lleno;
   - conflicto resuelto una sola vez por documento con varias vistas.
-- [ ] T008 [P] [US1] Escribir en rojo las pruebas de temporizadores con reloj controlado en `internal/documents/temporizadores_test.go`: guardado automático de 5 a 120 s (30 por defecto), borrador cada 5 s y suspensión con errores de sintaxis (CA-004).
-- [ ] T009 [US1] Implementar `internal/documents/` hasta pasar T006 a T008:
+- [x] T008 [P] [US1] Escribir en rojo las pruebas de temporizadores con reloj controlado en `internal/documents/temporizadores_test.go`: guardado automático de 5 a 120 s (30 por defecto), borrador cada 5 s y suspensión con errores de sintaxis (CA-004).
+- [x] T009 [US1] Implementar `internal/documents/` hasta pasar T006 a T008:
   - fuente en memoria, `AplicarCambios`, revisiones y estados del documento de `data-model.md`;
   - guardado seguro, conflicto, ámbitos de guardado (documento, todo, proyecto y ventana) y documento nuevo sin ruta.
 
@@ -140,12 +140,12 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [ ] T030 Antes de T010: ampliar el deshacer persistente con `grupo_id` global por operación, `origen` (`codigo`, `lienzo` o `refactor`), `ambito` (`documento` o `complemento`) y huella del complemento, y con una operación multidocumento en `internal/documents` que aplica o revierte todos los documentos de un grupo o ninguno; prueba primero con mover 20 tablas del complemento y con un renombrado en tres documentos; actualizar `data-model.md` (R1-02).
 - [x] T031 Antes de T009: los rangos de todos los contratos se expresan en unidades de código UTF-16, como CodeMirror y los analizadores JS. Crear `internal/text` con la conversión entre UTF-16 y bytes UTF-8; prueba primero con tildes, ñ, emoji y pares sustitutos; declarar la unidad en los contratos de 002 y 003 (R1-04).
-- [ ] T032 Con T009: `AplicarCambios` devuelve en `DOC-REVISION-OBSOLETA` los cambios desde la revisión base (`CambiosDesde`) para que la vista rebase sus cambios pendientes; Go sigue decidiendo. Prueba primero con dos vistas que editan a la vez sin perder pulsaciones (R1-03; la cola vive en 004 T019).
-- [ ] T033 Con T007: un destino bloqueado (antivirus, OneDrive u otro editor) se reintenta tres veces en 1 s y después falla conservando el temporal y el original; declarar en `research.md` la ventana residual entre la comprobación y la sustitución; pruebas de destino bloqueado (R1-10).
+- [x] T032 Con T009: `AplicarCambios` devuelve en `DOC-REVISION-OBSOLETA` los cambios desde la revisión base (`CambiosDesde`) para que la vista rebase sus cambios pendientes; Go sigue decidiendo. Prueba primero con dos vistas que editan a la vez sin perder pulsaciones (R1-03; la cola vive en 004 T019).
+- [x] T033 Con T007: un destino bloqueado (antivirus, OneDrive u otro editor) se reintenta tres veces en 1 s y después falla conservando el temporal y el original; declarar en `research.md` la ventana residual entre la comprobación y la sustitución; pruebas de destino bloqueado (R1-10).
 - [ ] T034 Antes de cerrar 002: conservar los 20 borradores más recientes por documento, contar el deshacer dentro del tope de 1 GB y medir D-002-1 y D-002-2 con un corpus; registrar la medición en `docs/mediciones/historial.md` y ajustar las cifras si no se cumplen (R1-11, R1-18).
 - [ ] T035 Con T019: el nonce de cada fragmento es un prefijo aleatorio de 8 bytes por copia más el índice de 32 bits, y el AAD incluye la bandera de último fragmento; pruebas de truncamiento en un límite, reordenación y fragmento final borrado (R1-15).
 - [ ] T036 Con T013: rechazar flujos alternativos (`archivo:flujo`), nombres con punto o espacio final, nombres reservados con extensión (`con.txt`), nombres cortos con `~`, prefijos `\\?\` y letras de unidad; contar los bytes realmente descomprimidos en streaming; fixtures en el corpus de CA-097 (R1-16).
 - [x] T037 Con T003: copiar `historial.db` a `historial.db.antes-v<N>` antes de migrar y restaurarlo al arrancar si la migración quedó a medias; prueba de interrupción (R1-17).
 - [ ] T038 Antes de T020: crear `internal/credentials` con la interfaz `Almacen` (`Guardar`, `Leer`, `Olvidar`), un adaptador del Administrador de credenciales de Windows y otro en memoria para pruebas; prueba primero de guardar, leer, olvidar que elimina el secreto, rechazo y revocación (ADR-004). La consumen 002 T020 y 013 T017 (R1-18, R2-23).
 - [ ] T039 Con T022: conectar las rutas que envía otra instancia (evento de 001) al flujo de apertura; prueba e2e (R1-18).
-- [ ] T040 Antes de T022: `TextoDeRevision(documento, revision)` en `internal/documents` devuelve la revisión vigente o `REN-REVISION-DESCONOCIDA`; prueba primero. 003, 004 y 005 citan además 002 T022 como requisito previo (R1-22).
+- [x] T040 Antes de T022: `TextoDeRevision(documento, revision)` en `internal/documents` devuelve la revisión vigente o `REN-REVISION-DESCONOCIDA`; prueba primero. 003, 004 y 005 citan además 002 T022 como requisito previo (R1-22).
