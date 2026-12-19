@@ -11,6 +11,7 @@
   import Acceso from "../proyectos/Acceso.svelte";
   import Bienvenida from "../proyectos/Bienvenida.svelte";
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
+  import AvisoDuplicado from "../proyectos/AvisoDuplicado.svelte";
   import Explorador from "../proyectos/Explorador.svelte";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
@@ -202,7 +203,7 @@
   }
 
   function motivoClave(m?: string): ClaveTexto {
-    return m === "proyecto-ajeno" || m === "formato-posterior" || m === "recuperacion" ? (`motivo.${m}` as ClaveTexto) : "motivo.otro";
+    return m === "proyecto-ajeno" || m === "formato-posterior" || m === "recuperacion" || m === "copia-duplicada" ? (`motivo.${m}` as ClaveTexto) : "motivo.otro";
   }
 
   onMount(() => {
@@ -452,6 +453,7 @@
   </footer>
 </div>
 
+<AvisoDuplicado duplicado={espacio.duplicado} onSoloLectura={() => void espacio.abrirEnSoloLectura()} onCancelar={() => espacio.cancelarDuplicado()} />
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
 <DialogoRuta bind:open={pedirCarpeta} titulo={t("ruta.tituloCarpeta")} modo="carpeta" onAceptar={(r) => espacio.abrirCarpeta(r)} />
