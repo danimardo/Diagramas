@@ -170,13 +170,13 @@ func TestErrores(t *testing.T) {
 		t.Fatalf("no se recuperó tras el error: %+v", m)
 	}
 	casos := map[string]string{
-		"participant A\nA->>B: x\n":         sequence.CodigoFaltaCabecera,
-		"sequenceDiagram\nend\n":             sequence.CodigoFinSinBloque,
-		"sequenceDiagram\nelse x\n":          sequence.CodigoRamaSinBloque,
-		"sequenceDiagram\nloop x\n":          sequence.CodigoBloqueSinCerrar,
-		"sequenceDiagram\nA->>B\n":           sequence.CodigoSinTexto,
-		"sequenceDiagram\ndeactivate A\n":    sequence.CodigoDesactivacionSinActivar,
-		"sequenceDiagram\nA-|\\B: medio\n":   sequence.CodigoFlechaNoAdmitida,
+		"participant A\nA->>B: x\n":        sequence.CodigoFaltaCabecera,
+		"sequenceDiagram\nend\n":           sequence.CodigoFinSinBloque,
+		"sequenceDiagram\nelse x\n":        sequence.CodigoRamaSinBloque,
+		"sequenceDiagram\nloop x\n":        sequence.CodigoBloqueSinCerrar,
+		"sequenceDiagram\nA->>B\n":         sequence.CodigoSinTexto,
+		"sequenceDiagram\ndeactivate A\n":  sequence.CodigoDesactivacionSinActivar,
+		"sequenceDiagram\nA-|\\B: medio\n": sequence.CodigoFlechaNoAdmitida,
 	}
 	for fuente, codigo := range casos {
 		r := Analizar(fuente)

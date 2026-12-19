@@ -3,6 +3,7 @@ package sequence
 import (
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -47,8 +48,9 @@ func Lineas(fuente string) []Linea {
 	u := 0
 	for i, crudo := range strings.Split(fuente, "\n") {
 		sin := strings.TrimRight(crudo, "\r")
-		texto := strings.TrimSpace(strings.TrimPrefix(sin, "\ufeff"))
-		izq := strings.Index(sin, texto)
+		izquierda := strings.TrimLeftFunc(strings.TrimPrefix(sin, "\ufeff"), unicode.IsSpace)
+		izq := len(sin) - len(izquierda)
+		texto := strings.TrimRightFunc(izquierda, unicode.IsSpace)
 		out = append(out, Linea{Numero: i + 1, Texto: texto, desde: u + utf16Len(sin[:izq])})
 		u += utf16Len(crudo) + 1
 	}

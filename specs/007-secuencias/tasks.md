@@ -21,7 +21,7 @@ description: "Tareas de 007 Secuencias"
 ## Fase 1: Preparación
 
 - [x] T001 Añadir golang.org/x/sys a `go.mod` para el Job Object (D-007-2), usado solo en el adaptador de Windows. Ya estaba en `go.mod` (v0.51.0) y aprobado para 007 en `docs/versiones.md`; no hubo que añadir nada.
-- [ ] T002 [P] Crear el corpus de las tres sintaxis y las directivas hostiles en `tests/corpus/secuencias/`.
+- [x] T002 [P] Crear el corpus de las tres sintaxis y las directivas hostiles en `tests/corpus/secuencias/`.
 - [x] T003 Reserva humana (HALL-001): confirmar el inventario de la sintaxis de secuencias de Diagrams v0.0.4 antes de T010. Confirmado por delegación del promotor (19-12-2026) en [R-007](research.md); pendiente de revisión independiente.
 
 ---
@@ -45,14 +45,14 @@ description: "Tareas de 007 Secuencias"
 
 ### Analizadores
 
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/languages/sequence/plantuml/` las pruebas y el fuzzing del analizador PlantUML y del filtro de directivas (RF-111):
+- [x] T006 [P] [US1] Escribir en rojo en `internal/languages/sequence/plantuml/` las pruebas y el fuzzing del analizador PlantUML y del filtro de directivas (RF-111):
   - un diagnóstico por directiva hostil;
   - ningún acceso a archivos, entorno ni red;
   - diagramas de clases y de actividad rechazados con la fuente intacta (CA-112).
-- [ ] T007 [US1] Implementar el analizador PlantUML y el filtro hasta pasar T006.
-- [ ] T008 [P] [US1] Escribir en rojo las pruebas y el fuzzing del analizador Mermaid en `internal/languages/sequence/mermaid/`.
-- [ ] T009 [US1] Implementar el analizador Mermaid hasta pasar T008.
-- [ ] T010 [US1] Escribir en rojo y después implementar el analizador de la sintaxis de Diagrams en `internal/languages/sequence/diagrams/`, según el inventario de T003.
+- [x] T007 [US1] Implementar el analizador PlantUML y el filtro hasta pasar T006.
+- [x] T008 [P] [US1] Escribir en rojo las pruebas y el fuzzing del analizador Mermaid en `internal/languages/sequence/mermaid/`.
+- [x] T009 [US1] Implementar el analizador Mermaid hasta pasar T008.
+- [x] T010 [US1] Escribir en rojo y después implementar el analizador de la sintaxis de Diagrams en `internal/languages/sequence/diagrams/`, según el inventario de T003.
 
 ### Escena, conversión y edición
 
