@@ -145,3 +145,13 @@ T003, 19-12-2026. Arnés en [tests/piloto-motor-js](../../tests/piloto-motor-js/
 |---|---|---|
 | D-003-1 | Presupuesto y topes de escala | p95 de 2 s y 300 MB con 1.000 tablas; tope de 25.000 elementos o 16 MiB, a confirmar con el piloto |
 | D-003-2 | Motor JS tras el piloto | Decidir con los datos de HALL-003: QuickJS si cumple fidelidad y presupuesto; si no, Node.js empaquetado |
+
+## Decisiones del promotor (19-12-2026, en el chat)
+
+- **D-003-2 (T004).** Node.js empaquetado como proceso auxiliar, la opción recomendada en R-008. Desbloquea T011, T015, T016 y T017.
+- **D-003-1.**
+  - La distribución automática tiene un tope (propuesta: 200 tablas, a fijar en la revisión de 005).
+  - Por encima del tope se usa el modo de rendimiento de 017, con aviso.
+  - El presupuesto de 2 s y 300 MB se mantiene para lo demás.
+  - La propagación a 005, 006, 009 y 017 queda pendiente; se hará con el flujo de Spec Kit.
+- **Arnés de interfaz aislada.** Una segunda entrada de Vite solo para pruebas, que no entra en el binario, con puertos falsos programables y un proyecto de Playwright propio. Sirve a UI-TEST-020 a 023 y a las funcionalidades siguientes.
