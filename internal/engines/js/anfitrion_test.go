@@ -269,6 +269,14 @@ func TestTiempoMaximo(t *testing.T) {
 	ejecutarEco(t, a)
 }
 
+// El tiempo máximo cuenta solo la ejecución: lanzar Node y cargar el
+// paquete tienen su propio plazo, así que un tiempo máximo menor que el
+// arranque no hace fallar una función instantánea.
+func TestTiempoMaximoNoCuentaElArranque(t *testing.T) {
+	a := nuevoDePrueba(t, Opciones{TiempoMaximo: 20 * time.Millisecond})
+	ejecutarEco(t, a)
+}
+
 func TestTopeDeMemoria(t *testing.T) {
 	reg := &registroDePrueba{}
 	a := nuevoDePrueba(t, Opciones{MemoriaMB: 64, Registro: reg})

@@ -56,8 +56,10 @@ const (
 	TiempoMaximoPorOmision = 30 * time.Second
 	MemoriaMBPorOmision    = 1024
 	MaxSalidaPorOmision    = 64 << 20
-	maxStderr              = 2 << 10
-	esperaCierre           = 2 * time.Second
+	// TiempoArranquePorOmision limita lanzar Node y cargar un paquete.
+	TiempoArranquePorOmision = 30 * time.Second
+	maxStderr                = 2 << 10
+	esperaCierre             = 2 * time.Second
 )
 
 // Registrador recibe los eventos del anfitrión; lo cumple
@@ -73,8 +75,11 @@ type Opciones struct {
 	// BuscarEnPATH permite usar el node del PATH como último recurso. Solo
 	// para desarrollo y pruebas: el producto usa el Node empaquetado.
 	BuscarEnPATH bool
-	// TiempoMaximo de una petición; al superarlo se mata el proceso.
+	// TiempoMaximo de la ejecución de una función; al superarlo se mata el
+	// proceso. No incluye lanzar Node ni cargar el paquete (TiempoArranque).
 	TiempoMaximo time.Duration
+	// TiempoArranque limita lanzar Node y cargar un paquete.
+	TiempoArranque time.Duration
 	// MemoriaMB es el tope del montón de V8 (--max-old-space-size).
 	MemoriaMB int
 	// MaxSalida es el tamaño máximo en bytes de una respuesta.
@@ -161,6 +166,9 @@ func Nuevo(op Opciones) *Anfitrion {
 	if op.TiempoMaximo <= 0 {
 		op.TiempoMaximo = TiempoMaximoPorOmision
 	}
+	if op.TiempoArranque <= 0 {
+		op.TiempoArranque = TiempoArranquePorOmision
+	}
 	if op.MaxSalida <= 0 {
 		op.MaxSalida = MaxSalidaPorOmision
 	}
@@ -222,18 +230,20 @@ func (a *Anfitrion) Ejecutar(ctx context.Context, paquete, funcion string, entra
 		return nil, fallo("paquete-desconocido")
 	}
 
-	ctx, cancelar := context.WithTimeoutCause(ctx, a.op.TiempoMaximo, errTiempoMaximo)
-	defer cancelar()
-	p, err := a.asegurarProceso(ctx)
+	arranque, cancelarArranque := context.WithTimeoutCause(ctx, a.op.TiempoArranque, errTiempoMaximo)
+	defer cancelarArranque()
+	p, err := a.asegurarProceso(arranque)
 	if err != nil {
 		return nil, err
 	}
 	if p.cargados[paquete] != codigo {
-		if _, err := a.peticion(ctx, p, map[string]any{"op": "cargar", "paquete": paquete, "codigo": codigo}); err != nil {
+		if _, err := a.peticion(arranque, p, map[string]any{"op": "cargar", "paquete": paquete, "codigo": codigo}); err != nil {
 			return nil, err
 		}
 		p.cargados[paquete] = codigo
 	}
+	ctx, cancelar := context.WithTimeoutCause(ctx, a.op.TiempoMaximo, errTiempoMaximo)
+	defer cancelar()
 	return a.peticion(ctx, p, map[string]any{"op": "ejecutar", "paquete": paquete, "funcion": funcion, "entrada": string(entrada)})
 }
 
