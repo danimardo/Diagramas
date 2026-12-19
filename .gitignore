@@ -14,3 +14,12 @@
 node_modules/
 dist/
 bin/
+
+# Código y construcción
+.task/
+.wails/
+frontend/dist/
+*.syso
+test-results/
+playwright-report/
+coverage/

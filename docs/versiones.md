@@ -88,3 +88,29 @@ Windows · Node.js 24.22.2 y npm 11.19.1 coinciden. rustc y cargo informan 1.98.
 ## Entorno observado el 19-12-2026
 
 Windows 11 · Go 1.25.3 en `C:\Program Files\Go\bin`, inferior a CON-002 (≥ 1.26) y a la base aprobada 1.27.5. Actualizarlo es una instalación que requiere autorización antes de 001. wails3 sigue sin estar en PATH. Docker Desktop 28.4.0 activo. Claude Code 2.1.353. Antigravity (`agy`) instalado, sin versión obtenida. No se realizó instalación ni compilación.
+
+## Instalado y fijado el 19-12-2026 (001 T001 y T002, por delegación del promotor)
+
+El promotor autorizó instalar y delegó en el coordinador fijar las versiones pendientes. Fuente de cada versión: registro de npm (`npm view`) y proxy de módulos de Go (`go list -m -versions`) consultados el 19-12-2026; licencias según el propio registro.
+
+| Componente | Versión | Licencia | Notas |
+|---|---|---|---|
+| Go | 1.27.5 | BSD-3-Clause | `%LOCALAPPDATA%\Programs\go1.27.5\go`, suma SHA-256 oficial comprobada. `go.mod` fija `toolchain go1.27.5`. |
+| wails3 | v3.1.0 | MIT | `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`; `wails3 doctor` sin problemas. NSIS y SignTool no instalados (016). |
+| @wailsio/runtime | 3.1.0 | MIT | Misma versión que Wails. |
+| Svelte | 5.61.1 | MIT | Se mantiene la aprobada; 5.62.0 existe y no se adopta sin necesidad. |
+| zod | 4.6.7 | MIT | Validación en el frontend. |
+| eslint, @eslint/js, globals | 10.17.0, 10.0.1, 17.15.0 | MIT | |
+| typescript-eslint | 8.76.0 | MIT | Exige TypeScript ≥4.8.4 y <6.1.0 (también su canal canary). |
+| TypeScript | 6.0.3 en lugar de 7.1.2 | Apache-2.0 | Decidido por delegación el 19-12-2026 (R1-30, 001 T050): typescript-eslint aún no admite TypeScript 7, cuyo compilador nativo no ofrece la API de JavaScript que usa. 6.0.3 es la última versión con esa API y la admiten svelte-check y typescript-eslint. Volver a 7.x cuando typescript-eslint la admita. |
+| eslint-plugin-svelte | 3.24.1 | MIT | |
+| vitest | 5.1.2 | MIT | |
+| @testing-library/svelte, @testing-library/jest-dom | 5.4.2, 8.0.0 | MIT | |
+| jsdom | 31.3.0 | MIT | Entorno de Vitest. |
+| @playwright/test | 1.66.1 | Apache-2.0 | TST-001 contra la *server build*. |
+| @stryker-mutator/core y vitest-runner | 10.2.0 | Apache-2.0 | TST-003, piloto no bloqueante. |
+| golangci-lint | v2.16.0 | GPL-3.0 | Herramienta de desarrollo; no se distribuye. |
+| gremlins | v0.9.2 | Apache-2.0 | TST-003, piloto no bloqueante. |
+| golang.org/x/sys | v0.51.0 | BSD-3-Clause | 001 (Windows) y 007 (R1-19). |
+| golang.org/x/crypto | v0.62.0 | BSD-3-Clause | 002, cifrado de copias (R1-19). |
+| Inter y JetBrains Mono | @fontsource/inter 5.3.2 y @fontsource/jetbrains-mono 5.3.1 | OFL-1.1 | Archivos WOFF2 incluidos en el paquete; sin descarga en ejecución. |

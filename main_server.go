@@ -1,0 +1,47 @@
+//go:build server
+
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strconv"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"diagramas/internal/logging"
+	"diagramas/services"
+)
+
+// En la server build (solo pruebas, TST-001) los datos llegan por
+// DIAGRAMAS_DATOS, nunca de la carpeta real del usuario, y el servidor
+// escucha solo en el bucle local (R-004, R1-29).
+func nuevoEntorno() (entorno, error) {
+	datos, err := dirAbsoluto("DIAGRAMAS_DATOS", os.Getenv("DIAGRAMAS_DATOS"))
+	if err != nil {
+		return entorno{}, err
+	}
+	puerto, err := strconv.Atoi(os.Getenv("DIAGRAMAS_PUERTO"))
+	if err != nil || puerto <= 0 || puerto > 65535 {
+		puerto = 34115
+	}
+	idioma := os.Getenv("DIAGRAMAS_IDIOMA_SISTEMA")
+	if idioma == "" {
+		idioma = "es-ES"
+	}
+	oscuro := os.Getenv("DIAGRAMAS_TEMA_SISTEMA") == "oscuro"
+	return entorno{
+		rutas: rutas{
+			Registros:    filepath.Join(datos, "Registros"),
+			Preferencias: filepath.Join(datos, "preferencias.db"),
+		},
+		idiomaSistema: func() string { return idioma },
+		apariencia: func() services.AparienciaSistema {
+			return services.AparienciaSistema{Oscuro: oscuro, Transparencia: true}
+		},
+		ajustar: func(op *application.Options, _ *services.Dependencias, _ *logging.Registrador) {
+			op.Server = application.ServerOptions{Host: "127.0.0.1", Port: puerto}
+		},
+		ventana: func(*application.App) {},
+	}, nil
+}

@@ -1,0 +1,232 @@
+// Package services expone a la ventana los casos de uso de internal/ con DTO
+// propios. Es la única capa, junto con la composición, que conoce Wails; aquí
+// solo se valida la frontera y se convierten tipos (ARCHITECTURE).
+package services
+
+import (
+	"strconv"
+	"strings"
+
+	"diagramas/internal/logging"
+	"diagramas/internal/preferences"
+	"diagramas/internal/validation"
+)
+
+// Nombres de los eventos de Go al frontend.
+const (
+	EventoApariencia = "sistema:apariencia"
+	EventoRegistro   = "registro:estado"
+)
+
+// Emisor envía eventos al frontend. La composición lo implementa con Wails.
+type Emisor interface {
+	Emitir(nombre string, datos any)
+}
+
+// AparienciaSistema es la apariencia de Windows que lee el adaptador.
+type AparienciaSistema struct {
+	Oscuro             bool
+	Transparencia      bool
+	MovimientoReducido bool
+}
+
+// Dependencias de los servicios, inyectadas por la composición.
+type Dependencias struct {
+	Version       string
+	Preferencias  *preferences.Servicio
+	Registro      *logging.Registrador
+	Emisor        Emisor
+	IdiomaSistema func() string
+	Apariencia    func() AparienciaSistema
+}
+
+// Conjunto reúne los servicios que la composición registra en Wails. La
+// prueba de superficie recorre sus campos y los compara con
+// contracts/servicios.md; la composición registra cada campo.
+type Conjunto struct {
+	Aplicacion   *AplicacionService
+	Preferencias *PreferenciasService
+	Registro     *RegistroService
+}
+
+// Nuevos crea el conjunto de servicios.
+func Nuevos(d *Dependencias) Conjunto {
+	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d)}
+}
+
+// Registrados devuelve los servicios del conjunto en orden.
+func Registrados(d *Dependencias) []any {
+	c := Nuevos(d)
+	return []any{c.Aplicacion, c.Preferencias, c.Registro}
+}
+
+// Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
+func Depuracion(version string) bool {
+	mayor, _, _ := strings.Cut(strings.TrimPrefix(version, "v"), ".")
+	n, err := strconv.Atoi(mayor)
+	return err != nil || n < 1
+}
+
+// ---- AplicacionService ----
+
+// EstadoAplicacionDTO resume el estado de la aplicación.
+type EstadoAplicacionDTO struct {
+	Version               string `json:"version"`
+	Depuracion            bool   `json:"depuracion"`
+	IdiomaSistema         string `json:"idiomaSistema"`
+	TemaSistema           string `json:"temaSistema"`
+	Transparencia         bool   `json:"transparencia"`
+	MovimientoReducido    bool   `json:"movimientoReducido"`
+	PreferenciasIlegibles bool   `json:"preferenciasIlegibles"`
+}
+
+// AplicacionService informa del estado de la aplicación.
+type AplicacionService struct{ d *Dependencias }
+
+// NuevoAplicacion crea el servicio.
+func NuevoAplicacion(d *Dependencias) *AplicacionService { return &AplicacionService{d: d} }
+
+// Estado devuelve la versión, la depuración, el idioma y la apariencia del
+// sistema y si las preferencias son ilegibles.
+func (s *AplicacionService) Estado() EstadoAplicacionDTO {
+	a := s.d.Apariencia()
+	return EstadoAplicacionDTO{
+		Version:               s.d.Version,
+		Depuracion:            Depuracion(s.d.Version),
+		IdiomaSistema:         preferences.ResolverIdioma("sistema", s.d.IdiomaSistema()),
+		TemaSistema:           preferences.ResolverApariencia("sistema", a.Oscuro),
+		Transparencia:         a.Transparencia,
+		MovimientoReducido:    a.MovimientoReducido,
+		PreferenciasIlegibles: s.d.Preferencias.Ilegible(),
+	}
+}
+
+// ---- PreferenciasService ----
+
+// PreferenciasDTO es el estado completo de las preferencias.
+type PreferenciasDTO struct {
+	Idioma     string `json:"idioma"`
+	Apariencia string `json:"apariencia"`
+	Efectos    string `json:"efectos"`
+}
+
+// CambioPreferenciaDTO es una actualización de una preferencia.
+type CambioPreferenciaDTO struct {
+	Clave string `json:"clave"`
+	Valor string `json:"valor"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002, R-002).
+func (c *CambioPreferenciaDTO) UnmarshalJSON(datos []byte) error {
+	type alias CambioPreferenciaDTO
+	var a alias
+	if err := validation.DecodificarEstricto(datos, &a, 8*1024); err != nil {
+		return err
+	}
+	*c = CambioPreferenciaDTO(a)
+	return nil
+}
+
+func dto(p preferences.Preferencias) PreferenciasDTO {
+	return PreferenciasDTO{Idioma: p.Idioma, Apariencia: p.Apariencia, Efectos: p.Efectos}
+}
+
+// PreferenciasService lee y cambia las preferencias.
+type PreferenciasService struct{ d *Dependencias }
+
+// NuevoPreferencias crea el servicio.
+func NuevoPreferencias(d *Dependencias) *PreferenciasService { return &PreferenciasService{d: d} }
+
+// Obtener devuelve las preferencias vigentes.
+func (s *PreferenciasService) Obtener() (PreferenciasDTO, error) {
+	p, err := s.d.Preferencias.Obtener()
+	return dto(p), err
+}
+
+// Actualizar cambia una preferencia y devuelve el estado completo después de
+// guardarlo. Las actualizaciones se serializan en internal/preferences.
+func (s *PreferenciasService) Actualizar(cambio CambioPreferenciaDTO) (PreferenciasDTO, error) {
+	p, err := s.d.Preferencias.Actualizar(cambio.Clave, cambio.Valor)
+	if err != nil && validation.Es(err, preferences.CodigoValorNoAdmitido) {
+		clave := cambio.Clave
+		if _, ok := preferences.Admitidos[clave]; !ok {
+			clave = "desconocida"
+		}
+		s.d.Registro.Registrar("PRF-VALOR-RECHAZADO", "", logging.Campos{"clave": clave, "motivo": "valor-no-admitido"})
+	}
+	return dto(p), err
+}
+
+// Restablecer vuelve a los valores iniciales.
+func (s *PreferenciasService) Restablecer() (PreferenciasDTO, error) {
+	p, err := s.d.Preferencias.Restablecer()
+	if err == nil {
+		s.d.Registro.Registrar("PRF-RESTABLECIDA", "", nil)
+	}
+	return dto(p), err
+}
+
+// ---- RegistroService ----
+
+// EventoFrontendDTO es un evento que el frontend pide registrar.
+type EventoFrontendDTO struct {
+	Codigo    string            `json:"codigo"`
+	Operacion string            `json:"operacion,omitempty"`
+	Campos    map[string]string `json:"campos"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002, R-002).
+func (e *EventoFrontendDTO) UnmarshalJSON(datos []byte) error {
+	type alias EventoFrontendDTO
+	var a alias
+	if err := validation.DecodificarEstricto(datos, &a, 16*1024); err != nil {
+		return err
+	}
+	*e = EventoFrontendDTO(a)
+	return nil
+}
+
+// RegistroService recibe eventos FRT- del frontend.
+type RegistroService struct{ d *Dependencias }
+
+// NuevoRegistro crea el servicio.
+func NuevoRegistro(d *Dependencias) *RegistroService { return &RegistroService{d: d} }
+
+// Registrar valida y escribe un evento del frontend. Nunca falla por no poder
+// escribir el archivo (LOG-002).
+func (s *RegistroService) Registrar(evento EventoFrontendDTO) error {
+	campos := make(logging.Campos, len(evento.Campos))
+	for k, v := range evento.Campos {
+		campos[k] = v
+	}
+	return s.d.Registro.RegistrarFrontend(evento.Codigo, evento.Operacion, campos)
+}
+
+// ---- Eventos ----
+
+// AparienciaEventoDTO es la carga de sistema:apariencia.
+type AparienciaEventoDTO struct {
+	Tema               string `json:"tema"`
+	Transparencia      bool   `json:"transparencia"`
+	MovimientoReducido bool   `json:"movimientoReducido"`
+}
+
+// RegistroEventoDTO es la carga de registro:estado.
+type RegistroEventoDTO struct {
+	Estado string `json:"estado"`
+}
+
+// NotificarApariencia emite sistema:apariencia con la apariencia actual.
+func NotificarApariencia(d *Dependencias) {
+	a := d.Apariencia()
+	d.Emisor.Emitir(EventoApariencia, AparienciaEventoDTO{
+		Tema:               preferences.ResolverApariencia("sistema", a.Oscuro),
+		Transparencia:      a.Transparencia,
+		MovimientoReducido: a.MovimientoReducido,
+	})
+}
+
+// NotificarRegistro emite registro:estado.
+func NotificarRegistro(d *Dependencias, e logging.Estado) {
+	d.Emisor.Emitir(EventoRegistro, RegistroEventoDTO{Estado: string(e)})
+}
