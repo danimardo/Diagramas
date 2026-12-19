@@ -68,6 +68,11 @@ func nuevoEntorno() (entorno, error) {
 			go vigilarSegundaInstancia(app.Context(), filepath.Join(datos, "segunda-instancia.json"), func(s segundaInstancia) {
 				recibirDeOtraInstancia(d, registro, s.Args, s.Dir)
 			})
+			go vigilarInterrupcion(app.Context(), filepath.Join(datos, "interrupcion-simulada.json"), func(carpeta string) {
+				if err := d.Nucleo.SimularInterrupcion(app.Context(), carpeta); err != nil {
+					registro.Registrar("PAN-CONTENIDO", "", logging.Campos{"operacion": "simular-interrupcion", "origen": "servicio"})
+				}
+			})
 			go vigilarSistema(app.Context(), ficheroSistema, func() { services.NotificarApariencia(deps) })
 		},
 	}, nil

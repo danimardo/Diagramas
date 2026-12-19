@@ -96,3 +96,25 @@ func TestLeerSegundaInstancia(t *testing.T) {
 		t.Fatalf("lectura %+v %v", s, ok)
 	}
 }
+
+// UI-TEST-009: la interrupción simulada se pide con interrupcion-simulada.json.
+func TestLeerInterrupcion(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "interrupcion-simulada.json")
+	if _, ok := leerInterrupcion(ruta); ok {
+		t.Fatal("sin archivo no hay interrupción")
+	}
+	for _, malo := range []string{"x", `{}`, `{"carpeta":"C:/p","extra":1}`} {
+		if err := os.WriteFile(ruta, []byte(malo), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := leerInterrupcion(ruta); ok {
+			t.Fatalf("%q debe ignorarse", malo)
+		}
+	}
+	if err := os.WriteFile(ruta, []byte(`{"carpeta":"C:/p"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s, ok := leerInterrupcion(ruta); !ok || s.Carpeta != "C:/p" {
+		t.Fatalf("lectura %+v %v", s, ok)
+	}
+}

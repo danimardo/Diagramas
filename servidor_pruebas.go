@@ -145,6 +145,44 @@ func leerSegundaInstancia(ruta string) (segundaInstancia, bool) {
 // vigilarSegundaInstancia entrega a recibir cada versión nueva del archivo,
 // como lo haría OnSecondInstanceLaunch.
 func vigilarSegundaInstancia(ctx context.Context, ruta string, recibir func(segundaInstancia)) {
+	alModificarse(ctx, ruta, func() {
+		if s, ok := leerSegundaInstancia(ruta); ok {
+			recibir(s)
+		}
+	})
+}
+
+// interrupcionSimulada es el contenido de <datos>/interrupcion-simulada.json:
+// la carpeta de un proyecto abierto en el que simular un corte (UI-TEST-009).
+type interrupcionSimulada struct {
+	Carpeta string `json:"carpeta"`
+}
+
+func leerInterrupcion(ruta string) (interrupcionSimulada, bool) {
+	datos, err := os.ReadFile(ruta) //nolint:gosec // archivo de la carpeta temporal de la prueba
+	if err != nil {
+		return interrupcionSimulada{}, false
+	}
+	var s interrupcionSimulada
+	dec := json.NewDecoder(bytes.NewReader(datos))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&s) != nil || s.Carpeta == "" {
+		return interrupcionSimulada{}, false
+	}
+	return s, true
+}
+
+// vigilarInterrupcion entrega a simular cada carpeta nueva del archivo.
+func vigilarInterrupcion(ctx context.Context, ruta string, simular func(carpeta string)) {
+	alModificarse(ctx, ruta, func() {
+		if s, ok := leerInterrupcion(ruta); ok {
+			simular(s.Carpeta)
+		}
+	})
+}
+
+// alModificarse llama a cb cada vez que cambia la fecha de modificación de ruta.
+func alModificarse(ctx context.Context, ruta string, cb func()) {
 	var ultima time.Time
 	if fi, err := os.Stat(ruta); err == nil { //nolint:gosec // archivo de la carpeta temporal de la prueba
 		ultima = fi.ModTime()
@@ -161,9 +199,7 @@ func vigilarSegundaInstancia(ctx context.Context, ruta string, recibir func(segu
 				continue
 			}
 			ultima = fi.ModTime()
-			if s, ok := leerSegundaInstancia(ruta); ok {
-				recibir(s)
-			}
+			cb()
 		}
 	}
 }
