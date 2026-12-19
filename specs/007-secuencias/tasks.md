@@ -20,20 +20,20 @@ description: "Tareas de 007 Secuencias"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir golang.org/x/sys a `go.mod` para el Job Object (D-007-2), usado solo en el adaptador de Windows.
+- [x] T001 Añadir golang.org/x/sys a `go.mod` para el Job Object (D-007-2), usado solo en el adaptador de Windows. Ya estaba en `go.mod` (v0.51.0) y aprobado para 007 en `docs/versiones.md`; no hubo que añadir nada.
 - [ ] T002 [P] Crear el corpus de las tres sintaxis y las directivas hostiles en `tests/corpus/secuencias/`.
-- [ ] T003 Reserva humana (HALL-001): confirmar el inventario de la sintaxis de secuencias de Diagrams v0.0.4 antes de T010.
+- [x] T003 Reserva humana (HALL-001): confirmar el inventario de la sintaxis de secuencias de Diagrams v0.0.4 antes de T010. Confirmado por delegación del promotor (19-12-2026) en [R-007](research.md); pendiente de revisión independiente.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T004 Escribir en rojo en `internal/languages/sequence/modelo_test.go` las pruebas del modelo según `data-model.md`:
+- [x] T004 Escribir en rojo en `internal/languages/sequence/modelo_test.go` las pruebas del modelo según `data-model.md`:
   - orden de `Secuencia.pasos`;
   - `Participante.tipo`, `Mensaje.tipo` y `Fragmento.tipo`;
   - `Activacion` reconstruida desde los mensajes.
   - `Nota.participantes` y `Nota.posicion`.
-- [ ] T005 Implementar el modelo en `internal/languages/sequence/` hasta pasar T004.
+- [x] T005 Implementar el modelo en `internal/languages/sequence/` hasta pasar T004.
 
 ---
 

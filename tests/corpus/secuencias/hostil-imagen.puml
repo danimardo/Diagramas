@@ -1,0 +1,4 @@
+@startuml
+A -> B : <img:https://ejemplo.invalid/x.png>
+A -> B : <img:C:/Windows/win.png>
+@enduml

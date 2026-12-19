@@ -1,0 +1,8 @@
+@startuml
+participant A
+participant B
+group Autenticación [OAuth]
+  A -> B : token
+end
+ref over A, B : inicio de sesión
+@enduml

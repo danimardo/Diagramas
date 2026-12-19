@@ -1,0 +1,7 @@
+participant U
+participant A
+U->>+A: entrar
+activate A
+A->>U: anidado
+deactivate A
+A-->>-U: salir

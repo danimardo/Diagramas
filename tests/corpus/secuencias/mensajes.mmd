@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant A
+  participant B
+  A->>B: síncrono
+  B-->>A: respuesta
+  A-)B: asíncrono
+  A--)B: asíncrono discontinuo
+  A->B: sin punta
+  A-->B: sin punta discontinuo
+  A-xB: cruz
+  A--xB: cruz discontinua
+  A<<->>B: doble
+  A->>A: a sí mismo

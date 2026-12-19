@@ -1,0 +1,8 @@
+@startuml
+' comentario simple
+/' comentario
+de bloque '/
+title Saludo
+participant A
+A -> B : hola
+@enduml

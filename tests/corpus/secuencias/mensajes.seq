@@ -1,0 +1,9 @@
+participant A
+participant B
+A->>B: síncrono
+B-->>A: respuesta
+A->B: abierto
+B-->A: abierto discontinuo
+A-xB: cruz
+A->>A: a sí mismo
+A->>B

@@ -1,0 +1,4 @@
+@startuml
+!$datos = %load_json("C:/Windows/win.json")
+A -> B : hola
+@enduml
