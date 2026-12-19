@@ -26,6 +26,14 @@ Este producto incluye componentes de terceros con sus propias licencias:
   de Graphite Glass se confirmarán en ese mismo acto. Inventario en
   frontend/src/design-system/INVENTARIO.md.
 
+- elkjs 0.12.2 (https://github.com/kieler/elkjs), distribución automática de
+  grafos (005). Copyright (c) 2017 Kiel University and others (Eclipse
+  Layout Kernel). Doble licencia «EPL-2.0 OR GPL-3.0-or-later»: Diagramas
+  se acoge a la Eclipse Public License 2.0 (decisión del promotor del
+  19-12-2026). El código fuente de elkjs está disponible en
+  https://github.com/kieler/elkjs y el del Eclipse Layout Kernel en
+  https://github.com/eclipse/elk. Diagramas no modifica elkjs.
+
 Las dependencias de compilación y ejecución (Wails, Svelte, Vite, Zod,
 modernc.org/sqlite y otras) conservan sus licencias, recogidas en
 docs/versiones.md.

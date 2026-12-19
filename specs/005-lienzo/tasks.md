@@ -20,9 +20,10 @@ description: "Tareas de 005 Lienzo, estilos y distribución"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir @xyflow/svelte 2.1.0, konva 10.14.0, dagre 3.1.1 y elkjs 0.12.2, con las versiones de `docs/versiones.md`.
-- [ ] T002 Preparar en `tests/piloto-dibujo/` el banco de pruebas en WebView2 con 1.000 tablas y 3.000 relaciones, para medir los FPS de navegación y zoom con @xyflow y con konva.
+- [x] T001 Añadir @xyflow/svelte 2.1.0, konva 10.14.0, dagre 3.1.1 y elkjs 0.12.2, con las versiones de `docs/versiones.md`.
+- [x] T002 Preparar en `tests/piloto-dibujo/` el banco de pruebas en WebView2 con 1.000 tablas y 3.000 relaciones, para medir los FPS de navegación y zoom con @xyflow y con konva.
 - [ ] T003 Reserva humana (D-005-2): con el informe de T002, confirmar @xyflow para grafos y konva para secuencias si alcanzan 45 FPS o más. Si no los alcanzan, decidir la alternativa.
+  - **Bloqueada para el promotor (19-12-2026).** El piloto ([R-008](research.md#r-008--informe-del-piloto-hall-005-t002)) no alcanza 45 FPS con la escena completa a la vista: @xyflow 18,6 y 29,6; konva 6,8 a 9,3 (13,6 y 24,1 con recorte propio). Hay que decidir la alternativa o aceptar niveles de detalle.
 
 ---
 
