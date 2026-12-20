@@ -21,6 +21,17 @@ const es = {
   "diag.DBML-TABLA-SIN-PK": "La tabla «{tabla}» no tiene clave primaria.",
   "diag.DBML-RELACION-TIPOS": "Los tipos de {origen} y {destino} no coinciden.",
   "diag.DBML-MODO-RENDIMIENTO": "El modelo tiene {tablas} tablas, más que el tope de distribución automática ({tope}); se coloca en cuadrícula.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "Esta familia no está admitida: «{familia}» depende de un renderizador externo que la aplicación no incluye. El texto no se modifica.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "No se reconoce el tipo de diagrama Mermaid de la cabecera. El texto no se modifica.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "Se ignora la configuración «{clave}»: solo la aplicación puede cambiarla.",
+  "diag.MMD-ENLACE-RECHAZADO": "Se quita este enlace: solo se admiten enlaces relativos.",
+  "diag.MMD-CLICK-IGNORADO": "Se ignora este «click» con llamada: los diagramas no ejecutan código.",
+  "diag.MMD-HTML-IGNORADO": "El HTML de esta etiqueta se muestra como texto y no se interpreta.",
+  "diag.MMD-RECURSO-REMOTO": "Se quita esta imagen remota: el diagrama no accede a la red.",
+  "diag.MMD-SINTAXIS": "Error de sintaxis Mermaid ({aviso}).",
+  "diag.MMD-AVISO": "Mermaid ha ignorado parte del diagrama ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "Mermaid calcula la distribución.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "Esta familia solo se visualiza: sus elementos no están ligados al texto.",
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -44,6 +55,17 @@ const en: Record<keyof typeof es, string> = {
   "diag.DBML-TABLA-SIN-PK": "Table “{tabla}” has no primary key.",
   "diag.DBML-RELACION-TIPOS": "The types of {origen} and {destino} do not match.",
   "diag.DBML-MODO-RENDIMIENTO": "The model has {tablas} tables, more than the automatic layout limit ({tope}); it is placed on a grid.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "This family is not supported: “{familia}” depends on an external renderer that the application does not include. The text is not changed.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "The Mermaid diagram type in the header is not recognised. The text is not changed.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "The “{clave}” setting is ignored: only the application can change it.",
+  "diag.MMD-ENLACE-RECHAZADO": "This link is removed: only relative links are allowed.",
+  "diag.MMD-CLICK-IGNORADO": "This “click” with a call is ignored: diagrams do not run code.",
+  "diag.MMD-HTML-IGNORADO": "The HTML in this label is shown as text and not interpreted.",
+  "diag.MMD-RECURSO-REMOTO": "This remote image is removed: the diagram does not access the network.",
+  "diag.MMD-SINTAXIS": "Mermaid syntax error ({aviso}).",
+  "diag.MMD-AVISO": "Mermaid ignored part of the diagram ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "Mermaid calculates the layout.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "This family can only be viewed: its elements are not linked to the text.",
 };
 
 const pt: Record<keyof typeof es, string> = {
@@ -67,6 +89,17 @@ const pt: Record<keyof typeof es, string> = {
   "diag.DBML-TABLA-SIN-PK": "A tabela «{tabla}» não tem chave primária.",
   "diag.DBML-RELACION-TIPOS": "Os tipos de {origen} e {destino} não coincidem.",
   "diag.DBML-MODO-RENDIMIENTO": "O modelo tem {tablas} tabelas, mais do que o limite de disposição automática ({tope}); é colocado em grelha.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "Esta família não é suportada: «{familia}» depende de um renderizador externo que a aplicação não inclui. O texto não é alterado.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "O tipo de diagrama Mermaid do cabeçalho não é reconhecido. O texto não é alterado.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "A configuração «{clave}» é ignorada: só a aplicação a pode alterar.",
+  "diag.MMD-ENLACE-RECHAZADO": "Esta ligação é removida: só são permitidas ligações relativas.",
+  "diag.MMD-CLICK-IGNORADO": "Este «click» com chamada é ignorado: os diagramas não executam código.",
+  "diag.MMD-HTML-IGNORADO": "O HTML desta etiqueta é mostrado como texto e não é interpretado.",
+  "diag.MMD-RECURSO-REMOTO": "Esta imagem remota é removida: o diagrama não acede à rede.",
+  "diag.MMD-SINTAXIS": "Erro de sintaxe Mermaid ({aviso}).",
+  "diag.MMD-AVISO": "O Mermaid ignorou parte do diagrama ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "O Mermaid calcula a disposição.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "Esta família só pode ser visualizada: os seus elementos não estão ligados ao texto.",
 };
 
 const fr: Record<keyof typeof es, string> = {
@@ -90,6 +123,17 @@ const fr: Record<keyof typeof es, string> = {
   "diag.DBML-TABLA-SIN-PK": "La table « {tabla} » n’a pas de clé primaire.",
   "diag.DBML-RELACION-TIPOS": "Les types de {origen} et {destino} ne correspondent pas.",
   "diag.DBML-MODO-RENDIMIENTO": "Le modèle compte {tablas} tables, au-delà de la limite de disposition automatique ({tope}) ; il est placé en grille.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "Cette famille n’est pas prise en charge : « {familia} » dépend d’un moteur de rendu externe que l’application n’inclut pas. Le texte n’est pas modifié.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "Le type de diagramme Mermaid de l’en-tête n’est pas reconnu. Le texte n’est pas modifié.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "Le réglage « {clave} » est ignoré : seule l’application peut le modifier.",
+  "diag.MMD-ENLACE-RECHAZADO": "Ce lien est retiré : seuls les liens relatifs sont admis.",
+  "diag.MMD-CLICK-IGNORADO": "Ce « click » avec appel est ignoré : les diagrammes n’exécutent pas de code.",
+  "diag.MMD-HTML-IGNORADO": "Le HTML de cette étiquette est affiché comme texte et n’est pas interprété.",
+  "diag.MMD-RECURSO-REMOTO": "Cette image distante est retirée : le diagramme n’accède pas au réseau.",
+  "diag.MMD-SINTAXIS": "Erreur de syntaxe Mermaid ({aviso}).",
+  "diag.MMD-AVISO": "Mermaid a ignoré une partie du diagramme ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "Mermaid calcule la disposition.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "Cette famille ne peut qu’être affichée : ses éléments ne sont pas liés au texte.",
 };
 
 export const diagnosticos = { es, en, pt, fr };

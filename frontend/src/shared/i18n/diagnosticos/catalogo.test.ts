@@ -14,7 +14,9 @@ const raiz = resolve(__dirname, "..", "..", "..", "..", "..");
 
 /** Códigos declarados como constantes de diagnóstico en los paquetes de motor. */
 function codigosGo(): string[] {
-  const dirs = [join(raiz, "internal", "diagrams")];
+  // 009: los códigos MMD- del adaptador Mermaid, incluidos los motivos de su
+  // matriz de edición, también llegan a la interfaz.
+  const dirs = [join(raiz, "internal", "diagrams"), join(raiz, "internal", "languages", "mermaid")];
   const motores = join(raiz, "internal", "engines");
   try {
     for (const d of readdirSync(motores, { withFileTypes: true, recursive: true })) {
