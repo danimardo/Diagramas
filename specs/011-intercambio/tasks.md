@@ -41,8 +41,8 @@ description: "Tareas de 011 Intercambio y exportación"
 
 - [ ] T004 Escribir en rojo en `internal/export/pintor_test.go` las pruebas del `Pintor` desde la escena de 003: PDF, PNG, JPEG al 95 % con fondo blanco y SVG, con proporciones, canal alfa y fuentes incrustadas (CA-041 y DS-003).
 - [ ] T005 Implementar `internal/export/pintor.go` sobre tdewolff/canvas e `image/jpeg`, hasta pasar T004. Mermaid reutiliza su SVG determinista para la salida SVG.
-- [ ] T006 [P] Escribir en rojo en `internal/export/webp/webp_test.go` las pruebas del codificador WebP sin pérdida (D-011-2): conformidad con un decodificador de referencia y canal alfa.
-- [ ] T007 Implementar el codificador WebP limitado al modo sin pérdida en `internal/export/webp/`, hasta pasar T006.
+- [x] T006 [P] Escribir en rojo en `internal/export/webp/webp_test.go` las pruebas del codificador WebP sin pérdida (D-011-2): conformidad con un decodificador de referencia y canal alfa.
+- [x] T007 Implementar el codificador WebP limitado al modo sin pérdida en `internal/export/webp/`, hasta pasar T006.
 
 ---
 

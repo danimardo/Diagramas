@@ -33,3 +33,6 @@ Registro de la prueba primero (TST-002), de los pilotos y de las comprobaciones.
 | 20-12-2026 | T015, T016 | `go test -race -count=1 ./internal/interchange/...` | PASS | Lectura sin comprimir y comprimida, bomba, DTD, truncado, base64 y deflate corruptos, contenido activo, HTML seguro, semántica ambigua, original intacto e ida y vuelta de la exportación. |
 | 20-12-2026 | T015 | `go test -run '^$' -fuzz FuzzAnalizar -fuzztime=30s ./internal/interchange/drawio/` | PASS: 1,4 millones de ejecuciones | Sin hallazgos. |
 | 20-12-2026 | T015, T016 | `golangci-lint run ./internal/interchange/...` | 0 issues | Tras usar `errors.AsType` y renombrar un parámetro `testing.TB`. |
+| 20-12-2026 | T006 | `go test ./internal/export/webp/` | FAIL: `undefined: webp.Codificar` | Rojo esperado: el codificador no existe. |
+| 20-12-2026 | T006, T007 | `go test -race -count=1 ./internal/export/...` | PASS | Conformidad con `golang.org/x/image/webp` en 5 imágenes fijas y 60 aleatorias (paletas de 1 a 300 colores, con y sin alfa), cabecera RIFF, bit de alfa, determinismo, tamaño (diagrama plano 300×200 por debajo de 4 kB), topes de 1…16384 y error de escritura propagado. |
+| 20-12-2026 | T007 | `golangci-lint run ./internal/export/...` | 0 issues | Conversiones de enteros justificadas con `nolint:gosec` en el escritor de bits y la cabecera. |
