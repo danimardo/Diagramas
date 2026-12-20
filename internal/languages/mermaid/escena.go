@@ -95,23 +95,11 @@ func etiqueta(s string) string {
 	return s[:n]
 }
 
-// rangoOpcional valida un rango del paquete; nil si falta o no es válido.
-func rangoOpcional(r []int, fuente string) *diagrams.Rango {
-	if len(r) != 2 {
-		return nil
-	}
-	x := rangoEn(r, fuente, diagrams.Rango{Desde: -1})
-	if x.Desde < 0 {
-		return nil
-	}
-	return x
-}
-
 // construirEscena convierte la escena del paquete al contrato de 003. Los
 // identificadores son `<tipo del AST>:<data-id escapado>`; un elemento o
 // una relación con identificador repetido, geometría no finita o
 // extremos inexistentes se descarta en lugar de invalidar la escena.
-func construirEscena(e escenaJS, fuente string) diagrams.Escena {
+func construirEscena(e escenaJS, pos posiciones) diagrams.Escena {
 	out := diagrams.Escena{}
 	if len(e.Limites) == 4 && finito(e.Limites...) {
 		out.Limites = diagrams.Rect{X: e.Limites[0], Y: e.Limites[1], Ancho: e.Limites[2], Alto: e.Limites[3]}
@@ -128,7 +116,7 @@ func construirEscena(e escenaJS, fuente string) diagrams.Escena {
 		}
 		ids[el.ID], usados[id] = id, true
 		out.Elementos = append(out.Elementos, diagrams.Elemento{
-			ID: id, Tipo: tipoAST(el.AST, "elemento"), Etiqueta: etiqueta(el.Etiqueta), Rango: rangoOpcional(el.Rango, fuente),
+			ID: id, Tipo: tipoAST(el.AST, "elemento"), Etiqueta: etiqueta(el.Etiqueta), Rango: pos.rango(el.Rango),
 			Geometria: diagrams.Rect{X: el.Caja[0], Y: el.Caja[1], Ancho: el.Caja[2], Alto: el.Caja[3]},
 		})
 		if len(out.Elementos) >= diagrams.MaxElementos {
@@ -156,7 +144,7 @@ func construirEscena(e escenaJS, fuente string) diagrams.Escena {
 			continue
 		}
 		usados[id] = true
-		rel := diagrams.Relacion{ID: id, Tipo: tipoAST(r.AST, "relacion"), Origen: o, Destino: d, Rango: rangoOpcional(r.Rango, fuente)}
+		rel := diagrams.Relacion{ID: id, Tipo: tipoAST(r.AST, "relacion"), Origen: o, Destino: d, Rango: pos.rango(r.Rango)}
 		for _, p := range r.Puntos {
 			if len(p) == 2 && finito(p...) {
 				rel.Puntos = append(rel.Puntos, diagrams.Punto{X: p[0], Y: p[1]})

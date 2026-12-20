@@ -33,7 +33,7 @@ func (l *Lenguaje) Simbolos(f languages.Fuente) []languages.Simbolo {
 	}
 	var out []languages.Simbolo
 	for _, s := range dib.simbolos {
-		r := rangoOpcional(s.Rango, f.Texto)
+		r := dib.pos.rango(s.Rango)
 		if r == nil || s.Nombre == "" {
 			continue
 		}

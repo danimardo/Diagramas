@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/engines/js"
@@ -44,6 +46,7 @@ type Dibujo struct {
 	SVG      string
 	escena   escenaJS
 	simbolos []simboloJS
+	pos      posiciones
 }
 
 // Analizador ejecuta mermaid en el anfitrión JS de 003 con la
@@ -238,8 +241,9 @@ func convertir(salida []byte, fuente string) (*Dibujo, []diagrams.Diagnostico, e
 	}
 	doc, _ := Detectar(fuente)
 	cab := doc.Cabecera
+	pos := nuevasPosiciones(fuente)
 	if s.Error != nil {
-		ds, err := diagnosticosError(*s.Error, fuente, cab)
+		ds, err := diagnosticosError(*s.Error, pos, cab)
 		return nil, ds, err
 	}
 	if s.Tipo == nil || s.SVG == nil || *s.SVG == "" || s.Escena == nil {
@@ -247,9 +251,9 @@ func convertir(salida []byte, fuente string) (*Dibujo, []diagrams.Diagnostico, e
 	}
 	var ds []diagrams.Diagnostico
 	for _, a := range s.Avisos {
-		ds = append(ds, traducirAviso(a, fuente, cab))
+		ds = append(ds, traducirAviso(a, pos, cab))
 	}
-	return &Dibujo{Tipo: *s.Tipo, SVG: *s.SVG, escena: *s.Escena, simbolos: s.Simbolos}, ds, nil
+	return &Dibujo{Tipo: *s.Tipo, SVG: *s.SVG, escena: *s.Escena, simbolos: s.Simbolos, pos: pos}, ds, nil
 }
 
 // diagnosticosError traduce un MermaidError. SYNTAX y SEMANTIC son
@@ -257,12 +261,12 @@ func convertir(salida []byte, fuente string) (*Dibujo, []diagrams.Diagnostico, e
 // parámetro; LIMIT es REN-TOPE-SUPERADO; UNSUPPORTED_DIAGRAM es
 // MMD-FAMILIA-DESCONOCIDA. Los demás (INTERNAL, NOT_LOADED, …) son un
 // fallo del motor.
-func diagnosticosError(e errorJS, fuente string, cab diagrams.Rango) ([]diagrams.Diagnostico, error) {
+func diagnosticosError(e errorJS, pos posiciones, cab diagrams.Rango) ([]diagrams.Diagnostico, error) {
 	switch e.Codigo {
 	case "SYNTAX", "SEMANTIC":
 		var out []diagrams.Diagnostico
 		for _, x := range e.Diagnosticos {
-			d := diagrams.Diagnostico{Codigo: CodigoSintaxis, Gravedad: diagrams.Error, Clase: diagrams.Sintaxis, Rango: rangoEn(x.Rango, fuente, cab)}
+			d := diagrams.Diagnostico{Codigo: CodigoSintaxis, Gravedad: diagrams.Error, Clase: diagrams.Sintaxis, Rango: pos.rangoO(x.Rango, cab)}
 			if codigoMermaid(x.Codigo) {
 				d.Parametros = map[string]string{"aviso": x.Codigo}
 			}
@@ -284,15 +288,47 @@ func diagnosticosError(e errorJS, fuente string, cab diagrams.Rango) ([]diagrams
 	return nil, validation.Nuevo(diagrams.CodigoMotorFallo, map[string]string{"motivo": "excepcion"})
 }
 
-// rangoEn valida un rango [desde, hasta] del paquete contra la fuente; si
-// falta o no es válido, devuelve el de la cabecera.
-func rangoEn(r []int, fuente string, cab diagrams.Rango) *diagrams.Rango {
-	if len(r) == 2 && r[0] >= 0 && r[1] >= r[0] {
-		if _, err := text.BytesDesdeUTF16(fuente, r[0]); err == nil {
-			if _, err := text.BytesDesdeUTF16(fuente, r[1]); err == nil {
-				return &diagrams.Rango{Desde: r[0], Hasta: r[1]}
-			}
+// posiciones valida posiciones UTF-16 sobre una fuente sin recorrerla en
+// cada consulta: una escena grande trae miles de rangos (R-006).
+type posiciones struct {
+	total     int
+	invalidas map[int]bool // entre las dos mitades de un par sustituto
+}
+
+func nuevasPosiciones(fuente string) posiciones {
+	p := posiciones{}
+	for _, r := range fuente {
+		n := 1
+		if r != utf8.RuneError {
+			n = utf16.RuneLen(r)
 		}
+		if n == 2 {
+			if p.invalidas == nil {
+				p.invalidas = map[int]bool{}
+			}
+			p.invalidas[p.total+1] = true
+		}
+		p.total += n
+	}
+	return p
+}
+
+func (p posiciones) valida(x int) bool { return x >= 0 && x <= p.total && !p.invalidas[x] }
+
+// rango valida un rango [desde, hasta] del paquete; nil si falta o no es
+// válido.
+func (p posiciones) rango(r []int) *diagrams.Rango {
+	if len(r) != 2 || r[1] < r[0] || !p.valida(r[0]) || !p.valida(r[1]) {
+		return nil
+	}
+	return &diagrams.Rango{Desde: r[0], Hasta: r[1]}
+}
+
+// rangoO valida un rango del paquete; si falta o no es válido, devuelve el
+// de la cabecera.
+func (p posiciones) rangoO(r []int, cab diagrams.Rango) *diagrams.Rango {
+	if x := p.rango(r); x != nil {
+		return x
 	}
 	c := cab
 	return &c

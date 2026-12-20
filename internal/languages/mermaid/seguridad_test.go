@@ -191,7 +191,7 @@ func TestTraduccionAvisos(t *testing.T) {
 	}
 	cab := diagrams.Rango{Desde: 0, Hasta: 5}
 	for _, c := range casos {
-		d := traducirAviso(c.aviso, "flowchart\n", cab)
+		d := traducirAviso(c.aviso, nuevasPosiciones("flowchart\n"), cab)
 		if d.Codigo != c.codigo || d.Gravedad != c.gravedad {
 			t.Errorf("%s → %s %s", c.aviso.Codigo, d.Codigo, d.Gravedad)
 		}
@@ -202,10 +202,10 @@ func TestTraduccionAvisos(t *testing.T) {
 			t.Errorf("%s: %v", c.aviso.Codigo, err)
 		}
 	}
-	if d := traducirAviso(avisoJS{Codigo: "STYLE_VALUE_DROPPED"}, "", cab); d.Parametros["aviso"] != "STYLE_VALUE_DROPPED" {
+	if d := traducirAviso(avisoJS{Codigo: "STYLE_VALUE_DROPPED"}, nuevasPosiciones(""), cab); d.Parametros["aviso"] != "STYLE_VALUE_DROPPED" {
 		t.Errorf("MMD-AVISO sin el código de mermaid: %v", d.Parametros)
 	}
-	if d := traducirAviso(avisoJS{Codigo: "raro; <x>"}, "", cab); d.Parametros["aviso"] != "" {
+	if d := traducirAviso(avisoJS{Codigo: "raro; <x>"}, nuevasPosiciones(""), cab); d.Parametros["aviso"] != "" {
 		t.Errorf("un código de aviso no válido entra en los parámetros: %v", d.Parametros)
 	}
 }

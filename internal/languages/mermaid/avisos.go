@@ -53,12 +53,12 @@ func codigoMermaid(c string) bool { return reCodigoMermaid.MatchString(c) }
 // Un aviso que el paquete no pudo localizar se señala en la cabecera. Solo
 // entran en los parámetros el código de mermaid y la clave de
 // configuración, si tienen forma de identificador.
-func traducirAviso(a avisoJS, fuente string, cab diagrams.Rango) diagrams.Diagnostico {
+func traducirAviso(a avisoJS, pos posiciones, cab diagrams.Rango) diagrams.Diagnostico {
 	codigo, ok := traducciones[a.Codigo]
 	if a.Codigo == "URL_REFUSED" && a.Variante == "imagen" {
 		codigo = CodigoRecursoRemoto
 	}
-	d := diagrams.Diagnostico{Codigo: codigo, Gravedad: diagrams.Advertencia, Clase: diagrams.Semantica, Rango: rangoEn(a.Rango, fuente, cab)}
+	d := diagrams.Diagnostico{Codigo: codigo, Gravedad: diagrams.Advertencia, Clase: diagrams.Semantica, Rango: pos.rangoO(a.Rango, cab)}
 	switch {
 	case !ok:
 		d.Codigo = CodigoAviso
