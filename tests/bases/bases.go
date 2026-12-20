@@ -414,7 +414,7 @@ func SQLServer(t *testing.T) *Base {
 			`CREATE EVENT SESSION monitor013 ON SERVER
 			 ADD EVENT sqlserver.sql_batch_completed(ACTION(sqlserver.server_principal_name) WHERE sqlserver.server_principal_name = N'escritor'),
 			 ADD EVENT sqlserver.rpc_completed(ACTION(sqlserver.server_principal_name) WHERE sqlserver.server_principal_name = N'escritor')
-			 ADD TARGET package0.ring_buffer(SET max_memory = 8192)
+			 ADD TARGET package0.ring_buffer(SET max_memory = 65536, max_events_limit = 0)
 			 WITH (MAX_DISPATCH_LATENCY = 1 SECONDS)`,
 			`ALTER EVENT SESSION monitor013 ON SERVER STATE = START`,
 		)

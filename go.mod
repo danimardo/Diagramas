@@ -3,6 +3,7 @@ module diagramas
 go 1.27.5
 
 require (
+	github.com/alexbrainman/odbc v0.0.0-20261208063826-a1826c3cff41
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/microsoft/go-mssqldb v1.12.0
