@@ -33,6 +33,12 @@
   import type { PuertosMenu } from "../../shared/puertos-menu";
   import { conectarMenu, ejecutarAccionMenu, type MenuConectado } from "./menu";
   import AcercaDe from "./AcercaDe.svelte";
+  import type { PuertosDistribucion } from "../../shared/puertos-distribucion";
+  import Diagnostico from "../acerca/Diagnostico.svelte";
+  import BandaPolitica from "../politica/BandaPolitica.svelte";
+  import AvisosActualizacion from "../actualizacion/AvisosActualizacion.svelte";
+  import IndicadorActualizacion from "../actualizacion/IndicadorActualizacion.svelte";
+  import { EstadoDistribucion } from "../actualizacion/distribucion.svelte";
 
   interface Props {
     estado: EstadoVentana;
@@ -40,9 +46,19 @@
     escena: EstadoEscena;
     /** Barra de menú nativa (001 T053); ausente sin menú nativo. */
     puertosMenu?: PuertosMenu | undefined;
+    /** 016 · Acerca de, diagnóstico, política y actualizaciones; ausente en el arnés aislado. */
+    puertosDistribucion?: PuertosDistribucion | undefined;
   }
 
-  let { estado, espacio, escena, puertosMenu }: Props = $props();
+  let { estado, espacio, escena, puertosMenu, puertosDistribucion }: Props = $props();
+
+  // 016 · Estado de la política y del actualizador (los puertos no cambian).
+  const distribucion = (() => (puertosDistribucion ? new EstadoDistribucion(puertosDistribucion) : null))();
+  onMount(() => distribucion?.conectar());
+  let pedirDiagnostico = $state(false);
+  const hayAvisos016 = $derived(
+    Boolean(distribucion && (distribucion.restringido || (distribucion.politica?.avisos.length ?? 0) > 0 || distribucion.actualizacion?.estado === "fallo")),
+  );
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
@@ -365,6 +381,16 @@
         <button
           type="button"
           class="ds-activitybar__boton"
+          aria-pressed={pedirAcerca}
+          aria-label={t("actividad.ayuda")}
+          title={t("menu.ayuda.acercaDe")}
+          onclick={accionesMenu.acercaDe}
+        >
+          <Icon name="circle-help" />
+        </button>
+        <button
+          type="button"
+          class="ds-activitybar__boton"
           aria-pressed={preferenciasAbierta}
           aria-label={t("actividad.preferencias")}
           title={`${t("actividad.preferencias")} (Ctrl+,)`}
@@ -413,8 +439,12 @@
     data-region="UI-REG-011"
     role="region"
     aria-label={t("region.avisos")}
-    hidden={!estado.ilegibles && estado.registro !== "suspendido" && !hayAvisos002}
+    hidden={!estado.ilegibles && estado.registro !== "suspendido" && !hayAvisos002 && !hayAvisos016}
   >
+    {#if distribucion}
+      <BandaPolitica estado={distribucion} />
+      <AvisosActualizacion estado={distribucion} />
+    {/if}
     <!-- Prioridad: almacén > recuperación > conflicto > fallo al guardar > ajeno (ui-spec 002). -->
     {#if espacio.almacen === "degradado"}
       <Alert tone="danger" title={t("almacen.titulo")}>{t("almacen.texto")}</Alert>
@@ -577,6 +607,12 @@
 
   <footer class="ds-workbench__estado" aria-label={t("region.estado")} use:region={{ id: "estado", orden: 5 }} data-region="UI-REG-010">
     <div class="ds-workbench__estado-fin" role="status">
+      {#if distribucion?.restringido}
+        <span class="estado__indicador" data-indicador="restringido" title={t("politica.motivo")}><Icon name="lock" />{t("politica.restringido.titulo")}</span>
+      {/if}
+      {#if distribucion}
+        <IndicadorActualizacion estado={distribucion} />
+      {/if}
       {#if docActivo?.soloLectura}
         <span class="estado__indicador" data-indicador="solo-lectura"><Icon name="lock" />{t("estado.soloLectura", { motivo: t(motivoClave(docActivo.motivo)) })}</span>
       {/if}
@@ -593,7 +629,21 @@
 </div>
 
 <AvisoDuplicado duplicado={espacio.duplicado} onSoloLectura={() => void espacio.abrirEnSoloLectura()} onCancelar={() => espacio.cancelarDuplicado()} />
-<AcercaDe bind:open={pedirAcerca} version={estado.app.version} />
+<AcercaDe
+  bind:open={pedirAcerca}
+  version={estado.app.version}
+  puertos={puertosDistribucion}
+  onDiagnostico={puertosDistribucion
+    ? () => {
+        pedirAcerca = false;
+        pedirDiagnostico = true;
+      }
+    : undefined}
+  onBuscarActualizaciones={distribucion?.actualizacion?.disponible ? () => distribucion.buscar() : undefined}
+/>
+{#if puertosDistribucion}
+  <Diagnostico bind:open={pedirDiagnostico} puertos={puertosDistribucion.diagnostico} />
+{/if}
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
 <DialogoRuta bind:open={pedirCarpeta} titulo={t("ruta.tituloCarpeta")} modo="carpeta" onAceptar={(r) => espacio.abrirCarpeta(r)} />

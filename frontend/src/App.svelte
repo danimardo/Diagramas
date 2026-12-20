@@ -14,6 +14,7 @@
   import { fijarPuertosEditor, type PuertosEditor } from "./shared/puertos-editor";
   import { EstadoEscena } from "./features/escena/escena.svelte";
   import type { PuertosMenu } from "./shared/puertos-menu";
+  import type { PuertosDistribucion } from "./shared/puertos-distribucion";
 
   interface Props {
     puertos: Puertos;
@@ -22,9 +23,11 @@
     puertosEditor: PuertosEditor;
     /** Barra de menú nativa (001 T053); ausente en la server build y en el arnés aislado. */
     puertosMenu?: PuertosMenu | undefined;
+    /** 016 · Acerca de, diagnóstico, política y actualizaciones. */
+    puertosDistribucion?: PuertosDistribucion | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -78,5 +81,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} />
 {/if}
