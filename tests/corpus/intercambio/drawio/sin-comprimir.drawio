@@ -1,0 +1,35 @@
+<mxfile host="Diagramas" version="24.0.0">
+  <diagram id="pagina-1" name="Página 1">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" page="1" pageWidth="827" pageHeight="1169">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="clientes" value="clientes" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#e2e8f0;strokeColor=#64748b;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="200" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="clientes-id" value="id: integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" vertex="1" parent="clientes">
+          <mxGeometry y="26" width="200" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="clientes-correo" value="correo: varchar" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" vertex="1" parent="clientes">
+          <mxGeometry y="52" width="200" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="pedidos" value="pedidos" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#e2e8f0;strokeColor=#64748b;" vertex="1" parent="1">
+          <mxGeometry x="320" y="40" width="200" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="pedidos-cliente" value="cliente_id: integer" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;" vertex="1" parent="pedidos">
+          <mxGeometry y="26" width="200" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="nota" value="Nota libre" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ref-1" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERone;strokeColor=#c25b3f;" edge="1" parent="1" source="pedidos-cliente" target="clientes-id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="280" y="79" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
