@@ -72,6 +72,23 @@ export interface AplicarCorreccionesDTO {
 }
 
 /**
+ * AutorizacionDTO es la autorización de comprobaciones automáticas de un
+ * par proyecto y conexión. Proximas lo calcula el planificador de 014 con
+ * los horarios; hasta entonces va vacío.
+ */
+export interface AutorizacionDTO {
+    "proyectoId": string;
+    "conexionId": string;
+    "horarios": string[] | null;
+    "zona": string;
+    "aceptadaEn": string;
+    "suspendidaHasta"?: string;
+    "vigente": boolean;
+    "motivo"?: string;
+    "proximas": string[] | null;
+}
+
+/**
  * AvisoConversionDTO es una degradación o pérdida con su línea de origen.
  */
 export interface AvisoConversionDTO {
@@ -127,6 +144,19 @@ export interface CambiosDTO {
 }
 
 /**
+ * CategoriaDTO es una categoría de entorno; la clase solo se fija al crearla.
+ */
+export interface CategoriaDTO {
+    "id"?: string;
+    "nombre": string;
+    "color"?: string;
+    "icono"?: string;
+    "etiqueta": string;
+    "avisoAlConectar"?: boolean;
+    "clase": string;
+}
+
+/**
  * CerrarDTO cierra documentos con una decisión (RF-007).
  */
 export interface CerrarDTO {
@@ -166,6 +196,46 @@ export interface ConcederDTO {
     "recurso": string;
     "lectura": boolean;
     "escritura": boolean;
+}
+
+/**
+ * ConexionAvisoEventoDTO es la carga de conexion:aviso.
+ */
+export interface ConexionAvisoEventoDTO {
+    "conexionId": string;
+    "proyectoId"?: string;
+    "codigo": string;
+}
+
+/**
+ * ConexionDTO es una conexión sin secretos. CredencialRef solo se lee: la
+ * fija Credenciales. ConfirmarSalida, con el ID de la conexión, confirma
+ * sacarla de una categoría de producción (RF-124).
+ */
+export interface ConexionDTO {
+    "id"?: string;
+    "nombre": string;
+    "ambito": string;
+    "proyectoId"?: string;
+    "motor": string;
+    "parametros": ParametrosDTO;
+    "categoriaId": string;
+    "carpeta"?: string;
+    "etiquetas"?: string[] | null;
+    "favorita"?: boolean;
+    "credencialRef"?: string;
+    "conectarS"?: number;
+    "catalogoS"?: number;
+    "confirmarSalida"?: string;
+}
+
+/**
+ * ConexionEstadoEventoDTO es la carga de conexion:estado.
+ */
+export interface ConexionEstadoEventoDTO {
+    "conexionId": string;
+    "resultado": string;
+    "claseFallo"?: string;
 }
 
 /**
@@ -456,12 +526,27 @@ export interface ExtremoDTO {
 }
 
 /**
+ * FiltroActividadDTO filtra el registro de actividad.
+ */
+export interface FiltroActividadDTO {
+    "conexionId": string;
+}
+
+/**
  * GrupoBusquedaDTO reúne las coincidencias de un documento de un proyecto.
  */
 export interface GrupoBusquedaDTO {
     "proyecto": string;
     "documentoId": string;
     "coincidencias": CoincidenciaDTO[] | null;
+}
+
+/**
+ * GuardadoConexionDTO es el resultado de Guardar.
+ */
+export interface GuardadoConexionDTO {
+    "conexion": ConexionDTO;
+    "autorizacionInvalidada": string[] | null;
 }
 
 /**
@@ -473,6 +558,15 @@ export interface GuardarComoDTO {
 }
 
 /**
+ * InfoServidorDTO es el resultado de Probar.
+ */
+export interface InfoServidorDTO {
+    "motor": string;
+    "version": string;
+    "admitida": boolean;
+}
+
+/**
  * InformeConversionDTO lo comparten la revisión de conversión y la CLI.
  */
 export interface InformeConversionDTO {
@@ -481,6 +575,21 @@ export interface InformeConversionDTO {
     "avisos": AvisoConversionDTO[] | null;
     "textoResultado": string;
     "huella": string;
+}
+
+/**
+ * LecturaCatalogoDTO es una entrada del registro de actividad (LOG-004).
+ */
+export interface LecturaCatalogoDTO {
+    "id": string;
+    "conexionId": string;
+    "proyectos": string[] | null;
+    "origen": string;
+    "inicio": string;
+    "fin": string;
+    "resultado": string;
+    "claseFallo"?: string;
+    "partesNoLeidas": string[] | null;
 }
 
 /**
@@ -548,6 +657,22 @@ export interface OpcionesEscenaDTO {
  */
 export interface OperacionDTO {
     "operacionId": string;
+}
+
+/**
+ * ParametrosDTO son los parámetros de conexión, sin secretos.
+ */
+export interface ParametrosDTO {
+    "servidor"?: string;
+    "instancia"?: string;
+    "puerto"?: number;
+    "base"?: string;
+    "ruta"?: string;
+    "dsn"?: string;
+    "controlador"?: string;
+    "usuario"?: string;
+    "autenticacion"?: string;
+    "opciones"?: { [_ in string]?: string } | null;
 }
 
 /**

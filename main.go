@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"diagramas/internal/clock"
+	"diagramas/internal/connections"
 	"diagramas/internal/credentials"
 	"diagramas/internal/diagrams"
 	"diagramas/internal/engines/js"
@@ -49,6 +50,8 @@ func init() {
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
 	application.RegisterEvent[services.MenuAccionEventoDTO](services.EventoMenuAccion)
+	application.RegisterEvent[services.ConexionEstadoEventoDTO](services.EventoConexionEstado)
+	application.RegisterEvent[services.ConexionAvisoEventoDTO](services.EventoConexionAviso)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -152,6 +155,20 @@ func ejecutar() error {
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 		Motores: motores,
 	})
+
+	// 013: biblioteca de conexiones sin secretos y credenciales de sesión.
+	// Si su base no se puede abrir, la aplicación sigue sin conexiones.
+	if bib, errC := connections.Abrir(context.Background(), filepath.Join(ent.rutas.Datos, "conexiones.db"),
+		connections.Opciones{Reloj: reloj}); errC == nil {
+		cred := connections.NuevasCredenciales(ent.credenciales)
+		defer func() {
+			cred.Cerrar()
+			_ = bib.Cerrar()
+		}()
+		d.Conexiones = &services.DependenciasConexiones{Biblioteca: bib, Credenciales: cred}
+	} else {
+		reg.Registrar(services.RegistroBibliotecaIlegible, "", logging.Campos{"motivo": "base-ilegible"})
+	}
 	c := services.Nuevos(d)
 	servicios := []application.Service{
 		application.NewService(c.Aplicacion),
@@ -170,6 +187,7 @@ func ejecutar() error {
 		application.NewService(c.Correcciones),
 		application.NewService(c.Conversion),
 		application.NewService(c.MotorPlantUML),
+		application.NewService(c.Conexiones),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

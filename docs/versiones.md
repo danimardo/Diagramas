@@ -121,6 +121,8 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | golangci-lint | v2.16.0 | GPL-3.0 | Herramienta de desarrollo; no se distribuye. |
 | gremlins | v0.9.2 | Apache-2.0 | TST-003, piloto no bloqueante. |
 | golang.org/x/sys | v0.51.0 | BSD-3-Clause | 001 (Windows) y 007 (R1-19). |
+| go.opentelemetry.io/otel, otel/trace, otel/metric y otel/log | v1.47.0 | Apache-2.0 | Transitivas de testcontainers, solo pruebas `bases`. Subidas desde v1.44.0 por GO-2026-6974 y GO-2026-6975 (govulncheck, 20-12-2026). |
+| github.com/klauspost/compress | v1.20.2 | Apache-2.0 y BSD-3-Clause | Transitiva de testcontainers, solo pruebas `bases`. Subida desde v1.19.2 por GO-2026-6865. |
 | golang.org/x/crypto | v0.62.0 | BSD-3-Clause | 002, cifrado de copias (R1-19). |
 | Inter y JetBrains Mono | @fontsource/inter 5.3.2 y @fontsource/jetbrains-mono 5.3.1 | OFL-1.1 | Archivos WOFF2 incluidos en el paquete; sin descarga en ejecución. |
 | @types/node | 24.19.5 | MIT | Decidido por delegación el 19-12-2026: tipos para las pruebas de Vitest que leen archivos y para `vite.config.ts`. Línea 24, la del Node instalado (v24.22.2). Solo desarrollo. |
@@ -134,3 +136,34 @@ Fuente: registro de npm (`npm view mermaid dist-tags`, 20-12-2026: `latest` es 1
 | Componente | Versión | Licencia | Notas |
 |---|---|---|---|
 | mermaid | 13.0.0 | MIT | `motores/js/package.json`, solo en el paquete JS del anfitrión de 003. Trae 34 paquetes de diagrama de primera parte (`@mermaid-js/diagram-*` 13.0.0, MIT), `@mermaid-js/core`, `@mermaid-js/mermaid-base` y `@mermaid-js/shared` 13.0.0 (MIT), sin otras dependencias. El paquete de producción solo incluye la base y los 33 de las familias admitidas (D-009-1): quedan fuera zenuml, el renderizador de texto y los complementos de interacciones y de etiquetas HTML, que mermaid publica aparte y no se instalan. |
+
+## Fijado para 013 el 20-12-2026 (T001, T002, T027 y TST-006, por delegación del promotor)
+
+Decidido por delegación (19-12-2026). Versiones contrastadas con el proxy de módulos de Go (`go list -m`) el 20-12-2026 y licencias leídas en el archivo `LICENSE` de cada módulo descargado. Revisión independiente pendiente del coordinador.
+
+| Componente | Versión | Licencia | Notas |
+|---|---|---|---|
+| github.com/microsoft/go-mssqldb | v1.12.0 | BSD-3-Clause | Última publicada. No admite transacciones de solo lectura (`BeginTx` con `ReadOnly` falla): la barrera en SQL Server es la lista fija de consultas. |
+| github.com/jackc/pgx/v5 | v5.13.0 | MIT | Última publicada. Sesión con `default_transaction_read_only=on` y transacción `READ ONLY`. |
+| github.com/go-sql-driver/mysql | v1.11.0 | MPL-2.0 | Última publicada. Se usa sin modificar; MPL-2.0 es compatible con Apache-2.0 y solo obliga a ofrecer el código de los archivos del módulo modificados. Transacción `READ ONLY` en MySQL y MariaDB. |
+| github.com/alexbrainman/odbc | v0.0.0-20261208063826-a1826c3cff41 | BSD-3-Clause | Pseudoversión resuelta con `go list -m github.com/alexbrainman/odbc@a1826c3cff41`. En Windows llama a `odbc32.dll` sin CGO. Las funciones de catálogo (`SQLTablesW` y similares) se cargan de la misma biblioteca del sistema. |
+| Transitivas nuevas | filippo.io/edwards25519 v1.2.0 (BSD-3-Clause), github.com/golang-sql/civil (Apache-2.0), github.com/golang-sql/sqlexp v0.1.0 (BSD-3-Clause), github.com/jackc/pgpassfile v1.0.0 y github.com/jackc/pgservicefile (MIT), golang.org/x/text v0.45.0 (BSD-3-Clause) | — | Resueltas por `go get`; ver `go.sum`. |
+| github.com/testcontainers/testcontainers-go | v0.45.0 | MIT | TST-006. Solo pruebas con la etiqueta `bases`; no entra en el ejecutable. |
+| github.com/jackc/puddle/v2 | v2.2.3 | MIT | Transitiva de `pgx/v5/stdlib`, añadida al completar `go.sum` el 20-12-2026. |
+| github.com/moby/moby/api | v1.56.1 | Apache-2.0 | Tipos de contenedor y red usados por `tests/bases` (puertos solo en 127.0.0.1). Solo pruebas con la etiqueta `bases`; `go mod tidy` la marca directa. |
+| golang.org/x/crypto | v0.62.0 | BSD-3-Clause | Sin cambio de versión: `go mod tidy` la pasa de indirecta a directa porque `internal/backups` ya la importaba. |
+
+### Versiones de servidor admitidas (D-013-3)
+
+Regla: solo versiones con soporte vigente del fabricante a 19-12-2026 (sin contar soporte de pago posterior al fin de vida, como las ESU de Microsoft o el soporte extendido de pago de MariaDB). Decidido por delegación (19-12-2026). Fuera de esta tabla, el conector devuelve la clase `version-no-admitida`. Se revisa en cada publicación.
+
+| Motor | Admitidas | Fuera de soporte a 19-12-2026 | Fuente consultada el 20-12-2026 |
+|---|---|---|---|
+| SQL Server | 2017 (14.x, extendido hasta 13-10-2027), 2019 (15.x, hasta 09-01-2030), 2022 (16.x, hasta 12-01-2033) y 2025 (17.x, hasta 07-01-2036) | 2016 (13.x) y anteriores: soporte extendido terminado el 15-07-2026 | Ciclo de vida de Microsoft: [2017](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017), [2019](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2019), [2022](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2022), [2025](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2025) y [2016](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2016) |
+| PostgreSQL | 15, 16, 17, 18 y 19 | 14 (fin el 12-11-2026) y anteriores | [Política de versiones de PostgreSQL](https://www.postgresql.org/support/versioning/) |
+| MySQL | 8.4 LTS y 9.7 LTS | 8.0 (fin en abril de 2026, última 8.0.46) y anteriores. Las versiones Innovation solo tienen soporte hasta la siguiente y no se admiten. | [Modelo de publicación de MySQL](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html) y [anuncio de MySQL 9.7 LTS y fin de 8.0](https://blogs.oracle.com/mysql/mysql-9-7-lts-is-here-upgrade-and-modernize-on-a-stronger-community-edition) |
+| MariaDB | LTS 10.11, 11.4, 11.8 y 12.3; continuas 13.1 y 13.2 | 10.6 (fin comunitario el 06-07-2026), 12.0 a 12.2 y anteriores | [Política de mantenimiento de MariaDB](https://mariadb.org/about/#maintenance-policy) |
+| SQLite | La biblioteca integrada (modernc.org/sqlite v1.64.0, SQLite 3.54.1) | — | Sin servidor: se admite todo archivo que esa biblioteca lea en solo lectura. |
+| ODBC | Sin lista: depende del controlador instalado | — | Solo funciones de catálogo; no se comprueba la versión del servidor. |
+
+Imágenes de las bases de prueba (TST-006), todas locales y desechables: `postgres:18-alpine`, `mcr.microsoft.com/mssql/server:2022-latest`, `mysql:8.4` y `mariadb:11.8`. La etiqueta exacta y el resumen de cada imagen usada se anotan en `specs/013-conectores/ejecucion.md`.
