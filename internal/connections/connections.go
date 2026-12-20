@@ -175,6 +175,18 @@ var migraciones = []storage.Migracion{{Version: 1, Aplicar: func(ctx context.Con
 		}
 	}
 	return nil
+}}, {Version: 2, Aplicar: func(ctx context.Context, tx *sql.Tx) error {
+	// Registro de actividad (LOG-004, T018).
+	for _, s := range []string{
+		`CREATE TABLE actividad(id TEXT PRIMARY KEY, conexion TEXT NOT NULL, inicio TEXT NOT NULL, datos TEXT NOT NULL)`,
+		`CREATE INDEX actividad_conexion ON actividad(conexion, inicio)`,
+		`CREATE INDEX actividad_inicio ON actividad(inicio)`,
+	} {
+		if _, err := tx.ExecContext(ctx, s); err != nil {
+			return err
+		}
+	}
+	return nil
 }}}
 
 // CategoriasPorDefecto de CA-CONEX-04.
