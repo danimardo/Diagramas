@@ -84,12 +84,13 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### Draw.io (RF-067)
 
-- [ ] T015 [P] [US1] Escribir en rojo en `internal/interchange/drawio/drawio_test.go` las pruebas de ida y vuelta y de XML hostil:
+- [x] T015 [P] [US1] Escribir en rojo en `internal/interchange/drawio/drawio_test.go` las pruebas de ida y vuelta y de XML hostil:
   - revisión de 008;
   - descompresión con límite de tamaño y proporción (D-002-2);
   - semántica recuperada solo si es inequívoca;
   - contenido activo bloqueado (RF-113).
-- [ ] T016 [US1] Implementar la importación y exportación de Draw.io en `internal/interchange/drawio/`, hasta pasar T015.
+- [x] T016 [US1] Implementar la importación y exportación de Draw.io en `internal/interchange/drawio/`, hasta pasar T015.
+  **Estado (20-12-2026):** tablas y relaciones ER recuperadas; la semántica BPMN no se recupera todavía (sus formas quedan como gráficos con pérdida declarada).
 
 ### SQL y DDL (RF-068, RF-117)
 

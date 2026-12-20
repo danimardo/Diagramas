@@ -22,7 +22,7 @@
         <mxCell id="nota" value="Nota libre" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;" vertex="1" parent="1">
           <mxGeometry x="40" y="200" width="160" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="ref-1" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERone;strokeColor=#c25b3f;" edge="1" parent="1" source="pedidos-cliente" target="clientes-id">
+        <mxCell id="ref-1" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERone;startArrow=ERmany;strokeColor=#c25b3f;" edge="1" parent="1" source="pedidos-cliente" target="clientes-id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="280" y="79" />
