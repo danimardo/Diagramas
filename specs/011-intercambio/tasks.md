@@ -29,7 +29,10 @@ description: "Tareas de 011 Intercambio y exportación"
   - medir la memoria con D-003-1.
 
   Registrar el resultado en `specs/011-intercambio/research.md`.
+
+  **Estado (20-12-2026):** hecho salvo la comparación con el lienzo, pendiente porque 005 aún no tiene lienzo; umbral propuesto en [R-007](research.md). Licencia, escenas, fuentes y memoria registradas.
 - [ ] T002 Reserva humana: confirmar la incorporación de tdewolff/canvas con el resultado de T001 y fijar su versión en `docs/versiones.md`.
+  **Estado (20-12-2026):** detenida por la regla delegada; pendiente del promotor. El grafo transitivo incluye LGPL-2.1, GUST, Knuth y un módulo sin licencia ([R-007](research.md)). No se añade a `go.mod`.
 - [ ] T003 [P] Crear en `tests/corpus/intercambio/` el corpus de Draw.io (comprimido, sin comprimir y hostil) y de SQL por dialecto (CREATE, ALTER, INSERT, bloques `$$` y una sentencia inválida).
 
 ---
