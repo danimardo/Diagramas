@@ -1,7 +1,7 @@
 // Binario de prueba sin Wails para la equivalencia de 003 (T016, RF-103).
 //
 // La CLI de 012 aún no existe. Este programa hace su papel en la prueba: solo
-// usa internal/ (planificador, anfitrión JS y motor DBML), sin services ni
+// usa internal/ (planificador, anfitrión JS y los motores de DBML, secuencias, Mermaid y BPMN), sin services ni
 // Wails, y produce la escena de cada archivo del corpus por el mismo camino
 // que RenderizadoService (rendering.Planificador → diagrams.Motor). Escribe
 // en stdout una lista JSON de forma.Resultado. No forma parte del producto.
@@ -19,7 +19,10 @@ import (
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/engines/js"
+	"diagramas/internal/languages/bpmn"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/languages/mermaid"
+	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/rendering"
 	"diagramas/tests/equivalencia/forma"
 )
@@ -43,7 +46,16 @@ func ejecutar(archivos []string, salida io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("analizador DBML: %w", err)
 	}
-	plan := rendering.Nuevo(dbml.NuevoMotor(an))
+	mm, err := mermaid.NuevoAnalizador(anf)
+	if err != nil {
+		return fmt.Errorf("analizador Mermaid: %w", err)
+	}
+	ab, err := bpmn.NuevoAnalizador(anf)
+	if err != nil {
+		return fmt.Errorf("analizador BPMN: %w", err)
+	}
+	// Los mismos motores que registra main.go.
+	plan := rendering.Nuevo(adaptador.NuevoMotor(), dbml.NuevoMotor(an), mermaid.NuevoMotor(mm), bpmn.NuevoMotor(ab))
 	defer plan.Cerrar()
 	listo := make(chan string, 1)
 	plan.AlTerminar(func(_ string, _ int64, op string) {
@@ -65,7 +77,7 @@ func ejecutar(archivos []string, salida io.Writer) error {
 		}
 		doc := fmt.Sprintf("doc-%d", i)
 		plan.FijarRevision(doc, forma.Revision)
-		id, err := plan.Solicitar(diagrams.SolicitudEscena{DocumentoID: doc, Revision: forma.Revision, Lenguaje: l, Fuente: string(fuente)})
+		id, err := plan.Solicitar(diagrams.SolicitudEscena{DocumentoID: doc, Revision: forma.Revision, Lenguaje: l, Fuente: forma.Texto(ruta, fuente)})
 		if err != nil {
 			return fmt.Errorf("%s: %w", ruta, err)
 		}

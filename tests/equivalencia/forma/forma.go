@@ -6,12 +6,14 @@
 package forma
 
 import (
+	"bytes"
 	"encoding/json"
 	"path/filepath"
 	"strings"
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/diagrams/canonico"
+	"diagramas/internal/xmlsafe"
 )
 
 // DocumentoID y Revision fijos de la comparación.
@@ -20,10 +22,33 @@ const (
 	Revision    int64 = 0
 )
 
-// lenguajes con motor por extensión. 007 a 009 añaden aquí los suyos cuando
-// sus motores existan; hoy solo DBML tiene motor (006).
+// lenguajes con motor por extensión, como los tipos de documento de 002
+// (nucleo.tipoPorExtension) y el lenguaje que pide la vista: DBML (006),
+// secuencias en PlantUML (007), Mermaid (009; sequenceDiagram lo delega en
+// 007) y BPMN, en XML y en sintaxis textual (008). «.seq» no tiene tipo de
+// documento en 002 y no se incluye.
 var lenguajes = map[string]diagrams.Lenguaje{
-	".dbml": diagrams.LenguajeDBML,
+	".dbml":     diagrams.LenguajeDBML,
+	".mmd":      diagrams.LenguajeMermaid,
+	".mermaid":  diagrams.LenguajeMermaid,
+	".puml":     diagrams.LenguajeSecuencias,
+	".plantuml": diagrams.LenguajeSecuencias,
+	".bpmn":     diagrams.LenguajeBPMN,
+}
+
+// Texto es el texto con que la capa de documentos abre los bytes de un
+// archivo: un .bpmn se decodifica con xmlsafe.Decodificar (ISO-8859-1) salvo
+// que no se pueda o solo haya un BOM de UTF-8; el resto, tal cual. Refleja
+// documents.textoDeArchivo (008 T016) y la prueba comprueba que coinciden.
+func Texto(ruta string, datos []byte) string {
+	if strings.ToLower(filepath.Ext(ruta)) != ".bpmn" {
+		return string(datos)
+	}
+	t, err := xmlsafe.Decodificar(datos)
+	if err != nil || bytes.HasPrefix(datos, []byte{0xEF, 0xBB, 0xBF}) && t == string(datos[3:]) {
+		return string(datos)
+	}
+	return t
 }
 
 // Lenguaje devuelve el lenguaje de un archivo del corpus, o false si aún no
