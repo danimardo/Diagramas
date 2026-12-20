@@ -18,32 +18,52 @@
   const p = usarPuertosEspacio();
   let lectura = $state(false);
   let escritura = $state(false);
+  // Hasta conocer los permisos actuales no se marca ni se aplica: aplicar el
+  // estado inicial (todo desmarcado) revocaría la confianza (UI-TEST-009).
+  let cargado = $state(false);
+  // Solo una apertura nueva o un proyecto distinto releen los permisos: una
+  // copia nueva del mismo proyecto no pisa lo que la persona ya marcó.
+  const id = $derived(proyecto.id);
+  let consulta = 0;
 
   $effect(() => {
     if (!open) return;
-    void p.proyectos.acceso(proyecto.id).then((a) => {
-      const r = a.recursos.find((x) => x.recurso === "proyecto");
-      lectura = r?.lectura ?? false;
-      escritura = r?.escritura ?? false;
-    }, () => {});
+    const n = ++consulta;
+    cargado = false;
+    void p.proyectos.acceso(id).then(
+      (a) => {
+        if (n !== consulta) return;
+        const r = a.recursos.find((x) => x.recurso === "proyecto");
+        lectura = r?.lectura ?? false;
+        escritura = r?.escritura ?? false;
+        cargado = true;
+      },
+      () => {
+        if (n !== consulta) return;
+        lectura = false;
+        escritura = false;
+        cargado = true;
+      },
+    );
   });
 
   async function aplicar() {
+    if (!cargado) return;
     await espacio.conceder(proyecto.id, "proyecto", lectura || escritura, escritura);
     open = false;
   }
 </script>
 
 <Dialog bind:open title={t("acceso.titulo", { nombre: proyecto.nombre })} closeLabel={t("comun.cancelar")} size="sm">
-  <fieldset class="permisos">
+  <fieldset class="permisos" aria-busy={!cargado}>
     <legend>{t("acceso.recurso")}</legend>
-    <Checkbox label={t("acceso.lectura")} bind:checked={lectura} disabled={escritura} />
-    <Checkbox label={t("acceso.escritura")} bind:checked={escritura} />
+    <Checkbox label={t("acceso.lectura")} bind:checked={lectura} disabled={!cargado || escritura} />
+    <Checkbox label={t("acceso.escritura")} bind:checked={escritura} disabled={!cargado} />
   </fieldset>
   <p class="nota">{t("acceso.nota")}</p>
   {#snippet footer()}
     <Button variant="secondary" onclick={() => (open = false)}>{t("comun.cancelar")}</Button>
-    <Button variant="primary" onclick={aplicar}>{t("acceso.aplicar")}</Button>
+    <Button variant="primary" disabled={!cargado} onclick={aplicar}>{t("acceso.aplicar")}</Button>
   {/snippet}
 </Dialog>
 

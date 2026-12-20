@@ -43,6 +43,8 @@ export async function abrirDocumento(page: Page, proyecto: string): Promise<void
 export async function conceder(page: Page, proyecto: string, permisos: { lectura?: boolean; escritura?: boolean }): Promise<void> {
   await proyectoEnArbol(page, proyecto).getByRole("button", { name: "Revisar acceso…" }).click();
   const dialogo = page.getByRole("dialog", { name: `Acceso de ${proyecto}` });
+  // El diálogo no deja marcar ni aplicar hasta leer los permisos actuales.
+  await expect(dialogo.getByRole("button", { name: "Aplicar" })).toBeEnabled();
   for (const [nombre, valor] of [["Lectura", permisos.lectura], ["Escritura", permisos.escritura]] as const) {
     if (valor === undefined) continue;
     const casilla = dialogo.getByRole("checkbox", { name: nombre });
