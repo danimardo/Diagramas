@@ -126,3 +126,11 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | @types/node | 24.19.5 | MIT | Decidido por delegación el 19-12-2026: tipos para las pruebas de Vitest que leen archivos y para `vite.config.ts`. Línea 24, la del Node instalado (v24.22.2). Solo desarrollo. |
 | Lucide (trazos de iconos) | Los del sistema de diseño de origen | ISC | 70 iconos lineales copiados en `frontend/src/design-system/icons/catalog.ts`; sin paquete npm. |
 | Node.js empaquetado (003, D-003-2) | 24.24.0 (LTS «Krypton», publicada el 07-12-2026) | MIT | Decidido por delegación (19-12-2026). Fuente: [índice oficial de versiones](https://nodejs.org/dist/index.json). Motor JS como proceso auxiliar de `internal/engines/js` (003 T011). En desarrollo y pruebas se usa el Node 24.22.2 del PATH. La preparación del binario empaquetado junto al ejecutable queda pendiente. |
+
+## Instalado y fijado el 20-12-2026 (009 T001 y T014)
+
+Fuente: registro de npm (`npm view mermaid dist-tags`, 20-12-2026: `latest` es 13.0.0) y licencias de cada `package.json` instalado.
+
+| Componente | Versión | Licencia | Notas |
+|---|---|---|---|
+| mermaid | 13.0.0 | MIT | `motores/js/package.json`, solo en el paquete JS del anfitrión de 003. Trae 34 paquetes de diagrama de primera parte (`@mermaid-js/diagram-*` 13.0.0, MIT), `@mermaid-js/core`, `@mermaid-js/mermaid-base` y `@mermaid-js/shared` 13.0.0 (MIT), sin otras dependencias. El paquete de producción solo incluye la base y los 33 de las familias admitidas (D-009-1): quedan fuera zenuml, el renderizador de texto y los complementos de interacciones y de etiquetas HTML, que mermaid publica aparte y no se instalan. |

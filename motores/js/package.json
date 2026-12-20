@@ -6,6 +6,7 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@dbml/core": "13.1.1",
-    "bpmn-moddle": "10.4.0"
+    "bpmn-moddle": "10.4.0",
+    "mermaid": "13.0.0"
   }
 }

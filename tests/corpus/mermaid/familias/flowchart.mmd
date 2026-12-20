@@ -1,0 +1,5 @@
+flowchart TD
+  %% 009 · familia flowchart
+  pedido[Pedido] --> revisar{¿Válido?}
+  revisar -- sí --> enviar([Enviar])
+  revisar -- no --> rechazar[(Rechazo)]

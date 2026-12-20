@@ -1,0 +1,6 @@
+agentflow TB
+  flow equipo["Equipo"]
+    entrada["ciudad"]@{ shape: input, value: "Madrid" }
+    buscar["buscar"]@{ shape: tool, returns: "Informe" }
+    entrada --> buscar
+  end

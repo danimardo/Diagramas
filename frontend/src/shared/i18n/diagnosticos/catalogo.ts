@@ -29,6 +29,17 @@ const es = {
   "diag.BPMN-NO-SE-EJECUTA": "Contenido ejecutable de «{elemento}»: se conserva como texto y no se ejecuta ni se carga.",
   "diag.BPMN-ELEMENTO-NO-ADMITIDO": "El elemento «{nombre}» no se admite; se conserva en la fuente.",
   "diag.BPMN-TEXTO-NO-RECONOCIDO": "La línea {linea} no es un carril, un nodo ni un flujo BPMN.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "Esta familia no está admitida: «{familia}» depende de un renderizador externo que la aplicación no incluye. El texto no se modifica.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "No se reconoce el tipo de diagrama Mermaid de la cabecera. El texto no se modifica.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "Se ignora la configuración «{clave}»: solo la aplicación puede cambiarla.",
+  "diag.MMD-ENLACE-RECHAZADO": "Se quita este enlace: solo se admiten enlaces relativos.",
+  "diag.MMD-CLICK-IGNORADO": "Se ignora este «click» con llamada: los diagramas no ejecutan código.",
+  "diag.MMD-HTML-IGNORADO": "El HTML de esta etiqueta se muestra como texto y no se interpreta.",
+  "diag.MMD-RECURSO-REMOTO": "Se quita esta imagen remota: el diagrama no accede a la red.",
+  "diag.MMD-SINTAXIS": "Error de sintaxis Mermaid ({aviso}).",
+  "diag.MMD-AVISO": "Mermaid ha ignorado parte del diagrama ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "Mermaid calcula la distribución.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "Esta familia solo se visualiza: sus elementos no están ligados al texto.",
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -60,6 +71,17 @@ const en: Record<keyof typeof es, string> = {
   "diag.BPMN-NO-SE-EJECUTA": "Executable content of “{elemento}”: kept as text and never run or loaded.",
   "diag.BPMN-ELEMENTO-NO-ADMITIDO": "The element “{nombre}” is not supported; it is kept in the source.",
   "diag.BPMN-TEXTO-NO-RECONOCIDO": "Line {linea} is not a BPMN lane, node or flow.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "This family is not supported: “{familia}” depends on an external renderer that the application does not include. The text is not changed.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "The Mermaid diagram type in the header is not recognised. The text is not changed.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "The “{clave}” setting is ignored: only the application can change it.",
+  "diag.MMD-ENLACE-RECHAZADO": "This link is removed: only relative links are allowed.",
+  "diag.MMD-CLICK-IGNORADO": "This “click” with a call is ignored: diagrams do not run code.",
+  "diag.MMD-HTML-IGNORADO": "The HTML in this label is shown as text and not interpreted.",
+  "diag.MMD-RECURSO-REMOTO": "This remote image is removed: the diagram does not access the network.",
+  "diag.MMD-SINTAXIS": "Mermaid syntax error ({aviso}).",
+  "diag.MMD-AVISO": "Mermaid ignored part of the diagram ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "Mermaid calculates the layout.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "This family can only be viewed: its elements are not linked to the text.",
 };
 
 const pt: Record<keyof typeof es, string> = {
@@ -91,6 +113,17 @@ const pt: Record<keyof typeof es, string> = {
   "diag.BPMN-NO-SE-EJECUTA": "Conteúdo executável de «{elemento}»: conserva-se como texto e nunca é executado nem carregado.",
   "diag.BPMN-ELEMENTO-NO-ADMITIDO": "O elemento «{nombre}» não é suportado; conserva-se na fonte.",
   "diag.BPMN-TEXTO-NO-RECONOCIDO": "A linha {linea} não é uma raia, um nó nem um fluxo BPMN.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "Esta família não é suportada: «{familia}» depende de um renderizador externo que a aplicação não inclui. O texto não é alterado.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "O tipo de diagrama Mermaid do cabeçalho não é reconhecido. O texto não é alterado.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "A configuração «{clave}» é ignorada: só a aplicação a pode alterar.",
+  "diag.MMD-ENLACE-RECHAZADO": "Esta ligação é removida: só são permitidas ligações relativas.",
+  "diag.MMD-CLICK-IGNORADO": "Este «click» com chamada é ignorado: os diagramas não executam código.",
+  "diag.MMD-HTML-IGNORADO": "O HTML desta etiqueta é mostrado como texto e não é interpretado.",
+  "diag.MMD-RECURSO-REMOTO": "Esta imagem remota é removida: o diagrama não acede à rede.",
+  "diag.MMD-SINTAXIS": "Erro de sintaxe Mermaid ({aviso}).",
+  "diag.MMD-AVISO": "O Mermaid ignorou parte do diagrama ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "O Mermaid calcula a disposição.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "Esta família só pode ser visualizada: os seus elementos não estão ligados ao texto.",
 };
 
 const fr: Record<keyof typeof es, string> = {
@@ -122,6 +155,17 @@ const fr: Record<keyof typeof es, string> = {
   "diag.BPMN-NO-SE-EJECUTA": "Contenu exécutable de « {elemento} » : conservé comme texte, jamais exécuté ni chargé.",
   "diag.BPMN-ELEMENTO-NO-ADMITIDO": "L’élément « {nombre} » n’est pas pris en charge ; il est conservé dans la source.",
   "diag.BPMN-TEXTO-NO-RECONOCIDO": "La ligne {linea} n’est ni un couloir, ni un nœud, ni un flux BPMN.",
+  "diag.MMD-FAMILIA-NO-ADMITIDA": "Cette famille n’est pas prise en charge : « {familia} » dépend d’un moteur de rendu externe que l’application n’inclut pas. Le texte n’est pas modifié.",
+  "diag.MMD-FAMILIA-DESCONOCIDA": "Le type de diagramme Mermaid de l’en-tête n’est pas reconnu. Le texte n’est pas modifié.",
+  "diag.MMD-CONFIGURACION-INSEGURA": "Le réglage « {clave} » est ignoré : seule l’application peut le modifier.",
+  "diag.MMD-ENLACE-RECHAZADO": "Ce lien est retiré : seuls les liens relatifs sont admis.",
+  "diag.MMD-CLICK-IGNORADO": "Ce « click » avec appel est ignoré : les diagrammes n’exécutent pas de code.",
+  "diag.MMD-HTML-IGNORADO": "Le HTML de cette étiquette est affiché comme texte et n’est pas interprété.",
+  "diag.MMD-RECURSO-REMOTO": "Cette image distante est retirée : le diagramme n’accède pas au réseau.",
+  "diag.MMD-SINTAXIS": "Erreur de syntaxe Mermaid ({aviso}).",
+  "diag.MMD-AVISO": "Mermaid a ignoré une partie du diagramme ({aviso}).",
+  "diag.MMD-EDICION-DISTRIBUCION-AUTOMATICA": "Mermaid calcule la disposition.",
+  "diag.MMD-EDICION-SOLO-VISUALIZACION": "Cette famille ne peut qu’être affichée : ses éléments ne sont pas liés au texte.",
 };
 
 export const diagnosticos = { es, en, pt, fr };
