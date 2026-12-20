@@ -33,7 +33,7 @@ description: "Tareas de 011 Intercambio y exportación"
   **Estado (20-12-2026):** hecho salvo la comparación con el lienzo, pendiente porque 005 aún no tiene lienzo; umbral propuesto en [R-007](research.md). Licencia, escenas, fuentes y memoria registradas.
 - [ ] T002 Reserva humana: confirmar la incorporación de tdewolff/canvas con el resultado de T001 y fijar su versión en `docs/versiones.md`.
   **Estado (20-12-2026):** detenida por la regla delegada; pendiente del promotor. El grafo transitivo incluye LGPL-2.1, GUST, Knuth y un módulo sin licencia ([R-007](research.md)). No se añade a `go.mod`.
-- [ ] T003 [P] Crear en `tests/corpus/intercambio/` el corpus de Draw.io (comprimido, sin comprimir y hostil) y de SQL por dialecto (CREATE, ALTER, INSERT, bloques `$$` y una sentencia inválida).
+- [x] T003 [P] Crear en `tests/corpus/intercambio/` el corpus de Draw.io (comprimido, sin comprimir y hostil) y de SQL por dialecto (CREATE, ALTER, INSERT, bloques `$$` y una sentencia inválida).
 
 ---
 
@@ -93,10 +93,12 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### SQL y DDL (RF-068, RF-117)
 
-- [ ] T017 [P] [US1] Escribir en rojo y con fuzzing en `internal/interchange/sql/divisor_test.go` las pruebas del divisor de sentencias: comillas, comentarios y bloques `$$`; `INSERT`, `UPDATE` y `DELETE` descartados con aviso; error en su línea; nada ejecutado.
+- [x] T017 [P] [US1] Escribir en rojo y con fuzzing en `internal/interchange/sql/divisor_test.go` las pruebas del divisor de sentencias: comillas, comentarios y bloques `$$`; `INSERT`, `UPDATE` y `DELETE` descartados con aviso; error en su línea; nada ejecutado.
 - [ ] T018 [US1] Implementar en `internal/interchange/sql/` el divisor, la detección del dialecto y el análisis por sentencia con @dbml/core en el anfitrión JS (PostgreSQL, SQL Server y MySQL; MariaDB como MySQL), hasta pasar T017.
-- [ ] T019 [US1] Escribir en rojo y después implementar en `internal/interchange/sql/sqlite/` el analizador y el emisor propios de SQLite, limitados a `CREATE TABLE`, `CREATE INDEX` y claves (D-011-3).
+  **Estado (20-12-2026):** hecho el divisor y la detección del dialecto en Go (`internal/interchange/sql`). Pendiente el análisis por sentencia con @dbml/core: necesita una entrada en `motores/js/entradas/`.
+- [x] T019 [US1] Escribir en rojo y después implementar en `internal/interchange/sql/sqlite/` el analizador y el emisor propios de SQLite, limitados a `CREATE TABLE`, `CREATE INDEX` y claves (D-011-3).
 - [ ] T020 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/interchange/ddl/` la exportación de DDL por dialecto, con la prueba de reimportación de CA-117: las claves coinciden y la relación lógica no aparece.
+  **Estado (20-12-2026):** hecho `internal/interchange/ddl` (esquema neutro, `Exportar`, cabecera e identificadores) con el emisor de SQLite y la reimportación de CA-117 en SQLite. Pendientes los emisores de PostgreSQL, SQL Server y MySQL con @dbml/core (entrada JS).
 - [ ] T021 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/importacion.go` (`ImportacionService`), con `ImportacionPropuesta` sin efectos hasta confirmar (`data-model.md`).
 
 ### Interfaz
@@ -139,6 +141,9 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [ ] T026 Antes de T014: el caso de uso de exportación (temporal, estados de RF-118) vive en `internal/exporting` con prueba primero; `services/exportacion.go` solo adapta. 012 depende de esta tarea (R2-02).
 - [ ] T027 Tras el piloto T001: registrar en `research.md` y `docs/versiones.md` que tdewolff/canvas sustituye al auxiliar Rust aprobado (svg2pdf y resvg), que queda como alternativa si el piloto falla (R2-07).
 - [ ] T028 Con T020: prueba en rojo con identificadores hostiles por dialecto (comillas, `;`, saltos de línea, `--`, `]]`, longitud) en el DDL y en sus comentarios y cabecera (R2-09).
+  **Estado (20-12-2026):** hecho para la cabecera, los comentarios y el entrecomillado de los cinco dialectos en Go; falta repetirlo sobre la salida de @dbml/core cuando exista.
 - [ ] T029 Antes de T014: lector SVG propio en `internal/exporting/svg` (trazados, texto, formas básicas y transformaciones) para PDF y PNG de Mermaid; piloto con el SVG de 009 (R2-29).
 - [ ] T030 Con T018: piloto en rojo con `ALTER` aislado, bloques `$$` y ejecución de `@dbml/core` en QuickJS sin Node; la fusión de resultados parciales se hace en Go (R2-28).
-- [ ] T031 Con T019: Go filtra las relaciones lógicas antes de generar DBML; prueba con el modelo de 006 (R2-40).
+  **Estado (20-12-2026):** pendiente; el piloto con QuickJS y la entrada JS quedan fuera de la zona de esta copia (`motores/**`).
+- [x] T031 Con T019: Go filtra las relaciones lógicas antes de generar DBML; prueba con el modelo de 006 (R2-40).
+  **Estado (20-12-2026):** el filtro está en `ddl.DesdeModelo`, por el que pasa cualquier emisor (también el futuro de @dbml/core, que recibirá el DBML generado desde el esquema ya filtrado).
