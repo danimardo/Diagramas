@@ -1,0 +1,20 @@
+// Corpus de 010: comentarios y formato que la edición gráfica conserva ñ😀
+Table clientes {
+  id integer [pk] // clave
+  nombre   varchar(80)   [not null]
+  /* bloque
+     de comentario */
+  email varchar
+}
+
+Table pedidos {
+  id int [pk]
+  cliente_id integer [ref: > clientes.id]
+  total decimal(10,2) // importe
+}
+
+// Los clientes también aparecen en esta nota: clientes
+Table productos {
+  id int [pk]
+  nombre varchar
+}
