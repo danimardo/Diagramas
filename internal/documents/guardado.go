@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io/fs"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"diagramas/internal/validation"
+	"diagramas/internal/xmlsafe"
 )
 
 // Sistema es el acceso a archivos que usa el guardado, sustituible en las
@@ -336,7 +338,7 @@ func (a *Almacen) ResolverConflicto(ctx context.Context, id string, accion Accio
 			return Instantanea{}, err
 		}
 		d.mu.Lock()
-		d.reemplazarTexto(string(datos), OrigenCodigo)
+		d.reemplazarTexto(textoDeArchivo(d.tipo, datos), OrigenCodigo)
 		d.base, d.conflicto, d.estado = h, Huella{}, Limpio
 		inst := d.instantanea()
 		evs := []Evento{{Tipo: EventoRevision, DocumentoID: d.id, Revision: d.revision, Origen: OrigenCodigo}, d.eventoEstado()}
@@ -431,4 +433,20 @@ func (a *Almacen) GuardarVarios(ctx context.Context, ids []string) []ResultadoVa
 		res = append(res, ResultadoVarios{DocumentoID: id, Resultado: r, Error: err})
 	}
 	return res
+}
+
+// textoDeArchivo convierte los bytes leídos del disco en el texto del
+// documento. Un .bpmn pasa por xmlsafe.Decodificar para admitir ISO-8859-1
+// (008 T016). Si no se puede decodificar (otra codificación, UTF-8 no válido)
+// o solo hay un BOM de UTF-8, se conserva el texto tal cual: el motor lo
+// diagnostica y el guardado no altera el archivo. La escritura no recodifica.
+func textoDeArchivo(tipo string, datos []byte) string {
+	if tipo != "bpmn" {
+		return string(datos)
+	}
+	t, err := xmlsafe.Decodificar(datos)
+	if err != nil || bytes.HasPrefix(datos, []byte{0xEF, 0xBB, 0xBF}) && t == string(datos[3:]) {
+		return string(datos)
+	}
+	return t
 }
