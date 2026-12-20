@@ -112,7 +112,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T023 Antes de T009: en `plan.md`, la comprobación de solo lectura queda pendiente del piloto; pruebas de que la sesión rechaza escrituras donde el motor lo permite (pgx con `default_transaction_read_only`) y documentación de los motores sin garantía, donde la barrera es la lista fija de consultas (R2-20).
+- [x] T023 Antes de T009: en `plan.md`, la comprobación de solo lectura queda pendiente del piloto; pruebas de que la sesión rechaza escrituras donde el motor lo permite (pgx con `default_transaction_read_only`) y documentación de los motores sin garantía, donde la barrera es la lista fija de consultas (R2-20).
 - [x] T024 Con T007: lista blanca de parámetros por motor; rechazar `PWD`, `Password` y opciones de sesión; aplicar la sesión de solo lectura después de los parámetros del usuario; pruebas con cadenas hostiles (R2-21).
 - [x] T025 Con T009: piloto de SQLite en solo lectura con WAL, diario en caliente e `immutable`; documentar el comportamiento y el mensaje de «no se puede leer» (R2-22).
 - [x] T026 Con T015: la huella sensible incluye la zona horaria del equipo en producción; 013 es su único dueño y 014 la consume (R2-32).
