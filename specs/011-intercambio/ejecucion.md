@@ -17,6 +17,13 @@ Registro de la prueba primero (TST-002), de los pilotos y de las comprobaciones.
 | 20-12-2026 | T020, T028 | — | Parte JS pendiente | Los emisores de PostgreSQL, SQL Server y MySQL con @dbml/core necesitan una entrada en `motores/js/entradas/` (fuera de zona). `ddl.Exportar` devuelve `DDL-DIALECTO-NO-ADMITIDO` para ellos hasta que se registren. La prueba hostil de T028 debe repetirse sobre su salida. |
 | 20-12-2026 | T015, T016 | — | Decidido por delegación | Draw.io reutiliza `internal/xmlsafe` (revisión de 008) también para el XML descomprimido. Tope de descompresión 16 MiB y proporción 100:1 (D-002-2, valores propuestos). Se bloquean con `DRAWIO-CONTENIDO-ACTIVO` los enlaces `javascript:`, `vbscript:` y `data:`, el HTML con scripts, manejadores, `img`, `iframe` y afines, y las imágenes que no estén incrustadas como PNG, JPEG, GIF o WebP (recurso remoto). Una tabla se recupera solo si es un `swimlane` con `stackLayout` y todas sus filas son «nombre: tipo»; una relación, solo con flechas ER en ambos extremos entre columnas de tablas recuperadas. La semántica BPMN no se recupera en esta iteración: sus formas quedan como gráficos con la pérdida `forma-desconocida`. La exportación escribe colores del tema claro (pérdida `estilo`) y declara siempre la pérdida `semantica`. El corpus se corrigió para que la flecha «muchos» esté en el origen de la clave foránea. |
 
+Decidido por delegación (20-12-2026), T009 y T010:
+
+- Una unidad de escena es un píxel CSS (25,4/96 mm). Margen de 10 mm. Texto relevante nominal de 12 unidades (9 pt a escala natural). Si el texto natural es menor que el umbral, el umbral efectivo de legibilidad a escala natural es el natural, para no forzar detalles en escenas que ya se leen a escala 1.
+- Modo automático (sin `--fit` ni `--tile`): una página sin ampliar si el texto es legible; si no, vista general a escala de ajuste y detalles en mosaico con el texto en el umbral (RF-039). La orientación automática elige la que da más escala.
+- Tope de 500 páginas por salida (`EXP-TOPE-SUPERADO`, campo `paginas`). Imagen: escala 2x por omisión, una sola de escala, ancho, alto o DPI; lado máximo 65535 px; aviso a partir de 300 MB estimados y tope de 1 GB (research.md R-007).
+- Plantillas: logotipo solo PNG o JPEG relativo al proyecto; tipografías limitadas a Inter y JetBrains Mono; marcadores `{titulo}`, `{descripcion}`, `{autor}`, `{fecha}`, `{pagina}` y `{paginas}`. Los nombres y colores de las tres plantillas son propios, sin activos de marca.
+
 ## Rojo previo y verde
 
 | Fecha | Tareas | Comando | Resultado | Notas |
@@ -40,10 +47,3 @@ Registro de la prueba primero (TST-002), de los pilotos y de las comprobaciones.
 | 20-12-2026 | T008, T009 | `go test -race -count=1 ./internal/export/...` | PASS | Banderas `--fit` con `--tile` y con `--scale` rechazadas; umbral 7, 10 y 14 válidos y 6,9 y 14,1 no; mosaico con solape de 10 mm, cobertura completa y marcas recíprocas en ambas páginas; ajuste ilegible con aviso `EXP-TEXTO-ILEGIBLE`; modo automático con vista general y detalles al umbral; tope de 500 páginas; dimensiones de imagen 2x, `--width` proporcional y aviso o tope de memoria con la fórmula del piloto; `PlanExportacion` sin escribir. |
 | 20-12-2026 | T010 | `go test ./internal/export/` | FAIL: `undefined: export.Plantillas` | Rojo esperado. |
 | 20-12-2026 | T010 | `go test -race -count=1 ./internal/export/...` y `golangci-lint run ./internal/export/...` | PASS; 0 issues | Tres plantillas (`pizarra`, `sobria`, `tecnica`) incrustadas; rechazo de campos desconocidos, logotipo absoluto, raíz, UNC, con `..`, SVG o remoto, colores, tipografías no incrustadas, marcadores desconocidos y autor largo. |
-
-Decidido por delegación (20-12-2026), T009 y T010:
-
-- Una unidad de escena es un píxel CSS (25,4/96 mm). Margen de 10 mm. Texto relevante nominal de 12 unidades (9 pt a escala natural). Si el texto natural es menor que el umbral, el umbral efectivo de legibilidad a escala natural es el natural, para no forzar detalles en escenas que ya se leen a escala 1.
-- Modo automático (sin `--fit` ni `--tile`): una página sin ampliar si el texto es legible; si no, vista general a escala de ajuste y detalles en mosaico con el texto en el umbral (RF-039). La orientación automática elige la que da más escala.
-- Tope de 500 páginas por salida (`EXP-TOPE-SUPERADO`, campo `paginas`). Imagen: escala 2x por omisión, una sola de escala, ancho, alto o DPI; lado máximo 65535 px; aviso a partir de 300 MB estimados y tope de 1 GB (research.md R-007).
-- Plantillas: logotipo solo PNG o JPEG relativo al proyecto; tipografías limitadas a Inter y JetBrains Mono; marcadores `{titulo}`, `{descripcion}`, `{autor}`, `{fecha}`, `{pagina}` y `{paginas}`. Los nombres y colores de las tres plantillas son propios, sin activos de marca.
