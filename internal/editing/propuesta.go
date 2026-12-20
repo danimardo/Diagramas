@@ -185,29 +185,6 @@ func (s *Servicio) Proponer(ctx context.Context, op OperacionGrafica) (Propuesta
 	return s.guardar(p), nil
 }
 
-// vinculable aplica RF-ACL-075: con la escena de una revisión anterior solo
-// se admite una operación cuyo elemento existe una sola vez entre los
-// fragmentos válidos de la revisión vigente.
-func (*Servicio) vinculable(ctx context.Context, e Editor, f languages.Fuente, id diagrams.ID) error {
-	if id == "" {
-		return validation.Nuevo(CodigoEscenaObsoleta, nil)
-	}
-	frags, err := e.Fragmentos(ctx, f)
-	if err != nil {
-		return err
-	}
-	n := 0
-	for _, x := range frags {
-		if x.ElementoID == id {
-			n++
-		}
-	}
-	if n != 1 {
-		return validation.Nuevo(CodigoEscenaObsoleta, nil)
-	}
-	return nil
-}
-
 func (s *Servicio) guardar(p *Propuesta) Propuesta {
 	s.mu.Lock()
 	defer s.mu.Unlock()

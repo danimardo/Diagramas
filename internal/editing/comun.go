@@ -106,23 +106,6 @@ func verificacionFallida(motivo string) error {
 	return validation.Nuevo(CodigoVerificacionFalla, map[string]string{"motivo": motivo})
 }
 
-// solapaError indica si [desde, hasta) se solapa con el rango de algún
-// diagnóstico de error. Un error sin rango afecta a toda la fuente.
-func solapaError(ds []diagrams.Diagnostico, desde, hasta int) bool {
-	for _, d := range ds {
-		if d.Gravedad != diagrams.Error {
-			continue
-		}
-		if d.Rango == nil {
-			return true
-		}
-		if d.Rango.Desde < hasta && desde < d.Rango.Hasta || d.Rango.Desde == d.Rango.Hasta && desde <= d.Rango.Desde && d.Rango.Desde < hasta {
-			return true
-		}
-	}
-	return false
-}
-
 func parametro(op OperacionGrafica, clave string) string { return op.Parametros[clave] }
 
 func ambigua(motivo string) error {
