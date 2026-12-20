@@ -23,6 +23,8 @@ var superficie = map[string][]string{
 	"RenderizadoService": {"Cancelar", "Resultado", "Solicitar"},
 	// 004 · contracts/servicios.md
 	"BusquedaService": {"Buscar", "Cancelar", "Resultado"},
+	// 013 · contracts/servicios.md
+	"ConexionesService": {"Actividad", "Autorizar", "Borrar", "Categorias", "Credenciales", "Guardar", "GuardarCategoria", "Listar", "Olvidar", "Probar", "Suspender"},
 }
 
 // ciclo son los métodos de ciclo de vida que Wails no expone como bindings.

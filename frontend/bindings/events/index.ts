@@ -24,6 +24,16 @@ export const AplicacionAbrir = "aplicacion:abrir";
 export const BusquedaProgreso = "busqueda:progreso";
 
 /**
+ * Name of the custom event "conexion:aviso".
+ */
+export const ConexionAviso = "conexion:aviso";
+
+/**
+ * Name of the custom event "conexion:estado".
+ */
+export const ConexionEstado = "conexion:estado";
+
+/**
  * Name of the custom event "documento:estado".
  */
 export const DocumentoEstado = "documento:estado";

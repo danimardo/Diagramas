@@ -126,7 +126,7 @@ func TestPorDefectoYPersistencia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = b.Autorizar("proyecto-a", g.ID, []string{"L-V 08:00"}); err != nil {
+	if err = b.Autorizar("proyecto-a", g.ID, []string{"L-V 08:00"}, ""); err != nil {
 		t.Fatal(err)
 	}
 	if err = b.Cerrar(); err != nil {
@@ -218,7 +218,7 @@ func TestAutorizacionPorProyectoEInvalidacion(t *testing.T) { // RF-124, CA-124,
 	if ok, motivo := e.b.AutomaticaPermitida("A", g.ID); ok || motivo != MotivoSinAutorizacion {
 		t.Fatalf("producción sin aceptar: %v %s", ok, motivo)
 	}
-	if err := e.b.Autorizar("A", g.ID, []string{"diario 07:00"}); err != nil {
+	if err := e.b.Autorizar("A", g.ID, []string{"diario 07:00"}, ""); err != nil {
 		t.Fatal(err)
 	}
 	if ok, _ := e.b.AutomaticaPermitida("A", g.ID); !ok {
@@ -245,7 +245,7 @@ func TestAutorizacionPorProyectoEInvalidacion(t *testing.T) { // RF-124, CA-124,
 	if ok, motivo := e.b.AutomaticaPermitida("A", g.ID); ok || motivo != MotivoHuellaCambiada {
 		t.Fatalf("tras cambio sensible: %v %s", ok, motivo)
 	}
-	if err = e.b.Autorizar("A", g.ID, []string{"diario 07:00"}); err != nil {
+	if err = e.b.Autorizar("A", g.ID, []string{"diario 07:00"}, ""); err != nil {
 		t.Fatal(err)
 	}
 	// T026: un cambio de zona del equipo invalida en producción.
@@ -282,7 +282,7 @@ func TestAutorizacionPorProyectoEInvalidacion(t *testing.T) { // RF-124, CA-124,
 	if ok, motivo := e.b.AutomaticaPermitida("A", d.ID); ok || motivo != MotivoSinAutorizacion {
 		t.Fatalf("pasada a producción: %v %s", ok, motivo)
 	}
-	if err := e.b.Autorizar("A", "inexistente", nil); codigo(err) != CodigoNoEncontrada {
+	if err := e.b.Autorizar("A", "inexistente", nil, ""); codigo(err) != CodigoNoEncontrada {
 		t.Fatalf("autorizar inexistente: %v", err)
 	}
 }

@@ -13,16 +13,16 @@ import (
 const (
 	// CodigoSinCredenciales: comprobación automática sin credenciales; se
 	// omite y deja un aviso, sin diálogo ni robo del foco.
-	CodigoSinCredenciales = "CNX-SIN-CREDENCIALES" //nolint:gosec // código de error, no una credencial
+	CodigoSinCredenciales = "CON-SIN-CREDENCIALES" //nolint:gosec // código de error, no una credencial
 	// CodigoPedirCredenciales: acción de la persona sin credenciales; la
 	// interfaz abre el diálogo (UI-SCR-027).
-	CodigoPedirCredenciales = "CNX-PEDIR-CREDENCIALES" //nolint:gosec // código de error, no una credencial
+	CodigoPedirCredenciales = "CON-PEDIR-CREDENCIALES" //nolint:gosec // código de error, no una credencial
 	// CodigoDestinoCambiado: el destino cambió y la credencial no se envía
 	// hasta confirmarlo (A-16).
-	CodigoDestinoCambiado = "CNX-DESTINO-CAMBIADO"
+	CodigoDestinoCambiado = "CON-DESTINO-CAMBIADO"
 	// CodigoLlavero: el almacén seguro no está disponible o rechazó la
 	// operación.
-	CodigoLlavero = "CNX-LLAVERO"
+	CodigoLlavero = "CRED-ALMACEN-NO-DISPONIBLE"
 )
 
 // Origen de la petición de credenciales.
@@ -71,27 +71,35 @@ func llavero(err error) error {
 }
 
 // Usar guarda el secreto para la sesión. Con consentimiento, también en el
-// llavero, y devuelve la referencia que la conexión debe guardar.
+// llavero, y devuelve la referencia que la conexión debe guardar. Si el
+// llavero falla, el secreto queda solo en la sesión y se devuelve
+// CodigoLlavero.
 func (cr *Credenciales) Usar(c Conexion, secreto string, guardar bool) (string, error) {
-	ref := ""
-	if guardar {
-		ref = c.CredencialRef
-		if ref == "" {
-			ref = credentials.NuevaReferencia()
-		}
-		if err := cr.llavero.Guardar(ref, secreto); err != nil {
-			if validation.Es(err, credentials.CodigoSecretoNoValido) {
-				return "", noValida("secreto")
-			}
-			return "", &Error{Codigo: CodigoLlavero}
-		}
+	if secreto == "" || len(secreto) > credentials.MaxSecreto {
+		return "", noValida("secreto")
 	}
 	cr.mu.Lock()
-	defer cr.mu.Unlock()
 	if anterior, ok := cr.sesion[c.ID]; ok {
 		anterior.secreto.Borrar()
 	}
 	cr.sesion[c.ID] = deSesion{secreto: connectors.NuevoSecreto(secreto), destino: HuellaDestino(c)}
+	cr.mu.Unlock()
+	if !guardar {
+		return "", nil
+	}
+	ref := c.CredencialRef
+	if ref == "" {
+		ref = credentials.NuevaReferencia()
+	}
+	if cr.llavero == nil {
+		return "", &Error{Codigo: CodigoLlavero}
+	}
+	if err := cr.llavero.Guardar(ref, secreto); err != nil {
+		if validation.Es(err, credentials.CodigoSecretoNoValido) {
+			return "", noValida("secreto")
+		}
+		return "", &Error{Codigo: CodigoLlavero}
+	}
 	return ref, nil
 }
 
@@ -119,6 +127,9 @@ func (cr *Credenciales) Obtener(c Conexion, origen Origen) (*connectors.Secreto,
 	if c.CredencialRef != "" {
 		if c.DestinoCredencial != destino {
 			return nil, &Error{Codigo: CodigoDestinoCambiado}
+		}
+		if cr.llavero == nil {
+			return nil, &Error{Codigo: CodigoLlavero}
 		}
 		v, err := cr.llavero.Leer(c.CredencialRef)
 		if err == nil {
@@ -149,6 +160,9 @@ func (cr *Credenciales) Retirar(c Conexion) error {
 	cr.Olvidar(c.ID)
 	if c.CredencialRef == "" {
 		return nil
+	}
+	if cr.llavero == nil {
+		return &Error{Codigo: CodigoLlavero}
 	}
 	if err := cr.llavero.Olvidar(c.CredencialRef); err != nil {
 		return &Error{Codigo: CodigoLlavero}

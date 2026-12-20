@@ -117,11 +117,16 @@ func TestCredencialEnLlaveroConConsentimiento(t *testing.T) { // CA-CONEX-02
 	}
 	// Llavero no disponible: error estable sin secreto.
 	llavero.Rechazar = true
-	_, err = NuevasCredenciales(llavero).Usar(c, secretoSembrado, true)
+	cr4 := NuevasCredenciales(llavero)
+	_, err = cr4.Usar(c, secretoSembrado, true)
 	if codigo(err) != CodigoLlavero {
 		t.Fatalf("llavero rechazado: %v", err)
 	}
 	sinSecreto(t, "el error", err)
+	// Queda solo en la sesión (contracts/servicios.md).
+	if s, err := cr4.Obtener(c, OrigenManual); err != nil || s.Valor() != secretoSembrado {
+		t.Fatalf("sin llavero no quedó en la sesión: %v", err)
+	}
 }
 
 func TestCredencialNoViajaAOtroDestino(t *testing.T) { // CA-CONEX-08a, A-16

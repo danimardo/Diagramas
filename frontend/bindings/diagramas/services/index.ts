@@ -3,6 +3,7 @@
 
 import * as AplicacionService from "./aplicacionservice.js";
 import * as BusquedaService from "./busquedaservice.js";
+import * as ConexionesService from "./conexionesservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
@@ -15,6 +16,7 @@ import * as SesionService from "./sesionservice.js";
 export {
     AplicacionService,
     BusquedaService,
+    ConexionesService,
     CopiasService,
     DocumentosService,
     HistorialService,
@@ -33,16 +35,21 @@ export type {
     AlcanceDTO,
     AlmacenEstadoEventoDTO,
     AparienciaEventoDTO,
+    AutorizacionDTO,
     BorradorDTO,
     BusquedaProgresoEventoDTO,
     CambioDTO,
     CambioPreferenciaDTO,
     CambiosDTO,
+    CategoriaDTO,
     CerrarDTO,
     CerrarVentanaEventoDTO,
     ClaveDTO,
     CoincidenciaDTO,
     ConcederDTO,
+    ConexionAvisoEventoDTO,
+    ConexionDTO,
+    ConexionEstadoEventoDTO,
     ConsultaBusquedaDTO,
     ConvertirDTO,
     CopiaDTO,
@@ -60,13 +67,18 @@ export type {
     EscenaListaEventoDTO,
     EstadoAplicacionDTO,
     EventoFrontendDTO,
+    FiltroActividadDTO,
     GrupoBusquedaDTO,
+    GuardadoConexionDTO,
     GuardarComoDTO,
+    InfoServidorDTO,
+    LecturaCatalogoDTO,
     MenuAccionEventoDTO,
     MotorDTO,
     NuevoDTO,
     OpcionesEscenaDTO,
     OperacionDTO,
+    ParametrosDTO,
     PendienteDTO,
     PermisoDTO,
     PestanaSesionDTO,

@@ -28,10 +28,14 @@ import (
 
 // Códigos de error estables.
 const (
-	CodigoNoValida     = "CNX-NO-VALIDA"
-	CodigoNoEncontrada = "CNX-NO-ENCONTRADA"
-	CodigoConfirmacion = "CNX-CONFIRMACION-REQUERIDA"
-	CodigoSoloLectura  = "CNX-SOLO-LECTURA"
+	CodigoNoValida     = "CON-NO-VALIDA"
+	CodigoNoEncontrada = "CON-NO-ENCONTRADA"
+	CodigoConfirmacion = "CON-SALIDA-PRODUCCION-SIN-CONFIRMAR"
+	CodigoSoloLectura  = "CON-SOLO-LECTURA"
+	CodigoClaseFija    = "CON-CLASE-INMUTABLE"
+	// CodigoSinAutorizacion: comprobación automática en producción sin
+	// autorización vigente (RF-CONEX-03).
+	CodigoSinAutorizacion = "CON-SIN-AUTORIZACION"
 )
 
 // Error con código estable y parámetros sin contenido de usuario.
@@ -488,9 +492,14 @@ func (b *Biblioteca) validar(c Conexion) error {
 // (RF-CONEX-04). Sacarla de una categoría de producción exige Mover con
 // confirmación.
 func (b *Biblioteca) Guardar(c Conexion) (Conexion, Cambio, error) {
+	return b.GuardarConfirmado(c, nil)
+}
+
+// GuardarConfirmado es Guardar con la confirmación de salida de producción.
+func (b *Biblioteca) GuardarConfirmado(c Conexion, conf *Confirmacion) (Conexion, Cambio, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.guardar(c, nil)
+	return b.guardar(c, conf)
 }
 
 func (b *Biblioteca) guardar(c Conexion, conf *Confirmacion) (Conexion, Cambio, error) {
@@ -659,8 +668,14 @@ func (b *Biblioteca) guardarAutorizacion(a AutorizacionAutomatica) error {
 }
 
 // Autorizar registra la aceptación explícita de comprobaciones automáticas
-// para el par proyecto y conexión, con sus horarios y la huella actual.
-func (b *Biblioteca) Autorizar(proyectoID, conexionID string, horarios []string) error {
+// para el par proyecto y conexión, con sus horarios, su zona IANA (vacía:
+// la del equipo) y la huella actual.
+func (b *Biblioteca) Autorizar(proyectoID, conexionID string, horarios []string, zona string) error {
+	if zona != "" {
+		if _, err := time.LoadLocation(zona); err != nil || len(zona) > maxTexto {
+			return noValida("zona")
+		}
+	}
 	if err := texto("proyectoId", proyectoID, true); err != nil {
 		return err
 	}
@@ -678,8 +693,11 @@ func (b *Biblioteca) Autorizar(proyectoID, conexionID string, horarios []string)
 	if !ok {
 		return &Error{Codigo: CodigoNoEncontrada, Campo: "conexion"}
 	}
+	if zona == "" {
+		zona = b.zona()
+	}
 	return b.guardarAutorizacion(AutorizacionAutomatica{ProyectoID: proyectoID, ConexionID: conexionID,
-		Horarios: slices.Clone(horarios), Zona: b.zona(), Huella: b.huella(c), AceptadaEn: b.reloj.Ahora().UTC()})
+		Horarios: slices.Clone(horarios), Zona: zona, Huella: b.huella(c), AceptadaEn: b.reloj.Ahora().UTC()})
 }
 
 // Suspender pausa las comprobaciones automáticas del par hasta el instante.
