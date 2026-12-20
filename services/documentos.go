@@ -10,6 +10,7 @@ import (
 
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
+	"diagramas/internal/policy"
 	"diagramas/internal/recovery"
 	"diagramas/internal/validation"
 )
@@ -214,6 +215,9 @@ func (s *DocumentosService) Abrir(ref AbrirDTO) (DocumentoDTO, error) {
 
 // Nuevo crea un documento sin ruta («Sin título N»).
 func (s *DocumentosService) Nuevo(n NuevoDTO) (DocumentoDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return DocumentoDTO{}, err
+	}
 	i, err := s.n.docs.Nuevo(n.Tipo)
 	if err != nil {
 		return DocumentoDTO{}, err
@@ -225,6 +229,9 @@ func (s *DocumentosService) Nuevo(n NuevoDTO) (DocumentoDTO, error) {
 // AplicarCambios aplica cambios sobre la revisión base y registra el paso
 // de deshacer. Con DOC-REVISION-OBSOLETA la vista vuelve a pedir el texto.
 func (s *DocumentosService) AplicarCambios(c CambiosDTO) (RevisionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return RevisionDTO{}, err
+	}
 	cambios := make([]documents.Cambio, len(c.Cambios))
 	for i, x := range c.Cambios {
 		cambios[i] = documents.Cambio{Desde: x.Desde, Hasta: x.Hasta, Texto: x.Texto}
@@ -270,11 +277,17 @@ func (s *DocumentosService) mover(ref RefDocumentoDTO, rehacer bool) (RevisionDT
 
 // Deshacer vuelve al paso anterior del deshacer persistente.
 func (s *DocumentosService) Deshacer(ref RefDocumentoDTO) (RevisionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return RevisionDTO{}, err
+	}
 	return s.mover(ref, false)
 }
 
 // Rehacer avanza al paso siguiente.
 func (s *DocumentosService) Rehacer(ref RefDocumentoDTO) (RevisionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return RevisionDTO{}, err
+	}
 	return s.mover(ref, true)
 }
 

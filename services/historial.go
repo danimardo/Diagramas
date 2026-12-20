@@ -6,6 +6,7 @@ import (
 	"diagramas/internal/clock"
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
+	"diagramas/internal/policy"
 )
 
 // EtiquetaPrevia marca el punto que se crea antes de restaurar.
@@ -105,6 +106,9 @@ func (s *HistorialService) Previsualizar(r PuntoRefDTO) (PrevisualizacionDTO, er
 // Restaurar sustituye el texto del documento abierto por el del punto, tras
 // crear un punto previo-a-operacion. Es un paso más de deshacer.
 func (s *HistorialService) Restaurar(r PuntoRefDTO) (RevisionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return RevisionDTO{}, err
+	}
 	ctx := context.Background()
 	prev, err := s.Previsualizar(r)
 	if err != nil {

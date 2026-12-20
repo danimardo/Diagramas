@@ -167,3 +167,10 @@ Regla: solo versiones con soporte vigente del fabricante a 19-12-2026 (sin conta
 | ODBC | Sin lista: depende del controlador instalado | — | Solo funciones de catálogo; no se comprueba la versión del servidor. |
 
 Imágenes de las bases de prueba (TST-006), todas locales y desechables: `postgres:18-alpine`, `mcr.microsoft.com/mssql/server:2022-latest`, `mysql:8.4` y `mariadb:11.8`. La etiqueta exacta y el resumen de cada imagen usada se anotan en `specs/013-conectores/ejecucion.md`.
+
+## Distribución y mantenimiento (016)
+
+| Componente | Versión | Licencia | Notas |
+|---|---|---|---|
+| Herramienta de licencias de terceros (D-016-2, T002) | Generador propio `internal/licenses` (`wails3 task licencias`), sin dependencia nueva, ejecutado con Go 1.27.5 y los `package-lock.json` v3 de npm 11.19.1 | Apache-2.0 (código propio) | Decidido por delegación (20-12-2026). Cubre Go (`go list -deps` del binario de escritorio con GOOS=windows, textos de la caché de módulos) y npm (`frontend/package-lock.json` con las dependencias de producción más el runtime de Svelte y Tailwind, que acaban en `dist`, y `motores/js/package-lock.json`). Funciona sin red. Salida: `terceros.json`, que el binario incrusta para «Acerca de» (RF-077, UI-SCR-025), y `AVISOS-DE-TERCEROS.txt`, que acompaña a NOTICE en el paquete. `tests/licencias` bloquea `verify` si una licencia no es compatible con Apache-2.0 o le falta su aviso. Alternativas descartadas: syft (Apache-2.0; ambos ecosistemas, pero binario externo que hay que descargar, licencias Go solo con opción de caché local y sin textos completos de las licencias identificadas), go-licenses (Apache-2.0; solo Go) y license-checker-rseidelsohn (BSD-3-Clause; solo npm). Ninguna es copyleft. No se consultó en red la última versión de las alternativas porque no se adoptan. |
+| golang.org/x/mod | v0.42.0 | BSD-3-Clause | Indirecta: la usa el actualizador de Wails 3.1.0 (`pkg/updater`) para comparar versiones. Ya figuraba en `go.sum`; `go mod tidy` la anota en `go.mod` (016 T010). |

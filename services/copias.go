@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"diagramas/internal/backups"
+	"diagramas/internal/policy"
 )
 
 // CrearCopiaDTO pide una copia de un proyecto abierto.
@@ -109,6 +110,9 @@ func (s *CopiasService) Verificar(r CopiaRefDTO) error {
 
 // Restaurar crea un proyecto independiente a partir de la copia.
 func (s *CopiasService) Restaurar(r RestaurarCopiaDTO) (RestauracionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return RestauracionDTO{}, err
+	}
 	ctx := context.Background()
 	c, err := s.n.copias.Buscar(ctx, r.CopiaID)
 	if err != nil {

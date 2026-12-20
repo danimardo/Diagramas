@@ -23,13 +23,13 @@ env:
 tasks:
   build:
     summary: Compila la aplicación de escritorio.
-    deps: [motores:js]
+    deps: [motores:js, licencias]
     cmds:
       - task: windows:build
 
   package:
     summary: Empaqueta una compilación de producción.
-    deps: [motores:js]
+    deps: [motores:js, licencias]
     cmds:
       - task: windows:package
 
@@ -97,6 +97,20 @@ tasks:
       - npm ci --no-audit --no-fund
       - node construir.mjs
 
+  licencias:
+    summary: Genera sin red el inventario de licencias de terceros (016, T016, D-016-2) en internal/licenses/generados (terceros.json, que el binario incrusta para «Acerca de», y AVISOS-DE-TERCEROS.txt, que acompaña a NOTICE en el paquete). Lee `go list -deps` (GOOS=windows) y los package-lock de frontend/ y motores/js/ con sus node_modules.
+    deps: [motores:js]
+    sources: ["go.mod", "go.sum", "frontend/package-lock.json", "motores/js/package-lock.json", "internal/licenses/**/*.go"]
+    generates: ["internal/licenses/generados/terceros.json", "internal/licenses/generados/AVISOS-DE-TERCEROS.txt"]
+    cmds:
+      - go run ./internal/licenses/generar
+
+  test:licencias:
+    summary: Falla si alguna licencia de terceros no es compatible con distribuir Diagramas bajo Apache-2.0, si le falta su aviso o si el inventario incrustado no está al día (016, T016, T036).
+    deps: [licencias]
+    cmds:
+      - go test -count=1 ./tests/licencias/...
+
   bindings:estables:
     summary: Regenera los bindings y falla si cambian (T023, contratos).
     cmds:
@@ -108,7 +122,7 @@ tasks:
 
   build:server:
     summary: Server build solo para pruebas de extremo a extremo (TST-001). Nunca se distribuye.
-    deps: [frontend:dist, motores:js]
+    deps: [frontend:dist, motores:js, licencias]
     cmds:
       - go build -tags server -o {{.SERVIDOR}} .
 
@@ -145,7 +159,7 @@ tasks:
 
   verify:paquete:
     summary: Comprueba que el binario de escritorio no contiene el modo servidor.
-    deps: [frontend:dist, motores:js]
+    deps: [frontend:dist, motores:js, licencias]
     cmds:
       - go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o .task/diagramas-paquete.exe .
       - cmd: |
@@ -178,6 +192,7 @@ tasks:
       - task: test:e2e
       - task: test:aislado
       - task: test:equivalencia
+      - task: test:licencias
       - task: verify:paquete
 
   piloto:dibujo:
