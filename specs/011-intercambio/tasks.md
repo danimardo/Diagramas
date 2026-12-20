@@ -140,7 +140,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T026 Antes de T014: el caso de uso de exportación (temporal, estados de RF-118) vive en `internal/exporting` con prueba primero; `services/exportacion.go` solo adapta. 012 depende de esta tarea (R2-02).
+- [x] T026 Antes de T014: el caso de uso de exportación (temporal, estados de RF-118) vive en `internal/exporting` con prueba primero; `services/exportacion.go` solo adapta. 012 depende de esta tarea (R2-02).
 - [ ] T027 Tras el piloto T001: registrar en `research.md` y `docs/versiones.md` que tdewolff/canvas sustituye al auxiliar Rust aprobado (svg2pdf y resvg), que queda como alternativa si el piloto falla (R2-07).
 - [ ] T028 Con T020: prueba en rojo con identificadores hostiles por dialecto (comillas, `;`, saltos de línea, `--`, `]]`, longitud) en el DDL y en sus comentarios y cabecera (R2-09).
   **Estado (20-12-2026):** hecho para la cabecera, los comentarios y el entrecomillado de los cinco dialectos en Go; falta repetirlo sobre la salida de @dbml/core cuando exista.

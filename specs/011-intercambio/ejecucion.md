@@ -31,6 +31,12 @@ Decidido por delegación (20-12-2026), T012 y T013:
 - La fuente queda excluida si `exclusiones.fuente` falta (RF-035). Pedir con un parámetro ordinario la fuente, el SQL o un documento excluido devuelve `EXP-PERFIL-EXCLUYE` con el campo y nada más. Cambiar el tema sí se permite (CA-PERFIL-01). Un perfil no guarda el tema `actual`, porque también lo usa la CLI (RF-042).
 - Credenciales: además de rechazar campos desconocidos, se rechaza cualquier cadena con un esquema de URL (`algo://`) o con la forma `usuario:clave@servidor`. Código nuevo `EXP-PERFIL-NO-ENCONTRADO` para cargar o borrar un perfil inexistente.
 
+Decidido por delegación (20-12-2026), T026:
+
+- `internal/exporting` recibe la raíz (`os.Root`), las entradas del plan y un generador por formato; no dibuja. El temporal se crea junto al destino (`.<nombre>.<aleatorio>.tmp`) y se renombra solo si el resultado se escribe; en cualquier otro caso se borra.
+- Sin `--strict` ni `--allow-partial`, un documento incompleto se escribe con sus secciones de error y el resultado es `fallido` (RF-033: «devolver error»). Con `--allow-partial`, `incompleto`. Con `--strict`, `fallido` y se conserva el destino anterior, también ante la advertencia de legibilidad.
+- `requiere-decision` no escribe. Con `--fail-fast`, las entradas posteriores al primer fallido o conflicto quedan `omitido` con motivo `EXP-LOTE-DETENIDO`. Un error sin código del generador se informa como `EXP-ESCRITURA`, sin su texto, que puede llevar rutas o contenido. La detección de conflictos de RF-027 se recibe como función: la implementa 012.
+
 ## Rojo previo y verde
 
 | Fecha | Tareas | Comando | Resultado | Notas |
@@ -56,3 +62,5 @@ Decidido por delegación (20-12-2026), T012 y T013:
 | 20-12-2026 | T010 | `go test -race -count=1 ./internal/export/...` y `golangci-lint run ./internal/export/...` | PASS; 0 issues | Tres plantillas (`pizarra`, `sobria`, `tecnica`) incrustadas; rechazo de campos desconocidos, logotipo absoluto, raíz, UNC, con `..`, SVG o remoto, colores, tipografías no incrustadas, marcadores desconocidos y autor largo. |
 | 20-12-2026 | T012 | `go test ./internal/profiles/` | FAIL: `no non-test Go files` | Rojo esperado: el paquete no existe. |
 | 20-12-2026 | T012, T013 | `go test -race -count=1 ./internal/profiles` y `golangci-lint run ./internal/profiles/...` | PASS; 0 issues | Selección dinámica con documento nuevo incluido sin editar; manual por omisión; exclusiones por delante; errores sin revelar el documento; credenciales, rutas absolutas, raíz, `..`, tema `actual` y campos desconocidos rechazados; almacén en `perfiles/`, simulación sin cambios en disco, perfil dañado sin cargar y recuperación tras borrar. |
+| 20-12-2026 | T026 | `go test ./internal/exporting/` | FAIL: `no non-test Go files` | Rojo esperado. |
+| 20-12-2026 | T026 | `go test -race -count=1 ./internal/exporting` y `golangci-lint run ./internal/exporting/...` | PASS; 0 issues | CA-118: un resultado de cada estado con código 1, 3 sin fallidos y 0 solo con completos y omitidos; `--strict` con `--allow-partial` rechazado sin escribir; `--strict` conserva el destino por salida; destino fuera de la raíz rechazado; `--skip-existing`, `--fail-fast`, cancelación y error sin código sin filtrar texto; sin temporales abandonados. |
