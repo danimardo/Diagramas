@@ -37,12 +37,16 @@ const (
 
 // Familia de diagrama de mermaid (data-model.md). ID es el identificador
 // del complemento de mermaid (flowchart, class, …); PalabrasClave son las
-// cabeceras que la detectan.
+// cabeceras que la detectan. Las capacidades de edición están en la matriz
+// (matriz.go, D-009-2).
 type Familia struct {
 	ID            string
 	PalabrasClave []string
 	Estado        Estado
 	Motivo        string
+	// SoloVisualizacion: mermaid no liga los elementos del dibujo con la
+	// fuente, así que la escena no tiene elementos (R-006, T009).
+	SoloVisualizacion bool
 }
 
 // detector reproduce un DETECTORS de @mermaid-js/mermaid-base 13.0.0, en su
@@ -122,7 +126,7 @@ var inventario = []Familia{
 	{ID: "timeline", PalabrasClave: []string{"timeline"}, Estado: Admitida},
 	{ID: "sankey", PalabrasClave: []string{"sankey", "sankey-beta"}, Estado: Admitida},
 	{ID: "quadrantChart", PalabrasClave: []string{"quadrantChart"}, Estado: Admitida},
-	{ID: "xychart", PalabrasClave: []string{"xychart", "xychart-beta"}, Estado: Admitida},
+	{ID: "xychart", PalabrasClave: []string{"xychart", "xychart-beta"}, Estado: Admitida, SoloVisualizacion: true},
 	{ID: "radar", PalabrasClave: []string{"radar", "radar-beta"}, Estado: Admitida},
 	{ID: "treemap", PalabrasClave: []string{"treemap"}, Estado: Admitida},
 	{ID: "requirement", PalabrasClave: []string{"requirementDiagram", "requirement"}, Estado: Admitida},
@@ -132,7 +136,7 @@ var inventario = []Familia{
 	{ID: "kanban", PalabrasClave: []string{"kanban"}, Estado: Admitida},
 	{ID: "architecture", PalabrasClave: []string{"architecture"}, Estado: Admitida},
 	{ID: "venn", PalabrasClave: []string{"venn", "venn-beta"}, Estado: Admitida},
-	{ID: "ishikawa", PalabrasClave: []string{"ishikawa", "ishikawa-beta"}, Estado: Admitida},
+	{ID: "ishikawa", PalabrasClave: []string{"ishikawa", "ishikawa-beta"}, Estado: Admitida, SoloVisualizacion: true},
 	{ID: "wardley", PalabrasClave: []string{"wardley", "wardley-beta"}, Estado: Admitida},
 	{ID: "cynefin", PalabrasClave: []string{"cynefin", "cynefin-beta"}, Estado: Admitida},
 	{ID: "treeView", PalabrasClave: []string{"treeView", "treeView-beta"}, Estado: Admitida},
@@ -141,7 +145,7 @@ var inventario = []Familia{
 	{ID: "railroad", PalabrasClave: []string{"railroad", "railroad-ebnf", "railroad-abnf", "railroad-peg"}, Estado: Admitida},
 	{ID: "agentflow", PalabrasClave: []string{"agentflow", "agentflow-beta"}, Estado: Admitida},
 	{ID: "json", PalabrasClave: []string{"json", "json-beta", "yaml", "yaml-beta"}, Estado: Admitida},
-	{ID: "info", PalabrasClave: []string{"info"}, Estado: Admitida},
+	{ID: "info", PalabrasClave: []string{"info"}, Estado: Admitida, SoloVisualizacion: true},
 	{ID: "zenuml", PalabrasClave: []string{"zenuml"}, Estado: Excluida, Motivo: MotivoRenderizadorExterno},
 }
 

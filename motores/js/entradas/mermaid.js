@@ -192,5 +192,317 @@ globalThis.renderizarMermaid = async (entrada) => {
     };
   }
   const r = m.renderSync(fuente, { id: ID_DIBUJO });
-  return { tipo: preparado.diagramType, svg: r.svg, avisos: avisos(fuente, r.warnings), error: null };
+  return {
+    tipo: preparado.diagramType,
+    svg: r.svg,
+    avisos: avisos(fuente, r.warnings),
+    error: null,
+    escena: escena(r.svg, rangosAst(preparado.parse && preparado.parse.ast)),
+    simbolos: simbolos(preparado.parse && preparado.parse.symbols),
+  };
 };
+
+// simbolos publica las definiciones y referencias del analizador de la
+// familia (`ParseResult.symbols`) para la búsqueda estructural de 004.
+function simbolos(lista) {
+  const out = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    if (out.length >= MAX_ELEMENTOS) break;
+    const r = rango(x && x.range);
+    if (!r || typeof x.name !== "string" || x.name === "") continue;
+    out.push({ nombre: x.name.slice(0, 200), tipo: String(x.kind || "").slice(0, 64), rango: r, definicion: x.role === "def" });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Escena (R-004, T009). mermaid devuelve SVG; la escena se reconstruye sin
+// conocer cada familia: un elemento del SVG con `data-ast` es un elemento
+// de la escena y su rango es el del nodo del AST con ese identificador
+// (`AstNode.id`, `range`); la geometría sale de las formas del subárbol con
+// las traslaciones acumuladas. Un `data-ast` de relación (`e:A>B`,
+// `edge:a->b`, `link:…`) cuyos extremos son elementos es una relación. Las
+// familias que no marcan elementos con `data-ast` quedan de solo
+// visualización (research.md, R-004).
+
+const MAX_ELEMENTOS = 25000;
+
+// rangosAst recorre el AST y asocia cada id con el rango de su primera
+// aparición.
+function rangosAst(ast) {
+  const out = new Map();
+  const pila = ast ? [ast] : [];
+  let n = 0;
+  while (pila.length > 0 && n++ < 1000000) {
+    const x = pila.pop();
+    if (!x || typeof x !== "object") continue;
+    if (typeof x.id === "string" && !out.has(x.id)) {
+      const r = rango(x.range);
+      if (r) out.set(x.id, r);
+    }
+    if (Array.isArray(x.children)) for (let i = x.children.length - 1; i >= 0; i--) pila.push(x.children[i]);
+  }
+  return out;
+}
+
+const ENTIDADES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const desescapar = (v) =>
+  v.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-z]+);/g, (m, e) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    }
+    return ENTIDADES[e] ?? m;
+  });
+
+function atributos(texto) {
+  const out = {};
+  for (const m of texto.matchAll(/([^\s=]+)="([^"]*)"/g)) out[m[1]] = desescapar(m[2]);
+  return out;
+}
+
+const numero = (v) => {
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+function traslacion(t) {
+  let x = 0;
+  let y = 0;
+  if (!t) return [x, y];
+  for (const m of t.matchAll(/translate\(\s*([-+0-9.eE]+)(?:[\s,]+([-+0-9.eE]+))?\s*\)/g)) {
+    x += numero(m[1]);
+    y += m[2] === undefined ? 0 : numero(m[2]);
+  }
+  return [x, y];
+}
+
+// puntosRuta devuelve los puntos absolutos de un atributo `d` (M, L, H, V,
+// C, S, Q, T, A y Z, absolutos y relativos): los extremos de cada tramo y
+// los puntos de control, que acotan la curva.
+function puntosRuta(d) {
+  const out = [];
+  const tokens = d.match(/[MLHVCSQTAZmlhvcsqtaz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) || [];
+  let i = 0;
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let cmd = "";
+  const sig = () => numero(tokens[i++]);
+  const aridad = { M: 2, L: 2, T: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0 };
+  while (i < tokens.length && out.length < 100000) {
+    if (/[A-Za-z]/.test(tokens[i])) cmd = tokens[i++];
+    const C = cmd.toUpperCase();
+    const rel = cmd !== C;
+    if (C === "Z") {
+      cx = sx;
+      cy = sy;
+      out.push([cx, cy]);
+      if (i < tokens.length && !/[A-Za-z]/.test(tokens[i])) i++;
+      continue;
+    }
+    const k = aridad[C];
+    if (!k || i + k > tokens.length) break;
+    const v = [];
+    for (let j = 0; j < k; j++) v.push(sig());
+    const bx = rel ? cx : 0;
+    const by = rel ? cy : 0;
+    if (C === "H") cx = bx + v[0];
+    else if (C === "V") cy = by + v[0];
+    else if (C === "A") {
+      cx = bx + v[5];
+      cy = by + v[6];
+    } else {
+      for (let j = 0; j + 1 < k - 2; j += 2) out.push([bx + v[j], by + v[j + 1]]);
+      cx = bx + v[k - 2];
+      cy = by + v[k - 1];
+    }
+    out.push([cx, cy]);
+    if (C === "M") {
+      sx = cx;
+      sy = cy;
+      cmd = rel ? "l" : "L";
+    }
+  }
+  return out;
+}
+
+// puntosForma devuelve los puntos locales que acotan una forma.
+function puntosForma(etiqueta, a) {
+  switch (etiqueta) {
+    case "rect":
+    case "image":
+    case "use": {
+      const x = numero(a.x);
+      const y = numero(a.y);
+      return [
+        [x, y],
+        [x + numero(a.width), y + numero(a.height)],
+      ];
+    }
+    case "circle": {
+      const r = numero(a.r);
+      return [
+        [numero(a.cx) - r, numero(a.cy) - r],
+        [numero(a.cx) + r, numero(a.cy) + r],
+      ];
+    }
+    case "ellipse":
+      return [
+        [numero(a.cx) - numero(a.rx), numero(a.cy) - numero(a.ry)],
+        [numero(a.cx) + numero(a.rx), numero(a.cy) + numero(a.ry)],
+      ];
+    case "line":
+      return [
+        [numero(a.x1), numero(a.y1)],
+        [numero(a.x2), numero(a.y2)],
+      ];
+    case "polygon":
+    case "polyline": {
+      const n = (a.points || "").match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) || [];
+      const out = [];
+      for (let i = 0; i + 1 < n.length; i += 2) out.push([numero(n[i]), numero(n[i + 1])]);
+      return out;
+    }
+    case "path":
+      return a.d ? puntosRuta(a.d) : [];
+    case "text":
+    case "tspan":
+      return a.x !== undefined && a.y !== undefined ? [[numero(a.x), numero(a.y)]] : [];
+  }
+  return [];
+}
+
+const ampliar = (caja, x, y) => {
+  if (caja.x0 === null) {
+    caja.x0 = caja.x1 = x;
+    caja.y0 = caja.y1 = y;
+    return;
+  }
+  caja.x0 = Math.min(caja.x0, x);
+  caja.y0 = Math.min(caja.y0, y);
+  caja.x1 = Math.max(caja.x1, x);
+  caja.y1 = Math.max(caja.y1, y);
+};
+
+const TIPOS_RELACION = new Set(["e", "edge", "rel", "relation", "link", "transition"]);
+
+// extremos separa `A>B` o `a->b` en sus dos extremos.
+function extremos(resto) {
+  let i = resto.indexOf("->");
+  if (i > 0) return [resto.slice(0, i), resto.slice(i + 2)];
+  i = resto.indexOf(">");
+  if (i > 0) return [resto.slice(0, i), resto.slice(i + 1)];
+  return null;
+}
+
+function escena(svg, rangos) {
+  const vista = /viewBox="([-0-9.eE]+)[ ,]+([-0-9.eE]+)[ ,]+([-0-9.eE]+)[ ,]+([-0-9.eE]+)"/.exec(svg);
+  const limites = vista ? [numero(vista[1]), numero(vista[2]), numero(vista[3]), numero(vista[4])] : [0, 0, 0, 0];
+  const items = [];
+  const porId = new Map();
+  const pila = [{ tx: 0, ty: 0, item: null, etiqueta: "" }];
+  const re = /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  for (let m = re.exec(svg); m; m = re.exec(svg)) {
+    if (m[5] !== undefined) {
+      const tope = pila[pila.length - 1];
+      if (tope.etiqueta === "text" || tope.etiqueta === "tspan" || tope.etiqueta === "title") {
+        const texto = desescapar(m[5]).trim();
+        for (let k = pila.length - 1; k >= 0; k--) {
+          const it = pila[k].item;
+          if (it && tope.etiqueta !== "title") {
+            if (it.etiqueta.length < 256) it.etiqueta += (it.etiqueta ? " " : "") + texto;
+            break;
+          }
+        }
+      }
+      continue;
+    }
+    if (m[1] === "/") {
+      if (pila.length > 1) pila.pop();
+      continue;
+    }
+    const etiqueta = m[2];
+    const a = atributos(m[3]);
+    const padre = pila[pila.length - 1];
+    const [dx, dy] = traslacion(a.transform);
+    const marco = { tx: padre.tx + dx, ty: padre.ty + dy, item: null, etiqueta };
+    if (etiqueta !== "svg" && typeof a["data-ast"] === "string" && typeof a["data-id"] === "string" && !porId.has(a["data-id"]) && items.length < MAX_ELEMENTOS) {
+      let contenedor = null;
+      for (let k = pila.length - 1; k >= 0 && !contenedor; k--) contenedor = pila[k].item;
+      const it = {
+        id: a["data-id"].slice(0, 200),
+        ast: a["data-ast"].slice(0, 200),
+        clase: (a.class || "").trim().split(/\s+/)[0].slice(0, 64),
+        padre: contenedor ? contenedor.id : "",
+        caja: { x0: null, y0: null, x1: null, y1: null },
+        puntos: [],
+        etiqueta: "",
+      };
+      items.push(it);
+      porId.set(it.id, it);
+      marco.item = it;
+    }
+    const pts = puntosForma(etiqueta, a);
+    if (pts.length > 0) {
+      for (let k = pila.length; k >= 0; k--) {
+        const it = k === pila.length ? marco.item : pila[k].item;
+        if (!it) continue;
+        for (const [x, y] of pts) ampliar(it.caja, marco.tx + x, marco.ty + y);
+        if ((etiqueta === "path" || etiqueta === "line" || etiqueta === "polyline") && it.puntos.length === 0) {
+          it.puntos = pts.slice(0, 1000).map(([x, y]) => [marco.tx + x, marco.ty + y]);
+        }
+      }
+    }
+    if (m[4] !== "/") pila.push(marco);
+  }
+  // Los grupos (`class="cluster"`) se dibujan aparte de sus nodos: el padre
+  // de un elemento sin contenedor en el SVG es el grupo más pequeño cuya
+  // caja contiene la suya.
+  const grupos = items.filter((it) => it.clase === "cluster" && it.caja.x0 !== null);
+  if (grupos.length > 0) {
+    const area = (c) => (c.x1 - c.x0) * (c.y1 - c.y0);
+    const contiene = (g, c) => g.x0 <= c.x0 && g.y0 <= c.y0 && g.x1 >= c.x1 && g.y1 >= c.y1;
+    for (const it of items) {
+      if (it.padre !== "" || it.caja.x0 === null) continue;
+      let mejor = null;
+      for (const g of grupos) {
+        if (g !== it && contiene(g.caja, it.caja) && area(g.caja) > area(it.caja) && (!mejor || area(g.caja) < area(mejor.caja))) mejor = g;
+      }
+      if (mejor) it.padre = mejor.id;
+    }
+  }
+  // clave de AST sin el tipo (n:A → A), para resolver los extremos.
+  const porClave = new Map();
+  for (const it of items) {
+    const i = it.ast.indexOf(":");
+    const clave = i >= 0 ? it.ast.slice(i + 1) : it.ast;
+    if (!porClave.has(clave)) porClave.set(clave, it);
+  }
+  const elementos = [];
+  const relaciones = [];
+  for (const it of items) {
+    const i = it.ast.indexOf(":");
+    const tipo = i > 0 ? it.ast.slice(0, i) : "";
+    const ext = TIPOS_RELACION.has(tipo) ? extremos(it.ast.slice(i + 1)) : null;
+    const o = ext && porClave.get(ext[0]);
+    const d = ext && porClave.get(ext[1]);
+    const r = rangos.get(it.ast) || null;
+    if (o && d && o !== it && d !== it) {
+      relaciones.push({ id: it.id, ast: it.ast, clase: it.clase, origen: o.id, destino: d.id, puntos: it.puntos, rango: r });
+      continue;
+    }
+    const c = it.caja;
+    elementos.push({
+      id: it.id,
+      ast: it.ast,
+      clase: it.clase,
+      padre: it.padre,
+      etiqueta: it.etiqueta,
+      caja: c.x0 === null ? [0, 0, 0, 0] : [c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0],
+      rango: r,
+    });
+  }
+  return { limites, elementos, relaciones };
+}

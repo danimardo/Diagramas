@@ -40,8 +40,10 @@ const (
 // Dibujo es la salida de mermaid para una fuente: el tipo v12 detectado,
 // el SVG determinista y la escena extraída (T009).
 type Dibujo struct {
-	Tipo string
-	SVG  string
+	Tipo     string
+	SVG      string
+	escena   escenaJS
+	simbolos []simboloJS
 }
 
 // Analizador ejecuta mermaid en el anfitrión JS de 003 con la
@@ -198,10 +200,19 @@ func clonarDiags(ds []diagrams.Diagnostico) []diagrams.Diagnostico {
 
 // Forma JSON de la salida de renderizarMermaid.
 type salidaJS struct {
-	Tipo   *string   `json:"tipo"`
-	SVG    *string   `json:"svg"`
-	Avisos []avisoJS `json:"avisos"`
-	Error  *errorJS  `json:"error"`
+	Tipo     *string     `json:"tipo"`
+	SVG      *string     `json:"svg"`
+	Avisos   []avisoJS   `json:"avisos"`
+	Error    *errorJS    `json:"error"`
+	Escena   *escenaJS   `json:"escena"`
+	Simbolos []simboloJS `json:"simbolos"`
+}
+
+type simboloJS struct {
+	Nombre     string `json:"nombre"`
+	Tipo       string `json:"tipo"`
+	Rango      []int  `json:"rango"`
+	Definicion bool   `json:"definicion"`
 }
 
 type avisoJS struct {
@@ -231,14 +242,14 @@ func convertir(salida []byte, fuente string) (*Dibujo, []diagrams.Diagnostico, e
 		ds, err := diagnosticosError(*s.Error, fuente, cab)
 		return nil, ds, err
 	}
-	if s.Tipo == nil || s.SVG == nil || *s.SVG == "" {
+	if s.Tipo == nil || s.SVG == nil || *s.SVG == "" || s.Escena == nil {
 		return nil, nil, salidaNoValida()
 	}
 	var ds []diagrams.Diagnostico
 	for _, a := range s.Avisos {
 		ds = append(ds, traducirAviso(a, fuente, cab))
 	}
-	return &Dibujo{Tipo: *s.Tipo, SVG: *s.SVG}, ds, nil
+	return &Dibujo{Tipo: *s.Tipo, SVG: *s.SVG, escena: *s.Escena, simbolos: s.Simbolos}, ds, nil
 }
 
 // diagnosticosError traduce un MermaidError. SYNTAX y SEMANTIC son
@@ -285,4 +296,8 @@ func rangoEn(r []int, fuente string, cab diagrams.Rango) *diagrams.Rango {
 	}
 	c := cab
 	return &c
+}
+
+func cancelada() error {
+	return validation.Nuevo(diagrams.CodigoCancelada, map[string]string{"motivo": "cancelada"})
 }

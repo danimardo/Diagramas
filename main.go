@@ -22,6 +22,7 @@ import (
 	"diagramas/internal/instance"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
@@ -230,7 +231,16 @@ func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) 
 	if err := lenguajes.Registrar(diagrams.LenguajeDBML, dbml.NuevoLenguaje(an)); err != nil {
 		return motores, nil, err
 	}
-	return append(motores, dbml.NuevoMotor(an)), an, nil
+	motores = append(motores, dbml.NuevoMotor(an))
+	// 009: Mermaid en el anfitrión JS; sequenceDiagram se delega en 007.
+	mm, errMermaid := mermaid.NuevoAnalizador(anfitrion)
+	if errMermaid != nil {
+		return motores, an, errMermaid
+	}
+	if errMermaid = lenguajes.Registrar(diagrams.LenguajeMermaid, mermaid.NuevoLenguaje(mm)); errMermaid != nil {
+		return motores, an, errMermaid
+	}
+	return append(motores, mermaid.NuevoMotor(mm)), an, nil
 }
 
 // nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el
