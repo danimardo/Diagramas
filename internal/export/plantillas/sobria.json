@@ -1,0 +1,10 @@
+{
+  "formato": "diagramas.plantilla",
+  "version": 1,
+  "id": "sobria",
+  "nombre": "Sobria",
+  "colores": { "primario": "#334155", "acento": "#64748b", "texto": "#1f2937", "fondo": "#ffffff" },
+  "tipografia": { "titulos": "Inter", "texto": "Inter", "codigo": "JetBrains Mono" },
+  "encabezado": { "izquierda": "{titulo}", "centro": "", "derecha": "" },
+  "pie": { "izquierda": "{autor}", "centro": "", "derecha": "{pagina} / {paginas}" }
+}

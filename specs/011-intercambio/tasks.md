@@ -54,16 +54,17 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### Paginación y legibilidad (RF-037 a RF-041)
 
-- [ ] T008 [P] [US1] Escribir en rojo en `internal/export/paginas_test.go` las pruebas de paginación según `data-model.md`:
+- [x] T008 [P] [US1] Escribir en rojo en `internal/export/paginas_test.go` las pruebas de paginación según `data-model.md`:
   - `OpcionesPagina.modo` con `ajuste` incompatible con `mosaico` y con `escala`;
   - `OpcionesPagina.solape` de 10 mm;
   - `OpcionesPagina.umbralTexto` entre 7 y 14 pt, con sus extremos;
   - marcas de continuidad en ambos lados de cada conexión que cruza un borde.
-- [ ] T009 [US1] Implementar en `internal/export/` la paginación, el umbral de legibilidad y el `PlanExportacion` con el número de páginas y los avisos antes de escribir, hasta pasar T008.
+- [x] T009 [US1] Implementar en `internal/export/` la paginación, el umbral de legibilidad y el `PlanExportacion` con el número de páginas y los avisos antes de escribir, hasta pasar T008.
+  - Estado (20-12-2026): la paginación es geometría pura sobre la escena; el tamaño del texto relevante es el nominal (12 unidades) o `OpcionesPagina.TextoEscena`. Cuando exista el pintor (T005), su medida real sustituye al nominal; T005 sigue pendiente de T002.
 
 ### Consolidados, plantillas y tema (RF-032, RF-033, RF-036, RF-042, RF-053)
 
-- [ ] T010 [P] [US1] Crear las tres plantillas incluidas en `internal/export/plantillas/`, validadas con campos desconocidos rechazados. Según `data-model.md`: `Plantilla.logotipo` es una ruta relativa y `Plantilla.autor` lo escribe la persona.
+- [x] T010 [P] [US1] Crear las tres plantillas incluidas en `internal/export/plantillas/`, validadas con campos desconocidos rechazados. Según `data-model.md`: `Plantilla.logotipo` es una ruta relativa y `Plantilla.autor` lo escribe la persona.
 - [ ] T011 [US1] Implementar los consolidados en PDF, HTML autónomo sin recursos externos y Markdown con carpeta de imágenes:
   - portada, índice enlazado, secciones por carpeta y numeración;
   - secciones de error que sustituyen a los gráficos fallidos;
