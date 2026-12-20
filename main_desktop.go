@@ -32,6 +32,7 @@ func nuevoEntorno() (entorno, error) {
 			return inuse.Registrar(datos, os.Getpid(), inuse.TipoEscritorio, winplat.BloquearExclusivo)
 		},
 		actualizador:  conectarActualizador,
+		sistema:       winplat.VersionSistema,
 		idiomaSistema: winplat.IdiomaSistema,
 		apariencia: func() services.AparienciaSistema {
 			a := winplat.AparienciaSistema()

@@ -37,3 +37,9 @@ func TestEspacioLibre(t *testing.T) {
 		t.Fatal("una unidad inexistente es un error")
 	}
 }
+
+func TestVersionSistema(t *testing.T) {
+	if v := VersionSistema(); len(v) < len("Windows 1.0.0") || v[:8] != "Windows " {
+		t.Fatalf("versión %q", v)
+	}
+}

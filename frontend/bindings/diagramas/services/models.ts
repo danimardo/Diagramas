@@ -28,6 +28,17 @@ export interface AccesoDTO {
 }
 
 /**
+ * AcercaDeDTO alimenta UI-SCR-005 y UI-SCR-025 sin red.
+ */
+export interface AcercaDeDTO {
+    "producto": string;
+    "version": string;
+    "licencia": string;
+    "novedades": NovedadDTO[] | null;
+    "licencias": LicenciaTerceroDTO[] | null;
+}
+
+/**
  * ActivarReglaDTO es la entrada de Activar.
  */
 export interface ActivarReglaDTO {
@@ -69,6 +80,14 @@ export interface AplicarCorreccionesDTO {
     "documentoId": string;
     "revision": number;
     "correcciones": string[] | null;
+}
+
+/**
+ * ArchivoPaqueteDTO es un archivo del paquete con su contenido.
+ */
+export interface ArchivoPaqueteDTO {
+    "nombre": string;
+    "contenido": string;
 }
 
 /**
@@ -399,6 +418,16 @@ export interface ElementoRecuperacionDTO {
 }
 
 /**
+ * EntradaRegistroDTO es una fila del visor, ya sanitizada.
+ */
+export interface EntradaRegistroDTO {
+    "instante": string;
+    "nivel": string;
+    "codigo": string;
+    "campos": { [_ in string]?: string } | null;
+}
+
+/**
  * EscenaDTO es la escena vigente u obsoleta de una revisión.
  */
 export interface EscenaDTO {
@@ -509,6 +538,19 @@ export interface ExtremoDTO {
 }
 
 /**
+ * FiltroRegistrosDTO filtra el visor (UI-SCR-023) por nivel, prefijo de
+ * código e intervalo, con paginación.
+ */
+export interface FiltroRegistrosDTO {
+    "niveles"?: string[] | null;
+    "codigo"?: string;
+    "desde"?: string;
+    "hasta"?: string;
+    "pagina"?: number;
+    "tamano"?: number;
+}
+
+/**
  * GrupoBusquedaDTO reúne las coincidencias de un documento de un proyecto.
  */
 export interface GrupoBusquedaDTO {
@@ -541,6 +583,17 @@ export interface InformeConversionDTO {
  */
 export interface LenguajeReglasDTO {
     "lenguaje": string;
+}
+
+/**
+ * LicenciaTerceroDTO es un componente de terceros con su licencia.
+ */
+export interface LicenciaTerceroDTO {
+    "nombre": string;
+    "version": string;
+    "ecosistema": string;
+    "licencia": string;
+    "texto"?: string;
 }
 
 /**
@@ -581,6 +634,15 @@ export interface NodoExploracionDTO {
 }
 
 /**
+ * NovedadDTO es una versión del historial integrado.
+ */
+export interface NovedadDTO {
+    "version": string;
+    "fecha"?: string;
+    "texto": string;
+}
+
+/**
  * NuevoDTO pide un documento sin ruta.
  */
 export interface NuevoDTO {
@@ -609,6 +671,14 @@ export interface OperacionBloqueadaDTO {
  */
 export interface OperacionDTO {
     "operacionId": string;
+}
+
+/**
+ * PaqueteDTO es la vista previa del paquete (PaqueteDiagnostico).
+ */
+export interface PaqueteDTO {
+    "archivos": ArchivoPaqueteDTO[] | null;
+    "errores": number;
 }
 
 /**
@@ -786,6 +856,14 @@ export interface RefDocumentoDTO {
  */
 export interface RegistroEventoDTO {
     "estado": string;
+}
+
+/**
+ * RegistrosDTO es una página del visor.
+ */
+export interface RegistrosDTO {
+    "total": number;
+    "entradas": EntradaRegistroDTO[] | null;
 }
 
 /**

@@ -7,6 +7,7 @@ import * as BusquedaService from "./busquedaservice.js";
 import * as ConversionService from "./conversionservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as CorreccionesService from "./correccionesservice.js";
+import * as DiagnosticoService from "./diagnosticoservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
 import * as ModeloService from "./modeloservice.js";
@@ -26,6 +27,7 @@ export {
     ConversionService,
     CopiasService,
     CorreccionesService,
+    DiagnosticoService,
     DocumentosService,
     HistorialService,
     ModeloService,
@@ -44,11 +46,13 @@ export type {
     AbrirDTO,
     AbrirEventoDTO,
     AccesoDTO,
+    AcercaDeDTO,
     ActivarReglaDTO,
     AlcanceDTO,
     AlmacenEstadoEventoDTO,
     AparienciaEventoDTO,
     AplicarCorreccionesDTO,
+    ArchivoPaqueteDTO,
     AvisoConversionDTO,
     AvisoPoliticaDTO,
     BloqueoActualizacionDTO,
@@ -82,6 +86,7 @@ export type {
     DocumentoRevisionEventoDTO,
     ElementoDTO,
     ElementoRecuperacionDTO,
+    EntradaRegistroDTO,
     EscenaDTO,
     EscenaListaEventoDTO,
     EstadoActualizacionDTO,
@@ -91,18 +96,22 @@ export type {
     ExploracionDTO,
     ExploracionPreviaDTO,
     ExtremoDTO,
+    FiltroRegistrosDTO,
     GrupoBusquedaDTO,
     GuardarComoDTO,
     InformeConversionDTO,
     LenguajeReglasDTO,
+    LicenciaTerceroDTO,
     MenuAccionEventoDTO,
     MotorDTO,
     MotorPlantUMLDTO,
     NodoExploracionDTO,
+    NovedadDTO,
     NuevoDTO,
     OpcionesEscenaDTO,
     OperacionBloqueadaDTO,
     OperacionDTO,
+    PaqueteDTO,
     PendienteDTO,
     PermisoDTO,
     PestanaSesionDTO,
@@ -121,6 +130,7 @@ export type {
     RecuperacionPendienteEventoDTO,
     RefDocumentoDTO,
     RegistroEventoDTO,
+    RegistrosDTO,
     ReglaCalidadDTO,
     RelacionDTO,
     RelocalizarDTO,

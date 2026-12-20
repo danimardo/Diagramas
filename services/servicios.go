@@ -76,6 +76,13 @@ type Dependencias struct {
 	Actualizador       *updates.Actualizador
 	PrefsActualizacion *updates.AlmacenPreferencias
 	DatosInstalacion   string
+	// Diagnóstico y «Acerca de» (RF-077, HU-016-B): carpeta de registros,
+	// descripción del sistema, CHANGELOG.md y licencias de terceros
+	// incrustados por la composición.
+	DirRegistros      string
+	Sistema           func() string
+	Novedades         []byte
+	LicenciasTerceros []byte
 
 	// reglas es la activación de reglas de calidad compartida por ReglasService
 	// y CorreccionesService (004).
@@ -107,18 +114,19 @@ type Conjunto struct {
 	// 016 · contracts/servicios.md
 	Politica      *PoliticaService
 	Actualizacion *ActualizacionService
+	Diagnostico   *DiagnosticoService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoPolitica(d), NuevoActualizacion(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Politica, c.Actualizacion}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Politica, c.Actualizacion, c.Diagnostico}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
@@ -287,7 +295,8 @@ func NuevoRegistro(d *Dependencias) *RegistroService { return &RegistroService{d
 func (s *RegistroService) Registrar(evento EventoFrontendDTO) error {
 	campos := make(logging.Campos, len(evento.Campos))
 	for k, v := range evento.Campos {
-		campos[k] = v
+		// 016 (CA-077): segunda red contra secretos, SQL y contenido.
+		campos[k] = sanearValor(v)
 	}
 	return s.d.Registro.RegistrarFrontend(evento.Codigo, evento.Operacion, campos)
 }

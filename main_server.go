@@ -50,6 +50,7 @@ func nuevoEntorno() (entorno, error) {
 		clavesPolitica:   func() string { return os.Getenv("DIAGRAMAS_CLAVES_POLITICA") },
 		registrarProceso: func(string) (io.Closer, error) { return nil, nil },
 		actualizador:     func(*application.App, *services.Dependencias) {},
+		sistema:          func() string { return "server build de pruebas" },
 		rutas: rutas{
 			Datos:        datos,
 			Registros:    filepath.Join(datos, "Registros"),

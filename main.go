@@ -25,6 +25,7 @@ import (
 	"diagramas/internal/languages/bpmn"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/sequence/adaptador"
+	"diagramas/internal/licenses"
 	"diagramas/internal/logging"
 	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
@@ -38,6 +39,11 @@ var version = "0.1.0"
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// novedades es el historial integrado de «Acerca de» (HU-016-B).
+//
+//go:embed CHANGELOG.md
+var novedades []byte
 
 func init() {
 	application.RegisterEvent[services.AparienciaEventoDTO](services.EventoApariencia)
@@ -78,6 +84,7 @@ type entorno struct {
 	clavesPolitica   func() string
 	registrarProceso func(datos string) (io.Closer, error)
 	actualizador     func(app *application.App, d *services.Dependencias)
+	sistema          func() string
 }
 
 type rutas struct {
@@ -171,6 +178,12 @@ func ejecutar() error {
 	d.URLPolitica = urlPolitica
 	d.DatosInstalacion = ent.rutas.Datos
 	d.PrefsActualizacion = updates.NuevoAlmacenPreferencias(filepath.Join(ent.rutas.Datos, "actualizacion.json"))
+	d.DirRegistros = ent.rutas.Registros
+	d.Sistema = ent.sistema
+	d.Novedades = novedades
+	// Sin `wails3 task licencias` el inventario no está incrustado y «Acerca
+	// de» muestra la lista vacía; verify y el paquete lo exigen.
+	d.LicenciasTerceros, _ = licenses.Leer()
 	services.ConectarPolitica(d)
 	if marca, errMarca := ent.registrarProceso(ent.rutas.Datos); errMarca != nil {
 		reg.Registrar(services.EventoArrProcesoEnUso, "", logging.Campos{"motivo": "bloqueo"})
@@ -197,6 +210,7 @@ func ejecutar() error {
 		application.NewService(c.MotorPlantUML),
 		application.NewService(c.Politica),
 		application.NewService(c.Actualizacion),
+		application.NewService(c.Diagnostico),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
