@@ -117,9 +117,12 @@ type Conexion struct {
 	Etiquetas     []string              `json:"etiquetas,omitempty"`
 	Favorita      bool                  `json:"favorita,omitempty"`
 	CredencialRef string                `json:"credencialRef,omitempty"`
-	Tiempos       connectors.Tiempos    `json:"tiempos"`
-	Reintentos    Reintentos            `json:"reintentos"`
-	Huella        string                `json:"-"`
+	// DestinoCredencial es la huella del destino al que la persona
+	// consintió enviar la credencial guardada (A-16). Lo fija la biblioteca.
+	DestinoCredencial string             `json:"destinoCredencial,omitempty"`
+	Tiempos           connectors.Tiempos `json:"tiempos"`
+	Reintentos        Reintentos         `json:"reintentos"`
+	Huella            string             `json:"-"`
 }
 
 // AutorizacionAutomatica de un par proyecto y conexión (RF-CONEX-03).
@@ -496,6 +499,16 @@ func (b *Biblioteca) guardar(c Conexion, conf *Confirmacion) (Conexion, Cambio, 
 		(conf == nil || conf.ConexionID != c.ID) {
 		return Conexion{}, Cambio{}, &Error{Codigo: CodigoConfirmacion, Campo: "categoriaId"}
 	}
+	// Asignar una credencial es consentir su destino actual; en otro caso
+	// se conserva el destino consentido, sin aceptar el del llamante.
+	switch {
+	case c.CredencialRef == "":
+		c.DestinoCredencial = ""
+	case !existe || anterior.CredencialRef != c.CredencialRef:
+		c.DestinoCredencial = HuellaDestino(c)
+	default:
+		c.DestinoCredencial = anterior.DestinoCredencial
+	}
 	c.Etiquetas = slices.Clone(c.Etiquetas)
 	c.Parametros.Opciones = maps.Clone(c.Parametros.Opciones)
 	c.Huella = b.huella(c)
@@ -518,6 +531,44 @@ func (b *Biblioteca) guardar(c Conexion, conf *Confirmacion) (Conexion, Cambio, 
 		slices.Sort(cambio.Invalidadas)
 	}
 	return c, cambio, nil
+}
+
+// ConfirmarDestinoCredencial registra que la persona acepta enviar la
+// credencial guardada al destino actual de la conexión (CA-CONEX-08a).
+func (b *Biblioteca) ConfirmarDestinoCredencial(conexionID string) (Conexion, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	c, ok := b.conex[conexionID]
+	if !ok {
+		return Conexion{}, &Error{Codigo: CodigoNoEncontrada, Campo: "conexion"}
+	}
+	if c.CredencialRef == "" {
+		return c, nil
+	}
+	c.DestinoCredencial = HuellaDestino(c)
+	datos, err := json.Marshal(c)
+	if err != nil {
+		return Conexion{}, err
+	}
+	if err := b.escribir(context.Background(), `UPDATE conexiones SET datos = ? WHERE id = ?`, string(datos), c.ID); err != nil {
+		return Conexion{}, err
+	}
+	b.conex[c.ID] = c
+	return c, nil
+}
+
+// HuellaDestino resume el destino efectivo y la identidad de la conexión:
+// motor, parámetros y opciones, sin categoría, zona ni credencial.
+func HuellaDestino(c Conexion) string {
+	p := c.Parametros
+	s := sensible{Motor: c.Motor, Servidor: p.Servidor, Instancia: p.Instancia, Puerto: p.Puerto, Base: p.Base, Ruta: p.Ruta,
+		DSN: p.DSN, Controlador: p.Controlador, Usuario: p.Usuario, Autenticacion: p.Autenticacion}
+	for _, k := range slices.Sorted(maps.Keys(p.Opciones)) {
+		s.Opciones = append(s.Opciones, [2]string{strings.ToLower(k), p.Opciones[k]})
+	}
+	datos, _ := json.Marshal(s) //nolint:errchkjson // tipos simples
+	suma := sha256.Sum256(datos)
+	return hex.EncodeToString(suma[:])
 }
 
 // Mover cambia la categoría de entorno. Sacar la conexión de producción

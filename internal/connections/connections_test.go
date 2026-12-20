@@ -21,12 +21,13 @@ type entorno struct {
 	b     *Biblioteca
 	reloj *clock.Fijo
 	zona  string
+	ruta  string
 }
 
 func nuevo(t *testing.T) *entorno {
 	t.Helper()
-	e := &entorno{reloj: clock.NuevoFijo(inicio), zona: "Europe/Madrid"}
-	b, err := Abrir(t.Context(), filepath.Join(t.TempDir(), "conexiones.db"), Opciones{
+	e := &entorno{reloj: clock.NuevoFijo(inicio), zona: "Europe/Madrid", ruta: filepath.Join(t.TempDir(), "conexiones.db")}
+	b, err := Abrir(t.Context(), e.ruta, Opciones{
 		Reloj: e.reloj, ZonaEquipo: func() string { return e.zona },
 	})
 	if err != nil {
