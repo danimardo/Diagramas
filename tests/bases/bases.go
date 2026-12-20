@@ -502,4 +502,7 @@ func (b *Base) CrearTablas(t *testing.T, n int) {
 		}
 		b.Ejecutar(t, fmt.Sprintf(`CREATE TABLE %s.t%04d(id int PRIMARY KEY, a varchar(40), c decimal(10,2), d int, e varchar(10), f int, g int%s)`, esquema, i, fk))
 	}
+	if b.Motor == "postgres" {
+		b.Ejecutar(t, `GRANT SELECT ON ALL TABLES IN SCHEMA masivo TO escritor`)
+	}
 }

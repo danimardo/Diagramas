@@ -34,7 +34,6 @@ func conexionDe(b *bases.Base) func(u bases.Usuario) connectors.Conexion {
 }
 
 func TestPostgresReal(t *testing.T) {
-	t.Helper()
 	b := bases.Postgres(t)
 	bases.ProbarMotor(t, bases.Motor{
 		Base: b, Conector: Nuevo(), Conexion: conexionDe(b), Esquema: "ventas", Prefijo: "postgres",
@@ -89,7 +88,6 @@ func TestSesionRechazaEscrituras(t *testing.T) { // T023, R2-20
 }
 
 func TestTLSExigidoSinTLS(t *testing.T) {
-	t.Helper()
 	b := bases.Postgres(t)
 	cx := conexionDe(b)(b.Escritor)
 	cx.Parametros.Opciones = map[string]string{"sslmode": "require"}

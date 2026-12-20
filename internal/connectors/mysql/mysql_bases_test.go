@@ -75,11 +75,9 @@ func probar(t *testing.T, b *bases.Base, c *Conector, motor connectors.Motor) {
 }
 
 func TestMySQLReal(t *testing.T) {
-	t.Helper()
 	probar(t, bases.MySQL(t), Nuevo(), connectors.MotorMySQL)
 }
 
 func TestMariaDBReal(t *testing.T) {
-	t.Helper()
 	probar(t, bases.MariaDB(t), NuevoMariaDB(), connectors.MotorMariaDB)
 }

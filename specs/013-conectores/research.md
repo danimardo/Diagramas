@@ -47,6 +47,15 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
 ## R-004 · Tiempos de espera (RF-122)
 
 - **Pendiente del promotor (D-013-1).** Confirmar 15 s para conectar y 120 s para leer el catálogo, configurables por conexión, tras medirlos en el piloto con un catálogo de 1.000 tablas. Al agotarse, se cierra la conexión y se liberan los secretos.
+- **Medida de T014 (20-12-2026).** `go test -tags bases -count=1 -v -timeout 40m ./tests/bases/` (`escala_test.go`), en Windows 11 con Docker Desktop 28.4.0 y bases locales en 127.0.0.1. Esquema `masivo` con 1.000 tablas de 8 columnas, clave primaria y una clave foránea encadenada:
+
+  | Motor (imagen) | Conexión y versión | Lectura del catálogo | Objetos y columnas |
+  |---|---|---|---|
+  | PostgreSQL (`postgres:18-alpine`) | 13 ms | 154 ms | 1.000 y 7.999 |
+  | SQL Server (`mssql/server:2022-latest`) | 30 ms | 1,217 s | 1.000 y 7.999 |
+  | MySQL (`mysql:8.4`) | 14 ms | 424 ms | 1.000 y 7.999 |
+
+  Con estas cifras, 15 s y 120 s dejan un margen de dos órdenes de magnitud en local; la prueba exige que ambas queden por debajo de un tercio del plazo. Límite: no incluye latencia de red real, VPN ni servidores cargados, que son el motivo del margen. **La confirmación de D-013-1 sigue reservada al promotor**: este registro aporta la evidencia, pero no la sustituye.
 
 ## R-005 · Credenciales (ADR-004 y RF-CRED-06)
 
