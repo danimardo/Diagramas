@@ -136,3 +136,22 @@ func TestGestorImportaPoliticaDelInstalador(t *testing.T) {
 		t.Fatalf("300 KB: %v", err)
 	}
 }
+
+// Quien escucha a la guarda puede consultar el gestor sin interbloqueo.
+func TestGestorAvisoSinInterbloqueo(t *testing.T) {
+	pub, priv := clave(t)
+	g, _ := AbrirGestor(t.TempDir(), NuevoVerificador(ClavePublica{ID: "k", Clave: pub}), "1.0.0")
+	vista := ""
+	g.Guarda().AlCambiar(func(Estado) {
+		if v := g.Vigente(); v != nil {
+			vista = v.Minima
+		}
+	})
+	datos, sig := firmada(priv, politicaJSON("2026-12-10T00:00:00Z", "2.0.0"))
+	if _, err := g.Importar(datos, sig, OrigenRed); err != nil {
+		t.Fatal(err)
+	}
+	if vista != "2.0.0" {
+		t.Fatalf("el aviso vio %q", vista)
+	}
+}

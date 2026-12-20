@@ -7,6 +7,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -25,8 +26,10 @@ import (
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/logging"
+	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
 	"diagramas/internal/storage"
+	"diagramas/internal/updates"
 	"diagramas/services"
 )
 
@@ -48,6 +51,8 @@ func init() {
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
 	application.RegisterEvent[services.MenuAccionEventoDTO](services.EventoMenuAccion)
+	application.RegisterEvent[services.EstadoPoliticaDTO](services.EventoPolitica)
+	application.RegisterEvent[services.EstadoActualizacionDTO](services.EventoActualizacion)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -67,6 +72,12 @@ type entorno struct {
 	ajustar       func(op *application.Options, d *services.Dependencias, reg *logging.Registrador)
 	credenciales  credentials.Almacen
 	ventana       func(app *application.App, d *services.Dependencias)
+	// 016: claves de la política (las de producción en el escritorio, T001;
+	// en la server build, solo las de las pruebas), marca en-uso del proceso
+	// y actualizador (solo escritorio).
+	clavesPolitica   func() string
+	registrarProceso func(datos string) (io.Closer, error)
+	actualizador     func(app *application.App, d *services.Dependencias)
 }
 
 type rutas struct {
@@ -151,6 +162,21 @@ func ejecutar() error {
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 		Motores: motores,
 	})
+	// 016: política firmada y GuardaPolitica (RF-074, RF-130, RF-131).
+	politica, err := abrirPolitica(ent, reg)
+	if err != nil {
+		return err
+	}
+	d.Politica = politica
+	d.URLPolitica = urlPolitica
+	d.DatosInstalacion = ent.rutas.Datos
+	d.PrefsActualizacion = updates.NuevoAlmacenPreferencias(filepath.Join(ent.rutas.Datos, "actualizacion.json"))
+	services.ConectarPolitica(d)
+	if marca, errMarca := ent.registrarProceso(ent.rutas.Datos); errMarca != nil {
+		reg.Registrar(services.EventoArrProcesoEnUso, "", logging.Campos{"motivo": "bloqueo"})
+	} else if marca != nil {
+		defer func() { _ = marca.Close() }()
+	}
 	c := services.Nuevos(d)
 	servicios := []application.Service{
 		application.NewService(c.Aplicacion),
@@ -169,6 +195,8 @@ func ejecutar() error {
 		application.NewService(c.Correcciones),
 		application.NewService(c.Conversion),
 		application.NewService(c.MotorPlantUML),
+		application.NewService(c.Politica),
+		application.NewService(c.Actualizacion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -182,6 +210,7 @@ func ejecutar() error {
 	ent.ajustar(&op, d, reg)
 	app := application.New(op)
 	em.app = app
+	ent.actualizador(app, d)
 
 	app.Event.OnApplicationEvent(events.Windows.SystemThemeChanged, func(*application.ApplicationEvent) {
 		services.NotificarApariencia(d)
@@ -189,6 +218,9 @@ func ejecutar() error {
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		reg.Registrar("ARR-INICIO", "", logging.Campos{"version": version, "depuracion": services.Depuracion(version)})
 		go nucleoEnMarcha(app.Context(), d.Nucleo)
+		if d.Actualizador != nil {
+			go d.Actualizador.Ejecutar(app.Context())
+		}
 	})
 	ent.ventana(app, d)
 
@@ -287,4 +319,23 @@ func abrirHistorial(ctx context.Context, datos string) (b *storage.Base, tempora
 		return nil, "", errors.Join(err, errTmp)
 	}
 	return b, temporal, nil
+}
+
+// abrirPolitica abre la copia local de la política, la vuelve a verificar e
+// importa la del instalador en el primer arranque. Unas claves mal formadas
+// son un error de compilación del paquete y detienen el arranque.
+func abrirPolitica(ent entorno, reg *logging.Registrador) (*policy.Gestor, error) {
+	claves, err := parsearClavesPolitica(ent.clavesPolitica())
+	if err != nil {
+		return nil, fmt.Errorf("claves de la política: %w", err)
+	}
+	g, err := policy.AbrirGestor(filepath.Join(ent.rutas.Datos, "Politica"), policy.NuevoVerificador(claves...), version)
+	if err != nil {
+		return nil, fmt.Errorf("política: %w", err)
+	}
+	importarPoliticaInstalador(g)
+	if v := g.Vigente(); v != nil {
+		reg.Registrar(services.EventoPolAceptada, "", logging.Campos{"origen": string(v.Origen), "modo": string(g.Guarda().Estado().Modo)})
+	}
+	return g, nil
 }

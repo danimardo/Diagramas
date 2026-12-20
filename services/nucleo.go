@@ -20,6 +20,7 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
+	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
@@ -194,6 +195,8 @@ type Nucleo struct {
 	// enRecuperacion: proyectos con operaciones sin cerrar (UI-DEC-005).
 	enRecuperacion map[string]bool
 	guardando      sync.Mutex
+	// guarda es GuardaPolitica de 016 (RF-130). Nil permite todo.
+	guarda atomic.Pointer[policy.Guarda]
 }
 
 // NuevoNucleo crea el núcleo de 002.

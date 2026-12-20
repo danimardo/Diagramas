@@ -81,18 +81,23 @@ func (g *Gestor) Importar(datos, firma []byte, origen Origen) (Vigente, error) {
 		return g.actual(), err
 	}
 	g.mu.Lock()
-	defer g.mu.Unlock()
 	nueva, err := Aceptar(g.vigente, p, origen)
 	if err != nil {
+		g.mu.Unlock()
 		return nueva, err
 	}
 	if g.vigente != nil && nueva.Hash == g.vigente.Hash && nueva.Minima == g.vigente.Minima {
+		g.mu.Unlock()
 		return nueva, nil
 	}
 	if err := g.guardar(p, nueva); err != nil {
-		return g.actualSinCerrojo(), err
+		actual := g.actualSinCerrojo()
+		g.mu.Unlock()
+		return actual, err
 	}
 	g.vigente = &nueva
+	g.mu.Unlock()
+	// Fuera del cerrojo: quien escucha a la guarda puede consultar Vigente.
 	g.guarda.FijarMinima(nueva.Minima)
 	return nueva, nil
 }

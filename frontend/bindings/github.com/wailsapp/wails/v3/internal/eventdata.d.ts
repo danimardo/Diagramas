@@ -12,6 +12,7 @@ import type * as services$0 from "../../../../../diagramas/services/models.js";
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "actualizacion:estado": services$0.EstadoActualizacionDTO;
             "almacen:estado": services$0.AlmacenEstadoEventoDTO;
             "aplicacion:abrir": services$0.AbrirEventoDTO;
             "busqueda:progreso": services$0.BusquedaProgresoEventoDTO;
@@ -19,6 +20,7 @@ declare module "@wailsio/runtime" {
             "documento:revision": services$0.DocumentoRevisionEventoDTO;
             "escena:lista": services$0.EscenaListaEventoDTO;
             "menu:accion": services$0.MenuAccionEventoDTO;
+            "politica:estado": services$0.EstadoPoliticaDTO;
             "recuperacion:pendiente": services$0.RecuperacionPendienteEventoDTO;
             "registro:estado": services$0.RegistroEventoDTO;
             "sistema:apariencia": services$0.AparienciaEventoDTO;

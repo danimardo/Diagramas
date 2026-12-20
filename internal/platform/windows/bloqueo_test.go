@@ -27,3 +27,13 @@ func TestBloquearExclusivoImpideBorrarYSeLiberaAlCerrar(t *testing.T) {
 		t.Fatal("al cerrar, la marca desaparece (FILE_FLAG_DELETE_ON_CLOSE)")
 	}
 }
+
+func TestEspacioLibre(t *testing.T) {
+	n, err := EspacioLibre(t.TempDir())
+	if err != nil || n == 0 {
+		t.Fatalf("%d %v", n, err)
+	}
+	if _, err := EspacioLibre(`Q:\no\existe\nunca`); err == nil {
+		t.Fatal("una unidad inexistente es un error")
+	}
+}

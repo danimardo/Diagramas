@@ -4,6 +4,7 @@ import (
 	"diagramas/internal/convert/sequence"
 	"diagramas/internal/documents"
 	modelo "diagramas/internal/languages/sequence"
+	"diagramas/internal/policy"
 	"diagramas/internal/validation"
 )
 
@@ -103,6 +104,9 @@ func (s *ConversionService) Previsualizar(x ConversionDTO) (InformeConversionDTO
 // Crear recalcula el informe, exige la huella aceptada si hay avisos y crea
 // un documento nuevo sin ruta con el resultado. La fuente no se modifica.
 func (s *ConversionService) Crear(x CrearConversionDTO) (DocumentoDTO, error) {
+	if err := s.n.exigir(policy.OpConvertir); err != nil {
+		return DocumentoDTO{}, err
+	}
 	inf, err := s.informe(x.DocumentoID, x.Revision, x.Destino)
 	if err != nil {
 		return DocumentoDTO{}, err

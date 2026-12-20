@@ -82,6 +82,23 @@ export interface AvisoConversionDTO {
 }
 
 /**
+ * AvisoPoliticaDTO es un aviso informativo en texto plano (T037).
+ */
+export interface AvisoPoliticaDTO {
+    "tipo": string;
+    "texto": string;
+    "versiones"?: string;
+}
+
+/**
+ * BloqueoActualizacionDTO es un trabajo que difiere la actualización.
+ */
+export interface BloqueoActualizacionDTO {
+    "tipo": string;
+    "detalle"?: string;
+}
+
+/**
  * BorradorDTO identifica un «Sin título» que recuperar.
  */
 export interface BorradorDTO {
@@ -404,6 +421,28 @@ export interface EscenaListaEventoDTO {
 }
 
 /**
+ * EstadoActualizacionDTO es EstadoActualizacion más las preferencias.
+ */
+export interface EstadoActualizacionDTO {
+    /**
+     * Disponible es falso si el producto no lleva clave pública de
+     * actualización (T001 pendiente): no se busca nada.
+     */
+    "disponible": boolean;
+    "versionInstalada": string;
+    "estado": string;
+    "version"?: string;
+    "notas"?: string;
+    "escrito": number;
+    "total": number;
+    "intentos": number;
+    "error"?: string;
+    "bloqueos": BloqueoActualizacionDTO[] | null;
+    "canal": string;
+    "automatica": boolean;
+}
+
+/**
  * EstadoAplicacionDTO resume el estado de la aplicación.
  */
 export interface EstadoAplicacionDTO {
@@ -414,6 +453,20 @@ export interface EstadoAplicacionDTO {
     "transparencia": boolean;
     "movimientoReducido": boolean;
     "preferenciasIlegibles": boolean;
+}
+
+/**
+ * EstadoPoliticaDTO resume la política vigente y el modo (contracts/servicios.md de 016).
+ */
+export interface EstadoPoliticaDTO {
+    "modo": string;
+    "version": string;
+    "minima"?: string;
+    "emitida"?: string;
+    "origen"?: string;
+    "enCurso": number;
+    "bloqueadas": OperacionBloqueadaDTO[] | null;
+    "avisos": AvisoPoliticaDTO[] | null;
 }
 
 /**
@@ -544,6 +597,14 @@ export interface OpcionesEscenaDTO {
 }
 
 /**
+ * OperacionBloqueadaDTO es una acción deshabilitada con su motivo.
+ */
+export interface OperacionBloqueadaDTO {
+    "operacion": string;
+    "motivo": string;
+}
+
+/**
  * OperacionDTO identifica una operación de renderizado.
  */
 export interface OperacionDTO {
@@ -581,6 +642,14 @@ export interface PestanaSesionDTO {
     "documentoId": string;
     "activa"?: boolean;
     "vista": string;
+}
+
+/**
+ * PreferenciasActualizacionDTO cambia canal e instalación automática.
+ */
+export interface PreferenciasActualizacionDTO {
+    "canal": string;
+    "automatica": boolean;
 }
 
 /**

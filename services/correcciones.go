@@ -10,6 +10,7 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/languages"
+	"diagramas/internal/policy"
 	"diagramas/internal/validation"
 )
 
@@ -175,6 +176,9 @@ func (s *CorreccionesService) Proponer(x ProponerDTO) ([]CorreccionDTO, error) {
 // un único paso de deshacer. Falla sin cambiar nada con DOC-REVISION-OBSOLETA,
 // COR-YA-NO-APLICABLE o COR-CAMBIOS-SOLAPADOS.
 func (s *CorreccionesService) Aplicar(x AplicarCorreccionesDTO) (RevisionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return RevisionDTO{}, err
+	}
 	if err := validation.CantidadMax("correcciones", len(x.Correcciones), maxCorreccionesAplicadas); err != nil {
 		return RevisionDTO{}, err
 	}

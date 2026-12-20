@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -43,6 +44,12 @@ func nuevoEntorno() (entorno, error) {
 	var registro *logging.Registrador
 	return entorno{
 		credenciales: credentials.NuevaMemoria(),
+		// Solo pruebas: DIAGRAMAS_CLAVES_POLITICA lleva claves efímeras de
+		// las pruebas de extremo a extremo. El paquete distribuido no
+		// contiene este código (verify:paquete).
+		clavesPolitica:   func() string { return os.Getenv("DIAGRAMAS_CLAVES_POLITICA") },
+		registrarProceso: func(string) (io.Closer, error) { return nil, nil },
+		actualizador:     func(*application.App, *services.Dependencias) {},
 		rutas: rutas{
 			Datos:        datos,
 			Registros:    filepath.Join(datos, "Registros"),

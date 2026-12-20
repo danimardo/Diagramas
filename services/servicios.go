@@ -4,6 +4,7 @@
 package services
 
 import (
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,7 +14,9 @@ import (
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
+	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
+	"diagramas/internal/updates"
 	"diagramas/internal/validation"
 )
 
@@ -61,6 +64,19 @@ type Dependencias struct {
 	// servicio sin modelo: responde REN-LENGUAJE-NO-ADMITIDO.
 	ModeloDBML *dbml.Analizador
 
+	// 016: política firmada y guarda (nil sin claves de política), dirección
+	// HTTPS de la política (vacía hasta que la fije la publicación humana) y
+	// cliente HTTP (nil usa el de fetch; las pruebas pasan el del servidor
+	// local).
+	Politica        *policy.Gestor
+	URLPolitica     string
+	ClientePolitica *http.Client
+	// Actualizador de 016 (nil sin clave pública de actualización, T001), sus
+	// preferencias y la carpeta de datos donde viven las marcas en-uso.
+	Actualizador       *updates.Actualizador
+	PrefsActualizacion *updates.AlmacenPreferencias
+	DatosInstalacion   string
+
 	// reglas es la activación de reglas de calidad compartida por ReglasService
 	// y CorreccionesService (004).
 	onceReglas sync.Once
@@ -88,18 +104,21 @@ type Conjunto struct {
 	Conversion   *ConversionService
 	// MotorPlantUML configura el motor oficial opcional (007).
 	MotorPlantUML *MotorPlantUMLService
+	// 016 · contracts/servicios.md
+	Politica      *PoliticaService
+	Actualizacion *ActualizacionService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoPolitica(d), NuevoActualizacion(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Politica, c.Actualizacion}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
