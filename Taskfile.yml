@@ -91,8 +91,8 @@ tasks:
   motores:js:
     summary: Construye los paquetes JS de producción (motores/js) en internal/engines/js/paquetes/generados, que Go incrusta (006, R-006). Necesita frontend/node_modules para rolldown.
     dir: motores/js
-    sources: ["entradas/**/*", "construir.mjs", "package-lock.json"]
-    generates: ["../../internal/engines/js/paquetes/generados/dbml.js", "../../internal/engines/js/paquetes/generados/bpmn.js"]
+    sources: ["entradas/**/*", "construir.mjs", "package-lock.json", "../../internal/languages/mermaid/fuentes/*.json"]
+    generates: ["../../internal/engines/js/paquetes/generados/dbml.js", "../../internal/engines/js/paquetes/generados/bpmn.js", "../../internal/engines/js/paquetes/generados/mermaid.js"]
     cmds:
       - npm ci --no-audit --no-fund
       - node construir.mjs
@@ -136,6 +136,12 @@ tasks:
       NODE_PATH: '{{joinPath .ROOT_DIR "frontend" "node_modules"}}'
     cmds:
       - npx playwright test -c ../tests/aislado/playwright.config.ts
+
+  test:bases:
+    summary: "Conectores de 013 contra bases desechables en Docker (TST-006). Validación pesada: fuera de verify:quick; se ejecuta al cerrar 013 a 015 y al cambiar un conector. DIAGRAMAS_BASES=omitir la salta."
+    cmds:
+      - golangci-lint run --build-tags bases ./internal/connectors/... ./tests/bases/...
+      - go test -tags bases -count=1 -race -p 1 -timeout 60m ./internal/connectors/... ./tests/bases/...
 
   verify:paquete:
     summary: Comprueba que el binario de escritorio no contiene el modo servidor.

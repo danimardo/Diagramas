@@ -1,0 +1,8 @@
+classDiagram
+  %% 009 · familia class
+  class Pedido {
+    +int id
+    +total() float
+  }
+  class Linea
+  Pedido "1" *-- "n" Linea : contiene

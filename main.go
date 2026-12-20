@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"diagramas/internal/clock"
+	"diagramas/internal/connections"
 	"diagramas/internal/credentials"
 	"diagramas/internal/diagrams"
 	"diagramas/internal/engines/js"
@@ -23,6 +24,7 @@ import (
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/bpmn"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/logging"
 	"diagramas/internal/preferences"
@@ -48,6 +50,8 @@ func init() {
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
 	application.RegisterEvent[services.MenuAccionEventoDTO](services.EventoMenuAccion)
+	application.RegisterEvent[services.ConexionEstadoEventoDTO](services.EventoConexionEstado)
+	application.RegisterEvent[services.ConexionAvisoEventoDTO](services.EventoConexionAviso)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -151,6 +155,20 @@ func ejecutar() error {
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 		Motores: motores,
 	})
+
+	// 013: biblioteca de conexiones sin secretos y credenciales de sesión.
+	// Si su base no se puede abrir, la aplicación sigue sin conexiones.
+	if bib, errC := connections.Abrir(context.Background(), filepath.Join(ent.rutas.Datos, "conexiones.db"),
+		connections.Opciones{Reloj: reloj}); errC == nil {
+		cred := connections.NuevasCredenciales(ent.credenciales)
+		defer func() {
+			cred.Cerrar()
+			_ = bib.Cerrar()
+		}()
+		d.Conexiones = &services.DependenciasConexiones{Biblioteca: bib, Credenciales: cred}
+	} else {
+		reg.Registrar(services.RegistroBibliotecaIlegible, "", logging.Campos{"motivo": "base-ilegible"})
+	}
 	c := services.Nuevos(d)
 	servicios := []application.Service{
 		application.NewService(c.Aplicacion),
@@ -169,6 +187,7 @@ func ejecutar() error {
 		application.NewService(c.Correcciones),
 		application.NewService(c.Conversion),
 		application.NewService(c.MotorPlantUML),
+		application.NewService(c.Conexiones),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -236,7 +255,16 @@ func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) 
 	if err := lenguajes.Registrar(diagrams.LenguajeDBML, dbml.NuevoLenguaje(an)); err != nil {
 		return motores, nil, err
 	}
-	return append(motores, dbml.NuevoMotor(an)), an, nil
+	motores = append(motores, dbml.NuevoMotor(an))
+	// 009: Mermaid en el anfitrión JS; sequenceDiagram se delega en 007.
+	mm, errMermaid := mermaid.NuevoAnalizador(anfitrion)
+	if errMermaid != nil {
+		return motores, an, errMermaid
+	}
+	if errMermaid = lenguajes.Registrar(diagrams.LenguajeMermaid, mermaid.NuevoLenguaje(mm)); errMermaid != nil {
+		return motores, an, errMermaid
+	}
+	return append(motores, mermaid.NuevoMotor(mm)), an, nil
 }
 
 // registrarBPMN crea el motor de escena de BPMN (008) y registra su

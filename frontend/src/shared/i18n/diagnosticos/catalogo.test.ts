@@ -14,14 +14,15 @@ const raiz = resolve(__dirname, "..", "..", "..", "..", "..");
 
 /** Códigos declarados como constantes de diagnóstico en los paquetes de motor. */
 function codigosGo(): string[] {
-  const dirs = [join(raiz, "internal", "diagrams")];
-  const motores = join(raiz, "internal", "engines");
-  try {
-    for (const d of readdirSync(motores, { withFileTypes: true, recursive: true })) {
+  // Todos los paquetes que emiten diagnósticos de escena: el contrato de
+  // diagrams, los motores, cada lenguaje (006 a 009, con sus subpaquetes y los
+  // motivos de sus matrices de edición) y el lector XML seguro (008, 011).
+  const dirs = [join(raiz, "internal", "diagrams"), join(raiz, "internal", "xmlsafe")];
+  for (const base of [join(raiz, "internal", "engines"), join(raiz, "internal", "languages")]) {
+    dirs.push(base);
+    for (const d of readdirSync(base, { withFileTypes: true, recursive: true })) {
       if (d.isDirectory()) dirs.push(join(d.parentPath, d.name));
     }
-  } catch {
-    // aún no hay motores (T011)
   }
   const codigos = new Set<string>();
   for (const dir of dirs) {
@@ -32,7 +33,9 @@ function codigosGo(): string[] {
       }
     }
   }
-  return [...codigos].sort();
+  // LEN-* son errores de contrato al registrar un lenguaje (arranque), no
+  // diagnósticos de escena: no llegan a la interfaz.
+  return [...codigos].filter((c) => !c.startsWith("LEN-")).sort();
 }
 
 describe("catálogo de diagnósticos", () => {
@@ -40,6 +43,12 @@ describe("catálogo de diagnósticos", () => {
 
   it("encuentra los códigos de 003 en Go y coinciden con CODIGOS_RENDER", () => {
     expect(go.filter((c) => c.startsWith("REN-"))).toEqual([...CODIGOS_RENDER].sort());
+  });
+
+  it("recorre los paquetes de cada lenguaje", () => {
+    for (const prefijo of ["DBML-", "SEQ-", "BPMN-", "MMD-"]) {
+      expect(go.some((c) => c.startsWith(prefijo)), prefijo).toBe(true);
+    }
   });
 
   it.each(Object.entries({ es, en, pt, fr }))("cada código emitido tiene texto en %s", (_, catalogo) => {

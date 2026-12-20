@@ -38,6 +38,10 @@ Este producto incluye componentes de terceros con sus propias licencias:
   https://github.com/kieler/elkjs y el del Eclipse Layout Kernel en
   https://github.com/eclipse/elk. Diagramas no modifica elkjs.
 
+- mermaid 13.0.0 y sus paquetes @mermaid-js/* 13.0.0
+  (https://github.com/mermaid-js/mermaid), incluidos en el paquete JS de
+  Mermaid (009). Licencia MIT. Copyright (c) 2014 - 2026 Knut Sveidqvist.
+
 Las dependencias de compilación y ejecución (Wails, Svelte, Vite, Zod,
 modernc.org/sqlite y otras) conservan sus licencias, recogidas en
 docs/versiones.md.
