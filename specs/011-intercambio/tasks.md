@@ -144,7 +144,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [ ] T027 Tras el piloto T001: registrar en `research.md` y `docs/versiones.md` que tdewolff/canvas sustituye al auxiliar Rust aprobado (svg2pdf y resvg), que queda como alternativa si el piloto falla (R2-07).
 - [ ] T028 Con T020: prueba en rojo con identificadores hostiles por dialecto (comillas, `;`, saltos de línea, `--`, `]]`, longitud) en el DDL y en sus comentarios y cabecera (R2-09).
   **Estado (20-12-2026):** hecho para la cabecera, los comentarios y el entrecomillado de los cinco dialectos en Go; falta repetirlo sobre la salida de @dbml/core cuando exista.
-- [ ] T029 Antes de T014: lector SVG propio en `internal/exporting/svg` (trazados, texto, formas básicas y transformaciones) para PDF y PNG de Mermaid; piloto con el SVG de 009 (R2-29).
+- [x] T029 Antes de T014: lector SVG propio en `internal/exporting/svg` (trazados, texto, formas básicas y transformaciones) para PDF y PNG de Mermaid; piloto con el SVG de 009 (R2-29).
+  - Estado (20-12-2026): el lector devuelve figuras planas (trazados absolutos con cúbicas y textos con su matriz); pintarlas en PDF y PNG es de T005, que sigue pendiente de T002. Piloto: las 33 familias del corpus de 009 se leen sin colores ni unidades sin resolver; solo quedan los avisos `filtro` (sombra de Mermaid, omitida) y `gradiente` (sankey, aproximado por la media de sus paradas).
 - [ ] T030 Con T018: piloto en rojo con `ALTER` aislado, bloques `$$` y ejecución de `@dbml/core` en QuickJS sin Node; la fusión de resultados parciales se hace en Go (R2-28).
   **Estado (20-12-2026):** pendiente; el piloto con QuickJS y la entrada JS quedan fuera de la zona de esta copia (`motores/**`).
 - [x] T031 Con T019: Go filtra las relaciones lógicas antes de generar DBML; prueba con el modelo de 006 (R2-40).
