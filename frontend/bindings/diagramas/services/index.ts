@@ -9,6 +9,7 @@ import * as CopiasService from "./copiasservice.js";
 import * as CorreccionesService from "./correccionesservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as HistorialService from "./historialservice.js";
+import * as ImportacionService from "./importacionservice.js";
 import * as ModeloService from "./modeloservice.js";
 import * as MotorPlantUMLService from "./motorplantumlservice.js";
 import * as PreferenciasService from "./preferenciasservice.js";
@@ -27,6 +28,7 @@ export {
     CorreccionesService,
     DocumentosService,
     HistorialService,
+    ImportacionService,
     ModeloService,
     MotorPlantUMLService,
     PreferenciasService,
@@ -45,10 +47,12 @@ export type {
     ActivarReglaDTO,
     AlcanceDTO,
     AlmacenEstadoEventoDTO,
+    AnalizarImportacionDTO,
     AparienciaEventoDTO,
     AplicarCorreccionesDTO,
     AutorizacionDTO,
     AvisoConversionDTO,
+    AvisoDDLDTO,
     BorradorDTO,
     BusquedaProgresoEventoDTO,
     CambioDTO,
@@ -64,6 +68,7 @@ export type {
     ConexionDTO,
     ConexionEstadoEventoDTO,
     ConfigurarMotorDTO,
+    ConfirmarImportacionDTO,
     ConsultaBusquedaDTO,
     ConversionDTO,
     ConvertirDTO,
@@ -89,11 +94,15 @@ export type {
     EventoFrontendDTO,
     ExploracionDTO,
     ExploracionPreviaDTO,
+    ExportarDDLDTO,
+    ExportarDrawioDTO,
     ExtremoDTO,
     FiltroActividadDTO,
     GrupoBusquedaDTO,
     GuardadoConexionDTO,
     GuardarComoDTO,
+    ImportacionPropuestaDTO,
+    IncidenciaImportacionDTO,
     InfoServidorDTO,
     InformeConversionDTO,
     LecturaCatalogoDTO,
@@ -103,6 +112,7 @@ export type {
     MotorPlantUMLDTO,
     NodoExploracionDTO,
     NuevoDTO,
+    ObjetoImportacionDTO,
     OpcionesEscenaDTO,
     OperacionDTO,
     ParametrosDTO,
@@ -136,6 +146,7 @@ export type {
     ResultadoGuardadoDTO,
     RevisionDTO,
     RutaDTO,
+    SentenciaNoInterpretadaDTO,
     SesionDTO,
     SolicitudEscenaDTO,
     SugerenciaDTO

@@ -54,6 +54,15 @@ export interface AlmacenEstadoEventoDTO {
 }
 
 /**
+ * AnalizarImportacionDTO: ruta absoluta elegida por la persona y dialecto
+ * opcional del SQL.
+ */
+export interface AnalizarImportacionDTO {
+    "ruta": string;
+    "dialecto"?: string;
+}
+
+/**
  * AparienciaEventoDTO es la carga de sistema:apariencia.
  */
 export interface AparienciaEventoDTO {
@@ -96,6 +105,14 @@ export interface AvisoConversionDTO {
     "lineaOrigen": number;
     "estado": string;
     "efecto": string;
+}
+
+/**
+ * AvisoDDLDTO es una construcción sin equivalente.
+ */
+export interface AvisoDDLDTO {
+    "codigo": string;
+    "parametros"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -244,6 +261,17 @@ export interface ConexionEstadoEventoDTO {
 export interface ConfigurarMotorDTO {
     "javaRuta": string;
     "motorRuta": string;
+}
+
+/**
+ * ConfirmarImportacionDTO: sin Seleccion se toman los preseleccionados.
+ * Destino queda reservado: el documento nuevo nace sin ruta, como en la
+ * conversión de 007, y se guarda con Guardar como.
+ */
+export interface ConfirmarImportacionDTO {
+    "propuestaId": string;
+    "seleccion"?: string[] | null;
+    "destino"?: string;
 }
 
 /**
@@ -518,6 +546,23 @@ export interface ExploracionPreviaDTO {
 }
 
 /**
+ * ExportarDDLDTO pide el SQL de un documento DBML.
+ */
+export interface ExportarDDLDTO {
+    "documentoId": string;
+    "dialecto": string;
+    "ruta": string;
+}
+
+/**
+ * ExportarDrawioDTO pide el Draw.io de la escena vigente de un documento.
+ */
+export interface ExportarDrawioDTO {
+    "documentoId": string;
+    "ruta": string;
+}
+
+/**
  * ExtremoDTO de una relación.
  */
 export interface ExtremoDTO {
@@ -555,6 +600,28 @@ export interface GuardadoConexionDTO {
 export interface GuardarComoDTO {
     "documentoId": string;
     "destino": string;
+}
+
+/**
+ * ImportacionPropuestaDTO (data-model.md). No crea nada hasta confirmar.
+ */
+export interface ImportacionPropuestaDTO {
+    "propuestaId": string;
+    "origen": string;
+    "dialecto"?: string;
+    "objetos": ObjetoImportacionDTO[] | null;
+    "sentenciasNoInterpretadas": SentenciaNoInterpretadaDTO[] | null;
+    "errores": IncidenciaImportacionDTO[] | null;
+    "avisos": IncidenciaImportacionDTO[] | null;
+}
+
+/**
+ * IncidenciaImportacionDTO es un error o aviso sin contenido del usuario.
+ */
+export interface IncidenciaImportacionDTO {
+    "codigo": string;
+    "linea"?: number;
+    "parametros"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -641,6 +708,17 @@ export interface NodoExploracionDTO {
  */
 export interface NuevoDTO {
     "tipo": string;
+}
+
+/**
+ * ObjetoImportacionDTO es un objeto de la propuesta.
+ */
+export interface ObjetoImportacionDTO {
+    "id": string;
+    "tipo": string;
+    "etiqueta": string;
+    "seleccionado": boolean;
+    "perdidas": string[] | null;
 }
 
 /**
@@ -970,6 +1048,14 @@ export interface RutaDTO {
      * solo lectura (RF-015a). Sin él, un duplicado responde PRY-DUPLICADO.
      */
     "copiaSoloLectura"?: boolean;
+}
+
+/**
+ * SentenciaNoInterpretadaDTO es una sentencia fuera de alcance.
+ */
+export interface SentenciaNoInterpretadaDTO {
+    "linea": number;
+    "texto": string;
 }
 
 /**

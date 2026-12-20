@@ -188,6 +188,7 @@ func ejecutar() error {
 		application.NewService(c.Conversion),
 		application.NewService(c.MotorPlantUML),
 		application.NewService(c.Conexiones),
+		application.NewService(c.Importacion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

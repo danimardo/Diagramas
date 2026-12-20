@@ -92,18 +92,20 @@ type Conjunto struct {
 	// MotorPlantUML configura el motor oficial opcional (007).
 	MotorPlantUML *MotorPlantUMLService
 	Conexiones    *ConexionesService
+	// Importacion: Draw.io, SQL y DDL de 011.
+	Importacion *ImportacionService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoConexiones(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoConexiones(d), NuevoImportacion(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Conexiones}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Conexiones, c.Importacion}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
