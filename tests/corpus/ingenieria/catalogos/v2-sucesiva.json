@@ -1,0 +1,376 @@
+{
+ "motor": "postgres",
+ "admitidas": [
+  "tabla",
+  "vista",
+  "vista-materializada",
+  "procedimiento",
+  "funcion",
+  "trigger",
+  "secuencia"
+ ],
+ "noLeidas": [
+  "esquema:auditoria"
+ ],
+ "objetos": [
+  {
+   "categoria": "tabla",
+   "esquema": "ventas",
+   "nombre": "clientes",
+   "columnas": [
+    {
+     "nombre": "id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "nombre",
+     "tipo": "character varying(80)"
+    },
+    {
+     "nombre": "pais",
+     "tipo": "char(2)",
+     "nula": true
+    }
+   ],
+   "clave": [
+    "id"
+   ],
+   "foraneas": [
+    {
+     "nombre": "fk_clientes_pais",
+     "columnas": [
+      "pais"
+     ],
+     "esquemaReferido": "maestros",
+     "tablaReferida": "paises",
+     "referidas": [
+      "codigo"
+     ],
+     "alBorrar": "nulo"
+    }
+   ]
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "ventas",
+   "nombre": "pedidos",
+   "columnas": [
+    {
+     "nombre": "id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "cliente_id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "fecha",
+     "tipo": "timestamp with time zone"
+    },
+    {
+     "nombre": "importe",
+     "tipo": "numeric(12,2)"
+    },
+    {
+     "nombre": "estado",
+     "tipo": "text",
+     "predeterminado": "'abierto'::text"
+    }
+   ],
+   "clave": [
+    "id"
+   ],
+   "foraneas": [
+    {
+     "nombre": "fk_pedidos_cliente",
+     "columnas": [
+      "cliente_id"
+     ],
+     "esquemaReferido": "ventas",
+     "tablaReferida": "clientes",
+     "referidas": [
+      "id"
+     ],
+     "alBorrar": "restringir"
+    }
+   ],
+   "indices": [
+    {
+     "nombre": "ix_pedidos_fecha",
+     "columnas": [
+      "fecha"
+     ]
+    }
+   ]
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "ventas",
+   "nombre": "lineas",
+   "columnas": [
+    {
+     "nombre": "pedido_id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "numero",
+     "tipo": "smallint"
+    },
+    {
+     "nombre": "cantidad",
+     "tipo": "integer"
+    }
+   ],
+   "clave": [
+    "pedido_id",
+    "numero"
+   ],
+   "foraneas": [
+    {
+     "nombre": "fk_lineas_pedido",
+     "columnas": [
+      "pedido_id"
+     ],
+     "esquemaReferido": "ventas",
+     "tablaReferida": "pedidos",
+     "referidas": [
+      "id"
+     ],
+     "alBorrar": "cascada"
+    }
+   ]
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "ventas",
+   "nombre": "fac_cabecera",
+   "columnas": [
+    {
+     "nombre": "id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "pedido_id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "serie",
+     "tipo": "text"
+    }
+   ],
+   "clave": [
+    "id"
+   ],
+   "unicas": [
+    [
+     "serie",
+     "id"
+    ]
+   ],
+   "foraneas": [
+    {
+     "nombre": "fk_fac_pedido",
+     "columnas": [
+      "pedido_id"
+     ],
+     "esquemaReferido": "ventas",
+     "tablaReferida": "pedidos",
+     "referidas": [
+      "id"
+     ]
+    }
+   ]
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "ventas",
+   "nombre": "fac_lineas",
+   "columnas": [
+    {
+     "nombre": "factura_id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "concepto",
+     "tipo": "text"
+    }
+   ],
+   "foraneas": [
+    {
+     "nombre": "fk_det_factura",
+     "columnas": [
+      "factura_id"
+     ],
+     "esquemaReferido": "ventas",
+     "tablaReferida": "fac_cabecera",
+     "referidas": [
+      "id"
+     ]
+    }
+   ]
+  },
+  {
+   "categoria": "vista",
+   "esquema": "ventas",
+   "nombre": "resumen_ventas",
+   "columnas": [
+    {
+     "nombre": "nombre",
+     "tipo": "character varying(80)",
+     "nula": true
+    },
+    {
+     "nombre": "total",
+     "tipo": "numeric",
+     "nula": true
+    },
+    {
+     "nombre": "dia",
+     "tipo": "date",
+     "nula": true
+    }
+   ]
+  },
+  {
+   "categoria": "vista-materializada",
+   "esquema": "ventas",
+   "nombre": "mv_paises",
+   "columnas": [
+    {
+     "nombre": "pais",
+     "tipo": "char(2)",
+     "nula": true
+    },
+    {
+     "nombre": "clientes",
+     "tipo": "bigint",
+     "nula": true
+    }
+   ]
+  },
+  {
+   "categoria": "funcion",
+   "esquema": "ventas",
+   "nombre": "total_cliente"
+  },
+  {
+   "categoria": "procedimiento",
+   "esquema": "ventas",
+   "nombre": "cerrar_pedidos"
+  },
+  {
+   "categoria": "trigger",
+   "esquema": "ventas",
+   "nombre": "tr_pedidos_auditoria",
+   "tabla": "tabla:ventas.pedidos"
+  },
+  {
+   "categoria": "secuencia",
+   "esquema": "ventas",
+   "nombre": "pedidos_id_seq"
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "maestros",
+   "nombre": "paises",
+   "columnas": [
+    {
+     "nombre": "codigo",
+     "tipo": "char(2)"
+    },
+    {
+     "nombre": "nombre",
+     "tipo": "text"
+    }
+   ],
+   "clave": [
+    "codigo"
+   ]
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "registro",
+   "nombre": "sesiones",
+   "columnas": [
+    {
+     "nombre": "id",
+     "tipo": "bigint"
+    },
+    {
+     "nombre": "inicio",
+     "tipo": "timestamp"
+    }
+   ],
+   "clave": [
+    "id"
+   ]
+  },
+  {
+   "categoria": "tabla",
+   "esquema": "ventas",
+   "nombre": "devoluciones",
+   "columnas": [
+    {
+     "nombre": "id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "pedido_id",
+     "tipo": "integer"
+    },
+    {
+     "nombre": "motivo",
+     "tipo": "text",
+     "nula": true
+    }
+   ],
+   "clave": [
+    "id"
+   ],
+   "foraneas": [
+    {
+     "nombre": "fk_dev_pedido",
+     "columnas": [
+      "pedido_id"
+     ],
+     "esquemaReferido": "ventas",
+     "tablaReferida": "pedidos",
+     "referidas": [
+      "id"
+     ]
+    }
+   ]
+  }
+ ],
+ "dependencias": [
+  {
+   "origen": "vista:ventas.resumen_ventas",
+   "destino": "tabla:ventas.pedidos"
+  },
+  {
+   "origen": "vista:ventas.resumen_ventas",
+   "destino": "tabla:ventas.clientes"
+  },
+  {
+   "origen": "vista-materializada:ventas.mv_paises",
+   "destino": "tabla:ventas.clientes"
+  },
+  {
+   "origen": "funcion:ventas.total_cliente",
+   "destino": "tabla:ventas.pedidos"
+  },
+  {
+   "origen": "procedimiento:ventas.cerrar_pedidos",
+   "destino": "tabla:ventas.pedidos"
+  },
+  {
+   "origen": "trigger:ventas.tr_pedidos_auditoria",
+   "destino": "tabla:ventas.pedidos"
+  }
+ ],
+ "definiciones": {
+  "vista:ventas.resumen_ventas": "SELECT c.nombre, SUM(p.importe) AS total, CAST(p.fecha AS date) AS dia FROM ventas.pedidos p JOIN ventas.clientes c ON c.id = p.cliente_id WHERE p.estado = 'secreto-filtro' GROUP BY c.nombre, CAST(p.fecha AS date)",
+  "vista-materializada:ventas.mv_paises": "SELECT pais, count(*) AS clientes FROM ventas.clientes GROUP BY pais",
+  "funcion:ventas.total_cliente": "BEGIN RETURN (SELECT coalesce(sum(importe),0) FROM ventas.pedidos WHERE cliente_id = $1); END"
+ }
+}
