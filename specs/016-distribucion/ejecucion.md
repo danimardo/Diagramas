@@ -18,6 +18,8 @@ Ninguna prueba sale a Internet: la política y el actualizador se prueban con se
 | 20-12-2026 | T021 (prueba) | `go test -race ./internal/policy/...` | PASS | El fin de soporte no bloquea; bisiesto. |
 | 20-12-2026 | T007 | `go test ./internal/inuse/ ./internal/platform/windows/` | FAIL: `undefined: Registrar`, `TipoCLI`, `winplat.BloquearExclusivo` | Rojo esperado. |
 | 20-12-2026 | T007, T008 | `go test -race ./internal/inuse/ ./internal/platform/windows/` | PASS | Marca bloqueada = proceso vivo; marca sin bloqueo = resto borrado; archivos ajenos intactos; el propio PID excluido; al cerrar, la marca desaparece (`FILE_FLAG_DELETE_ON_CLOSE`). |
+| 20-12-2026 | T009, T024, T025, T030 | `go test ./internal/updates/` | FAIL: `undefined: Canal`, `Version` | Rojo esperado: máquina de estados sin implementar. |
+| 20-12-2026 | T009, T024, T025, T030 | `go test -race -count=3 ./internal/updates/` | PASS | Reloj simulado con `testing/synctest`: 30 s al primer byte, 30 s sin datos, dos intentos separados 60 s (120 s y 190 s exactos), recuperación al volver la red, espacio = paquete + 50 MB (frontera), firma errónea sin reintento, sin firma, solo resumen, algoritmo inesperado, firma corta, versión menor o igual, preliminar en estable, diferimiento de descarga e instalación con reanudación, progreso ≤ 1 cada 250 ms, cancelación, comprobación al arrancar, cada 24 h y reintento a 10 min, vuelta a estable ante 404, instalación automática opcional. El servidor local con el actualizador de Wails se prueba en el adaptador (T010). |
 
 ## Decisiones por delegación
 
