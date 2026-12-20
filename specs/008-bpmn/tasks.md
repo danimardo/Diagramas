@@ -20,17 +20,17 @@ description: "Tareas de 008 BPMN"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir bpmn-moddle 10.4.0 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
-- [ ] T002 [P] Crear en `tests/corpus/bpmn/` el corpus con carriles, eventos, compuertas, extensiones, BPMN DI y XML hostil: DTD, entidades, profundidad y tamaño.
+- [x] T001 Añadir bpmn-moddle 10.4.0 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
+- [x] T002 [P] Crear en `tests/corpus/bpmn/` el corpus con carriles, eventos, compuertas, extensiones, BPMN DI y XML hostil: DTD, entidades, profundidad y tamaño.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T003 Escribir en rojo en `internal/languages/bpmn/revision_test.go` las pruebas y el fuzzing de la revisión XML (R-001):
+- [x] T003 Escribir en rojo en `internal/languages/bpmn/revision_test.go` las pruebas y el fuzzing de la revisión XML (R-001):
   - `DOCTYPE` y `ENTITY` rechazados con `BPMN-DTD-RECHAZADA`;
   - 16 MiB, 64 niveles y 25.000 elementos con `BPMN-TOPE-SUPERADO`.
-- [ ] T004 Implementar la revisión XML por tokens con `encoding/xml` en `internal/languages/bpmn/revision.go`, hasta pasar T003. La reutiliza 011 para Draw.io.
+- [x] T004 Implementar la revisión XML por tokens con `encoding/xml` en `internal/languages/bpmn/revision.go`, hasta pasar T003. La reutiliza 011 para Draw.io.
 
 ---
 
@@ -40,17 +40,17 @@ description: "Tareas de 008 BPMN"
 
 **Comprobación independiente**: escenarios 1 a 6 de la [guía](quickstart.md).
 
-- [ ] T005 [US1] Piloto de ida y vuelta con bpmn-moddle: guardar sin cambios devuelve el mismo XML semántico y los rangos están disponibles. Registrar el resultado en `specs/008-bpmn/research.md`.
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/languages/bpmn/modelo_test.go` las pruebas del modelo según `data-model.md`:
+- [x] T005 [US1] Piloto de ida y vuelta con bpmn-moddle: guardar sin cambios devuelve el mismo XML semántico y los rangos están disponibles. Registrar el resultado en `specs/008-bpmn/research.md`.
+- [x] T006 [P] [US1] Escribir en rojo en `internal/languages/bpmn/modelo_test.go` las pruebas del modelo según `data-model.md`:
   - `ElementoBPMN.tipo` y `ElementoBPMN.ejecutable`;
   - `Flujo` sin destino con `BPMN-RAMA-SIN-DESTINO` en su rango;
   - `Extension` conservada.
   - `Proceso.id` del atributo BPMN y `Carril.elementos` como contenedor.
 - [ ] T007 [US1] Implementar en `internal/languages/bpmn/` el modelo, la escena con carriles como contenedores y la geometría de `DI` o del `Distribuidor` de 005, hasta pasar T006.
-- [ ] T008 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004, con el diagnóstico informativo `BPMN-NO-SE-EJECUTA` para el contenido ejecutable (RF-113).
-- [ ] T009 [US1] Escribir y pasar en `tests/integracion/bpmn_ejecutable_test.go`, con monitor de red, la prueba de que `scriptTask`, la condición de script y la importación remota no se ejecutan ni se cargan, y se conservan al guardar (CA-113).
-- [ ] T010 [US1] Reserva humana (HALL-001): si el inventario confirma la sintaxis textual de BPMN de Diagrams (PAR-007), escribir su analizador y emisor en `internal/languages/bpmn/textual/` con prueba primero. Si no la confirma, proponer la exclusión de PAR-007.
-- [ ] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de D-008-1 en `internal/languages/bpmn/matriz.go`, con la prueba que compara la fuente (CA-116).
+- [x] T008 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004, con el diagnóstico informativo `BPMN-NO-SE-EJECUTA` para el contenido ejecutable (RF-113).
+- [x] T009 [US1] Escribir y pasar en `tests/integracion/bpmn_ejecutable_test.go`, con monitor de red, la prueba de que `scriptTask`, la condición de script y la importación remota no se ejecutan ni se cargan, y se conservan al guardar (CA-113).
+- [x] T010 [US1] Reserva humana (HALL-001): si el inventario confirma la sintaxis textual de BPMN de Diagrams (PAR-007), escribir su analizador y emisor en `internal/languages/bpmn/textual/` con prueba primero. Si no la confirma, proponer la exclusión de PAR-007.
+- [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de D-008-1 en `internal/languages/bpmn/matriz.go`, con la prueba que compara la fuente (CA-116).
 - [ ] T012 [US1] Implementar «No se ejecuta» en el inspector y la etiqueta del tipo, y escribir y pasar UI-TEST-045 a UI-TEST-047 en `tests/e2e/bpmn.spec.ts`.
 
 ---
@@ -82,5 +82,5 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T015 Con T004 y T005: los rangos salen de la pasada de tokens de Go (`encoding/xml`, `InputOffset`), que vive en `internal/xmlsafe` para que 011 la reutilice; bpmn-moddle solo valida y modela. T005 mide también la pérdida de comentarios y formato (R1-09, R2-36).
+- [x] T015 Con T004 y T005: los rangos salen de la pasada de tokens de Go (`encoding/xml`, `InputOffset`), que vive en `internal/xmlsafe` para que 011 la reutilice; bpmn-moddle solo valida y modela. T005 mide también la pérdida de comentarios y formato (R1-09, R2-36).
 - [ ] T016 Con T006: ampliar el modelo con colaboración, participantes, flujos de mensaje y subprocesos anidados. Aceptar UTF-8 e ISO-8859-1 (conversión propia) y rechazar otras codificaciones con diagnóstico; corpus en T002 (R1-36).
