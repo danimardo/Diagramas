@@ -269,7 +269,7 @@ func (a *Almacen) abrir(nuevoID, ruta, tipo string, estable bool) (Instantanea, 
 		return Instantanea{}, err
 	}
 	d := &documento{id: nuevoID, nombre: filepath.Base(ruta), ruta: ruta, tipo: tipo,
-		texto: string(datos), estado: Limpio, base: h}
+		texto: textoDeArchivo(tipo, datos), estado: Limpio, base: h}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if id, ok := a.porRuta[claveRuta(ruta)]; ok { // otra llamada lo abrió a la vez

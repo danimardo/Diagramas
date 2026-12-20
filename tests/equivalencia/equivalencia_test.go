@@ -57,6 +57,7 @@ func TestEquivalenciaServerBuildYSinWails(t *testing.T) {
 		t.Fatalf("sinwails devolvió %d resultados para %d archivos", len(sinWails), len(archivos))
 	}
 	conEscena := 0
+	porLenguaje := map[diagrams.Lenguaje]int{}
 	for i, ruta := range archivos {
 		t.Run(filepath.Base(ruta), func(t *testing.T) {
 			l, _ := forma.Lenguaje(ruta)
@@ -76,13 +77,21 @@ func TestEquivalenciaServerBuildYSinWails(t *testing.T) {
 			}
 			if got.Escena != nil {
 				conEscena++
+				porLenguaje[l]++
 			}
 		})
 	}
 	if conEscena == 0 {
 		t.Fatal("ningún archivo del corpus produjo escena: la comparación no prueba nada")
 	}
-	t.Logf("%d archivos comparados, %d con escena", len(archivos), conEscena)
+	// Cada lenguaje del corpus debe aportar al menos una escena: si no, la
+	// equivalencia de ese lenguaje no probaría nada.
+	for _, l := range []diagrams.Lenguaje{diagrams.LenguajeDBML, diagrams.LenguajeSecuencias, diagrams.LenguajeMermaid, diagrams.LenguajeBPMN} {
+		if porLenguaje[l] == 0 {
+			t.Errorf("ningún archivo de %s produjo escena", l)
+		}
+	}
+	t.Logf("%d archivos comparados, %d con escena %v", len(archivos), conEscena, porLenguaje)
 }
 
 // corpus devuelve, en orden, los archivos de tests/corpus cuyo lenguaje
@@ -282,8 +291,8 @@ func (c *cliente) escena(t *testing.T, ruta string, l diagrams.Lenguaje) diagram
 	if err != nil {
 		t.Fatal(err)
 	}
-	if doc.Texto != string(fuente) {
-		t.Fatalf("la server build abrió un texto distinto del archivo (%d frente a %d bytes): la comparación no sería de la misma fuente", len(doc.Texto), len(fuente))
+	if want := forma.Texto(ruta, fuente); doc.Texto != want {
+		t.Fatalf("la server build abrió un texto distinto del esperado (%d frente a %d bytes): la comparación no sería de la misma fuente", len(doc.Texto), len(want))
 	}
 	var op struct{ OperacionID string }
 	if err := c.llamar("RenderizadoService.Solicitar", map[string]any{"documentoId": doc.ID, "revision": doc.Revision, "lenguaje": string(l)}, &op); err != nil {
