@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Comentario que la fuente conserva: Diagramas no reescribe el XML. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:ext="http://diagramas.local/extension" id="Definiciones_Ext" targetNamespace="http://diagramas.local/corpus" ext:version="7">
+  <bpmn:process id="Proceso_Ext" isExecutable="false" ext:responsable="Equipo">
+    <bpmn:extensionElements>
+      <ext:propiedades>
+        <ext:propiedad nombre="prioridad" valor="alta" />
+      </ext:propiedades>
+    </bpmn:extensionElements>
+    <bpmn:documentation>Proceso con extensiones propias.</bpmn:documentation>
+    <bpmn:startEvent id="Inicio" name="Inicio" ext:color="verde" />
+    <bpmn:task id="Tarea" name="Tarea extendida">
+      <bpmn:extensionElements>
+        <ext:plazo dias="3" />
+      </bpmn:extensionElements>
+    </bpmn:task>
+    <bpmn:elementoInventado id="Raro" />
+    <bpmn:endEvent id="Fin" name="Fin" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Inicio" targetRef="Tarea" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Tarea" targetRef="Fin" />
+  </bpmn:process>
+</bpmn:definitions>

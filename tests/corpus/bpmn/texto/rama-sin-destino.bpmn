@@ -1,0 +1,11 @@
+lane "A"
+  start inicio "Inicio"
+  xor gw "¿Rama?"
+lane "B"
+  task tarea "Tarea"
+  end fin "Fin"
+
+inicio -> gw
+gw -> tarea : "sí"
+gw -> : "no"
+tarea -> fin

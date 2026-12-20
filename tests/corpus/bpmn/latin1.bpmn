@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:process id="P" name="Almacén y señal">
+    <bpmn:startEvent id="Inicio" name="¿Empieza?" />
+  </bpmn:process>
+</bpmn:definitions>

@@ -21,6 +21,7 @@ import (
 	"diagramas/internal/engines/js"
 	"diagramas/internal/instance"
 	"diagramas/internal/languages"
+	"diagramas/internal/languages/bpmn"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/sequence/adaptador"
 	"diagramas/internal/logging"
@@ -141,6 +142,11 @@ func ejecutar() error {
 	if err != nil {
 		reg.Registrar(dbml.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	}
+	if m, errBPMN := registrarBPMN(anfitrion, d.Lenguajes); errBPMN != nil {
+		reg.Registrar(bpmn.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
+	} else {
+		motores = append(motores, m)
+	}
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 		Motores: motores,
@@ -231,6 +237,20 @@ func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) 
 		return motores, nil, err
 	}
 	return append(motores, dbml.NuevoMotor(an)), an, nil
+}
+
+// registrarBPMN crea el motor de escena de BPMN (008) y registra su
+// adaptador Lenguaje. Es independiente de DBML: si falta uno de los dos
+// paquetes JS generados, el otro sigue disponible.
+func registrarBPMN(anfitrion *js.Anfitrion, lenguajes *languages.Registro) (diagrams.Motor, error) {
+	an, err := bpmn.NuevoAnalizador(anfitrion)
+	if err != nil {
+		return nil, err
+	}
+	if err := lenguajes.Registrar(diagrams.LenguajeBPMN, bpmn.NuevoLenguaje(an)); err != nil {
+		return nil, err
+	}
+	return bpmn.NuevoMotor(an), nil
 }
 
 // nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el
