@@ -1,0 +1,29 @@
+//go:build windows
+
+package windows
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestBloquearExclusivoImpideBorrarYSeLiberaAlCerrar(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "en-uso", "cli-1")
+	if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c, err := BloquearExclusivo(ruta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(ruta); err == nil {
+		t.Fatal("un archivo bloqueado no se puede borrar")
+	}
+	if err := c.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(ruta); !os.IsNotExist(err) {
+		t.Fatal("al cerrar, la marca desaparece (FILE_FLAG_DELETE_ON_CLOSE)")
+	}
+}

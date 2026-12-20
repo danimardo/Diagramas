@@ -16,6 +16,8 @@ Ninguna prueba sale a Internet: la política y el actualizador se prueban con se
 | 20-12-2026 | T029 | `go test -race ./internal/policy/...` | PASS | Servidor TLS local: descarga y `.sig`, rechazo de HTTP, 256 KB, plazo, sin red, 404, bucle de redirecciones y redirección a HTTP. |
 | 20-12-2026 | T021 (prueba) | `go test ./internal/policy/` | FAIL: `undefined: FinSoporte` | Rojo esperado. |
 | 20-12-2026 | T021 (prueba) | `go test -race ./internal/policy/...` | PASS | El fin de soporte no bloquea; bisiesto. |
+| 20-12-2026 | T007 | `go test ./internal/inuse/ ./internal/platform/windows/` | FAIL: `undefined: Registrar`, `TipoCLI`, `winplat.BloquearExclusivo` | Rojo esperado. |
+| 20-12-2026 | T007, T008 | `go test -race ./internal/inuse/ ./internal/platform/windows/` | PASS | Marca bloqueada = proceso vivo; marca sin bloqueo = resto borrado; archivos ajenos intactos; el propio PID excluido; al cerrar, la marca desaparece (`FILE_FLAG_DELETE_ON_CLOSE`). |
 
 ## Decisiones por delegación
 
