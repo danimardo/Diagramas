@@ -3,6 +3,7 @@ package editing
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -19,6 +20,7 @@ type almacenPrueba struct {
 	deshacer    []string // grupo|origen|ids
 	falloAplica error
 	falloDeshac error
+	falloGrupo  string
 	restaurados int
 }
 
@@ -75,6 +77,9 @@ func (a *almacenPrueba) RegistrarDeshacer(grupo, origen string, ids []string) er
 	defer a.mu.Unlock()
 	if a.falloDeshac != nil {
 		return a.falloDeshac
+	}
+	if a.falloGrupo != "" && strings.HasSuffix(grupo, a.falloGrupo) {
+		return errors.New("historial no disponible para el grupo")
 	}
 	a.deshacer = append(a.deshacer, grupo+"|"+origen+"|"+strconv.Itoa(len(ids)))
 	return nil

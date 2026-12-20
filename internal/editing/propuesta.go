@@ -82,6 +82,38 @@ type Propuesta struct {
 	// RequiereRevision: regeneración, varios documentos o ambigüedad; la
 	// interfaz muestra UI-SCR-008 antes de aplicar.
 	RequiereRevision bool
+
+	// masivo: cambios por documento con sus claves de dependencia (RF-089).
+	masivo []CambioMasivo
+	// verificar vuelve a analizar el texto resultante de un documento antes
+	// de aplicar (renombrado).
+	verificar func(ctx context.Context, d Documento, nuevo string) error
+	// revisiones: la revisión base de cada documento leído al proponer.
+	revisiones map[string]int64
+}
+
+func (p *Propuesta) revisionDe(id string) int64 {
+	if r, ok := p.revisiones[id]; ok {
+		return r
+	}
+	for _, c := range p.Documentos {
+		if c.DocumentoID == id {
+			return c.RevisionBase
+		}
+	}
+	return -1
+}
+
+// bases devuelve la revisión base de cada documento de la propuesta.
+func (p *Propuesta) bases() map[string]int64 {
+	out := maps.Clone(p.revisiones)
+	if out == nil {
+		out = map[string]int64{}
+	}
+	for _, c := range p.Documentos {
+		out[c.DocumentoID] = c.RevisionBase
+	}
+	return out
 }
 
 // Seleccion elige ocurrencias (por índice) y grupos (por identificador). Una
@@ -195,7 +227,9 @@ func (s *Servicio) guardar(p *Propuesta) Propuesta {
 		delete(s.propuestas, s.orden[0])
 		s.orden = s.orden[1:]
 	}
-	return *p
+	out := *p
+	out.Documentos, out.Ocurrencias, out.Grupos = slices.Clone(p.Documentos), slices.Clone(p.Ocurrencias), slices.Clone(p.Grupos)
+	return out
 }
 
 func (s *Servicio) tomar(id string) (*Propuesta, bool) {
@@ -228,21 +262,21 @@ func (s *Servicio) Aplicar(ctx context.Context, id string, sel Seleccion) (Aplic
 		s.Descartar(id)
 		return Aplicacion{Revisiones: map[string]int64{}}, nil
 	}
-	for _, c := range p.Documentos {
-		d, err := s.alm.Leer(c.DocumentoID)
+	for id, base := range p.bases() {
+		d, err := s.alm.Leer(id)
 		if err != nil {
 			return Aplicacion{}, err
 		}
-		if d.Revision != c.RevisionBase {
+		if d.Revision != base {
 			s.Descartar(id)
 			return Aplicacion{}, validation.Nuevo(CodigoPropuestaCaducada, nil)
 		}
 	}
-	grupos, err := gruposDe(p, sel)
+	grupos, err := s.gruposDe(p, sel)
 	if err != nil {
 		return Aplicacion{}, err
 	}
-	res := s.aplicarGrupos(p, grupos)
+	res := s.aplicarGrupos(ctx, p, grupos)
 	s.Descartar(id)
 	out := Aplicacion{Revisiones: map[string]int64{}, OperacionID: p.ID, Grupos: res}
 	for _, r := range res {
