@@ -1,6 +1,8 @@
 package editing
 
 import (
+	"context"
+
 	"diagramas/internal/diagrams"
 )
 
@@ -23,4 +25,9 @@ type Ocurrencia struct {
 	Seleccionada bool
 	Motivo       string
 	Contexto     string
+}
+
+// Renombrar propone un renombrado con sus ocurrencias clasificadas.
+func (s *Servicio) Renombrar(_ context.Context, _ string, _ diagrams.ID, _ string, _ bool) (Propuesta, error) {
+	return Propuesta{}, noAdmitida("renombrado-no-disponible")
 }

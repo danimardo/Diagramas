@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"diagramas/internal/editing"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/logging"
@@ -60,6 +61,9 @@ type Dependencias struct {
 	// ModeloDBML analiza fuentes DBML para ModeloService (006). Nil deja el
 	// servicio sin modelo: responde REN-LENGUAJE-NO-ADMITIDO.
 	ModeloDBML *dbml.Analizador
+	// Edicion registra los editores de 006 a 009 para EdicionService (010).
+	// Nil deja el servicio sin editores: ninguna operación se admite.
+	Edicion *editing.Registro
 
 	// reglas es la activación de reglas de calidad compartida por ReglasService
 	// y CorreccionesService (004).
@@ -88,18 +92,20 @@ type Conjunto struct {
 	Conversion   *ConversionService
 	// MotorPlantUML configura el motor oficial opcional (007).
 	MotorPlantUML *MotorPlantUMLService
+	// Edicion convierte las operaciones del lienzo en cambios de la fuente (010).
+	Edicion *EdicionService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

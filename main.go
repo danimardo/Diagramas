@@ -18,6 +18,7 @@ import (
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
 	"diagramas/internal/diagrams"
+	"diagramas/internal/editing"
 	"diagramas/internal/engines/js"
 	"diagramas/internal/instance"
 	"diagramas/internal/languages"
@@ -138,12 +139,13 @@ func ejecutar() error {
 	anfitrion := js.Nuevo(js.Opciones{Registro: reg, BuscarEnPATH: services.Depuracion(version)})
 	defer func() { _ = anfitrion.Cerrar() }()
 	d.Lenguajes = languages.NuevoRegistro()
-	motores, an, err := registrarLenguajes(anfitrion, d.Lenguajes)
+	d.Edicion = editing.NuevoRegistro() // 010: editores de las matrices de 006 a 009
+	motores, an, err := registrarLenguajes(anfitrion, d.Lenguajes, d.Edicion)
 	d.ModeloDBML = an
 	if err != nil {
 		reg.Registrar(dbml.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	}
-	if m, errBPMN := registrarBPMN(anfitrion, d.Lenguajes); errBPMN != nil {
+	if m, errBPMN := registrarBPMN(anfitrion, d.Lenguajes, d.Edicion); errBPMN != nil {
 		reg.Registrar(bpmn.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	} else {
 		motores = append(motores, m)
@@ -170,6 +172,7 @@ func ejecutar() error {
 		application.NewService(c.Correcciones),
 		application.NewService(c.Conversion),
 		application.NewService(c.MotorPlantUML),
+		application.NewService(c.Edicion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -221,13 +224,16 @@ func recibirDeOtraInstancia(d *services.Dependencias, reg *logging.Registrador, 
 }
 
 // registrarLenguajes crea los motores de escena, registra los adaptadores
-// Lenguaje y devuelve el analizador DBML para ModeloService. Si falta un
+// Lenguaje y los editores de 010, y devuelve el analizador DBML para ModeloService. Si falta un
 // paquete JS generado, ese lenguaje queda sin motor y el error se devuelve
 // para registrarlo; los demás siguen disponibles.
-func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) ([]diagrams.Motor, *dbml.Analizador, error) {
+func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro, edicion *editing.Registro) ([]diagrams.Motor, *dbml.Analizador, error) {
 	// 007: secuencias en Go puro, sin depender del anfitrión JS.
 	motores := []diagrams.Motor{adaptador.NuevoMotor()}
 	if err := lenguajes.Registrar(diagrams.LenguajeSecuencias, adaptador.Lenguaje{}); err != nil {
+		return motores, nil, err
+	}
+	if err := edicion.Registrar(diagrams.LenguajeSecuencias, editing.NuevoEditorSecuencias()); err != nil {
 		return motores, nil, err
 	}
 	an, err := dbml.NuevoAnalizador(anfitrion)
@@ -235,6 +241,9 @@ func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) 
 		return motores, nil, err
 	}
 	if err := lenguajes.Registrar(diagrams.LenguajeDBML, dbml.NuevoLenguaje(an)); err != nil {
+		return motores, nil, err
+	}
+	if err := edicion.Registrar(diagrams.LenguajeDBML, editing.NuevoEditorDBML(an)); err != nil {
 		return motores, nil, err
 	}
 	motores = append(motores, dbml.NuevoMotor(an))
@@ -246,18 +255,24 @@ func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro) 
 	if errMermaid = lenguajes.Registrar(diagrams.LenguajeMermaid, mermaid.NuevoLenguaje(mm)); errMermaid != nil {
 		return motores, an, errMermaid
 	}
+	if errMermaid = edicion.Registrar(diagrams.LenguajeMermaid, editing.NuevoEditorMermaid(mm)); errMermaid != nil {
+		return motores, an, errMermaid
+	}
 	return append(motores, mermaid.NuevoMotor(mm)), an, nil
 }
 
 // registrarBPMN crea el motor de escena de BPMN (008) y registra su
 // adaptador Lenguaje. Es independiente de DBML: si falta uno de los dos
 // paquetes JS generados, el otro sigue disponible.
-func registrarBPMN(anfitrion *js.Anfitrion, lenguajes *languages.Registro) (diagrams.Motor, error) {
+func registrarBPMN(anfitrion *js.Anfitrion, lenguajes *languages.Registro, edicion *editing.Registro) (diagrams.Motor, error) {
 	an, err := bpmn.NuevoAnalizador(anfitrion)
 	if err != nil {
 		return nil, err
 	}
 	if err := lenguajes.Registrar(diagrams.LenguajeBPMN, bpmn.NuevoLenguaje(an)); err != nil {
+		return nil, err
+	}
+	if err := edicion.Registrar(diagrams.LenguajeBPMN, editing.NuevoEditorBPMN(an)); err != nil {
 		return nil, err
 	}
 	return bpmn.NuevoMotor(an), nil
