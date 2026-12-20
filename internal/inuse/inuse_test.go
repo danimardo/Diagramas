@@ -24,11 +24,11 @@ func TestDetectarVivosYRestos(t *testing.T) {
 	}
 	defer func() { _ = propia.Close() }()
 	resto := filepath.Join(dir, Carpeta, "escritorio-999")
-	if err := os.WriteFile(resto, nil, 0o600); err != nil {
+	if err = os.WriteFile(resto, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	ajeno := filepath.Join(dir, Carpeta, "leeme.txt")
-	if err := os.WriteFile(ajeno, nil, 0o600); err != nil {
+	if err = os.WriteFile(ajeno, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -42,15 +42,15 @@ func TestDetectarVivosYRestos(t *testing.T) {
 	if restos != 1 {
 		t.Fatalf("restos %d", restos)
 	}
-	if _, err := os.Stat(resto); !os.IsNotExist(err) {
+	if _, err = os.Stat(resto); !os.IsNotExist(err) {
 		t.Fatal("el resto debía borrarse")
 	}
-	if _, err := os.Stat(ajeno); err != nil {
+	if _, err = os.Stat(ajeno); err != nil {
 		t.Fatal("un archivo ajeno al patrón no se toca")
 	}
 
 	// Al terminar el proceso (cerrar la marca) deja de contar.
-	if err := marca.Close(); err != nil {
+	if err = marca.Close(); err != nil {
 		t.Fatal(err)
 	}
 	vivos, _, err = Detectar(dir, 7)
