@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definiciones_Col" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:collaboration id="Colaboracion_1">
+    <bpmn:participant id="P_Cliente" name="Cliente" processRef="Proceso_Cliente" />
+    <bpmn:participant id="P_Tienda" name="Tienda" processRef="Proceso_Tienda" />
+    <bpmn:messageFlow id="M1" name="pedido" sourceRef="Enviar_Pedido" targetRef="Recibir" />
+    <bpmn:messageFlow id="M2" name="factura" sourceRef="Facturar" targetRef="P_Cliente" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proceso_Cliente" isExecutable="false">
+    <bpmn:startEvent id="C_Inicio" name="Necesidad" />
+    <bpmn:sendTask id="Enviar_Pedido" name="Enviar pedido" />
+    <bpmn:endEvent id="C_Fin" name="Pedido hecho" />
+    <bpmn:sequenceFlow id="CF1" sourceRef="C_Inicio" targetRef="Enviar_Pedido" />
+    <bpmn:sequenceFlow id="CF2" sourceRef="Enviar_Pedido" targetRef="C_Fin" />
+  </bpmn:process>
+  <bpmn:process id="Proceso_Tienda" isExecutable="false">
+    <bpmn:laneSet id="LS_Tienda">
+      <bpmn:lane id="Carril_Atencion" name="Atención">
+        <bpmn:flowNodeRef>Recibir</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Bifurcar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Preparar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Facturar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Unir</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Fin</bpmn:flowNodeRef>
+        <bpmn:childLaneSet id="LS_Hijo">
+          <bpmn:lane id="Carril_Caja" name="Caja">
+            <bpmn:flowNodeRef>Facturar</bpmn:flowNodeRef>
+          </bpmn:lane>
+        </bpmn:childLaneSet>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Recibir" name="Pedido recibido">
+      <bpmn:messageEventDefinition id="Def_Msj" />
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="Bifurcar" />
+    <bpmn:subProcess id="Preparar" name="Preparar pedido">
+      <bpmn:startEvent id="S_Inicio" />
+      <bpmn:subProcess id="Embalar" name="Embalar">
+        <bpmn:task id="Envolver" name="Envolver" />
+      </bpmn:subProcess>
+      <bpmn:endEvent id="S_Fin" />
+      <bpmn:sequenceFlow id="SF1" sourceRef="S_Inicio" targetRef="Embalar" />
+      <bpmn:sequenceFlow id="SF2" sourceRef="Embalar" targetRef="S_Fin" />
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="Retraso" name="Retraso" attachedToRef="Preparar">
+      <bpmn:timerEventDefinition id="Def_Tiempo" />
+    </bpmn:boundaryEvent>
+    <bpmn:task id="Facturar" name="Facturar" />
+    <bpmn:parallelGateway id="Unir" />
+    <bpmn:intermediateThrowEvent id="Avisar" name="Avisar" />
+    <bpmn:endEvent id="T_Fin" name="Servido" />
+    <bpmn:sequenceFlow id="TF1" sourceRef="Recibir" targetRef="Bifurcar" />
+    <bpmn:sequenceFlow id="TF2" sourceRef="Bifurcar" targetRef="Preparar" />
+    <bpmn:sequenceFlow id="TF3" sourceRef="Bifurcar" targetRef="Facturar" />
+    <bpmn:sequenceFlow id="TF4" sourceRef="Preparar" targetRef="Unir" />
+    <bpmn:sequenceFlow id="TF5" sourceRef="Facturar" targetRef="Unir" />
+    <bpmn:sequenceFlow id="TF6" sourceRef="Unir" targetRef="T_Fin" />
+    <bpmn:sequenceFlow id="TF7" sourceRef="Retraso" targetRef="Avisar" />
+  </bpmn:process>
+</bpmn:definitions>

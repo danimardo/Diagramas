@@ -21,6 +21,14 @@ const es = {
   "diag.DBML-TABLA-SIN-PK": "La tabla «{tabla}» no tiene clave primaria.",
   "diag.DBML-RELACION-TIPOS": "Los tipos de {origen} y {destino} no coinciden.",
   "diag.DBML-MODO-RENDIMIENTO": "El modelo tiene {tablas} tablas, más que el tope de distribución automática ({tope}); se coloca en cuadrícula.",
+  "diag.BPMN-XML-NO-VALIDO": "El XML de BPMN no está bien formado o no es un documento BPMN.",
+  "diag.BPMN-DTD-RECHAZADA": "Por seguridad no se admiten declaraciones DOCTYPE ni ENTITY en BPMN.",
+  "diag.BPMN-TOPE-SUPERADO": "El documento BPMN supera un tope de seguridad (máximo {maximo}).",
+  "diag.BPMN-CODIFICACION-NO-ADMITIDA": "La codificación «{codificacion}» no se admite; use UTF-8 o ISO-8859-1.",
+  "diag.BPMN-RAMA-SIN-DESTINO": "La rama «{flujo}» no tiene destino válido.",
+  "diag.BPMN-NO-SE-EJECUTA": "Contenido ejecutable de «{elemento}»: se conserva como texto y no se ejecuta ni se carga.",
+  "diag.BPMN-ELEMENTO-NO-ADMITIDO": "El elemento «{nombre}» no se admite; se conserva en la fuente.",
+  "diag.BPMN-TEXTO-NO-RECONOCIDO": "La línea {linea} no es un carril, un nodo ni un flujo BPMN.",
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -44,6 +52,14 @@ const en: Record<keyof typeof es, string> = {
   "diag.DBML-TABLA-SIN-PK": "Table “{tabla}” has no primary key.",
   "diag.DBML-RELACION-TIPOS": "The types of {origen} and {destino} do not match.",
   "diag.DBML-MODO-RENDIMIENTO": "The model has {tablas} tables, more than the automatic layout limit ({tope}); it is placed on a grid.",
+  "diag.BPMN-XML-NO-VALIDO": "The BPMN XML is not well formed or is not a BPMN document.",
+  "diag.BPMN-DTD-RECHAZADA": "For security, DOCTYPE and ENTITY declarations are not allowed in BPMN.",
+  "diag.BPMN-TOPE-SUPERADO": "The BPMN document exceeds a safety limit (maximum {maximo}).",
+  "diag.BPMN-CODIFICACION-NO-ADMITIDA": "The “{codificacion}” encoding is not supported; use UTF-8 or ISO-8859-1.",
+  "diag.BPMN-RAMA-SIN-DESTINO": "The branch “{flujo}” has no valid target.",
+  "diag.BPMN-NO-SE-EJECUTA": "Executable content of “{elemento}”: kept as text and never run or loaded.",
+  "diag.BPMN-ELEMENTO-NO-ADMITIDO": "The element “{nombre}” is not supported; it is kept in the source.",
+  "diag.BPMN-TEXTO-NO-RECONOCIDO": "Line {linea} is not a BPMN lane, node or flow.",
 };
 
 const pt: Record<keyof typeof es, string> = {
@@ -67,6 +83,14 @@ const pt: Record<keyof typeof es, string> = {
   "diag.DBML-TABLA-SIN-PK": "A tabela «{tabla}» não tem chave primária.",
   "diag.DBML-RELACION-TIPOS": "Os tipos de {origen} e {destino} não coincidem.",
   "diag.DBML-MODO-RENDIMIENTO": "O modelo tem {tablas} tabelas, mais do que o limite de disposição automática ({tope}); é colocado em grelha.",
+  "diag.BPMN-XML-NO-VALIDO": "O XML BPMN não está bem formado ou não é um documento BPMN.",
+  "diag.BPMN-DTD-RECHAZADA": "Por segurança, não são admitidas declarações DOCTYPE nem ENTITY em BPMN.",
+  "diag.BPMN-TOPE-SUPERADO": "O documento BPMN excede um limite de segurança (máximo {maximo}).",
+  "diag.BPMN-CODIFICACION-NO-ADMITIDA": "A codificação «{codificacion}» não é suportada; use UTF-8 ou ISO-8859-1.",
+  "diag.BPMN-RAMA-SIN-DESTINO": "O ramo «{flujo}» não tem destino válido.",
+  "diag.BPMN-NO-SE-EJECUTA": "Conteúdo executável de «{elemento}»: conserva-se como texto e nunca é executado nem carregado.",
+  "diag.BPMN-ELEMENTO-NO-ADMITIDO": "O elemento «{nombre}» não é suportado; conserva-se na fonte.",
+  "diag.BPMN-TEXTO-NO-RECONOCIDO": "A linha {linea} não é uma raia, um nó nem um fluxo BPMN.",
 };
 
 const fr: Record<keyof typeof es, string> = {
@@ -90,6 +114,14 @@ const fr: Record<keyof typeof es, string> = {
   "diag.DBML-TABLA-SIN-PK": "La table « {tabla} » n’a pas de clé primaire.",
   "diag.DBML-RELACION-TIPOS": "Les types de {origen} et {destino} ne correspondent pas.",
   "diag.DBML-MODO-RENDIMIENTO": "Le modèle compte {tablas} tables, au-delà de la limite de disposition automatique ({tope}) ; il est placé en grille.",
+  "diag.BPMN-XML-NO-VALIDO": "Le XML BPMN est mal formé ou n’est pas un document BPMN.",
+  "diag.BPMN-DTD-RECHAZADA": "Par sécurité, les déclarations DOCTYPE et ENTITY ne sont pas admises en BPMN.",
+  "diag.BPMN-TOPE-SUPERADO": "Le document BPMN dépasse une limite de sécurité (maximum {maximo}).",
+  "diag.BPMN-CODIFICACION-NO-ADMITIDA": "L’encodage « {codificacion} » n’est pas pris en charge ; utilisez UTF-8 ou ISO-8859-1.",
+  "diag.BPMN-RAMA-SIN-DESTINO": "La branche « {flujo} » n’a pas de cible valide.",
+  "diag.BPMN-NO-SE-EJECUTA": "Contenu exécutable de « {elemento} » : conservé comme texte, jamais exécuté ni chargé.",
+  "diag.BPMN-ELEMENTO-NO-ADMITIDO": "L’élément « {nombre} » n’est pas pris en charge ; il est conservé dans la source.",
+  "diag.BPMN-TEXTO-NO-RECONOCIDO": "La ligne {linea} n’est ni un couloir, ni un nœud, ni un flux BPMN.",
 };
 
 export const diagnosticos = { es, en, pt, fr };

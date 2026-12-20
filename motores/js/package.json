@@ -5,6 +5,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "dependencies": {
-    "@dbml/core": "13.1.1"
+    "@dbml/core": "13.1.1",
+    "bpmn-moddle": "10.4.0"
   }
 }

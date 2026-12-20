@@ -70,7 +70,7 @@ description: "Tareas de 003 Contrato de renderizado"
 ## Fase 4: Cierre
 
 - [x] T017 Retirar `tests/piloto-motor-js/` una vez registrada la decisión D-003-2.
-- [ ] T018 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
+- [x] T018 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
 
 ---
 
