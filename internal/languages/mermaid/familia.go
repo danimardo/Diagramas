@@ -309,16 +309,12 @@ func palabra(s string) int {
 
 // sinComentario quita el comentario `%%` de la primera línea.
 func sinComentario(s string) string {
-	nl := strings.IndexByte(s, '\n')
-	linea := s
-	if nl >= 0 {
-		linea = s[:nl]
-	}
-	c := strings.Index(linea, "%%")
-	if c < 0 {
+	linea, _, _ := strings.Cut(s, "\n")
+	antes, _, ok := strings.Cut(linea, "%%")
+	if !ok {
 		return s
 	}
-	return strings.TrimRight(linea[:c], " \t") + s[len(linea):]
+	return strings.TrimRight(antes, " \t") + s[len(linea):]
 }
 
 // rangoBytes convierte [desde, hasta) en bytes a unidades UTF-16.
