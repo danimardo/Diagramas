@@ -74,13 +74,13 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### Perfiles y exclusiones (RF-034, RF-035, RF-087)
 
-- [ ] T012 [P] [US1] Escribir en rojo en `internal/profiles/profiles_test.go` las pruebas de perfiles según `data-model.md`:
+- [x] T012 [P] [US1] Escribir en rojo en `internal/profiles/profiles_test.go` las pruebas de perfiles según `data-model.md`:
   - `PerfilExportacion.exclusiones` prevalece sobre los parámetros ordinarios;
   - `PerfilExportacion.seleccion` dinámica;
   - sin credenciales ni rutas absolutas;
   - `--dry-run` sin archivos;
   - error sin revelar contenido (CA-PERFIL-01).
-- [ ] T013 [US1] Implementar `internal/profiles/` hasta pasar T012.
+- [x] T013 [US1] Implementar `internal/profiles/` hasta pasar T012.
 - [ ] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/exportacion.go` (`ExportacionService`), con escritura en temporal y renombrado, los estados de RF-118 y la superficie de [servicios.md](contracts/servicios.md). `ResultadoExportacion.estado` y `ResultadoExportacion.omisiones` según `data-model.md`.
 
 ### Draw.io (RF-067)

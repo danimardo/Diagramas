@@ -24,6 +24,13 @@ Decidido por delegación (20-12-2026), T009 y T010:
 - Tope de 500 páginas por salida (`EXP-TOPE-SUPERADO`, campo `paginas`). Imagen: escala 2x por omisión, una sola de escala, ancho, alto o DPI; lado máximo 65535 px; aviso a partir de 300 MB estimados y tope de 1 GB (research.md R-007).
 - Plantillas: logotipo solo PNG o JPEG relativo al proyecto; tipografías limitadas a Inter y JetBrains Mono; marcadores `{titulo}`, `{descripcion}`, `{autor}`, `{fecha}`, `{pagina}` y `{paginas}`. Los nombres y colores de las tres plantillas son propios, sin activos de marca.
 
+Decidido por delegación (20-12-2026), T012 y T013:
+
+- Nombre de perfil limitado a `[A-Za-z0-9._-]`, hasta 64, porque es el nombre del archivo `perfiles/<nombre>.json`. Escritura en temporal y renombrado bajo `os.Root`, que impide salir del proyecto. `Listar` omite los perfiles dañados sin tocarlos.
+- Dinámica: dentro de cada criterio basta una coincidencia; entre criterios, todos los no vacíos. Las carpetas incluyen subcarpetas; los nombres son patrones sobre el nombre del archivo. Exclusiones de documentos por ruta, patrón o carpeta.
+- La fuente queda excluida si `exclusiones.fuente` falta (RF-035). Pedir con un parámetro ordinario la fuente, el SQL o un documento excluido devuelve `EXP-PERFIL-EXCLUYE` con el campo y nada más. Cambiar el tema sí se permite (CA-PERFIL-01). Un perfil no guarda el tema `actual`, porque también lo usa la CLI (RF-042).
+- Credenciales: además de rechazar campos desconocidos, se rechaza cualquier cadena con un esquema de URL (`algo://`) o con la forma `usuario:clave@servidor`. Código nuevo `EXP-PERFIL-NO-ENCONTRADO` para cargar o borrar un perfil inexistente.
+
 ## Rojo previo y verde
 
 | Fecha | Tareas | Comando | Resultado | Notas |
@@ -47,3 +54,5 @@ Decidido por delegación (20-12-2026), T009 y T010:
 | 20-12-2026 | T008, T009 | `go test -race -count=1 ./internal/export/...` | PASS | Banderas `--fit` con `--tile` y con `--scale` rechazadas; umbral 7, 10 y 14 válidos y 6,9 y 14,1 no; mosaico con solape de 10 mm, cobertura completa y marcas recíprocas en ambas páginas; ajuste ilegible con aviso `EXP-TEXTO-ILEGIBLE`; modo automático con vista general y detalles al umbral; tope de 500 páginas; dimensiones de imagen 2x, `--width` proporcional y aviso o tope de memoria con la fórmula del piloto; `PlanExportacion` sin escribir. |
 | 20-12-2026 | T010 | `go test ./internal/export/` | FAIL: `undefined: export.Plantillas` | Rojo esperado. |
 | 20-12-2026 | T010 | `go test -race -count=1 ./internal/export/...` y `golangci-lint run ./internal/export/...` | PASS; 0 issues | Tres plantillas (`pizarra`, `sobria`, `tecnica`) incrustadas; rechazo de campos desconocidos, logotipo absoluto, raíz, UNC, con `..`, SVG o remoto, colores, tipografías no incrustadas, marcadores desconocidos y autor largo. |
+| 20-12-2026 | T012 | `go test ./internal/profiles/` | FAIL: `no non-test Go files` | Rojo esperado: el paquete no existe. |
+| 20-12-2026 | T012, T013 | `go test -race -count=1 ./internal/profiles` y `golangci-lint run ./internal/profiles/...` | PASS; 0 issues | Selección dinámica con documento nuevo incluido sin editar; manual por omisión; exclusiones por delante; errores sin revelar el documento; credenciales, rutas absolutas, raíz, `..`, tema `actual` y campos desconocidos rechazados; almacén en `perfiles/`, simulación sin cambios en disco, perfil dañado sin cargar y recuperación tras borrar. |
