@@ -348,7 +348,9 @@ func mysqlComun(t *testing.T, motor, imagen string) *Base {
 	return b
 }
 
-var lineaGeneral = regexp.MustCompile(`^(?:\S+\s+)?(\d+)\s+(Connect|Query|Quit|Init DB|Execute|Prepare|Close stmt|Field List|Statistics|Ping)\t?(.*)$`)
+// lineaGeneral admite los prefijos de MySQL (instante ISO) y de MariaDB
+// («261220  0:30:59», fecha y hora con la hora de una cifra).
+var lineaGeneral = regexp.MustCompile(`^(?:\d{6}\s+\d{1,2}:\d{2}:\d{2}\s+|\S+\s+)?(\d+)\s+(Connect|Query|Quit|Init DB|Execute|Prepare|Close stmt|Field List|Statistics|Ping)\t?(.*)$`)
 
 // SentenciasMySQL devuelve las sentencias del registro general del usuario.
 func (b *Base) SentenciasMySQL(t *testing.T, usuario string) []string {

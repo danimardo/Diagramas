@@ -121,6 +121,8 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | golangci-lint | v2.16.0 | GPL-3.0 | Herramienta de desarrollo; no se distribuye. |
 | gremlins | v0.9.2 | Apache-2.0 | TST-003, piloto no bloqueante. |
 | golang.org/x/sys | v0.51.0 | BSD-3-Clause | 001 (Windows) y 007 (R1-19). |
+| go.opentelemetry.io/otel, otel/trace, otel/metric y otel/log | v1.47.0 | Apache-2.0 | Transitivas de testcontainers, solo pruebas `bases`. Subidas desde v1.44.0 por GO-2026-6974 y GO-2026-6975 (govulncheck, 20-12-2026). |
+| github.com/klauspost/compress | v1.20.2 | Apache-2.0 y BSD-3-Clause | Transitiva de testcontainers, solo pruebas `bases`. Subida desde v1.19.2 por GO-2026-6865. |
 | golang.org/x/crypto | v0.62.0 | BSD-3-Clause | 002, cifrado de copias (R1-19). |
 | Inter y JetBrains Mono | @fontsource/inter 5.3.2 y @fontsource/jetbrains-mono 5.3.1 | OFL-1.1 | Archivos WOFF2 incluidos en el paquete; sin descarga en ejecución. |
 | @types/node | 24.19.5 | MIT | Decidido por delegación el 19-12-2026: tipos para las pruebas de Vitest que leen archivos y para `vite.config.ts`. Línea 24, la del Node instalado (v24.22.2). Solo desarrollo. |
@@ -139,6 +141,9 @@ Decidido por delegación (19-12-2026). Versiones contrastadas con el proxy de m�
 | github.com/alexbrainman/odbc | v0.0.0-20261208063826-a1826c3cff41 | BSD-3-Clause | Pseudoversión resuelta con `go list -m github.com/alexbrainman/odbc@a1826c3cff41`. En Windows llama a `odbc32.dll` sin CGO. Las funciones de catálogo (`SQLTablesW` y similares) se cargan de la misma biblioteca del sistema. |
 | Transitivas nuevas | filippo.io/edwards25519 v1.2.0 (BSD-3-Clause), github.com/golang-sql/civil (Apache-2.0), github.com/golang-sql/sqlexp v0.1.0 (BSD-3-Clause), github.com/jackc/pgpassfile v1.0.0 y github.com/jackc/pgservicefile (MIT), golang.org/x/text v0.45.0 (BSD-3-Clause) | — | Resueltas por `go get`; ver `go.sum`. |
 | github.com/testcontainers/testcontainers-go | v0.45.0 | MIT | TST-006. Solo pruebas con la etiqueta `bases`; no entra en el ejecutable. |
+| github.com/jackc/puddle/v2 | v2.2.3 | MIT | Transitiva de `pgx/v5/stdlib`, añadida al completar `go.sum` el 20-12-2026. |
+| github.com/moby/moby/api | v1.56.1 | Apache-2.0 | Tipos de contenedor y red usados por `tests/bases` (puertos solo en 127.0.0.1). Solo pruebas con la etiqueta `bases`; `go mod tidy` la marca directa. |
+| golang.org/x/crypto | v0.62.0 | BSD-3-Clause | Sin cambio de versión: `go mod tidy` la pasa de indirecta a directa porque `internal/backups` ya la importaba. |
 
 ### Versiones de servidor admitidas (D-013-3)
 
