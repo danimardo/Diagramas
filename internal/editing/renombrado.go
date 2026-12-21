@@ -162,9 +162,9 @@ func (s *Servicio) Renombrar(ctx context.Context, documentoID string, elementoID
 	}
 	ids := []string{documentoID}
 	if a, ok := s.alm.(Ambito); ok && proyecto {
-		otros, err := a.DocumentosDelProyecto(documentoID)
-		if err != nil {
-			return Propuesta{}, err
+		otros, errAmbito := a.DocumentosDelProyecto(documentoID)
+		if errAmbito != nil {
+			return Propuesta{}, errAmbito
 		}
 		for _, id := range otros {
 			if id != documentoID {
@@ -175,15 +175,15 @@ func (s *Servicio) Renombrar(ctx context.Context, documentoID string, elementoID
 	p := &Propuesta{Operacion: "renombrar", Origen: OrigenRefactor, revisiones: map[string]int64{}}
 	docs := map[string]Documento{}
 	for _, id := range ids {
-		x, err := s.alm.Leer(id)
-		if err != nil {
-			return Propuesta{}, err
+		x, errLeer := s.alm.Leer(id)
+		if errLeer != nil {
+			return Propuesta{}, errLeer
 		}
 		docs[id] = x
 		p.revisiones[id] = x.Revision
-		occs, err := s.ocurrenciasDe(ctx, rn, sim, x, nombre)
-		if err != nil {
-			return Propuesta{}, err
+		occs, errOcc := s.ocurrenciasDe(ctx, rn, sim, x, nombre)
+		if errOcc != nil {
+			return Propuesta{}, errOcc
 		}
 		p.Ocurrencias = append(p.Ocurrencias, occs...)
 	}

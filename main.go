@@ -234,6 +234,7 @@ func ejecutar() error {
 		application.NewService(c.Politica),
 		application.NewService(c.Actualizacion),
 		application.NewService(c.Diagnostico),
+		application.NewService(c.Importacion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

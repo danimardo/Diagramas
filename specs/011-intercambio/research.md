@@ -69,3 +69,55 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 | PostgreSQL, SQL Server y MySQL | @dbml/core |
 | MariaDB | Como MySQL, con aviso de construcciones propias |
 | SQLite | Emisor y analizador propios en Go, limitados a `CREATE TABLE`, `CREATE INDEX` y claves (recomendado), o excluido de la importación y exportación de DDL en la primera versión |
+
+## R-007 · Informe del piloto del pintor (T001, D-011-1)
+
+20-12-2026 · Windows 11 x64, Go 1.27.5 · Código en [tests/piloto-pintor](../../tests/piloto-pintor/) (módulo anidado, fuera de `go.mod` raíz; se retira en T025) · `DIAGRAMAS_PILOTO=1 go test -run TestPiloto -count=1 ./...` dentro de esa carpeta.
+
+### Versión y licencia del módulo
+
+- **Versión probada.** `github.com/tdewolff/canvas v0.0.0-20261216130104-4a6c3b3d28c0` (`go list -m github.com/tdewolff/canvas@latest`, 20-12-2026). El proyecto **no publica etiquetas**: no hay «versión estable» con número; solo seudoversiones de la rama principal. Context7 (`/tdewolff/canvas`) confirma los escritores PDF, SVG y PNG y la carga de fuentes TTF, OTF, WOFF y WOFF2 desde bytes.
+- **Licencia de tdewolff/canvas.** MIT (`LICENSE.md` del módulo, «Copyright (c) 2015 Taco de Wolff»). Compatible con Apache-2.0.
+- **Dependencias transitivas compiladas** (`go list -deps` de `canvas`, `renderers/pdf`, `renderers/svg` y `renderers/rasterizer`; el paquete raíz `canvas` importa siempre `canvas/text`, el LaTeX y las fuentes Latin Modern, sin forma de excluirlos):
+
+| Módulo | Licencia (archivo del módulo) | Observación |
+|---|---|---|
+| tdewolff/font, parse/v2, minify/v2 | MIT | Del mismo autor. |
+| golang.org/x/image, x/net, x/text, x/sys; modernc.org/token | BSD-3-Clause | |
+| go-text/typesetting | Unlicense o BSD-3-Clause | |
+| srwiley/rasterx, BurntSushi/graphics-go, BurntSushi/xgb | BSD-3-Clause | xgb es un cliente X11 que arrastra `srwiley/scanx`. |
+| srwiley/scanx | **sin archivo de licencia** | Dudosa. |
+| BurntSushi/xgbutil | WTFPL 2 | Permisiva atípica. |
+| golang/freetype, BurntSushi/freetype-go | FreeType License o GPL-2.0 (a elegir) | Se elegiría la FTL. |
+| **benoitkugler/textprocessing** (`fribidi`) | **LGPL-2.1** («As a derivative work, this module is licensed as LGPL») | Importado sin condición por `canvas/text`. Copyleft débil enlazado estáticamente en el binario. |
+| go-fonts/latin-modern | BSD-3-Clause el código; **GUST Font License** las fuentes incrustadas (8 MB en el módulo) | Datos de fuentes ajenas dentro del ejecutable. |
+| modernc.org/knuth | Licencia de Knuth (TeX) | Atípica. |
+| star-tex.org/x/tex, ByteArena/poly2tri-go, codeberg.org/go-pdf/fpdf, yuin/goldmark, andybalholm/brotli, benoitkugler/textlayout | BSD o MIT | |
+
+- **Coste en el binario.** Un ejecutable mínimo que solo usa los tres escritores ocupa 6,9 MB (`go build -trimpath -ldflags="-s -w"`).
+
+### Resultado funcional
+
+| Escena | Elementos | PDF | SVG | PNG (2x) |
+|---|---|---|---|---|
+| `tests/corpus/dbml/tienda.dbml` | 20 + 4 | 8,9 kB · 8 ms | 14,8 kB · 3 ms | 85 kB · 71 ms |
+| `relaciones.dbml` | 17 + 4 | 6,5 kB · 5 ms | 11,7 kB · 2 ms | 58 kB · 55 ms |
+| `nombres-especiales.dbml` | 6 + 1 | 6,0 kB · 3 ms | 7,9 kB · 2 ms | 20 kB · 14 ms |
+| `tests/corpus/secuencias/comentarios.puml` | 6 + 1 | 3,1 kB · 2 ms | 3,6 kB · 1 ms | 14 kB · 12 ms |
+| `activaciones.puml` | 9 + 3 | 3,4 kB · 3 ms | 4,7 kB · 1 ms | 19 kB · 17 ms |
+| Escala D-003-1 (1.000 tablas, 10.000 columnas, 3.000 relaciones; 11.472 × 7.952 u) | 11.000 + 3.000 | 217 kB · 0,6–1,0 s · +49–55 MB | 3,4 MB · 0,7–1,2 s · +52–60 MB | **95 MB · 15–25 s · +760–780 MB** (a 1x) |
+
+- **Fuentes.** El PDF incrusta Inter Regular, Inter SemiBold y JetBrains Mono como `Type0`/`CIDFontType2` con `FontFile2` en subconjunto. El SVG conserva el texto como `<text>` e incrusta las tres fuentes en `@font-face` con `data:` (tipo MIME `type/opentype`, no estándar; los navegadores lo aceptan, pero un validador estricto no). Archivos WOFF2 latinos de @fontsource copiados en `internal/export/fuentes/` con su OFL: los caracteres fuera del subconjunto latino (latin-ext, griego, cirílico) no se dibujarían; habría que añadir esos subconjuntos o una fuente completa.
+- **Memoria.** PDF y SVG cumplen el presupuesto de 300 MB de D-003-1 con holgura. El PNG a escala lo supera: el mapa RGBA de 91 Mpx ocupa 365 MB y el rasterizador duplica ese pico. Fórmula propuesta para el aviso previo de RF-041 y VAL-003: memoria ≈ 2,2 × ancho × alto × 4 bytes; avisar por encima de 300 MB y rechazar por encima de un tope que fije el plan (propuesta: 1 GB).
+- **Determinismo.** El PNG es idéntico byte a byte entre ejecuciones. El PDF y el SVG **no**: `tdewolff/font` escribe la fecha actual en el campo `modified` de la tabla `head` de cada subconjunto (`sfnt.go`, `time.Now()`), y la etiqueta de subconjunto del PDF se deriva de esos bytes. Las pruebas de PDF y SVG deben comparar estructura y texto, no bytes, o normalizar ese campo.
+- **Comparación con el lienzo. Pendiente.** El lienzo de 005 no existe todavía (su decisión T003 espera al promotor). Umbral propuesto para cuando exista: rasterizar ambos a 2x con las mismas fuentes y comparar con vecindad de 1 px (un píxel coincide si alguno de sus vecinos inmediatos coincide); un píxel difiere si algún canal se separa más de 24/255; la escena falla si difiere más del 1 % de los píxeles. Justificación: el suavizado de bordes y la rasterización de glifos (DirectWrite en WebView2 frente al rasterizador de canvas) difieren en el borde de cada trazo y de cada letra sin cambiar el contenido; la vecindad absorbe desplazamientos subpíxel, y lo que queda indica geometría, color o texto distintos. La comparación estructural (textos y geometría) va antes, como pide [TESTING.md](../../TESTING.md). El umbral se ajustará con la primera medición real.
+
+### Dictamen del piloto
+
+- **Técnicamente cumple** para PDF y SVG: salidas vectoriales con fuentes incrustadas, sin navegador, rápidas y dentro de la memoria de D-003-1. El PNG a escala exige el aviso de memoria de RF-041 y un tope.
+- **Licencia: dudosa para incorporar por delegación.** La regla delegada (T002) obliga a detenerse: el paquete raíz arrastra sin opción `benoitkugler/textprocessing` con LGPL-2.1 enlazada estáticamente, un módulo sin licencia (`srwiley/scanx`), datos de fuentes con GUST Font License y la licencia de Knuth. **No se incorpora**; T002 queda pendiente del promotor (ver la decisión en [ejecucion.md](ejecucion.md)).
+- **Alternativas para el promotor.**
+  - **A.** Aceptar tdewolff/canvas con su grafo y documentar en `NOTICE` la LGPL-2.1 (el código de Diagramas es abierto, lo que facilita la sustitución del componente que exige la LGPL), la GUST y la de Knuth.
+  - **B.** Mantener el auxiliar Rust aprobado (svg2pdf, resvg) como dice `docs/versiones.md`.
+  - **C.** Pintor propio en Go sobre `golang.org/x/image` (BSD): `vector` para rasterizar, `font/sfnt` para glifos, y escritores propios de SVG y PDF con incrustación de TrueType. Más código propio, sin licencias nuevas.
+  - **D.** Pedir al autor que separe `canvas/text` de fribidi o hacer una copia adaptada (MIT) sin LaTeX ni fribidi; exige mantenimiento.

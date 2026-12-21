@@ -29,8 +29,11 @@ description: "Tareas de 011 Intercambio y exportación"
   - medir la memoria con D-003-1.
 
   Registrar el resultado en `specs/011-intercambio/research.md`.
+
+  **Estado (20-12-2026):** hecho salvo la comparación con el lienzo, pendiente porque 005 aún no tiene lienzo; umbral propuesto en [R-007](research.md). Licencia, escenas, fuentes y memoria registradas.
 - [ ] T002 Reserva humana: confirmar la incorporación de tdewolff/canvas con el resultado de T001 y fijar su versión en `docs/versiones.md`.
-- [ ] T003 [P] Crear en `tests/corpus/intercambio/` el corpus de Draw.io (comprimido, sin comprimir y hostil) y de SQL por dialecto (CREATE, ALTER, INSERT, bloques `$$` y una sentencia inválida).
+  **Estado (20-12-2026):** detenida por la regla delegada; pendiente del promotor. El grafo transitivo incluye LGPL-2.1, GUST, Knuth y un módulo sin licencia ([R-007](research.md)). No se añade a `go.mod`.
+- [x] T003 [P] Crear en `tests/corpus/intercambio/` el corpus de Draw.io (comprimido, sin comprimir y hostil) y de SQL por dialecto (CREATE, ALTER, INSERT, bloques `$$` y una sentencia inválida).
 
 ---
 
@@ -38,8 +41,8 @@ description: "Tareas de 011 Intercambio y exportación"
 
 - [ ] T004 Escribir en rojo en `internal/export/pintor_test.go` las pruebas del `Pintor` desde la escena de 003: PDF, PNG, JPEG al 95 % con fondo blanco y SVG, con proporciones, canal alfa y fuentes incrustadas (CA-041 y DS-003).
 - [ ] T005 Implementar `internal/export/pintor.go` sobre tdewolff/canvas e `image/jpeg`, hasta pasar T004. Mermaid reutiliza su SVG determinista para la salida SVG.
-- [ ] T006 [P] Escribir en rojo en `internal/export/webp/webp_test.go` las pruebas del codificador WebP sin pérdida (D-011-2): conformidad con un decodificador de referencia y canal alfa.
-- [ ] T007 Implementar el codificador WebP limitado al modo sin pérdida en `internal/export/webp/`, hasta pasar T006.
+- [x] T006 [P] Escribir en rojo en `internal/export/webp/webp_test.go` las pruebas del codificador WebP sin pérdida (D-011-2): conformidad con un decodificador de referencia y canal alfa.
+- [x] T007 Implementar el codificador WebP limitado al modo sin pérdida en `internal/export/webp/`, hasta pasar T006.
 
 ---
 
@@ -51,16 +54,17 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### Paginación y legibilidad (RF-037 a RF-041)
 
-- [ ] T008 [P] [US1] Escribir en rojo en `internal/export/paginas_test.go` las pruebas de paginación según `data-model.md`:
+- [x] T008 [P] [US1] Escribir en rojo en `internal/export/paginas_test.go` las pruebas de paginación según `data-model.md`:
   - `OpcionesPagina.modo` con `ajuste` incompatible con `mosaico` y con `escala`;
   - `OpcionesPagina.solape` de 10 mm;
   - `OpcionesPagina.umbralTexto` entre 7 y 14 pt, con sus extremos;
   - marcas de continuidad en ambos lados de cada conexión que cruza un borde.
-- [ ] T009 [US1] Implementar en `internal/export/` la paginación, el umbral de legibilidad y el `PlanExportacion` con el número de páginas y los avisos antes de escribir, hasta pasar T008.
+- [x] T009 [US1] Implementar en `internal/export/` la paginación, el umbral de legibilidad y el `PlanExportacion` con el número de páginas y los avisos antes de escribir, hasta pasar T008.
+  - Estado (20-12-2026): la paginación es geometría pura sobre la escena; el tamaño del texto relevante es el nominal (12 unidades) o `OpcionesPagina.TextoEscena`. Cuando exista el pintor (T005), su medida real sustituye al nominal; T005 sigue pendiente de T002.
 
 ### Consolidados, plantillas y tema (RF-032, RF-033, RF-036, RF-042, RF-053)
 
-- [ ] T010 [P] [US1] Crear las tres plantillas incluidas en `internal/export/plantillas/`, validadas con campos desconocidos rechazados. Según `data-model.md`: `Plantilla.logotipo` es una ruta relativa y `Plantilla.autor` lo escribe la persona.
+- [x] T010 [P] [US1] Crear las tres plantillas incluidas en `internal/export/plantillas/`, validadas con campos desconocidos rechazados. Según `data-model.md`: `Plantilla.logotipo` es una ruta relativa y `Plantilla.autor` lo escribe la persona.
 - [ ] T011 [US1] Implementar los consolidados en PDF, HTML autónomo sin recursos externos y Markdown con carpeta de imágenes:
   - portada, índice enlazado, secciones por carpeta y numeración;
   - secciones de error que sustituyen a los gráficos fallidos;
@@ -70,31 +74,35 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### Perfiles y exclusiones (RF-034, RF-035, RF-087)
 
-- [ ] T012 [P] [US1] Escribir en rojo en `internal/profiles/profiles_test.go` las pruebas de perfiles según `data-model.md`:
+- [x] T012 [P] [US1] Escribir en rojo en `internal/profiles/profiles_test.go` las pruebas de perfiles según `data-model.md`:
   - `PerfilExportacion.exclusiones` prevalece sobre los parámetros ordinarios;
   - `PerfilExportacion.seleccion` dinámica;
   - sin credenciales ni rutas absolutas;
   - `--dry-run` sin archivos;
   - error sin revelar contenido (CA-PERFIL-01).
-- [ ] T013 [US1] Implementar `internal/profiles/` hasta pasar T012.
+- [x] T013 [US1] Implementar `internal/profiles/` hasta pasar T012.
 - [ ] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/exportacion.go` (`ExportacionService`), con escritura en temporal y renombrado, los estados de RF-118 y la superficie de [servicios.md](contracts/servicios.md). `ResultadoExportacion.estado` y `ResultadoExportacion.omisiones` según `data-model.md`.
 
 ### Draw.io (RF-067)
 
-- [ ] T015 [P] [US1] Escribir en rojo en `internal/interchange/drawio/drawio_test.go` las pruebas de ida y vuelta y de XML hostil:
+- [x] T015 [P] [US1] Escribir en rojo en `internal/interchange/drawio/drawio_test.go` las pruebas de ida y vuelta y de XML hostil:
   - revisión de 008;
   - descompresión con límite de tamaño y proporción (D-002-2);
   - semántica recuperada solo si es inequívoca;
   - contenido activo bloqueado (RF-113).
-- [ ] T016 [US1] Implementar la importación y exportación de Draw.io en `internal/interchange/drawio/`, hasta pasar T015.
+- [x] T016 [US1] Implementar la importación y exportación de Draw.io en `internal/interchange/drawio/`, hasta pasar T015.
+  **Estado (20-12-2026):** tablas y relaciones ER recuperadas; la semántica BPMN no se recupera todavía (sus formas quedan como gráficos con pérdida declarada).
 
 ### SQL y DDL (RF-068, RF-117)
 
-- [ ] T017 [P] [US1] Escribir en rojo y con fuzzing en `internal/interchange/sql/divisor_test.go` las pruebas del divisor de sentencias: comillas, comentarios y bloques `$$`; `INSERT`, `UPDATE` y `DELETE` descartados con aviso; error en su línea; nada ejecutado.
+- [x] T017 [P] [US1] Escribir en rojo y con fuzzing en `internal/interchange/sql/divisor_test.go` las pruebas del divisor de sentencias: comillas, comentarios y bloques `$$`; `INSERT`, `UPDATE` y `DELETE` descartados con aviso; error en su línea; nada ejecutado.
 - [ ] T018 [US1] Implementar en `internal/interchange/sql/` el divisor, la detección del dialecto y el análisis por sentencia con @dbml/core en el anfitrión JS (PostgreSQL, SQL Server y MySQL; MariaDB como MySQL), hasta pasar T017.
-- [ ] T019 [US1] Escribir en rojo y después implementar en `internal/interchange/sql/sqlite/` el analizador y el emisor propios de SQLite, limitados a `CREATE TABLE`, `CREATE INDEX` y claves (D-011-3).
+  **Estado (20-12-2026):** hecho el divisor y la detección del dialecto en Go (`internal/interchange/sql`). Pendiente el análisis por sentencia con @dbml/core: necesita una entrada en `motores/js/entradas/`.
+- [x] T019 [US1] Escribir en rojo y después implementar en `internal/interchange/sql/sqlite/` el analizador y el emisor propios de SQLite, limitados a `CREATE TABLE`, `CREATE INDEX` y claves (D-011-3).
 - [ ] T020 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar en `internal/interchange/ddl/` la exportación de DDL por dialecto, con la prueba de reimportación de CA-117: las claves coinciden y la relación lógica no aparece.
-- [ ] T021 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/importacion.go` (`ImportacionService`), con `ImportacionPropuesta` sin efectos hasta confirmar (`data-model.md`).
+  **Estado (20-12-2026):** hecho `internal/interchange/ddl` (esquema neutro, `Exportar`, cabecera e identificadores) con el emisor de SQLite y la reimportación de CA-117 en SQLite. Pendientes los emisores de PostgreSQL, SQL Server y MySQL con @dbml/core (entrada JS).
+- [x] T021 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/importacion.go` (`ImportacionService`), con `ImportacionPropuesta` sin efectos hasta confirmar (`data-model.md`).
+  - Estado (20-12-2026): caso de uso en `internal/interchange/importar` (propuesta, confirmación y DBML aceptado por @dbml/core) y servicio con su superficie de contrato. Por T018 y T020, el análisis por sentencia y los emisores de PostgreSQL, SQL Server y MySQL/MariaDB devuelven `IMP-ANALIZADOR-PENDIENTE` o `DDL-DIALECTO-NO-ADMITIDO`; solo SQLite está completo. Los gráficos de Draw.io no se convierten en documento (pérdida `sin-documento`).
 
 ### Interfaz
 
@@ -133,9 +141,13 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T026 Antes de T014: el caso de uso de exportación (temporal, estados de RF-118) vive en `internal/exporting` con prueba primero; `services/exportacion.go` solo adapta. 012 depende de esta tarea (R2-02).
+- [x] T026 Antes de T014: el caso de uso de exportación (temporal, estados de RF-118) vive en `internal/exporting` con prueba primero; `services/exportacion.go` solo adapta. 012 depende de esta tarea (R2-02).
 - [ ] T027 Tras el piloto T001: registrar en `research.md` y `docs/versiones.md` que tdewolff/canvas sustituye al auxiliar Rust aprobado (svg2pdf y resvg), que queda como alternativa si el piloto falla (R2-07).
 - [ ] T028 Con T020: prueba en rojo con identificadores hostiles por dialecto (comillas, `;`, saltos de línea, `--`, `]]`, longitud) en el DDL y en sus comentarios y cabecera (R2-09).
-- [ ] T029 Antes de T014: lector SVG propio en `internal/exporting/svg` (trazados, texto, formas básicas y transformaciones) para PDF y PNG de Mermaid; piloto con el SVG de 009 (R2-29).
+  **Estado (20-12-2026):** hecho para la cabecera, los comentarios y el entrecomillado de los cinco dialectos en Go; falta repetirlo sobre la salida de @dbml/core cuando exista.
+- [x] T029 Antes de T014: lector SVG propio en `internal/exporting/svg` (trazados, texto, formas básicas y transformaciones) para PDF y PNG de Mermaid; piloto con el SVG de 009 (R2-29).
+  - Estado (20-12-2026): el lector devuelve figuras planas (trazados absolutos con cúbicas y textos con su matriz); pintarlas en PDF y PNG es de T005, que sigue pendiente de T002. Piloto: las 33 familias del corpus de 009 se leen sin colores ni unidades sin resolver; solo quedan los avisos `filtro` (sombra de Mermaid, omitida) y `gradiente` (sankey, aproximado por la media de sus paradas).
 - [ ] T030 Con T018: piloto en rojo con `ALTER` aislado, bloques `$$` y ejecución de `@dbml/core` en QuickJS sin Node; la fusión de resultados parciales se hace en Go (R2-28).
-- [ ] T031 Con T019: Go filtra las relaciones lógicas antes de generar DBML; prueba con el modelo de 006 (R2-40).
+  **Estado (20-12-2026):** pendiente; el piloto con QuickJS y la entrada JS quedan fuera de la zona de esta copia (`motores/**`).
+- [x] T031 Con T019: Go filtra las relaciones lógicas antes de generar DBML; prueba con el modelo de 006 (R2-40).
+  **Estado (20-12-2026):** el filtro está en `ddl.DesdeModelo`, por el que pasa cualquier emisor (también el futuro de @dbml/core, que recibirá el DBML generado desde el esquema ya filtrado).

@@ -472,7 +472,7 @@ func TestAplicarSeleccion(t *testing.T) {
 	}
 
 	// Una selección con identificadores desconocidos se rechaza.
-	if _, err := Aplicar(v1, f2, c, []string{"alta|nada"}, nil, OpcionesImportacion{}); codigo(err) != CodigoDiferenciaDesconocida {
+	if _, err = Aplicar(v1, f2, c, []string{"alta|nada"}, nil, OpcionesImportacion{}); codigo(err) != CodigoDiferenciaDesconocida {
 		t.Fatalf("diferencia desconocida: %v", err)
 	}
 	// Tras aplicar todo, comparar de nuevo no da diferencias (salvo el renombrado no confirmado).

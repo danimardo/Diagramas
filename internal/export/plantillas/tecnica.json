@@ -1,0 +1,10 @@
+{
+  "formato": "diagramas.plantilla",
+  "version": 1,
+  "id": "tecnica",
+  "nombre": "Técnica",
+  "colores": { "primario": "#0f172a", "acento": "#0369a1", "texto": "#0f172a", "fondo": "#ffffff" },
+  "tipografia": { "titulos": "JetBrains Mono", "texto": "Inter", "codigo": "JetBrains Mono" },
+  "encabezado": { "izquierda": "{titulo}", "centro": "", "derecha": "{fecha}" },
+  "pie": { "izquierda": "", "centro": "{pagina} / {paginas}", "derecha": "{autor}" }
+}

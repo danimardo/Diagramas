@@ -52,6 +52,9 @@ Las versiones de esta tabla corresponden a las opciones elegidas. Probarlas ante
 | 008 | bpmn-moddle 10.4.0 | XML BPMN y editor propio. Conservar también la sintaxis textual original. |
 | 009 | mermaid 13.0.0 | Distribución estándar. Validar fuentes y carga de módulos sin conexión. |
 | 011 | svg2pdf 0.13.0, resvg 0.45.1, usvg 0.45.1 e image 0.25.10 | Auxiliar Rust empaquetado, invocado desde Go por entrada y salida estándar. PDF vectorial, PNG, JPEG y WebP sin pérdida para este último. |
+| 011 | github.com/tdewolff/canvas v0.0.0-20261216130104-4a6c3b3d28c0 (candidata; sin etiquetas publicadas) | **No incorporada. Pendiente del promotor (T002).** Piloto T001 del 20-12-2026: cumple técnicamente en PDF y SVG, pero su paquete raíz arrastra `benoitkugler/textprocessing` (LGPL-2.1), `srwiley/scanx` (sin licencia), fuentes Latin Modern (GUST) y `modernc.org/knuth` (licencia de Knuth). La regla delegada obliga a detenerse ante una licencia dudosa. El auxiliar Rust de la fila anterior sigue siendo la opción aprobada. Detalle en [research.md R-007](../specs/011-intercambio/research.md). |
+| 011 | Inter 4 (@fontsource/inter 5.3.2) y JetBrains Mono (@fontsource/jetbrains-mono 5.3.1), subconjunto latino WOFF2 | OFL-1.1. Copiados en `internal/export/fuentes/` con su licencia para incrustarlos en las exportaciones (DS-003). Decidido por delegación (20-12-2026). |
+| 011 | golang.org/x/image v0.45.0 | BSD-3-Clause (`LICENSE` del módulo). Decodificador de referencia `webp` para las pruebas de conformidad del codificador WebP sin pérdida propio (D-011-2, T006). Ya estaba en el grafo de módulos como indirecta; pasa a directa sin cambiar de versión. Decidido por delegación (20-12-2026). |
 | 013 | github.com/zalando/go-keyring v0.2.9 | Almacén seguro opcional. Si falta, solicitar la contraseña sin persistirla. |
 
 ## Controladores candidatos para 013

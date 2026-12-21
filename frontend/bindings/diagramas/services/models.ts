@@ -65,6 +65,15 @@ export interface AlmacenEstadoEventoDTO {
 }
 
 /**
+ * AnalizarImportacionDTO: ruta absoluta elegida por la persona y dialecto
+ * opcional del SQL.
+ */
+export interface AnalizarImportacionDTO {
+    "ruta": string;
+    "dialecto"?: string;
+}
+
+/**
  * AparienciaEventoDTO es la carga de sistema:apariencia.
  */
 export interface AparienciaEventoDTO {
@@ -74,12 +83,31 @@ export interface AparienciaEventoDTO {
 }
 
 /**
+ * AplicacionDTO es la salida de Aplicar.
+ */
+export interface AplicacionDTO {
+    "revisiones": { [_ in string]?: number } | null;
+    "operacionId"?: string;
+    "grupos": ResultadoGrupoDTO[] | null;
+}
+
+/**
  * AplicarCorreccionesDTO es la entrada de Aplicar: identificadores de Proponer.
  */
 export interface AplicarCorreccionesDTO {
     "documentoId": string;
     "revision": number;
     "correcciones": string[] | null;
+}
+
+/**
+ * AplicarEdicionDTO elige las ocurrencias (por índice) y los grupos de una
+ * propuesta. Vacío aplica lo marcado por defecto.
+ */
+export interface AplicarEdicionDTO {
+    "propuestaId": string;
+    "ocurrencias"?: number[] | null;
+    "grupos"?: string[] | null;
 }
 
 /**
@@ -115,6 +143,14 @@ export interface AvisoConversionDTO {
     "lineaOrigen": number;
     "estado": string;
     "efecto": string;
+}
+
+/**
+ * AvisoDDLDTO es una construcción sin equivalente.
+ */
+export interface AvisoDDLDTO {
+    "codigo": string;
+    "parametros"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -177,6 +213,27 @@ export interface CambiosDTO {
     "cambios": CambioDTO[] | null;
     "grupo": string;
     "origen": string;
+}
+
+/**
+ * CambiosPropuestosDTO son los cambios de un documento de una propuesta.
+ */
+export interface CambiosPropuestosDTO {
+    "documentoId": string;
+    "revisionBase": number;
+    "regeneracion": boolean;
+    "diferencias": DiferenciaDTO[] | null;
+}
+
+/**
+ * CapacidadDTO es una fila del registro de RF-116.
+ */
+export interface CapacidadDTO {
+    "lenguaje": string;
+    "familia"?: string;
+    "operacion": string;
+    "estado": string;
+    "motivo"?: string;
 }
 
 /**
@@ -280,6 +337,17 @@ export interface ConexionEstadoEventoDTO {
 export interface ConfigurarMotorDTO {
     "javaRuta": string;
     "motorRuta": string;
+}
+
+/**
+ * ConfirmarImportacionDTO: sin Seleccion se toman los preseleccionados.
+ * Destino queda reservado: el documento nuevo nace sin ruta, como en la
+ * conversión de 007, y se guarda con Guardar como.
+ */
+export interface ConfirmarImportacionDTO {
+    "propuestaId": string;
+    "seleccion"?: string[] | null;
+    "destino"?: string;
 }
 
 /**
@@ -600,6 +668,23 @@ export interface ExploracionPreviaDTO {
 }
 
 /**
+ * ExportarDDLDTO pide el SQL de un documento DBML.
+ */
+export interface ExportarDDLDTO {
+    "documentoId": string;
+    "dialecto": string;
+    "ruta": string;
+}
+
+/**
+ * ExportarDrawioDTO pide el Draw.io de la escena vigente de un documento.
+ */
+export interface ExportarDrawioDTO {
+    "documentoId": string;
+    "ruta": string;
+}
+
+/**
  * ExtremoDTO de una relación.
  */
 export interface ExtremoDTO {
@@ -637,6 +722,16 @@ export interface GrupoBusquedaDTO {
 }
 
 /**
+ * GrupoCambiosDTO es un grupo de cambios con su estado.
+ */
+export interface GrupoCambiosDTO {
+    "id": string;
+    "documentos": string[] | null;
+    "estado": string;
+    "motivo"?: string;
+}
+
+/**
  * GuardadoConexionDTO es el resultado de Guardar.
  */
 export interface GuardadoConexionDTO {
@@ -650,6 +745,28 @@ export interface GuardadoConexionDTO {
 export interface GuardarComoDTO {
     "documentoId": string;
     "destino": string;
+}
+
+/**
+ * ImportacionPropuestaDTO (data-model.md). No crea nada hasta confirmar.
+ */
+export interface ImportacionPropuestaDTO {
+    "propuestaId": string;
+    "origen": string;
+    "dialecto"?: string;
+    "objetos": ObjetoImportacionDTO[] | null;
+    "sentenciasNoInterpretadas": SentenciaNoInterpretadaDTO[] | null;
+    "errores": IncidenciaImportacionDTO[] | null;
+    "avisos": IncidenciaImportacionDTO[] | null;
+}
+
+/**
+ * IncidenciaImportacionDTO es un error o aviso sin contenido del usuario.
+ */
+export interface IncidenciaImportacionDTO {
+    "codigo": string;
+    "linea"?: number;
+    "parametros"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -759,6 +876,29 @@ export interface NuevoDTO {
 }
 
 /**
+ * ObjetoImportacionDTO es un objeto de la propuesta.
+ */
+export interface ObjetoImportacionDTO {
+    "id": string;
+    "tipo": string;
+    "etiqueta": string;
+    "seleccionado": boolean;
+    "perdidas": string[] | null;
+}
+
+/**
+ * OcurrenciaDTO es una ocurrencia del renombrado.
+ */
+export interface OcurrenciaDTO {
+    "documentoId": string;
+    "rango": RangoDTO;
+    "clase": string;
+    "seleccionada": boolean;
+    "motivo"?: string;
+    "contexto": string;
+}
+
+/**
  * OpcionesEscenaDTO son las opciones de representación: solo tokens.
  */
 export interface OpcionesEscenaDTO {
@@ -780,6 +920,17 @@ export interface OperacionBloqueadaDTO {
  */
 export interface OperacionDTO {
     "operacionId": string;
+}
+
+/**
+ * OperacionGraficaDTO es la entrada de Proponer (data-model.md de 010).
+ */
+export interface OperacionGraficaDTO {
+    "tipo": string;
+    "documentoId": string;
+    "revision": number;
+    "elementoId"?: string;
+    "parametros"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -878,6 +1029,26 @@ export interface ProponerDTO {
     "documentoId": string;
     "revision": number;
     "codigos": string[] | null;
+}
+
+/**
+ * PropuestaEdicionDTO es la salida de Proponer y Renombrar, sin efectos.
+ */
+export interface PropuestaEdicionDTO {
+    "id": string;
+    "operacion": string;
+    "documentos": CambiosPropuestosDTO[] | null;
+    "ocurrencias": OcurrenciaDTO[] | null;
+    "grupos": GrupoCambiosDTO[] | null;
+    "soloComplemento": boolean;
+    "requiereRevision": boolean;
+}
+
+/**
+ * PropuestaRefDTO identifica una propuesta.
+ */
+export interface PropuestaRefDTO {
+    "propuestaId": string;
 }
 
 /**
@@ -1025,6 +1196,16 @@ export interface RelocalizarDTO {
 }
 
 /**
+ * RenombrarDTO es la entrada de Renombrar.
+ */
+export interface RenombrarDTO {
+    "documentoId": string;
+    "elementoId": string;
+    "nombre": string;
+    "ambito": string;
+}
+
+/**
  * ResolverDTO resuelve un conflicto (UI-DEC-004).
  */
 export interface ResolverDTO {
@@ -1089,6 +1270,16 @@ export interface ResultadoEscenaDTO {
 }
 
 /**
+ * ResultadoGrupoDTO informa de un grupo aplicado, omitido, fallido o revertido.
+ */
+export interface ResultadoGrupoDTO {
+    "grupoId": string;
+    "estado": string;
+    "motivo"?: string;
+    "codigo"?: string;
+}
+
+/**
  * ResultadoGuardadoDTO es el resultado real de un documento (RF-014).
  */
 export interface ResultadoGuardadoDTO {
@@ -1117,6 +1308,14 @@ export interface RutaDTO {
      * solo lectura (RF-015a). Sin él, un duplicado responde PRY-DUPLICADO.
      */
     "copiaSoloLectura"?: boolean;
+}
+
+/**
+ * SentenciaNoInterpretadaDTO es una sentencia fuera de alcance.
+ */
+export interface SentenciaNoInterpretadaDTO {
+    "linea": number;
+    "texto": string;
 }
 
 /**

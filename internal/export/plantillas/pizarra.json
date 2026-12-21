@@ -1,0 +1,10 @@
+{
+  "formato": "diagramas.plantilla",
+  "version": 1,
+  "id": "pizarra",
+  "nombre": "Pizarra y teja",
+  "colores": { "primario": "#1e293b", "acento": "#c25b3f", "texto": "#1f2937", "fondo": "#ffffff" },
+  "tipografia": { "titulos": "Inter", "texto": "Inter", "codigo": "JetBrains Mono" },
+  "encabezado": { "izquierda": "{titulo}", "centro": "", "derecha": "{descripcion}" },
+  "pie": { "izquierda": "{autor}", "centro": "{fecha}", "derecha": "{pagina} / {paginas}" }
+}

@@ -66,11 +66,11 @@ func objetoDe(id string) string {
 	}
 	// columna:<esquema>.<objeto>.<columna> con las partes codificadas: los
 	// puntos solo separan.
-	i := strings.LastIndexByte(resto, '.')
-	if i < 0 {
+	objeto, _, ok := strings.CutLast(resto, ".")
+	if !ok {
 		return id
 	}
-	return "objeto:" + resto[:i]
+	return "objeto:" + objeto
 }
 
 // claveObjeto identifica el objeto de un ID de objeto o de columna sin su

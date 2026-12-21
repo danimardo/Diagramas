@@ -31,7 +31,13 @@ func TestVinculosLocales(t *testing.T) {
 	if err != nil || len(pend) != 1 || pend[0] != id {
 		t.Fatalf("sin ruta local, pendiente: %v %v", pend, err)
 	}
-	externo := filepath.Join(t.TempDir(), "flujo.mmd")
+	// Carpeta con nombre inconfundible: la base de TempDir («002») puede
+	// aparecer por azar en los identificadores del manifiesto.
+	dirExterno := filepath.Join(t.TempDir(), "carpeta-externa")
+	if err = os.Mkdir(dirExterno, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	externo := filepath.Join(dirExterno, "flujo.mmd")
 	if err = os.WriteFile(externo, []byte("graph TD"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +54,7 @@ func TestVinculosLocales(t *testing.T) {
 		t.Fatalf("relocalizado: %v", pend)
 	}
 	salida, _ := m.Serializar()
-	if containsFold(string(salida), filepath.Base(filepath.Dir(externo))) {
+	if containsFold(string(salida), "carpeta-externa") || containsFold(string(salida), "flujo.mmd") {
 		t.Fatal("la ruta del vínculo no entra en el manifiesto")
 	}
 	_ = os.Remove(externo)

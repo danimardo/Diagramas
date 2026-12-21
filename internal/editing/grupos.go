@@ -190,7 +190,7 @@ func (s *Servicio) gruposDe(p *Propuesta, sel Seleccion) ([]grupoListo, error) {
 	case len(p.masivo) > 0:
 		gs = formarGrupos(p.masivo)
 	default:
-		g := grupoListo{GrupoCambios: GrupoCambios{ID: p.ID, Estado: GrupoIndependiente}}
+		g := grupoListo{ID: p.ID, Estado: GrupoIndependiente}
 		for _, c := range p.Documentos {
 			g.Documentos = append(g.Documentos, c.DocumentoID)
 			g.sol = append(g.sol, Solicitud{DocumentoID: c.DocumentoID, RevisionBase: c.RevisionBase, Cambios: c.Cambios})

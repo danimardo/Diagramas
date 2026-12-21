@@ -18,6 +18,10 @@ Este producto incluye componentes de terceros con sus propias licencias:
   @fontsource/jetbrains-mono.
   SIL Open Font License 1.1. Copyright 2020 The JetBrains Mono Project Authors.
 
+  Los subconjuntos latinos WOFF2 de ambas fuentes se copian, con su
+  licencia, en internal/export/fuentes/ para incrustarlos en las
+  exportaciones (DS-003).
+
 - @diagramas/design-system (frontend/src/design-system/) se deriva del
   sistema de diseño propio del autor, @becall/design-system 1.14.0, basado
   en Graphite Glass 0.16.0, sin activos de marca. Su redistribución con
