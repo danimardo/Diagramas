@@ -1,0 +1,34 @@
+# Ejecución · 017 Rendimiento, accesibilidad y validación integral
+
+Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/plaza5`, rama `015-017-base`, base c1ac80a. Windows 11 Pro x64, Go 1.27.5. **No se midió rendimiento** (equipo cargado por otro proyecto): nada de lo registrado aquí es una medida de FPS, tiempos ni memoria.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 21-12-2026 | T003 (rojo) | `go vet ./tests/rendimiento/generador/` | FAIL: `undefined: Escenario` | Motivo esperado: el paquete no existe. |
+| 21-12-2026 | T004, T003 (verde) | `go test -count=1 -race ./tests/rendimiento/generador/` y `golangci-lint run ./tests/rendimiento/...` (con y sin `-tags server`) | ok; 0 issues | Tamaños de RNF-071, CA-072 y D-017-1 por lenguaje (DBML, secuencias de Mermaid, BPMN y Mermaid); la misma semilla da el mismo texto y otra semilla otro; concurrencia sin estado compartido; XML de BPMN bien formado con referencias existentes; tamaños no válidos → `ErrEscenario`. |
+| 21-12-2026 | T003 (estabilidad) | `go test -count=1 -run Estabilidad ./tests/rendimiento/generador/` | Primero FAIL con marcadores `HASH_*`; después ok | **Incidencia de proceso:** las huellas SHA-256 de `TestEstabilidadDelGenerador` se capturaron de la propia implementación ya verde, no se escribieron antes. Su objeto es detectar cambios accidentales posteriores. |
+| 21-12-2026 | T005 (rojo) | `go vet ./internal/performance/` | FAIL: `undefined: Muestra` | Motivo esperado. |
+| 21-12-2026 | T006, T005 (verde) | `go test -count=1 -race ./internal/performance/` y `golangci-lint run ./internal/performance/...` | ok; 0 issues | Tras corregir una prueba mía (`TestUnaCaidaSostenidaImpideDesactivar` suponía que una sola muestra baja impedía desactivar; con percentil 5 interpolado se tolera una). Cubre: activación por cada tamaño de RNF-071 y D-017-1 (en el límite no, +1 sí), por fluidez (p5 < 45 en 3 s), desactivación (p5 ≥ 50 en 10 s), la zona de histéresis, dos entradas sin oscilaciones (44/49 y diente de sierra), entradas no válidas atómicas, memoria acotada tras 100.000 muestras e independencia de `internal/migrations` y Wails. |
+| 21-12-2026 | T007 (rojo) | `go vet ./services/` | FAIL: `undefined: RendimientoModoEventoDTO` | Motivo esperado. |
+| 21-12-2026 | T008, T007 (verde) | `go test -count=1 -race ./services/ .`, `go vet -tags server .`, `golangci-lint run` y `golangci-lint run --build-tags server` de `./services/... ./internal/... . ./tests/rendimiento/...` | ok; 0 issues | Estado inicial inactivo, activación por fluidez con un solo evento, desactivación con evento, aislamiento entre documentos, tope de 120 muestras por llamada (121 → `VAL-TOPE-SUPERADO`), muestras no válidas sin cambio ni evento, identificadores de documento no válidos, tope de 256 documentos con `OlvidarRendimiento`, activación por tamaño, campos desconocidos rechazados (VAL-002) y concurrencia con `-race`. La prueba de superficie incluye `RendimientoService: Estado, Muestras`. |
+| 21-12-2026 | T008 (bindings) | `wails3 generate bindings -clean=true -ts -i` (dos veces) y `npx svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` en `frontend/` | Regeneración idempotente (huella del diff idéntica); svelte-check: 629 archivos, 0 errores, 0 avisos | Altas únicamente: `rendimientoservice.ts`, modelos y el evento `rendimiento:modo`. |
+| 21-12-2026 | T015 | — (documento) | `tests/accesibilidad/criterios.md`: 22 criterios (10 `ambas`, 12 `manual`), todos `No ejecutado` | No se ejecutó ninguna comprobación. Las reglas de axe-core están marcadas como «confirmada» (`image-alt`, `aria-valid-attr`, `target-size`) o «por confirmar». |
+| 21-12-2026 | T019 (preliminar) | Lectura del inventario de `specs/001-infraestructura/spec.md` | [inventario-par-preliminar.md](inventario-par-preliminar.md): 38 filas, todas «Contrastada» | T019 **no** se marca. Faltan ejecuciones sobre el paquete instalado (T018). El plan cita 31 filas y hay 38. |
+| 21-12-2026 | T001, T002, T012, T017, T018, T020 | — | **Reservas humanas, sin tocar** | En T001 se propone herramienta, versión y licencia en `tests/accesibilidad/criterios.md` (axe-core y `@axe-core/playwright` 4.14.1, MPL-2.0, verificado con `npm view`). |
+
+## Decisiones por delegación
+
+- **D-EJ-01 · Escenario de estrés (CA-072).** 5.000 tablas, 50.000 columnas (diez por tabla, el mismo reparto del escenario DBML de 1.000/10.000) y 15.000 relaciones. La especificación no fija las columnas.
+- **D-EJ-02 · Secuencias en Mermaid y fragmentos planos.** El generador emite `sequenceDiagram` de Mermaid; los 200 fragmentos (`alt`, `loop`, `opt`) no se anidan y cada uno envuelve la primera mitad de su bloque de mensajes.
+- **D-EJ-03 · Ventanas del modo.** Con una muestra por segundo, una ventana está cubierta si sus muestras abarcan la ventana menos un segundo: 2 s para activar (ventana de 3 s) y 9 s para desactivar (ventana de 10 s). El percentil 5 usa interpolación lineal (método 7), de modo que una caída aislada leve no activa y una muestra aislada baja no impide desactivar; dos muestras bajas sí.
+- **D-EJ-04 · Motivo fijo mientras dura el modo.** El motivo es el del momento de la activación; si después el tamaño supera el límite o deja de superarlo no cambia el motivo ni se vuelve a avisar (el aviso se hace una sola vez). El tamaño por encima del límite impide desactivar; al volver por debajo, desactiva la regla de 10 s a 50 FPS.
+- **D-EJ-05 · Tamaño por una función de paquete.** El contrato solo define `Estado` y `Muestras`, pero la activación por tamaño necesita el tamaño del modelo. Se añadió `services.FijarTamanoRendimiento(s, documentoID, tamaño, ahora)` como función del paquete (no método) para que Wails no la exponga al frontend. Quien conozca el modelo (003 o 005) debe llamarla; esa integración queda fuera de mi zona.
+- **D-EJ-06 · Estado en memoria con tope.** El servicio guarda un monitor por documento (máximo 256, VAL-003) sin persistir; `services.OlvidarRendimiento` lo libera al cerrar el documento.
+
+## Propuestas fuera de zona
+
+- **Contrato `contracts/rendimiento.md`:** documentar `FijarTamanoRendimiento` como entrada interna de Go, los códigos `REN-MUESTRA-NO-VALIDA` y `REN-DOCUMENTO-NO-VALIDO`, el tope de 256 documentos y el tipo `MuestraFpsDTO` (instante RFC 3339 y `fps`). Está en mi zona pero no cambié el contrato aprobado.
+- **`services/documentos.go` (002) y la integración con 003/005:** llamar a `OlvidarRendimiento` al cerrar un documento y a `FijarTamanoRendimiento` al cargar o cambiar el modelo.
+- **`docs/versiones.md` (T001):** registrar la herramienta de accesibilidad cuando el promotor la fije.
+- **Especificaciones y plan de 017:** el inventario de 001 tiene 38 filas, no 31 (`research.md` R-006).
+- **Frontend (T009 y T010, fuera de mi encargo):** el adaptador debe enviar muestras como mucho una vez por segundo y escuchar `rendimiento:modo`.

@@ -22,22 +22,22 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 
 - [ ] T001 Reserva humana (D-017-5): fijar en `docs/versiones.md` la versión de la herramienta automática de accesibilidad, con su fuente.
 - [ ] T002 Reserva humana (D-017-3): preparar el equipo de referencia y registrar sus datos según `data-model.md` (`EquipoMedida`).
-- [ ] T003 Escribir en rojo en `tests/rendimiento/generador/generador_test.go` la prueba de determinismo del generador: la misma semilla produce los mismos modelos. Debe cubrir los tamaños de `EscenarioReferencia.tamaños` de `data-model.md` para DBML, secuencias, BPMN y Mermaid (D-017-1).
-- [ ] T004 Implementar el generador en `tests/rendimiento/generador/` hasta pasar T003.
+- [x] T003 Escribir en rojo en `tests/rendimiento/generador/generador_test.go` la prueba de determinismo del generador: la misma semilla produce los mismos modelos. Debe cubrir los tamaños de `EscenarioReferencia.tamaños` de `data-model.md` para DBML, secuencias, BPMN y Mermaid (D-017-1).
+- [x] T004 Implementar el generador en `tests/rendimiento/generador/` hasta pasar T003.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T005 Escribir en rojo en `internal/performance/performance_test.go` las pruebas de la regla del modo según `data-model.md` (`ModoRendimiento.motivo` y `MuestraFps`):
+- [x] T005 Escribir en rojo en `internal/performance/performance_test.go` las pruebas de la regla del modo según `data-model.md` (`ModoRendimiento.motivo` y `MuestraFps`):
   - activación por tamaño de RNF-071;
   - activación con el percentil 5 por debajo de 45 FPS durante 3 s;
   - desactivación con 50 FPS o más durante 10 s;
   - sin oscilaciones;
   - independencia de RF-063p.
-- [ ] T006 Implementar `internal/performance/` hasta pasar T005.
-- [ ] T007 Escribir en rojo la prueba de contrato de [rendimiento.md](contracts/rendimiento.md) en `services/rendimiento_test.go`, incluido el tope de 120 muestras por llamada.
-- [ ] T008 Implementar `services/rendimiento.go` (`RendimientoService` y el evento `rendimiento:modo`) hasta pasar T007.
+- [x] T006 Implementar `internal/performance/` hasta pasar T005.
+- [x] T007 Escribir en rojo la prueba de contrato de [rendimiento.md](contracts/rendimiento.md) en `services/rendimiento_test.go`, incluido el tope de 120 muestras por llamada.
+- [x] T008 Implementar `services/rendimiento.go` (`RendimientoService` y el evento `rendimiento:modo`) hasta pasar T007.
 
 ---
 
@@ -72,7 +72,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 
 ### Accesibilidad (RNF-070, RF-134)
 
-- [ ] T015 [US1] Crear la matriz de criterios en `tests/accesibilidad/criterios.md`, según `data-model.md` (`ComprobacionAccesibilidad.tipo`): la lista de RF-134 más los de D-017-4, cada uno con su comprobación automática o manual.
+- [x] T015 [US1] Crear la matriz de criterios en `tests/accesibilidad/criterios.md`, según `data-model.md` (`ComprobacionAccesibilidad.tipo`): la lista de RF-134 más los de D-017-4, cada uno con su comprobación automática o manual.
 - [ ] T016 [US1] Integrar la herramienta de T001 en Playwright en `tests/accesibilidad/` y registrar el resultado por criterio automatizable.
 - [ ] T017 [US1] Reserva humana: recorridos con Narrador y NVDA sin ratón. Cubren la vista estructurada, las propiedades y relaciones, el centro de avisos (CA-070a) y el entorno activo con alto contraste (CA-070b). El resultado se anota en `tests/accesibilidad/criterios.md`.
 

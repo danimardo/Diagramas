@@ -22,6 +22,7 @@ import * as RecuperacionService from "./recuperacionservice.js";
 import * as RegistroService from "./registroservice.js";
 import * as ReglasService from "./reglasservice.js";
 import * as RenderizadoService from "./renderizadoservice.js";
+import * as RendimientoService from "./rendimientoservice.js";
 import * as SesionService from "./sesionservice.js";
 export {
     ActualizacionService,
@@ -45,6 +46,7 @@ export {
     RegistroService,
     ReglasService,
     RenderizadoService,
+    RendimientoService,
     SesionService
 };
 
@@ -131,8 +133,10 @@ export type {
     LenguajeReglasDTO,
     LicenciaTerceroDTO,
     MenuAccionEventoDTO,
+    ModoRendimientoDTO,
     MotorDTO,
     MotorPlantUMLDTO,
+    MuestraFpsDTO,
     NoLeidoDTO,
     NodoExploracionDTO,
     NovedadDTO,
@@ -169,6 +173,7 @@ export type {
     ReglaCalidadDTO,
     RelacionDTO,
     RelocalizarDTO,
+    RendimientoModoEventoDTO,
     RenombrarDTO,
     ResolverDTO,
     ResolverRecuperacionDTO,
