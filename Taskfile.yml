@@ -180,7 +180,8 @@ tasks:
           info=$(go version -m .task/diagramas-paquete.exe)
           if echo "$info" | grep -q -- '-tags=.*server'; then echo "El paquete se compiló con la etiqueta server"; exit 1; fi
           if grep -a -q 'DIAGRAMAS_SECRETO' .task/diagramas-paquete.exe; then echo "El paquete contiene código de la server build"; exit 1; fi
-          echo "Paquete sin modo servidor."
+          if grep -a -q 'DIAGRAMAS_MEDIDA_PUERTO' .task/diagramas-paquete.exe; then echo "El paquete contiene la compilación de medida"; exit 1; fi
+          echo "Paquete sin modo servidor ni compilación de medida."
 
   # --- Puertas (quality-gates.md) -------------------------------------------
 
@@ -192,6 +193,7 @@ tasks:
       - task: go:analisis
       - task: go:pruebas
       - task: frontend:comprobar
+      - node --test tests/rendimiento/serie.test.mjs
 
   verify:impact:
     summary: Integración de una entrega. Mientras no haya selección por impacto, ejecuta el conjunto afectado completo.
@@ -209,6 +211,13 @@ tasks:
       - task: test:equivalencia
       - task: test:licencias
       - task: verify:paquete
+
+  rendimiento:
+    summary: Indicadores de RNF-071 (017 T011) sobre el escritorio con la etiqueta medida. 20 ejecuciones por escenario, más de una hora y el equipo en reposo. Opciones en OPCIONES='--escenario=dbml --ejecuciones=3'. No forma parte de ninguna puerta.
+    deps: [frontend:dist, motores:js, licencias]
+    cmds:
+      - go build -tags "production medida" -trimpath -o .task/diagramas-medida.exe .
+      - node tests/rendimiento/medir.mjs {{.OPCIONES}}
 
   rendimiento:fps:
     summary: Banco HALL-005 (005 T016). Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/ y la máquina en reposo. No forma parte de ninguna puerta.

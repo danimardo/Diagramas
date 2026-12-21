@@ -39,6 +39,7 @@ func nuevoEntorno() (entorno, error) {
 			return services.AparienciaSistema{Oscuro: a.Oscuro, Transparencia: a.Transparencia, MovimientoReducido: a.MovimientoReducido}
 		},
 		ajustar: func(op *application.Options, d *services.Dependencias, reg *logging.Registrador) {
+			ajustarMedida(op)
 			if args := os.Args[1:]; len(args) > 0 {
 				dir, _ := os.Getwd() // sin carpeta, solo se aceptan rutas absolutas
 				d.AlVentanaUtil = func() { recibirDeOtraInstancia(d, reg, args, dir) }

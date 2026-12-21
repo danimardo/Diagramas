@@ -20,6 +20,7 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 | 21-12-2026 | T003 (corrección) | `go test ./tests/rendimiento/...` | ok | El escenario `dbml-estres` tenía 50.000 columnas y no cabía en el tope de 25.000 elementos de 003 (PLN-002). Pasa a 5.000. Sustituye a D-EJ-01. |
 | 21-12-2026 | T001, T016 | `wails3 task test:accesibilidad` (mismo comando de Playwright) | 6 de 6, 0 violaciones | axe-core autorizado por el promotor el 21-12-2026. Dos defectos corregidos; detalle en `tests/accesibilidad/criterios.md`. Se añade a `verify`. |
 | 21-12-2026 | T010 (defecto de 006) | `go test -run 'Duplicados|Estres' ./internal/languages/dbml` antes y después | Antes: `REN-MOTOR-FALLO (tiempo-maximo)` a los 30 s. Después: ok en 12,6 s | La primera pasada completa de e2e falló en UI-TEST-052: con el equipo cargado, `@dbml/core` superaba el plazo por tres comprobaciones cuadráticas. `motores/js/entradas/indices-dbml.js` las sustituye por índices sin modificar la biblioteca. Los duplicados se rechazan con los mismos códigos y rangos. |
+| 21-12-2026 | T011 | `node --test tests/rendimiento/serie.test.mjs` y `wails3 task rendimiento OPCIONES='--escenario=dbml,secuencias --ejecuciones=1'` | 4 de 4; arnés operativo | Pasada de prueba con el equipo ocupado por otros procesos: **no son medidas de aceptación**. Orientativas en DBML: arranque 5,0 s, apertura 9,0 s, editor 536 ms, 12 FPS y 2,0 GB. Apuntan a incumplimientos que T012 debe confirmar en el equipo de referencia. |
 
 ## Decisiones por delegación
 
