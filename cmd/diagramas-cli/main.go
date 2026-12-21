@@ -15,7 +15,9 @@ var version = "0.1.0"
 
 func main() {
 	ctx, parar := signal.NotifyContext(context.Background(), os.Interrupt)
-	codigo := cli.Ejecutar(ctx, os.Args[1:], cli.Entorno{Stdout: os.Stdout, Stderr: os.Stderr, Version: version})
+	env, cerrar := entorno()
+	codigo := cli.Ejecutar(ctx, os.Args[1:], env)
+	cerrar()
 	parar()
 	os.Exit(codigo)
 }

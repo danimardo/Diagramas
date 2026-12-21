@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 )
 
 // Códigos de salida públicos (RF-118, D-012-2).
@@ -24,6 +25,13 @@ type Entorno struct {
 	Stdout  io.Writer
 	Stderr  io.Writer
 	Version string
+	// Politica de versión mínima de 016; nil permite el uso local.
+	Politica Politica
+	// AbrirPolitica abre la política solo cuando una orden la necesita, de
+	// modo que ayuda y versión funcionan aunque la carpeta de datos falle.
+	AbrirPolitica func() (Politica, error)
+	// Ahora es el reloj; nil usa time.Now.
+	Ahora func() time.Time
 }
 
 // Ejecutar interpreta args (sin el nombre del programa) y devuelve el código
@@ -52,7 +60,30 @@ func Ejecutar(ctx context.Context, args []string, env Entorno) int {
 		_, _ = fmt.Fprintln(env.Stdout, "diagramas-cli", env.Version)
 		return CodigoCorrecto
 	}
-	_ = ctx
+	if inv.Orden == "policy" || inv.Orden == "diagnostico" || operacionDe(inv) != "" {
+		if env.Politica == nil && env.AbrirPolitica != nil {
+			p, err := env.AbrirPolitica()
+			switch {
+			case err == nil:
+				env.Politica = p
+			case inv.Orden != "diagnostico":
+				fallo(env, fmt.Errorf("no se pudo abrir la política de versión mínima: %w", err))
+				return CodigoFallo
+			}
+		}
+	}
+	// RF-120: con la versión inferior a la mínima solo se atienden ayuda,
+	// versión y diagnóstico; el resto devuelve 4 antes de leer entradas.
+	if err := comprobarPolitica(env, inv); err != nil {
+		fallo(env, err)
+		return CodigoPoliticaMin
+	}
+	switch inv.Orden {
+	case "policy":
+		return ejecutarPolitica(ctx, env, inv)
+	case "diagnostico":
+		return ejecutarDiagnostico(env, inv)
+	}
 	_, _ = fmt.Fprintf(env.Stderr, "diagramas-cli: %s aún no está disponible\n", inv.Orden)
 	return CodigoFallo
 }

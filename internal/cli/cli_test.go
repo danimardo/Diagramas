@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"context"
+	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -54,5 +56,24 @@ func TestErrorDeUsoVaALaSalidaDeErrores(t *testing.T) {
 	c, _, _ = ejecutar(t, Entorno{})
 	if c != 2 {
 		t.Fatalf("sin orden: %d", c)
+	}
+}
+
+// Si la política no se puede abrir, lo que depende de ella falla cerrado
+// (código 1) y lo que se atiende siempre sigue funcionando.
+func TestPoliticaQueNoAbreFallaCerrado(t *testing.T) {
+	env := Entorno{AbrirPolitica: func() (Politica, error) { return nil, errors.New("sin carpeta de datos") }}
+	if c, _, e := ejecutar(t, env, "export", "a.dbml", "--out", "o"); c != 1 || !strings.Contains(e, "política") {
+		t.Fatalf("export: %d %q", c, e)
+	}
+	if c, _, _ := ejecutar(t, env, "policy", "check"); c != 1 {
+		t.Fatalf("policy check: %d", c)
+	}
+	if c, _, _ := ejecutar(t, env, "version"); c != 0 {
+		t.Fatalf("version: %d", c)
+	}
+	ruta := filepath.Join(t.TempDir(), "d.json")
+	if c, _, _ := ejecutar(t, env, "diagnostico", "--out", ruta); c != 0 {
+		t.Fatalf("diagnostico: %d", c)
 	}
 }
