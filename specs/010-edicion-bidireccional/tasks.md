@@ -51,7 +51,7 @@ description: "Tareas de 010 Edición bidireccional"
   - mover 20 tablas o renombrar con referencias se deshace en un paso en ambas vistas;
   - deshacer 5 de 10 y editar deja el rehacer vacío y el estado de 10 recuperable como `previo-a-operacion`;
   - `EntradaHistorial.origen` según `data-model.md`.
-- [ ] T007 [US1] Implementar `HistorialService.Entradas` sobre el deshacer de 002 y la pestaña Historial (UI-SCR-020) en `frontend/src/features/historial/`, hasta pasar T006.
+- [x] T007 [US1] Implementar `HistorialService.Entradas` sobre el deshacer de 002 y la pestaña Historial (UI-SCR-020) en `frontend/src/features/historial/`, hasta pasar T006.
 
 ### Edición parcial y escena obsoleta (RF-052, RF-ACL-075)
 
@@ -69,9 +69,9 @@ description: "Tareas de 010 Edición bidireccional"
 
 ### Interfaz y matrices
 
-- [ ] T013 [US1] Implementar en `frontend/src/features/edicion/` el renombrado en línea, el estado de las operaciones deshabilitadas con su motivo y la revisión de UI-SCR-008.
+- [x] T013 [US1] Implementar en `frontend/src/features/edicion/` el renombrado en línea, el estado de las operaciones deshabilitadas con su motivo y la revisión de UI-SCR-008.
 - [x] T014 [US1] Escribir y pasar por lenguaje la prueba de las matrices: el mínimo común (con la excepción de Mermaid de RF-116) y las operaciones no admitidas deshabilitadas (CA-116). Ubicación: `tests/integracion/matrices_test.go`.
-- [ ] T015 [US1] Escribir y pasar UI-TEST-040 a UI-TEST-044 en `tests/e2e/edicion.spec.ts`.
+- [x] T015 [US1] Escribir y pasar UI-TEST-040 a UI-TEST-044 en `tests/e2e/edicion.spec.ts`.
 
 ---
 
@@ -105,4 +105,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
 - [x] T018 Antes de T005: prueba en rojo de superficie y contrato de `EdicionService` en `services/edicion_test.go` (R1-20).
-- [ ] T019 En el plan: los 100 ms cubren solo el cálculo de cambios; la revalidación completa sigue el presupuesto de RNF-071. Actualizar `plan.md` y la prueba de T006 (R1-27).
+- [x] T019 En el plan: los 100 ms cubren solo el cálculo de cambios; la revalidación completa sigue el presupuesto de RNF-071. Actualizar `plan.md` y la prueba de T006 (R1-27).

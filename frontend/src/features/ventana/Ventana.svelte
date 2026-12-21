@@ -7,7 +7,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import Preferencias from "../preferencias/Preferencias.svelte";
-  import type { DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
+  import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
   import Acceso from "../proyectos/Acceso.svelte";
   import Bienvenida from "../proyectos/Bienvenida.svelte";
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
@@ -17,6 +17,7 @@
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
   import Buscar from "../buscar/Buscar.svelte";
+  import { elementoEnRango } from "../buscar/elementoEnRango";
   import { Busqueda } from "../buscar/estadoBusqueda.svelte";
   import { EstadoReglas } from "../editor/reglas.svelte";
   import { usarPuertosEditor } from "../../shared/puertos-editor";
@@ -29,7 +30,7 @@
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
-  import { elementoEn } from "../lienzo/geometria";
+  import { textoErrorConversion } from "../conversion/textos";
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
@@ -38,6 +39,16 @@
   import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
+  import { usarPuertosEdicion } from "../../shared/puertos-edicion";
+  import { usarPuertosConversion } from "../../shared/puertos-conversion";
+  import { EstadoConversion } from "../conversion/conversion.svelte";
+  import RevisionConversion from "../conversion/RevisionConversion.svelte";
+  import MenuBarra from "../lienzo/MenuBarra.svelte";
+  import { EstadoEdicion } from "../edicion/edicion.svelte";
+  import InspectorEdicion from "../edicion/InspectorEdicion.svelte";
+  import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
+  import { EstadoHistorial } from "../historial/historial.svelte";
+  import PanelHistorial from "../historial/PanelHistorial.svelte";
   import { GestorDbml } from "../dbml/gestor.svelte";
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import InspectorDbml from "../dbml/InspectorDbml.svelte";
@@ -92,7 +103,7 @@
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
-  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | `propiedades:${string}`;
+  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | `propiedades:${string}`;
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
@@ -140,6 +151,61 @@
   const puertosModelo = usarPuertosModelo();
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // 007 · Conversión de secuencias entre sintaxis (UI-SCR-019).
+  const puertosConversion = usarPuertosConversion();
+  const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
+  let avisoConversion = $state("");
+  const destinosConversion = $derived(docActivo?.tipo === "plantuml" ? ["mermaid"] : docActivo?.tipo === "mermaid" ? ["plantuml"] : []);
+  const conErrores = $derived(Boolean(vistaEscena?.diagnosticos.some((d) => d.gravedad === "error")));
+  const opcionesConversion = $derived(
+    destinosConversion.map((d) => ({ id: d, texto: t(`conversion.destino.${d}` as ClaveTexto), deshabilitada: conErrores, motivo: t("conversion.motivo.errores") })),
+  );
+  async function convertir(destino: string) {
+    const d = docActivo;
+    if (!d || !conversion) return;
+    avisoConversion = "";
+    await espacio.vaciar(d.id);
+    const actual = espacio.documento(d.id) ?? d;
+    const r = await conversion.iniciar({ id: actual.id, nombre: espacio.etiqueta(actual), revision: actual.revision, texto: actual.texto }, destino);
+    if (r.tipo === "creado") {
+      espacio.incorporarDocumento(r.documento);
+      avisoConversion = t("conversion.creado", { nombre: espacio.etiqueta(r.documento) });
+    } else if (r.tipo === "revision") mostrar("conversion");
+  }
+  function cerrarConversion() {
+    conversion?.cancelar();
+    quitarPantalla("conversion");
+  }
+  function conversionCreada(documento: DocumentoDTO) {
+    quitarPantalla("conversion");
+    espacio.incorporarDocumento(documento);
+    avisoConversion = t("conversion.creado", { nombre: espacio.etiqueta(documento) });
+  }
+
+  // 010 · Edición bidireccional: renombrado, operaciones con su motivo, revisión
+  // de diferencias (UI-SCR-008) y pestaña Historial del panel inferior (UI-SCR-020).
+  const puertosEdicion = usarPuertosEdicion();
+  const edicion = puertosEdicion ? new EstadoEdicion(puertosEdicion) : null;
+  const historial = puertosEdicion ? new EstadoHistorial(puertosEdicion) : null;
+  let historialAbierto = $state(false);
+  let pestanaInferior = $state<"problemas" | "historial">("problemas");
+  const hayHistorial = $derived(Boolean(historial && docActivo && historialAbierto));
+  const panelInferiorVisible = $derived(hayPanelEscena || hayHistorial);
+  const pestanaInferiorActiva = $derived(hayHistorial && (pestanaInferior === "historial" || !hayPanelEscena) ? "historial" : "problemas");
+  function alternarHistorial() {
+    historialAbierto = !historialAbierto;
+    if (historialAbierto) pestanaInferior = "historial";
+  }
+  /** Nombre visible de un documento, abierto o solo conocido por su proyecto. */
+  function nombreDocumento(id: string): string {
+    const d = espacio.documento(id);
+    if (d) return espacio.etiqueta(d);
+    for (const pr of espacio.proyectos) {
+      const x = pr.documentos.find((y) => y.id === id);
+      if (x) return x.ruta.split("/").pop() ?? x.ruta;
+    }
+    return id;
+  }
   const CLAVE_PANELES = "diagramas.paneles.v1";
   const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
   // El lienzo en otra ventana (RF-017): la distribución pide abrirla o cerrarla
@@ -224,7 +290,7 @@
   function revelarEnLienzo(r: { desde: number; hasta: number }) {
     const e = vistaEscena?.escena;
     if (!e || !estadoLienzo || pedidas[e.documentoId] !== e.revision) return;
-    const id = elementoEn(e, r);
+    const id = elementoEnRango(e, r);
     if (!id) return;
     estadoLienzo.seleccion.fijar([id]);
     estadoLienzo.seleccion.pedirRevelar(id);
@@ -412,6 +478,12 @@
   };
 
   function alTeclear(e: KeyboardEvent) {
+    // F2 sobre el elemento seleccionado del lienzo abre el renombrado en línea (UI-SCR-008, T2).
+    if (e.key === "F2" && !e.ctrlKey && !e.altKey && !e.shiftKey && edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1) {
+      e.preventDefault();
+      edicion.pedirRenombrar();
+      return;
+    }
     if (!e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (!e.shiftKey && e.key === ",") {
@@ -454,6 +526,7 @@
     if (p === "preferencias") return t("pref.titulo");
     if (p === "bienvenida") return t("bienvenida.titulo");
     if (p === "recuperacion") return t("recuperacion.titulo");
+    if (p === "conversion") return conversion?.revision ? t("conversion.titulo", { origen: conversion.revision.origen.nombre, destino: t(`conversion.destino.${conversion.revision.destino}` as ClaveTexto) }) : t("conversion.menu");
     return t("propiedades.titulo", { nombre: espacio.proyecto(p.slice(12))?.nombre ?? "" });
   }
 
@@ -496,7 +569,7 @@
   class="ds-workbench"
   class:ds-workbench--sin-lateral={!lateralVisible}
   class:ds-workbench--sin-inspector={!inspectorVisible}
-  class:ds-workbench--sin-inferior={!hayPanelEscena}
+  class:ds-workbench--sin-inferior={!panelInferiorVisible}
   data-region-contrato="ventana"
 >
   <nav class="ds-workbench__actividades ds-glass-inline" aria-label={t("region.actividades")} use:region={{ id: "actividades", orden: 1 }} data-region="UI-REG-002">
@@ -654,7 +727,7 @@
           <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => (pestanaActiva = p)}>
             {nombre}
           </button>
-          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : quitarPantalla(p))}>
+          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
             <Icon name="x" />
           </button>
         </div>
@@ -713,6 +786,8 @@
       />
     {:else if pestanaActiva === "recuperacion"}
       <Recuperacion {espacio} />
+    {:else if pestanaActiva === "conversion" && conversion}
+      <RevisionConversion estado={conversion} onCreado={conversionCreada} onCancelar={cerrarConversion} />
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
       <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
     {:else if docActivo}
@@ -744,7 +819,14 @@
       {#if estadoLienzo}
         <div class="doc doc--paneles">
           <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
-          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid"}>
+          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
+            {#if conversion && destinosConversion.length > 0}
+              <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
+              {#if conversion.error && pestanaActiva !== "conversion"}
+                <span class="doc__aviso-conversion" role="alert" data-codigo={conversion.error.codigo}>{textoErrorConversion(t, conversion.error.codigo)}</span>
+              {/if}
+              <span class="doc__aviso-conversion" role="status">{avisoConversion}</span>
+            {/if}
             {#if lenguajeActivo === "mermaid"}
               <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
             {/if}
@@ -786,6 +868,9 @@
   <aside class="ds-workbench__inspector ds-glass-inline" aria-label={t("region.inspector")} hidden={!inspectorVisible} data-region="UI-REG-008">
     {#if estadoLienzo && vistaEscena?.escena}
       <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
+      {#if edicion && docActivo}
+        <InspectorEdicion estado={edicion} {estadoLienzo} escena={vistaEscena.escena} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} nombreDe={nombreDocumento} />
+      {/if}
       {#if estadoDbml}<InspectorDbml dbml={estadoDbml} soloLectura={docActivo?.soloLectura ?? false} />{/if}
       {#if lenguajeActivo === "bpmn"}<InspectorBpmn escena={vistaEscena.escena} diagnosticos={vistaEscena.diagnosticos} seleccion={estadoLienzo.seleccion} />{/if}
     {:else}
@@ -793,9 +878,23 @@
     {/if}
   </aside>
 
-  <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden={!hayPanelEscena} data-region="UI-REG-009">
-    {#if hayPanelEscena && vistaEscena && docActivo}
-      <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
+  <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden={!panelInferiorVisible} data-region="UI-REG-009">
+    {#if hayHistorial}
+      <div class="inferior__pestanas" role="tablist" aria-label={t("inferior.pestanas")}>
+        {#if hayPanelEscena}
+          <button type="button" role="tab" id="inferior-problemas" aria-selected={pestanaInferiorActiva === "problemas"} aria-controls="inferior-contenido" onclick={() => (pestanaInferior = "problemas")}>{t("inferior.problemas")}</button>
+        {/if}
+        <button type="button" role="tab" id="inferior-historial" aria-selected={pestanaInferiorActiva === "historial"} aria-controls="inferior-contenido" onclick={() => (pestanaInferior = "historial")}>{t("historial.pestana")}</button>
+      </div>
+    {/if}
+    {#if pestanaInferiorActiva === "historial" && historial && docActivo}
+      <div id="inferior-contenido" role={hayHistorial ? "tabpanel" : undefined} aria-labelledby="inferior-historial" class="inferior__contenido">
+        <PanelHistorial estado={historial} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} />
+      </div>
+    {:else if hayPanelEscena && vistaEscena && docActivo}
+      <div id="inferior-contenido" role={hayHistorial ? "tabpanel" : undefined} aria-labelledby="inferior-problemas" class="inferior__contenido">
+        <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
+      </div>
     {:else}
       <p class="panel__texto">{t("inferior.vacio")}</p>
     {/if}
@@ -803,6 +902,9 @@
 
   <footer class="ds-workbench__estado" aria-label={t("region.estado")} use:region={{ id: "estado", orden: 5 }} data-region="UI-REG-010">
     <div class="ds-workbench__estado-fin" role="status">
+      {#if historial && docActivo}
+        <button type="button" class="estado__historial" aria-pressed={historialAbierto} title={t("historial.region")} onclick={alternarHistorial}>{t("historial.abrir")}</button>
+      {/if}
       {#if distribucion?.restringido}
         <span class="estado__indicador" data-indicador="restringido" title={t("politica.motivo")}><Icon name="lock" />{t("politica.restringido.titulo")}</span>
       {/if}
@@ -825,6 +927,9 @@
   </footer>
 </div>
 
+{#if edicion}
+  <DialogoDiferencias estado={edicion} nombreDe={nombreDocumento} />
+{/if}
 <AvisoDuplicado duplicado={espacio.duplicado} onSoloLectura={() => void espacio.abrirEnSoloLectura()} onCancelar={() => espacio.cancelarDuplicado()} />
 <AcercaDe
   bind:open={pedirAcerca}
@@ -890,6 +995,38 @@
     font-weight: var(--text-overline-weight);
     text-transform: uppercase;
     color: var(--text-secondary);
+  }
+  .doc__aviso-conversion {
+    color: var(--text-secondary);
+    font-size: var(--text-body-sm-size);
+  }
+  .inferior__pestanas {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) 0;
+  }
+  .inferior__pestanas button,
+  .estado__historial {
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-bottom: var(--focus-width) solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .inferior__pestanas button[aria-selected="true"],
+  .estado__historial[aria-pressed="true"] {
+    color: var(--text-primary);
+    border-bottom-color: var(--interactive-primary);
+  }
+  .inferior__pestanas button:focus-visible,
+  .estado__historial:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+  }
+  .inferior__contenido {
+    block-size: 100%;
+    min-block-size: 0;
   }
   .panel__texto {
     margin: 0;

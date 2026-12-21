@@ -15,6 +15,8 @@
   import { fijarPuertosLienzo, type PuertosLienzo } from "./shared/puertos-lienzo";
   import { fijarPuertosMermaid, type PuertosMermaid } from "./shared/puertos-mermaid";
   import { fijarPuertosModelo, type PuertosModelo } from "./shared/puertos-modelo";
+  import { fijarPuertosEdicion, type PuertosEdicion } from "./shared/puertos-edicion";
+  import { fijarPuertosConversion, type PuertosConversion } from "./shared/puertos-conversion";
   import { EstadoEscena } from "./features/escena/escena.svelte";
   import type { PuertosMenu } from "./shared/puertos-menu";
   import type { PuertosDistribucion } from "./shared/puertos-distribucion";
@@ -33,6 +35,10 @@
     puertosLienzo?: PuertosLienzo | undefined;
     /** 006 · Sugerencias, exploración y vistas guardadas del modelo DBML; ausente en el arnés aislado. */
     puertosModelo?: PuertosModelo | undefined;
+    /** 010 · Edición bidireccional e historial compartido; ausente en el arnés aislado. */
+    puertosEdicion?: PuertosEdicion | undefined;
+    /** 007 · Conversión de secuencias; ausente en el arnés aislado. */
+    puertosConversion?: PuertosConversion | undefined;
     /** 009 · Familia del documento Mermaid; ausente en el arnés aislado. */
     puertosMermaid?: PuertosMermaid | undefined;
     /** Barra de menú nativa (001 T053); ausente en la server build y en el arnés aislado. */
@@ -47,7 +53,7 @@
     puertosVentanaLienzo?: PuertosVentanaLienzo | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosEdicion, puertosConversion, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -61,6 +67,10 @@
   if (pl) fijarPuertosLienzo(pl);
   const pm = (() => puertosModelo)();
   if (pm) fijarPuertosModelo(pm);
+  const ped = (() => puertosEdicion)();
+  if (ped) fijarPuertosEdicion(ped);
+  const pcv = (() => puertosConversion)();
+  if (pcv) fijarPuertosConversion(pcv);
   const pmm = (() => puertosMermaid)();
   if (pmm) fijarPuertosMermaid(pmm);
   const pren = (() => puertosRendimiento)();

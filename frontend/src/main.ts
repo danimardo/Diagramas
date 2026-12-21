@@ -11,6 +11,8 @@ import { crearPuertosLienzoWails } from "./adapters/wails-lienzo";
 import { crearPuertosMermaidWails } from "./adapters/wails-mermaid";
 import { crearPuertosModeloWails } from "./adapters/wails-modelo";
 import { crearPuertosRendimientoWails } from "./adapters/wails-rendimiento";
+import { crearPuertosEdicionWails } from "./adapters/wails-edicion";
+import { crearPuertosConversionWails } from "./adapters/wails-conversion";
 import { crearPuertosIntercambioWails } from "./adapters/wails-intercambio";
 import { crearPuertosVentanaLienzoWails } from "./adapters/wails-ventana-lienzo";
 import "./app.css";
@@ -43,6 +45,8 @@ if (new URLSearchParams(location.search).get("ventana") === "lienzo") {
       puertosMenu: crearPuertosMenuWails(),
       puertosEditor: crearPuertosEditorWails(),
       puertosDistribucion: crearPuertosDistribucionWails(),
+      puertosEdicion: crearPuertosEdicionWails(),
+      puertosConversion: crearPuertosConversionWails(),
       puertosMermaid: crearPuertosMermaidWails(),
       puertosIntercambio: crearPuertosIntercambioWails(),
     },
