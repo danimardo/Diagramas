@@ -25,7 +25,19 @@ type Lamina struct {
 	Fondo       *svg.Color
 	Recorte     *diagrams.Rect
 	Figuras     []svg.Figura
-	Enlaces     []Enlace
+	// Sobre se dibuja después de las figuras y sin el recorte: encabezados
+	// y pies de página.
+	Sobre   []svg.Figura
+	Enlaces []Enlace
+	// Imagenes (PNG o JPEG) se dibujan sobre las figuras. Solo las admiten
+	// el PDF y el HTML: el logotipo de una plantilla (RF-036).
+	Imagenes []Imagen
+}
+
+// Imagen incrustada: PNG o JPEG con su rectángulo en unidades de la lámina.
+type Imagen struct {
+	Rect  diagrams.Rect
+	Datos []byte
 }
 
 // Enlace interno de un PDF: el rectángulo (en unidades de la lámina) lleva
@@ -35,9 +47,9 @@ type Enlace struct {
 	Pagina int
 }
 
-// Documento: un PDF. PtPorUnidad convierte las unidades de lámina en
+// DocumentoPDF: un PDF. PtPorUnidad convierte las unidades de lámina en
 // puntos (1 para páginas en pt, 0,75 para píxeles CSS).
-type Documento struct {
+type DocumentoPDF struct {
 	Titulo      string
 	Autor       string
 	Idioma      string
@@ -85,16 +97,6 @@ func LaminaDeDibujo(d *svg.Dibujo, margen float64) Lamina {
 	}
 }
 
-// Estilos de la escena (los mismos para todos los lenguajes hasta que 005
-// aporte los del lienzo).
-var (
-	tinta    = svg.Color{R: 0x1f / 255.0, G: 0x29 / 255.0, B: 0x37 / 255.0, A: 1}
-	borde    = svg.Color{R: 0x64 / 255.0, G: 0x74 / 255.0, B: 0x8b / 255.0, A: 1}
-	relleno  = svg.Color{R: 0xf8 / 255.0, G: 0xfa / 255.0, B: 0xfc / 255.0, A: 1}
-	cabecera = svg.Color{R: 0xe2 / 255.0, G: 0xe8 / 255.0, B: 0xf0 / 255.0, A: 1}
-	teja     = svg.Color{R: 0xc2 / 255.0, G: 0x5b / 255.0, B: 0x3f / 255.0, A: 1}
-)
-
 func rectangulo(g diagrams.Rect) []svg.Segmento {
 	p := func(x, y float64) svg.Punto { return svg.Punto{X: x, Y: y} }
 	return []svg.Segmento{
@@ -110,6 +112,13 @@ func rectangulo(g diagrams.Rect) []svg.Segmento {
 // elemento con área, una línea por elemento lineal, su etiqueta y un trazado
 // por relación. El dibujo empieza en (0, 0): se restan los límites.
 func DibujoDeEscena(e diagrams.Escena) *svg.Dibujo {
+	t, _ := TemaPorNombre("claro")
+	return DibujoDeEscenaTema(e, t)
+}
+
+// DibujoDeEscenaTema es DibujoDeEscena con los colores del tema.
+func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
+	tinta, borde, relleno, cabecera, teja := tema.Texto, tema.Borde, tema.Relleno, tema.Cabecera, tema.Relacion
 	l := e.Limites
 	d := &svg.Dibujo{Ancho: math.Max(l.Ancho, 1), Alto: math.Max(l.Alto, 1)}
 	desde := svg.Matriz{1, 0, 0, 1, -l.X, -l.Y}

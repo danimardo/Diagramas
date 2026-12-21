@@ -4,6 +4,10 @@ import (
 	"bytes"
 	"compress/zlib"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"math"
 	"sort"
@@ -66,11 +70,20 @@ type pdfFuente struct {
 	id   int
 }
 
+type pdfImagen struct {
+	datos     []byte
+	ancho     int
+	alto      int
+	jpeg      bool
+	id, smask int
+}
+
 type pdfEstado struct {
-	fuentes []*pdfFuente
-	gs      map[string]int // alfa → índice
-	gsOrden []string
-	avisos  map[string]int
+	imagenes []*pdfImagen
+	fuentes  []*pdfFuente
+	gs       map[string]int // alfa → índice
+	gsOrden  []string
+	avisos   map[string]int
 }
 
 func (e *pdfEstado) fuente(f *Fuente) *pdfFuente {
@@ -260,7 +273,7 @@ func pdfNoValido(campo string) error {
 // las fuentes incrustadas completas (permiso OS/2 comprobado), ToUnicode
 // para buscarlo y copiarlo y sin fechas ni identificadores, de modo que la
 // salida es idéntica byte a byte. Devuelve los avisos de pintura.
-func EscribirPDF(w io.Writer, doc Documento) ([]Aviso, error) {
+func EscribirPDF(w io.Writer, doc DocumentoPDF) ([]Aviso, error) {
 	if len(doc.Laminas) == 0 {
 		return nil, pdfNoValido("laminas")
 	}
@@ -281,10 +294,23 @@ func EscribirPDF(w io.Writer, doc Documento) ([]Aviso, error) {
 			fmt.Fprintf(&b, "%s%s 0 %s %s re f\n", colorPDF(*l.Fondo, false), "0", num(l.Ancho), num(l.Alto))
 		}
 		if r := l.Recorte; r != nil {
-			fmt.Fprintf(&b, "%s %s %s %s re W n\n", num(r.X), num(r.Y), num(r.Ancho), num(r.Alto))
+			fmt.Fprintf(&b, "q\n%s %s %s %s re W n\n", num(r.X), num(r.Y), num(r.Ancho), num(r.Alto))
 		}
 		for _, f := range l.Figuras {
 			e.figura(&b, f)
+		}
+		if l.Recorte != nil {
+			b.WriteString("Q\n")
+		}
+		for _, f := range l.Sobre {
+			e.figura(&b, f)
+		}
+		for _, im := range l.Imagenes {
+			n, err := e.imagen(im.Datos)
+			if err != nil {
+				return nil, err
+			}
+			fmt.Fprintf(&b, "q\n%s 0 0 %s %s %s cm\n/I%d Do\nQ\n", num(im.Rect.Ancho), num(-im.Rect.Alto), num(im.Rect.X), num(im.Rect.Y+im.Rect.Alto), n)
 		}
 		contenidos[i] = b.Bytes()
 	}
@@ -377,7 +403,20 @@ func EscribirPDF(w io.Writer, doc Documento) ([]Aviso, error) {
 		}
 		fmt.Fprintf(&gr, "/G%d << /ca %s /CA %s >> ", i+1, ca, cA)
 	}
-	o.escribir(recursos, fmt.Sprintf("<< /ProcSet [/PDF /Text] /Font << %s>> /ExtGState << %s>> >>", fr.String(), gr.String()))
+	var xo strings.Builder
+	for i, im := range e.imagenes {
+		im.id = o.nuevo()
+		fmt.Fprintf(&xo, "/I%d %d 0 R ", i+1, im.id)
+		if !im.jpeg {
+			im.smask = o.nuevo()
+		}
+	}
+	for _, im := range e.imagenes {
+		if err := o.imagenXObject(im); err != nil {
+			return nil, err
+		}
+	}
+	o.escribir(recursos, fmt.Sprintf("<< /ProcSet [/PDF /Text /ImageC /ImageB] /Font << %s>> /ExtGState << %s>> /XObject << %s>> >>", fr.String(), gr.String(), xo.String()))
 	meta := "<< /Producer " + cadenaPDF("Diagramas")
 	if doc.Titulo != "" {
 		meta += " /Title " + hexUTF16(doc.Titulo)
@@ -396,4 +435,75 @@ func EscribirPDF(w io.Writer, doc Documento) ([]Aviso, error) {
 		return nil, err
 	}
 	return avisosDe(e.avisos), nil
+}
+
+// imagen registra un PNG o JPEG y devuelve su número de recurso.
+func (e *pdfEstado) imagen(datos []byte) (int, error) {
+	for i, x := range e.imagenes {
+		if bytes.Equal(x.datos, datos) {
+			return i + 1, nil
+		}
+	}
+	cfg, formato, err := image.DecodeConfig(bytes.NewReader(datos))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > 64<<20 {
+		return 0, pdfNoValido("imagen")
+	}
+	im := &pdfImagen{datos: datos, ancho: cfg.Width, alto: cfg.Height}
+	if formato == "jpeg" {
+		// El JPEG se incrusta tal cual si es RGB o gris.
+		if _, err := jpeg.DecodeConfig(bytes.NewReader(datos)); err != nil {
+			return 0, pdfNoValido("imagen")
+		}
+		im.jpeg = true
+	} else if formato != "png" {
+		return 0, pdfNoValido("imagen")
+	}
+	e.imagenes = append(e.imagenes, im)
+	return len(e.imagenes), nil
+}
+
+func (o *pdfObjetos) imagenXObject(im *pdfImagen) error {
+	if im.jpeg {
+		img, err := jpeg.Decode(bytes.NewReader(im.datos))
+		if err != nil {
+			return pdfNoValido("imagen")
+		}
+		cs := "/DeviceRGB"
+		if _, ok := img.(*image.Gray); ok {
+			cs = "/DeviceGray"
+		}
+		if _, ok := img.(*image.CMYK); ok {
+			return pdfNoValido("imagen")
+		}
+		return o.flujo(im.id, fmt.Sprintf("/Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace %s /BitsPerComponent 8 /Filter /DCTDecode", im.ancho, im.alto, cs), im.datos, false)
+	}
+	img, err := png.Decode(bytes.NewReader(im.datos))
+	if err != nil {
+		return pdfNoValido("imagen")
+	}
+	r := img.Bounds()
+	rgb := make([]byte, 0, im.ancho*im.alto*3)
+	alfa := make([]byte, 0, im.ancho*im.alto)
+	opaca := true
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			c, _ := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			rgb = append(rgb, c.R, c.G, c.B)
+			alfa = append(alfa, c.A)
+			if c.A != 255 {
+				opaca = false
+			}
+		}
+	}
+	extra := ""
+	if !opaca {
+		extra = fmt.Sprintf(" /SMask %d 0 R", im.smask)
+		if err := o.flujo(im.smask, fmt.Sprintf("/Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray /BitsPerComponent 8", im.ancho, im.alto), alfa, true); err != nil {
+			return err
+		}
+	} else {
+		// El objeto reservado para la máscara queda como un nulo válido.
+		o.escribir(im.smask, "null")
+	}
+	return o.flujo(im.id, fmt.Sprintf("/Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8%s", im.ancho, im.alto, extra), rgb, true)
 }

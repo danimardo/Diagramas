@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -43,8 +44,78 @@ func hexColor(c svg.Color) string {
 // tipografías usadas incrustadas en @font-face (data: font/ttf). Es
 // determinista.
 func EscribirSVG(w io.Writer, l Lamina) ([]Aviso, error) {
+	cuerpo, sobre, usadas, av, err := cuerpoSVG(l)
+	if err != nil {
+		return nil, err
+	}
+	fs, err := cargarFuentes()
+	if err != nil {
+		return nil, err
+	}
+	css := cssFuentes(usadas, fs)
+	clip := ""
+	grupo, cierre := "", ""
+	if r := l.Recorte; r != nil {
+		clip = fmt.Sprintf(`<clipPath id="recorte"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath>`, num(r.X), num(r.Y), num(r.Ancho), num(r.Alto))
+		grupo, cierre = `<g clip-path="url(#recorte)">`+"\n", "</g>\n"
+	}
+	_, err = fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>`+"\n"+`<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">`+"\n<defs><style>%s</style>%s</defs>\n%s%s%s</svg>\n",
+		num(l.Ancho), num(l.Alto), num(l.Ancho), num(l.Alto), css, clip, grupo, cuerpo, cierre+sobre)
+	if err != nil {
+		return nil, err
+	}
+	return avisosDe(av), nil
+}
+
+// cssFuentes declara las fuentes usadas en @font-face con datos incrustados.
+func cssFuentes(usadas map[*Fuente]bool, fs []*Fuente) string {
+	var css strings.Builder
+	for _, ft := range fs {
+		if !usadas[ft] {
+			continue
+		}
+		fmt.Fprintf(&css, "@font-face{font-family:'%s';font-weight:%d;font-style:normal;src:url(data:font/ttf;base64,%s) format('truetype')}\n",
+			ft.Familia, ft.Peso, base64.StdEncoding.EncodeToString(ft.Datos))
+	}
+	css.WriteString("text{font-kerning:none;font-variant-ligatures:none;white-space:pre}")
+	return css.String()
+}
+
+// FragmentoSVG devuelve un elemento <svg> sin fuentes ni prólogo, para
+// incrustarlo en HTML (que declara las fuentes una sola vez) y las fuentes
+// que usa.
+func FragmentoSVG(l Lamina) (string, []*Fuente, []Aviso, error) {
+	cuerpo, sobre, usadas, av, err := cuerpoSVG(l)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	cuerpo += sobre
+	fs, err := cargarFuentes()
+	if err != nil {
+		return "", nil, nil, err
+	}
+	var us []*Fuente
+	for _, f := range fs {
+		if usadas[f] {
+			us = append(us, f)
+		}
+	}
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" role="img">`+"\n%s</svg>", num(l.Ancho), num(l.Alto), num(l.Ancho), num(l.Alto), cuerpo), us, avisosDe(av), nil
+}
+
+// CSSFuentes devuelve el CSS de @font-face de las fuentes dadas.
+func CSSFuentes(fs []*Fuente) string {
+	m := map[*Fuente]bool{}
+	for _, f := range fs {
+		m[f] = true
+	}
+	todas, _ := cargarFuentes()
+	return cssFuentes(m, todas)
+}
+
+func cuerpoSVG(l Lamina) (string, string, map[*Fuente]bool, map[string]int, error) {
 	if !(l.Ancho > 0 && l.Alto > 0) {
-		return nil, pdfNoValido("lamina")
+		return "", "", nil, nil, pdfNoValido("lamina")
 	}
 	av := map[string]int{}
 	var cuerpo strings.Builder
@@ -62,14 +133,19 @@ func EscribirSVG(w io.Writer, l Lamina) ([]Aviso, error) {
 		}
 		return s
 	}
-	for _, f := range l.Figuras {
+	var principal string
+	for k, f := range append(slices.Clone(l.Figuras), l.Sobre...) {
+		if k == len(l.Figuras) {
+			principal = cuerpo.String()
+			cuerpo.Reset()
+		}
 		if t := f.Texto; t != nil {
 			if t.Relleno == nil || t.Cadena == "" || t.Tamano <= 0 {
 				continue
 			}
 			ft, exacta, err := ElegirFuente(t.Familia, t.Negrita, t.Cursiva)
 			if err != nil {
-				return nil, err
+				return "", "", nil, nil, err
 			}
 			if !exacta {
 				av["EXP-FUENTE-APROXIMADA"]++
@@ -123,29 +199,8 @@ func EscribirSVG(w io.Writer, l Lamina) ([]Aviso, error) {
 		}
 		fmt.Fprintf(&cuerpo, `<path d="%s"%s/>`+"\n", d.String(), attrs)
 	}
-	fs, err := cargarFuentes()
-	if err != nil {
-		return nil, err
+	if len(l.Sobre) == 0 {
+		return cuerpo.String(), "", usadas, av, nil
 	}
-	var css strings.Builder
-	for _, ft := range fs {
-		if !usadas[ft] {
-			continue
-		}
-		fmt.Fprintf(&css, "@font-face{font-family:'%s';font-weight:%d;font-style:normal;src:url(data:font/ttf;base64,%s) format('truetype')}\n",
-			ft.Familia, ft.Peso, base64.StdEncoding.EncodeToString(ft.Datos))
-	}
-	css.WriteString("text{font-kerning:none;font-variant-ligatures:none;white-space:pre}")
-	clip := ""
-	grupo, cierre := "", ""
-	if r := l.Recorte; r != nil {
-		clip = fmt.Sprintf(`<clipPath id="recorte"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath>`, num(r.X), num(r.Y), num(r.Ancho), num(r.Alto))
-		grupo, cierre = `<g clip-path="url(#recorte)">`+"\n", "</g>\n"
-	}
-	_, err = fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>`+"\n"+`<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">`+"\n<defs><style>%s</style>%s</defs>\n%s%s%s</svg>\n",
-		num(l.Ancho), num(l.Alto), num(l.Ancho), num(l.Alto), css.String(), clip, grupo, cuerpo.String(), cierre)
-	if err != nil {
-		return nil, err
-	}
-	return avisosDe(av), nil
+	return principal, cuerpo.String(), usadas, av, nil
 }

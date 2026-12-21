@@ -457,6 +457,10 @@ func Rasterizar(l Lamina, esc float64) (*image.RGBA, map[string]int, error) {
 	for _, f := range l.Figuras {
 		p.figura(f)
 	}
+	p.clip = img.Bounds()
+	for _, f := range l.Sobre {
+		p.figura(f)
+	}
 	return img, p.avisos, nil
 }
 

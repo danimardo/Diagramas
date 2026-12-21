@@ -117,7 +117,7 @@ func docPDF(t *testing.T, titulo string) []byte {
 	t.Helper()
 	l := laminaPrueba(t)
 	var b bytes.Buffer
-	if _, err := export.EscribirPDF(&b, export.Documento{Titulo: titulo, PtPorUnidad: 0.75, Laminas: []export.Lamina{l}}); err != nil {
+	if _, err := export.EscribirPDF(&b, export.DocumentoPDF{Titulo: titulo, PtPorUnidad: 0.75, Laminas: []export.Lamina{l}}); err != nil {
 		t.Fatal(err)
 	}
 	return b.Bytes()
