@@ -2,6 +2,7 @@ package export
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"diagramas/internal/diagrams"
@@ -122,36 +123,67 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 	l := e.Limites
 	d := &svg.Dibujo{Ancho: math.Max(l.Ancho, 1), Alto: math.Max(l.Alto, 1)}
 	desde := svg.Matriz{1, 0, 0, 1, -l.X, -l.Y}
-	var figs []svg.Figura
-	for _, el := range e.Elementos {
-		g := el.Geometria
-		trazo := borde
-		switch {
-		case g.Ancho > 0 && g.Alto > 0:
-			fondo := relleno
-			if el.Tipo == "tabla" || strings.HasPrefix(el.Tipo, "participante") {
-				fondo = cabecera
-			}
-			figs = append(figs, svg.Figura{Trazado: rectangulo(g), Relleno: &fondo, Trazo: &trazo, Grosor: 1, Extremo: "butt", Union: "miter"})
-		case g.Ancho > 0 || g.Alto > 0:
-			figs = append(figs, svg.Figura{Trazado: []svg.Segmento{
-				{Orden: svg.Mover, Puntos: [3]svg.Punto{{X: g.X, Y: g.Y}}},
-				{Orden: svg.Linea, Puntos: [3]svg.Punto{{X: g.X + g.Ancho, Y: g.Y + g.Alto}}},
-			}, Trazo: &trazo, Grosor: 1, Extremo: "butt", Union: "miter"})
+	secuencia := esSecuencia(e)
+	elementos, delante := e.Elementos, len(e.Elementos)
+	if secuencia {
+		elementos = slices.Clone(e.Elementos)
+		slices.SortStableFunc(elementos, func(a, b diagrams.Elemento) int { return capaDe(a.Tipo) - capaDe(b.Tipo) })
+		delante = slices.IndexFunc(elementos, func(x diagrams.Elemento) bool { return capaDe(x.Tipo) > capaMensajes })
+		if delante < 0 {
+			delante = len(elementos)
 		}
-		if el.Etiqueta == "" {
-			continue
-		}
-		fam, peso, ink := "Inter", false, tinta
-		if el.Tipo == "columna" {
-			fam = "JetBrains Mono"
-		}
-		if el.Tipo == "tabla" {
-			peso = true
-		}
-		figs = append(figs, svg.Figura{Texto: &svg.Texto{Cadena: el.Etiqueta, X: g.X + 8, Y: g.Y + math.Min(g.Alto, 24)/2 + 4,
-			Matriz: svg.Identidad, Tamano: TextoEscenaPorOmision, Familia: fam, Negrita: peso, Anclaje: svg.Inicio, Relleno: &ink}})
 	}
+	var figs []svg.Figura
+	pintar := func(els []diagrams.Elemento) {
+		for _, el := range els {
+			g := el.Geometria
+			trazo := borde
+			soloTexto := secuencia && el.Tipo == "etiqueta-mensaje"
+			switch {
+			case soloTexto:
+			case g.Ancho > 0 && g.Alto > 0:
+				fondo := relleno
+				if el.Tipo == "tabla" || strings.HasPrefix(el.Tipo, "participante") {
+					fondo = cabecera
+				}
+				f := svg.Figura{Trazado: rectangulo(g), Relleno: &fondo, Trazo: &trazo, Grosor: 1, Extremo: "butt", Union: "miter"}
+				if secuencia && esContenedor(el.Tipo) {
+					f.Relleno = nil
+				}
+				figs = append(figs, f)
+			case g.Ancho > 0 || g.Alto > 0:
+				f := svg.Figura{Trazado: []svg.Segmento{
+					{Orden: svg.Mover, Puntos: [3]svg.Punto{{X: g.X, Y: g.Y}}},
+					{Orden: svg.Linea, Puntos: [3]svg.Punto{{X: g.X + g.Ancho, Y: g.Y + g.Alto}}},
+				}, Trazo: &trazo, Grosor: 1, Extremo: "butt", Union: "miter"}
+				if secuencia {
+					f.Discontinuo = []float64{6, 4}
+				}
+				figs = append(figs, f)
+			}
+			etiqueta := el.Etiqueta
+			if secuencia {
+				etiqueta = rotuloDe(el.Tipo, etiqueta)
+			}
+			if etiqueta == "" {
+				continue
+			}
+			fam, peso, ink := "Inter", false, tinta
+			if el.Tipo == "columna" {
+				fam = "JetBrains Mono"
+			}
+			if el.Tipo == "tabla" {
+				peso = true
+			}
+			x := g.X + 8
+			if soloTexto {
+				x = g.X
+			}
+			figs = append(figs, svg.Figura{Texto: &svg.Texto{Cadena: etiqueta, X: x, Y: g.Y + math.Min(g.Alto, 24)/2 + 4,
+				Matriz: svg.Identidad, Tamano: TextoEscenaPorOmision, Familia: fam, Negrita: peso, Anclaje: svg.Inicio, Relleno: &ink}})
+		}
+	}
+	pintar(elementos[:delante])
 	for _, r := range e.Relaciones {
 		if len(r.Puntos) < 2 {
 			continue
@@ -165,8 +197,16 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 			segs = append(segs, svg.Segmento{Orden: o, Puntos: [3]svg.Punto{{X: p.X, Y: p.Y}}})
 		}
 		c := teja
-		figs = append(figs, svg.Figura{Trazado: segs, Trazo: &c, Grosor: 1.25, Extremo: "butt", Union: "round"})
+		f := svg.Figura{Trazado: segs, Trazo: &c, Grosor: 1.25, Extremo: "butt", Union: "round"}
+		if secuencia && strings.HasPrefix(r.Estilo, "discontinuo") {
+			f.Discontinuo = []float64{6, 4}
+		}
+		figs = append(figs, f)
+		if secuencia {
+			figs = append(figs, puntasDe(r.Estilo, r.Puntos, teja)...)
+		}
 	}
+	pintar(elementos[delante:])
 	d.Figuras = Colocar(figs, desde)
 	return d
 }

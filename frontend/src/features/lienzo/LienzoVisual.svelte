@@ -11,6 +11,7 @@
   import type { Lenguaje } from "./extensiones";
   import MenuBarra from "./MenuBarra.svelte";
   import type { Decoraciones } from "./motor";
+  import { lenguajeDeDibujo } from "./secuencia";
   import { motorPara } from "./motores";
   import { MedidorFps } from "../rendimiento/medidor";
   import { usarRendimiento } from "../rendimiento/rendimiento.svelte";
@@ -28,7 +29,7 @@
   const i18n = usarTraductor();
   const t = i18n.t;
 
-  const motor = $derived(motorPara(lenguaje));
+  const motor = $derived(motorPara(lenguajeDeDibujo(lenguaje, escena)));
   const obsoleta = $derived(escena.estado === "obsoleta");
   const editable = $derived(!soloLectura && !obsoleta);
   const motivo = $derived(soloLectura ? t("lienzo.motivo.soloLectura") : obsoleta ? t("lienzo.motivo.obsoleta") : "");
@@ -160,6 +161,14 @@
   }
 
   const Motor = $derived(motor.componente);
+  /** El botón central desplaza el lienzo; sin esto, el navegador activa además su desplazamiento automático y se traga la tecla siguiente. */
+  function sinDesplazamientoAutomatico(nodo: HTMLElement) {
+    const evitar = (e: MouseEvent) => {
+      if (e.button === 1) e.preventDefault();
+    };
+    nodo.addEventListener("mousedown", evitar, true);
+    return { destroy: () => nodo.removeEventListener("mousedown", evitar, true) };
+  }
   const calculando = $derived(estado.reorganizacion === "calculando");
 </script>
 
@@ -186,7 +195,7 @@
     {:else if estado.error}<span data-estado="error" data-codigo={estado.error.codigo}>{t("lienzo.error", { codigo: estado.error.codigo })}</span>{/if}
   </div>
 
-  <div class="visual__motor" use:medirFluidez data-movimiento-reducido={movimientoReducido ? "1" : "0"}>
+  <div class="visual__motor" use:sinDesplazamientoAutomatico use:medirFluidez data-movimiento-reducido={movimientoReducido ? "1" : "0"}>
     <Motor
       {lenguaje}
       {escena}

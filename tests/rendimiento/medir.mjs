@@ -7,6 +7,7 @@
 // Lee README.md antes de usar sus resultados como evidencia.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { cpus, release, tmpdir, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -68,10 +69,17 @@ function msDeArranque(local) {
 async function ejecucion(modelo, extension, buscado, anotar) {
   const dir = mkdtempSync(join(tmpdir(), "diagramas-medida-"));
   const local = join(dir, "local");
-  const documento = join(dir, `modelo.${extension}`);
+  const carpeta = join(dir, "proyecto");
+  const documento = join(carpeta, `modelo.${extension}`);
   const salida = join(dir, "salida");
-  [local, join(dir, "roaming"), salida].forEach((d) => mkdirSync(d));
+  [local, join(dir, "roaming"), salida, carpeta].forEach((d) => mkdirSync(d));
   writeFileSync(documento, modelo);
+  const tipo = extension === "mmd" ? "mermaid" : extension;
+  const manifiesto = JSON.parse(readFileSync(join(raiz, "tests/fixtures/proyectos/ventas/manifest.json"), "utf8"));
+  manifiesto.proyecto = { id: randomUUID(), nombre: "Medida" };
+  manifiesto.documentos = [{ id: randomUUID(), ruta: `modelo.${extension}`, tipo, vinculado: false }];
+  manifiesto.vistas = [];
+  writeFileSync(join(carpeta, "manifest.json"), JSON.stringify(manifiesto));
   const env = { ...process.env, LOCALAPPDATA: local, APPDATA: join(dir, "roaming"), DIAGRAMAS_MEDIDA_PUERTO: String(PUERTO) };
   const proceso = spawn(EXE, [], { env, stdio: "ignore" });
   let terminado = false;
@@ -94,6 +102,22 @@ async function ejecucion(modelo, extension, buscado, anotar) {
     await medir("arranque", () => hasta(() => msDeArranque(local), "ARR-VENTANA-UTIL", 15_000));
     await pagina.bringToFront();
 
+    // Buscar en el proyecto y exportar imágenes exigen un proyecto abierto.
+    await pagina.getByRole("button", { name: "Abrir carpeta de proyecto…" }).click();
+    const abrir = pagina.getByRole("dialog", { name: "Abrir carpeta de proyecto" });
+    await abrir.getByLabel("Ruta absoluta").fill(carpeta);
+    await abrir.getByRole("button", { name: "Aceptar" }).click();
+    await abrir.waitFor({ state: "hidden" });
+    const revisar = pagina.getByRole("button", { name: "Revisar acceso…" });
+    if (!(await revisar.isVisible())) await pagina.getByRole("button", { name: "Explorador" }).first().click();
+    await revisar.click();
+    const acceso = pagina.getByRole("dialog", { name: "Acceso de Medida" });
+    const escritura = acceso.getByRole("checkbox", { name: "Escritura" });
+    await hasta(() => acceso.getByRole("button", { name: "Aplicar" }).isEnabled(), "permisos", 10_000);
+    if (!(await escritura.isChecked())) await acceso.locator("label").filter({ hasText: "Escritura" }).click();
+    await acceso.getByRole("button", { name: "Aplicar" }).click();
+    await acceso.waitFor({ state: "hidden" });
+
     // Apertura: desde que se lanza el archivo (doble clic) hasta el primer dibujo.
     await medir("apertura", async () => {
       const t = performance.now();
@@ -101,6 +125,7 @@ async function ejecucion(modelo, extension, buscado, anotar) {
       await pagina.waitForFunction(() => document.querySelector(".svelte-flow__node:not([data-id='zona:sin-cargar'])") || document.querySelector("[data-motor='konva'][data-listo='1']"), null, { polling: "raf", timeout: 90_000 });
       return performance.now() - t;
     });
+    if (process.argv.includes("--capturas")) await pagina.screenshot({ path: join(SALIDA, `apertura-${extension}.png`) });
     const texto = pagina.getByRole("textbox", { name: /^Texto de / });
     await texto.waitFor({ timeout: 30_000 });
     await pagina.locator("[data-carga]").waitFor({ state: "detached", timeout: 60_000 }).catch(() => {});
@@ -173,6 +198,7 @@ async function ejecucion(modelo, extension, buscado, anotar) {
     });
   } catch (e) {
     anotar(null, null, String(e.message).split("\n")[0]);
+    await pagina?.screenshot({ path: join(SALIDA, `fallo-${extension}.png`) }).catch(() => {});
   } finally {
     const version = navegador?.version() ?? null;
     if (!terminado) execFileSync("taskkill", ["/PID", String(proceso.pid), "/T", "/F"], { stdio: "ignore" }); // el proceso lo creó este arnés

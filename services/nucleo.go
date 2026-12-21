@@ -485,12 +485,35 @@ func (n *Nucleo) reempaquetar(p *proyectoAbierto) error {
 	return nil
 }
 
+// documentoDeProyecto busca la ruta entre los documentos propios de los
+// proyectos abiertos: el archivo conserva una sola identidad (CA-019) aunque
+// se abra por su ruta.
+func (n *Nucleo) documentoDeProyecto(ruta string) (AbrirDTO, bool) {
+	clave := claveDestino(ruta)
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for id, p := range n.proyectos {
+		for _, d := range p.m.Documentos {
+			if !d.Vinculado && claveDestino(filepath.Join(p.raiz, filepath.FromSlash(d.Ruta))) == clave {
+				return AbrirDTO{ProyectoID: id, DocumentoID: d.ID}, true
+			}
+		}
+	}
+	return AbrirDTO{}, false
+}
+
 // abrirDocumento sigue la referencia del contrato.
 func (n *Nucleo) abrirDocumento(ctx context.Context, ref AbrirDTO) (documents.Instantanea, error) {
 	switch {
 	case ref.RutaLocal != "":
 		if !filepath.IsAbs(ref.RutaLocal) {
 			return documents.Instantanea{}, validation.Nuevo(documents.CodigoRutaNoValida, nil)
+		}
+		if propio, ok := n.documentoDeProyecto(ref.RutaLocal); ok {
+			// RUTA-NO-VALIDA: ya estaba abierto como suelto y conserva esa identidad.
+			if inst, err := n.abrirDocumento(ctx, propio); !validation.Es(err, documents.CodigoRutaNoValida) {
+				return inst, err
+			}
 		}
 		tipo := tipoPorExtension(ref.RutaLocal)
 		if tipo == "" {

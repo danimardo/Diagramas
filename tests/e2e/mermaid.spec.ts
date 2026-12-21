@@ -68,8 +68,8 @@ test("UI-TEST-048: cada familia admitida se abre sin red con su etiqueta correct
     await expect(etiqueta(page), f).toHaveText(`Mermaid · ${NOMBRES[f]}`, { timeout: 20_000 });
     await expect(etiqueta(page)).toHaveAttribute("data-familia", f);
     if (f === "sequence") {
-      // La familia delegada en 007 se dibuja con el motor de secuencias o, si la escena no es de secuencias, con el de grafos.
-      await expect(page.locator("[data-motor='konva'], .svelte-flow__node").first(), f).toBeVisible({ timeout: 20_000 });
+      // La familia delegada en 007 se dibuja con el motor de secuencias.
+      await expect(page.locator("[data-motor='konva'][data-listo='1']"), f).toBeVisible({ timeout: 20_000 });
     } else if (SOLO_VISUALIZACION.has(f)) {
       // Solo visualización (R-006): el dibujo no tiene elementos ligados al texto y se dice en la información emergente.
       await expect(etiqueta(page)).toHaveAttribute("title", /solo se visualiza/);
