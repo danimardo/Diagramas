@@ -4,6 +4,7 @@
 package services
 
 import (
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,7 +15,9 @@ import (
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
+	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
+	"diagramas/internal/updates"
 	"diagramas/internal/validation"
 )
 
@@ -65,10 +68,33 @@ type Dependencias struct {
 	// Nil deja el servicio sin editores: ninguna operación se admite.
 	Edicion *editing.Registro
 
+	// 016: política firmada y guarda (nil sin claves de política), dirección
+	// HTTPS de la política (vacía hasta que la fije la publicación humana) y
+	// cliente HTTP (nil usa el de fetch; las pruebas pasan el del servidor
+	// local).
+	Politica        *policy.Gestor
+	URLPolitica     string
+	ClientePolitica *http.Client
+	// Actualizador de 016 (nil sin clave pública de actualización, T001), sus
+	// preferencias y la carpeta de datos donde viven las marcas en-uso.
+	Actualizador       *updates.Actualizador
+	PrefsActualizacion *updates.AlmacenPreferencias
+	DatosInstalacion   string
+	// Diagnóstico y «Acerca de» (RF-077, HU-016-B): carpeta de registros,
+	// descripción del sistema, CHANGELOG.md y licencias de terceros
+	// incrustados por la composición.
+	DirRegistros      string
+	Sistema           func() string
+	Novedades         []byte
+	LicenciasTerceros []byte
+
 	// reglas es la activación de reglas de calidad compartida por ReglasService
 	// y CorreccionesService (004).
 	onceReglas sync.Once
 	reglas     *activacionReglas
+
+	// Conexiones de 013: biblioteca, credenciales de sesión y conectores.
+	Conexiones *DependenciasConexiones
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -93,19 +119,24 @@ type Conjunto struct {
 	// MotorPlantUML configura el motor oficial opcional (007).
 	MotorPlantUML *MotorPlantUMLService
 	// Edicion convierte las operaciones del lienzo en cambios de la fuente (010).
-	Edicion *EdicionService
+	Edicion    *EdicionService
+	Conexiones *ConexionesService
+	// 016 · contracts/servicios.md
+	Politica      *PoliticaService
+	Actualizacion *ActualizacionService
+	Diagnostico   *DiagnosticoService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
@@ -274,7 +305,8 @@ func NuevoRegistro(d *Dependencias) *RegistroService { return &RegistroService{d
 func (s *RegistroService) Registrar(evento EventoFrontendDTO) error {
 	campos := make(logging.Campos, len(evento.Campos))
 	for k, v := range evento.Campos {
-		campos[k] = v
+		// 016 (CA-077): segunda red contra secretos, SQL y contenido.
+		campos[k] = sanearValor(v)
 	}
 	return s.d.Registro.RegistrarFrontend(evento.Codigo, evento.Operacion, campos)
 }

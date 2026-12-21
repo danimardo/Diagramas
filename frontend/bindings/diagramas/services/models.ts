@@ -28,6 +28,17 @@ export interface AccesoDTO {
 }
 
 /**
+ * AcercaDeDTO alimenta UI-SCR-005 y UI-SCR-025 sin red.
+ */
+export interface AcercaDeDTO {
+    "producto": string;
+    "version": string;
+    "licencia": string;
+    "novedades": NovedadDTO[] | null;
+    "licencias": LicenciaTerceroDTO[] | null;
+}
+
+/**
  * ActivarReglaDTO es la entrada de Activar.
  */
 export interface ActivarReglaDTO {
@@ -63,15 +74,6 @@ export interface AparienciaEventoDTO {
 }
 
 /**
- * AplicacionDTO es la salida de Aplicar.
- */
-export interface AplicacionDTO {
-    "revisiones": { [_ in string]?: number } | null;
-    "operacionId"?: string;
-    "grupos": ResultadoGrupoDTO[] | null;
-}
-
-/**
  * AplicarCorreccionesDTO es la entrada de Aplicar: identificadores de Proponer.
  */
 export interface AplicarCorreccionesDTO {
@@ -81,13 +83,28 @@ export interface AplicarCorreccionesDTO {
 }
 
 /**
- * AplicarEdicionDTO elige las ocurrencias (por índice) y los grupos de una
- * propuesta. Vacío aplica lo marcado por defecto.
+ * ArchivoPaqueteDTO es un archivo del paquete con su contenido.
  */
-export interface AplicarEdicionDTO {
-    "propuestaId": string;
-    "ocurrencias"?: number[] | null;
-    "grupos"?: string[] | null;
+export interface ArchivoPaqueteDTO {
+    "nombre": string;
+    "contenido": string;
+}
+
+/**
+ * AutorizacionDTO es la autorización de comprobaciones automáticas de un
+ * par proyecto y conexión. Proximas lo calcula el planificador de 014 con
+ * los horarios; hasta entonces va vacío.
+ */
+export interface AutorizacionDTO {
+    "proyectoId": string;
+    "conexionId": string;
+    "horarios": string[] | null;
+    "zona": string;
+    "aceptadaEn": string;
+    "suspendidaHasta"?: string;
+    "vigente": boolean;
+    "motivo"?: string;
+    "proximas": string[] | null;
 }
 
 /**
@@ -98,6 +115,23 @@ export interface AvisoConversionDTO {
     "lineaOrigen": number;
     "estado": string;
     "efecto": string;
+}
+
+/**
+ * AvisoPoliticaDTO es un aviso informativo en texto plano (T037).
+ */
+export interface AvisoPoliticaDTO {
+    "tipo": string;
+    "texto": string;
+    "versiones"?: string;
+}
+
+/**
+ * BloqueoActualizacionDTO es un trabajo que difiere la actualización.
+ */
+export interface BloqueoActualizacionDTO {
+    "tipo": string;
+    "detalle"?: string;
 }
 
 /**
@@ -146,24 +180,16 @@ export interface CambiosDTO {
 }
 
 /**
- * CambiosPropuestosDTO son los cambios de un documento de una propuesta.
+ * CategoriaDTO es una categoría de entorno; la clase solo se fija al crearla.
  */
-export interface CambiosPropuestosDTO {
-    "documentoId": string;
-    "revisionBase": number;
-    "regeneracion": boolean;
-    "diferencias": DiferenciaDTO[] | null;
-}
-
-/**
- * CapacidadDTO es una fila del registro de RF-116.
- */
-export interface CapacidadDTO {
-    "lenguaje": string;
-    "familia"?: string;
-    "operacion": string;
-    "estado": string;
-    "motivo"?: string;
+export interface CategoriaDTO {
+    "id"?: string;
+    "nombre": string;
+    "color"?: string;
+    "icono"?: string;
+    "etiqueta": string;
+    "avisoAlConectar"?: boolean;
+    "clase": string;
 }
 
 /**
@@ -206,6 +232,46 @@ export interface ConcederDTO {
     "recurso": string;
     "lectura": boolean;
     "escritura": boolean;
+}
+
+/**
+ * ConexionAvisoEventoDTO es la carga de conexion:aviso.
+ */
+export interface ConexionAvisoEventoDTO {
+    "conexionId": string;
+    "proyectoId"?: string;
+    "codigo": string;
+}
+
+/**
+ * ConexionDTO es una conexión sin secretos. CredencialRef solo se lee: la
+ * fija Credenciales. ConfirmarSalida, con el ID de la conexión, confirma
+ * sacarla de una categoría de producción (RF-124).
+ */
+export interface ConexionDTO {
+    "id"?: string;
+    "nombre": string;
+    "ambito": string;
+    "proyectoId"?: string;
+    "motor": string;
+    "parametros": ParametrosDTO;
+    "categoriaId": string;
+    "carpeta"?: string;
+    "etiquetas"?: string[] | null;
+    "favorita"?: boolean;
+    "credencialRef"?: string;
+    "conectarS"?: number;
+    "catalogoS"?: number;
+    "confirmarSalida"?: string;
+}
+
+/**
+ * ConexionEstadoEventoDTO es la carga de conexion:estado.
+ */
+export interface ConexionEstadoEventoDTO {
+    "conexionId": string;
+    "resultado": string;
+    "claseFallo"?: string;
 }
 
 /**
@@ -422,6 +488,16 @@ export interface ElementoRecuperacionDTO {
 }
 
 /**
+ * EntradaRegistroDTO es una fila del visor, ya sanitizada.
+ */
+export interface EntradaRegistroDTO {
+    "instante": string;
+    "nivel": string;
+    "codigo": string;
+    "campos": { [_ in string]?: string } | null;
+}
+
+/**
  * EscenaDTO es la escena vigente u obsoleta de una revisión.
  */
 export interface EscenaDTO {
@@ -444,6 +520,28 @@ export interface EscenaListaEventoDTO {
 }
 
 /**
+ * EstadoActualizacionDTO es EstadoActualizacion más las preferencias.
+ */
+export interface EstadoActualizacionDTO {
+    /**
+     * Disponible es falso si el producto no lleva clave pública de
+     * actualización (T001 pendiente): no se busca nada.
+     */
+    "disponible": boolean;
+    "versionInstalada": string;
+    "estado": string;
+    "version"?: string;
+    "notas"?: string;
+    "escrito": number;
+    "total": number;
+    "intentos": number;
+    "error"?: string;
+    "bloqueos": BloqueoActualizacionDTO[] | null;
+    "canal": string;
+    "automatica": boolean;
+}
+
+/**
  * EstadoAplicacionDTO resume el estado de la aplicación.
  */
 export interface EstadoAplicacionDTO {
@@ -454,6 +552,20 @@ export interface EstadoAplicacionDTO {
     "transparencia": boolean;
     "movimientoReducido": boolean;
     "preferenciasIlegibles": boolean;
+}
+
+/**
+ * EstadoPoliticaDTO resume la política vigente y el modo (contracts/servicios.md de 016).
+ */
+export interface EstadoPoliticaDTO {
+    "modo": string;
+    "version": string;
+    "minima"?: string;
+    "emitida"?: string;
+    "origen"?: string;
+    "enCurso": number;
+    "bloqueadas": OperacionBloqueadaDTO[] | null;
+    "avisos": AvisoPoliticaDTO[] | null;
 }
 
 /**
@@ -496,6 +608,26 @@ export interface ExtremoDTO {
 }
 
 /**
+ * FiltroActividadDTO filtra el registro de actividad.
+ */
+export interface FiltroActividadDTO {
+    "conexionId": string;
+}
+
+/**
+ * FiltroRegistrosDTO filtra el visor (UI-SCR-023) por nivel, prefijo de
+ * código e intervalo, con paginación.
+ */
+export interface FiltroRegistrosDTO {
+    "niveles"?: string[] | null;
+    "codigo"?: string;
+    "desde"?: string;
+    "hasta"?: string;
+    "pagina"?: number;
+    "tamano"?: number;
+}
+
+/**
  * GrupoBusquedaDTO reúne las coincidencias de un documento de un proyecto.
  */
 export interface GrupoBusquedaDTO {
@@ -505,13 +637,11 @@ export interface GrupoBusquedaDTO {
 }
 
 /**
- * GrupoCambiosDTO es un grupo de cambios con su estado.
+ * GuardadoConexionDTO es el resultado de Guardar.
  */
-export interface GrupoCambiosDTO {
-    "id": string;
-    "documentos": string[] | null;
-    "estado": string;
-    "motivo"?: string;
+export interface GuardadoConexionDTO {
+    "conexion": ConexionDTO;
+    "autorizacionInvalidada": string[] | null;
 }
 
 /**
@@ -520,6 +650,15 @@ export interface GrupoCambiosDTO {
 export interface GuardarComoDTO {
     "documentoId": string;
     "destino": string;
+}
+
+/**
+ * InfoServidorDTO es el resultado de Probar.
+ */
+export interface InfoServidorDTO {
+    "motor": string;
+    "version": string;
+    "admitida": boolean;
 }
 
 /**
@@ -534,10 +673,36 @@ export interface InformeConversionDTO {
 }
 
 /**
+ * LecturaCatalogoDTO es una entrada del registro de actividad (LOG-004).
+ */
+export interface LecturaCatalogoDTO {
+    "id": string;
+    "conexionId": string;
+    "proyectos": string[] | null;
+    "origen": string;
+    "inicio": string;
+    "fin": string;
+    "resultado": string;
+    "claseFallo"?: string;
+    "partesNoLeidas": string[] | null;
+}
+
+/**
  * LenguajeReglasDTO es la entrada de Listar.
  */
 export interface LenguajeReglasDTO {
     "lenguaje": string;
+}
+
+/**
+ * LicenciaTerceroDTO es un componente de terceros con su licencia.
+ */
+export interface LicenciaTerceroDTO {
+    "nombre": string;
+    "version": string;
+    "ecosistema": string;
+    "licencia": string;
+    "texto"?: string;
 }
 
 /**
@@ -578,22 +743,19 @@ export interface NodoExploracionDTO {
 }
 
 /**
+ * NovedadDTO es una versión del historial integrado.
+ */
+export interface NovedadDTO {
+    "version": string;
+    "fecha"?: string;
+    "texto": string;
+}
+
+/**
  * NuevoDTO pide un documento sin ruta.
  */
 export interface NuevoDTO {
     "tipo": string;
-}
-
-/**
- * OcurrenciaDTO es una ocurrencia del renombrado.
- */
-export interface OcurrenciaDTO {
-    "documentoId": string;
-    "rango": RangoDTO;
-    "clase": string;
-    "seleccionada": boolean;
-    "motivo"?: string;
-    "contexto": string;
 }
 
 /**
@@ -606,6 +768,14 @@ export interface OpcionesEscenaDTO {
 }
 
 /**
+ * OperacionBloqueadaDTO es una acción deshabilitada con su motivo.
+ */
+export interface OperacionBloqueadaDTO {
+    "operacion": string;
+    "motivo": string;
+}
+
+/**
  * OperacionDTO identifica una operación de renderizado.
  */
 export interface OperacionDTO {
@@ -613,14 +783,27 @@ export interface OperacionDTO {
 }
 
 /**
- * OperacionGraficaDTO es la entrada de Proponer (data-model.md de 010).
+ * PaqueteDTO es la vista previa del paquete (PaqueteDiagnostico).
  */
-export interface OperacionGraficaDTO {
-    "tipo": string;
-    "documentoId": string;
-    "revision": number;
-    "elementoId"?: string;
-    "parametros"?: { [_ in string]?: string } | null;
+export interface PaqueteDTO {
+    "archivos": ArchivoPaqueteDTO[] | null;
+    "errores": number;
+}
+
+/**
+ * ParametrosDTO son los parámetros de conexión, sin secretos.
+ */
+export interface ParametrosDTO {
+    "servidor"?: string;
+    "instancia"?: string;
+    "puerto"?: number;
+    "base"?: string;
+    "ruta"?: string;
+    "dsn"?: string;
+    "controlador"?: string;
+    "usuario"?: string;
+    "autenticacion"?: string;
+    "opciones"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -657,6 +840,14 @@ export interface PestanaSesionDTO {
 }
 
 /**
+ * PreferenciasActualizacionDTO cambia canal e instalación automática.
+ */
+export interface PreferenciasActualizacionDTO {
+    "canal": string;
+    "automatica": boolean;
+}
+
+/**
  * PreferenciasDTO es el estado completo de las preferencias.
  */
 export interface PreferenciasDTO {
@@ -687,26 +878,6 @@ export interface ProponerDTO {
     "documentoId": string;
     "revision": number;
     "codigos": string[] | null;
-}
-
-/**
- * PropuestaEdicionDTO es la salida de Proponer y Renombrar, sin efectos.
- */
-export interface PropuestaEdicionDTO {
-    "id": string;
-    "operacion": string;
-    "documentos": CambiosPropuestosDTO[] | null;
-    "ocurrencias": OcurrenciaDTO[] | null;
-    "grupos": GrupoCambiosDTO[] | null;
-    "soloComplemento": boolean;
-    "requiereRevision": boolean;
-}
-
-/**
- * PropuestaRefDTO identifica una propuesta.
- */
-export interface PropuestaRefDTO {
-    "propuestaId": string;
 }
 
 /**
@@ -813,6 +984,14 @@ export interface RegistroEventoDTO {
 }
 
 /**
+ * RegistrosDTO es una página del visor.
+ */
+export interface RegistrosDTO {
+    "total": number;
+    "entradas": EntradaRegistroDTO[] | null;
+}
+
+/**
  * ReglaCalidadDTO es una regla del adaptador con su estado de activación.
  */
 export interface ReglaCalidadDTO {
@@ -843,16 +1022,6 @@ export interface RelacionDTO {
 export interface RelocalizarDTO {
     "documentoId": string;
     "ruta": string;
-}
-
-/**
- * RenombrarDTO es la entrada de Renombrar.
- */
-export interface RenombrarDTO {
-    "documentoId": string;
-    "elementoId": string;
-    "nombre": string;
-    "ambito": string;
 }
 
 /**
@@ -917,16 +1086,6 @@ export interface ResultadoEscenaDTO {
     "estado"?: string;
     "escena"?: EscenaDTO | null;
     "diagnosticos": DiagnosticoDTO[] | null;
-}
-
-/**
- * ResultadoGrupoDTO informa de un grupo aplicado, omitido, fallido o revertido.
- */
-export interface ResultadoGrupoDTO {
-    "grupoId": string;
-    "estado": string;
-    "motivo"?: string;
-    "codigo"?: string;
 }
 
 /**

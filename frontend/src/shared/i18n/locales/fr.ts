@@ -4,11 +4,13 @@ import { editor } from "./editor";
 import { escena } from "./escena";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
+import { distribucion } from "./distribucion";
 
 export const fr = {
   ...espacio.fr,
   ...escena.fr,
   ...menu.fr,
+  ...distribucion.fr,
   ...editor.fr,
   ...diagnosticos.fr,
   "app.titulo": "Diagramas",

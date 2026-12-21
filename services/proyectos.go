@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"diagramas/internal/documents"
+	"diagramas/internal/policy"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
 	"diagramas/internal/trust"
@@ -203,6 +204,9 @@ func (s *ProyectosService) AbrirPaquete(r RutaDTO) (ProyectoDTO, error) {
 // Convertir crea la otra forma del proyecto (carpeta ↔ paquete) en destino,
 // con los mismos identificadores, y la abre.
 func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
+	if err := s.n.exigir(policy.OpConvertir); err != nil {
+		return ProyectoDTO{}, err
+	}
 	ctx := context.Background()
 	p, err := s.n.proyecto(c.ProyectoID)
 	if err != nil {

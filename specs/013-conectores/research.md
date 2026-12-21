@@ -21,6 +21,12 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
   - **Sesión de solo lectura.** Se pide cuando el motor la ofrece. El modo exacto por motor lo fija el piloto con la documentación oficial de cada controlador.
   - **Credenciales con escritura.** Se recomienda un usuario de solo lectura, pero no se impide la consulta.
   - **SQLite.** Se abre con un URI de solo lectura que no crea archivos auxiliares. El piloto comprueba que el contenido, la fecha y los auxiliares no cambian; si no se puede abrir así, no se abre.
+- **Resultado del piloto (T023, R2-20, 20-12-2026).** La comprobación de solo lectura por motor queda así:
+  - **PostgreSQL.** `default_transaction_read_only=on` como parámetro de arranque, aplicado después de las opciones de la persona, y transacción `READ ONLY`. Prueba en `internal/connectors/postgres` (etiqueta `bases`): la sesión rechaza `CREATE`, `INSERT` y `SET` de vuelta a escritura dentro de la transacción.
+  - **MySQL y MariaDB.** Transacción `READ ONLY`; prueba de rechazo de escrituras en la sesión.
+  - **SQL Server.** go-mssqldb v1.12.0 rechaza `BeginTx` con `ReadOnly` y el motor no ofrece una sesión de solo lectura para bases normales. Sin garantía de sesión: la barrera es la lista fija y el único punto de ejecución, comprobados por la prueba estática y por el monitor de sentencias.
+  - **SQLite.** `mode=ro` o `immutable=1`, `query_only(1)` y transacción de lectura; ver D-EJ-03 en [ejecución](ejecucion.md).
+  - **ODBC.** `SQL_ATTR_ACCESS_MODE` de solo lectura cuando el controlador lo acepta; la barrera real es usar solo funciones de catálogo.
 - **Revisión (D-013-2).** El conjunto de consultas por motor se escribe en las tareas y se revisa como contrato: [consultas.md](contracts/consultas.md) recoge las vistas y tablas de catálogo admitidas.
 
 ## R-003 · Clasificación de fallos (RF-123)
@@ -41,6 +47,15 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
 ## R-004 · Tiempos de espera (RF-122)
 
 - **Pendiente del promotor (D-013-1).** Confirmar 15 s para conectar y 120 s para leer el catálogo, configurables por conexión, tras medirlos en el piloto con un catálogo de 1.000 tablas. Al agotarse, se cierra la conexión y se liberan los secretos.
+- **Medida de T014 (20-12-2026).** `go test -tags bases -count=1 -v -timeout 40m ./tests/bases/` (`escala_test.go`), en Windows 11 con Docker Desktop 28.4.0 y bases locales en 127.0.0.1. Esquema `masivo` con 1.000 tablas de 8 columnas, clave primaria y una clave foránea encadenada:
+
+  | Motor (imagen) | Conexión y versión | Lectura del catálogo | Objetos y columnas |
+  |---|---|---|---|
+  | PostgreSQL (`postgres:18-alpine`) | 13 ms | 154 ms | 1.000 y 7.999 |
+  | SQL Server (`mssql/server:2022-latest`) | 30 ms | 1,217 s | 1.000 y 7.999 |
+  | MySQL (`mysql:8.4`) | 14 ms | 424 ms | 1.000 y 7.999 |
+
+  Con estas cifras, 15 s y 120 s dejan un margen de dos órdenes de magnitud en local; la prueba exige que ambas queden por debajo de un tercio del plazo. Límite: no incluye latencia de red real, VPN ni servidores cargados, que son el motivo del margen. **La confirmación de D-013-1 sigue reservada al promotor**: este registro aporta la evidencia, pero no la sustituye.
 
 ## R-005 · Credenciales (ADR-004 y RF-CRED-06)
 

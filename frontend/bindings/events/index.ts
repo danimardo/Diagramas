@@ -9,6 +9,11 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "actualizacion:estado".
+ */
+export const ActualizacionEstado = "actualizacion:estado";
+
+/**
  * Name of the custom event "almacen:estado".
  */
 export const AlmacenEstado = "almacen:estado";
@@ -22,6 +27,16 @@ export const AplicacionAbrir = "aplicacion:abrir";
  * Name of the custom event "busqueda:progreso".
  */
 export const BusquedaProgreso = "busqueda:progreso";
+
+/**
+ * Name of the custom event "conexion:aviso".
+ */
+export const ConexionAviso = "conexion:aviso";
+
+/**
+ * Name of the custom event "conexion:estado".
+ */
+export const ConexionEstado = "conexion:estado";
 
 /**
  * Name of the custom event "documento:estado".
@@ -42,6 +57,11 @@ export const EscenaLista = "escena:lista";
  * Name of the custom event "menu:accion".
  */
 export const MenuAccion = "menu:accion";
+
+/**
+ * Name of the custom event "politica:estado".
+ */
+export const PoliticaEstado = "politica:estado";
 
 /**
  * Name of the custom event "recuperacion:pendiente".

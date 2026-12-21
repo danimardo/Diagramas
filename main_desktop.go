@@ -3,12 +3,15 @@
 package main
 
 import (
+	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"diagramas/internal/credentials"
+	"diagramas/internal/inuse"
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
 	winplat "diagramas/internal/platform/windows"
@@ -22,8 +25,14 @@ func nuevoEntorno() (entorno, error) {
 	}
 	personal, _ := os.UserHomeDir()
 	return entorno{
-		rutas:         rutas{Datos: r.Datos, Registros: r.Registros, Preferencias: r.Preferencias, Personal: personal},
-		credenciales:  credentials.NuevoSistema("Diagramas"),
+		rutas:          rutas{Datos: r.Datos, Registros: r.Registros, Preferencias: r.Preferencias, Personal: personal},
+		credenciales:   credentials.NuevoSistema("Diagramas"),
+		clavesPolitica: func() string { return clavesPolitica },
+		registrarProceso: func(datos string) (io.Closer, error) {
+			return inuse.Registrar(datos, os.Getpid(), inuse.TipoEscritorio, winplat.BloquearExclusivo)
+		},
+		actualizador:  conectarActualizador,
+		sistema:       winplat.VersionSistema,
 		idiomaSistema: winplat.IdiomaSistema,
 		apariencia: func() services.AparienciaSistema {
 			a := winplat.AparienciaSistema()
@@ -78,3 +87,31 @@ func nuevoEntorno() (entorno, error) {
 }
 
 var ventanaPrincipal *application.WebviewWindow
+
+// Claves y dirección de producción del escritorio (ver main_claves.go). Vacías
+// hasta T001 y la publicación humana.
+var (
+	clavesPolitica     string
+	claveActualizador  string
+	urlActualizaciones string
+)
+
+// conectarActualizador crea el actualizador sobre app.Updater solo si el
+// paquete lleva clave pública y dirección (T001 y publicación humana). Sin
+// ellas la búsqueda queda deshabilitada (fail closed).
+func conectarActualizador(app *application.App, d *services.Dependencias) {
+	clave, err := parsearClave(claveActualizador)
+	if err != nil || urlActualizaciones == "" {
+		return
+	}
+	fuente, err := services.NuevaFuenteWails(app.Updater, services.ConfigActualizador{URL: urlActualizaciones, ClavePublica: clave, Version: version})
+	if err != nil {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	dir := filepath.Dir(exe)
+	services.ConectarActualizacion(d, fuente, func() (uint64, error) { return winplat.EspacioLibre(dir) })
+}

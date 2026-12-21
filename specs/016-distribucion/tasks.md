@@ -25,25 +25,25 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 ## Fase 1: Preparación
 
 - [ ] T001 Reserva humana: generar el par de claves Ed25519 de la política y del actualizador fuera del repositorio. Solo las claves públicas entran en el producto; la privada nunca va a Git (CON-013).
-- [ ] T002 Reserva humana (D-016-2): elegir la herramienta de licencias de terceros y fijar su versión en `docs/versiones.md`.
+- [x] T002 Reserva humana (D-016-2): elegir la herramienta de licencias de terceros y fijar su versión en `docs/versiones.md`.
 
 ---
 
 ## Fase 2: Base común. Política y guarda (RF-074, RF-120, RF-130, RF-131, RF-ACL-073)
 
-- [ ] T003 Escribir en rojo en `internal/policy/policy_test.go` las pruebas de la política según `data-model.md`:
+- [x] T003 Escribir en rojo en `internal/policy/policy_test.go` las pruebas de la política según `data-model.md`:
   - `Politica.emitida` anterior a la última válida, ignorada;
   - firma con la clave vigente o la anterior, aceptada; con una clave desconocida, rechazada;
   - campos nuevos ignorados;
   - más de 256 KB, rechazada;
   - `Politica.min_version` comparada según SemVer: `1.2.0-beta` es inferior a `1.2.0`;
   - la mínima nunca baja.
-- [ ] T004 Implementar `internal/policy/` con `crypto/ed25519`, la copia local en el almacén de 001 (`EstadoPolitica.origen`) y `GuardaPolitica`, hasta pasar T003.
-- [ ] T005 Escribir en rojo y después implementar en `internal/policy/guarda_test.go` el modo restringido de RF-130:
+- [x] T004 Implementar `internal/policy/` con `crypto/ed25519`, la copia local en el almacén de 001 (`EstadoPolitica.origen`) y `GuardaPolitica`, hasta pasar T003.
+- [x] T005 Escribir en rojo y después implementar en `internal/policy/guarda_test.go` el modo restringido de RF-130:
   - **Permitidas:** solo lectura, exportar una copia, diagnóstico, actualizar y salir.
   - **Bloqueadas con motivo:** editar, importar, conectar, comparar, migrar y convertir.
   - **Trabajo en curso:** termina sin interrupción y el siguiente queda bloqueado (RF-ACL-073).
-- [ ] T006 Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/politica.go` (`PoliticaService`) y el evento `politica:estado`, y conectar la guarda a las acciones del escritorio.
+- [x] T006 Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/politica.go` (`PoliticaService`) y el evento `politica:estado`, y conectar la guarda a las acciones del escritorio.
 
 ---
 
@@ -55,22 +55,22 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 
 ### Archivos en uso (RF-073, D-016-1)
 
-- [ ] T007 [P] [US1] Escribir en rojo en `internal/inuse/inuse_test.go` las pruebas de archivos en uso:
+- [x] T007 [P] [US1] Escribir en rojo en `internal/inuse/inuse_test.go` las pruebas de archivos en uso:
   - un archivo bloqueado indica un proceso vivo;
   - uno sin bloqueo es un resto y se borra (`ProcesoEnUso` en `data-model.md`).
 - [ ] T008 [US1] Implementar `internal/inuse/` y el bloqueo de archivos en `internal/platform/windows/`, y registrar los procesos del escritorio y de la CLI al arrancar, hasta pasar T007.
 
 ### Actualizador (HU-016-A)
 
-- [ ] T009 [P] [US1] Escribir en rojo en `internal/update/update_test.go` las pruebas de la máquina de estados con un servidor local de pruebas y reloj simulado, según `EstadoActualizacion.estado` de `data-model.md`:
+- [x] T009 [P] [US1] Escribir en rojo en `internal/update/update_test.go` las pruebas de la máquina de estados con un servidor local de pruebas y reloj simulado, según `EstadoActualizacion.estado` de `data-model.md`:
   - 30 s hasta el primer byte y 30 s sin datos;
   - dos intentos separados 60 s;
   - espacio del paquete más 50 MB;
   - firma errónea rechazada;
   - diferimiento ante trabajo activo;
   - progreso como máximo cada 250 ms.
-- [ ] T010 [US1] Implementar `internal/update/` sobre `app.Updater` de Wails v3 con el proveedor `endpoint`, la clave pública incrustada y los canales estable y preliminar (`PreferenciasActualizacion.canal` en `data-model.md`), hasta pasar T009.
-- [ ] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/actualizacion.go` (`ActualizacionService`, evento `actualizacion:estado`), el indicador de la barra de estado y el panel de actualización en `frontend/src/features/actualizacion/`, sin diálogos que interrumpan (UI-DEC-016).
+- [x] T010 [US1] Implementar `internal/update/` sobre `app.Updater` de Wails v3 con el proveedor `endpoint`, la clave pública incrustada y los canales estable y preliminar (`PreferenciasActualizacion.canal` en `data-model.md`), hasta pasar T009.
+- [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/actualizacion.go` (`ActualizacionService`, evento `actualizacion:estado`), el indicador de la barra de estado y el panel de actualización en `frontend/src/features/actualizacion/`, sin diálogos que interrumpan (UI-DEC-016).
 
 ### Instalador (RF-079, RF-131)
 
@@ -83,8 +83,8 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 
 ### Registros y diagnóstico (RF-077, RNF-078)
 
-- [ ] T014 [P] [US1] Escribir en rojo en `services/diagnostico_test.go` la prueba con secretos sintéticos sembrados: no aparecen en los registros ni en el paquete, y no hay envío (CA-077).
-- [ ] T015 [US1] Implementar `services/diagnostico.go` (`DiagnosticoService`), el visor de registros (UI-SCR-023) y el paquete de diagnóstico con vista previa (UI-SCR-024) en `frontend/src/features/diagnostico/`, hasta pasar T014. `PaqueteDiagnostico.vistaPrevia` y `PaqueteDiagnostico.errores` (`data-model.md`), generado solo a petición.
+- [x] T014 [P] [US1] Escribir en rojo en `services/diagnostico_test.go` la prueba con secretos sintéticos sembrados: no aparecen en los registros ni en el paquete, y no hay envío (CA-077).
+- [x] T015 [US1] Implementar `services/diagnostico.go` (`DiagnosticoService`), el visor de registros (UI-SCR-023) y el paquete de diagnóstico con vista previa (UI-SCR-024) en `frontend/src/features/diagnostico/`, hasta pasar T014. `PaqueteDiagnostico.vistaPrevia` y `PaqueteDiagnostico.errores` (`data-model.md`), generado solo a petición.
 
 ---
 
@@ -94,8 +94,8 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 
 **Comprobación independiente**: escenario 9 de la guía (CA-016-B).
 
-- [ ] T016 [US2] Generar durante la compilación las licencias de terceros con la herramienta de T002 desde `go.mod` y el archivo de bloqueo del frontend, e incluir `CHANGELOG.md` en el paquete. Antes, con prueba primero, escribir en rojo `tests/licencias/compatibilidad_test.go`: falla si alguna licencia generada no es compatible con distribuir el producto bajo Apache-2.0 o le falta su aviso (ASM-008, CON-015). Integrar la comprobación en `verify` para que bloquee el paquete.
-- [ ] T017 [US2] Implementar `DiagnosticoService.AcercaDe` y las pantallas UI-SCR-005 y UI-SCR-025 en `frontend/src/features/diagnostico/`, con las novedades hasta la versión instalada.
+- [x] T016 [US2] Generar durante la compilación las licencias de terceros con la herramienta de T002 desde `go.mod` y el archivo de bloqueo del frontend, e incluir `CHANGELOG.md` en el paquete. Antes, con prueba primero, escribir en rojo `tests/licencias/compatibilidad_test.go`: falla si alguna licencia generada no es compatible con distribuir el producto bajo Apache-2.0 o le falta su aviso (ASM-008, CON-015). Integrar la comprobación en `verify` para que bloquee el paquete.
+- [x] T017 [US2] Implementar `DiagnosticoService.AcercaDe` y las pantallas UI-SCR-005 y UI-SCR-025 en `frontend/src/features/diagnostico/`, con las novedades hasta la versión instalada.
 - [ ] T018 [US2] Escribir y pasar UI-TEST-059 a UI-TEST-064 en `tests/e2e/distribucion.spec.ts`.
 
 ---
@@ -139,17 +139,17 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
 - [ ] T023 Al cerrar 016: barrido en el que cada acción bloqueable de 002 a 015 llama a `GuardaPolitica`; prueba que enumera esos servicios y comprueba `POL-RESTRINGIDO` en modo restringido (R2-01).
-- [ ] T024 Antes de T010: la máquina de estados y el diferimiento viven en `internal/updates` sin Wails; un adaptador en `services/actualizador.go` envuelve `app.Updater`; alinear los nombres de ruta con ARCHITECTURE (R2-03).
-- [ ] T025 Con T009: pruebas de versión sin firma, solo con resumen, algoritmo inesperado y versión menor o igual a la instalada; el adaptador exige firma o rechaza (R2-04).
+- [x] T024 Antes de T010: la máquina de estados y el diferimiento viven en `internal/updates` sin Wails; un adaptador en `services/actualizador.go` envuelve `app.Updater`; alinear los nombres de ruta con ARCHITECTURE (R2-03).
+- [x] T025 Con T009: pruebas de versión sin firma, solo con resumen, algoritmo inesperado y versión menor o igual a la instalada; el adaptador exige firma o rechaza (R2-04).
 - [ ] T026 Antes de T011: copia del ejecutable anterior, señal de arranque correcto con plazo y restauración si el nuevo no arranca, conservando los datos; prueba primero (R2-05).
 - [ ] T027 Con T001: claves separadas para la política y para el actualizador; la rotación con dos claves aplica solo a la política, y lo documenta `research.md` (R2-12).
-- [ ] T028 Con T003: rechazar una política con igual `emitida` y distinto contenido; el estado de la política sobrevive a la desinstalación selectiva; el primer arranque verifica e importa la política del instalador (R2-13).
-- [ ] T029 Antes de T006: `internal/policy/fetch` (solo HTTPS, 15 s, 256 KB, redirecciones acotadas, `POL-SIN-RED`) con prueba primero, usable desde la CLI (R2-14).
-- [ ] T030 Con T009: pruebas con reloj simulado de la comprobación al arrancar y cada 24 h, el reintento a los 10 min, la vuelta a estable ante 404 y los canales de HU-016-A (R2-15).
-- [ ] T031 Con T010: usar `Check`, `DownloadAndInstall` y `Restart` con `WindowNone`, sin `CheckInterval`, y limitar el progreso a 250 ms (R2-16).
+- [x] T028 Con T003: rechazar una política con igual `emitida` y distinto contenido; el estado de la política sobrevive a la desinstalación selectiva; el primer arranque verifica e importa la política del instalador (R2-13).
+- [x] T029 Antes de T006: `internal/policy/fetch` (solo HTTPS, 15 s, 256 KB, redirecciones acotadas, `POL-SIN-RED`) con prueba primero, usable desde la CLI (R2-14).
+- [x] T030 Con T009: pruebas con reloj simulado de la comprobación al arrancar y cada 24 h, el reintento a los 10 min, la vuelta a estable ante 404 y los canales de HU-016-A (R2-15).
+- [x] T031 Con T010: usar `Check`, `DownloadAndInstall` y `Restart` con `WindowNone`, sin `CheckInterval`, y limitar el progreso a 250 ms (R2-16).
 - [ ] T032 En el piloto del actualizador: bloqueo exclusivo durante el intercambio y decisión de cómo se actualiza la CLI, también en equipos sin escritorio; declarar la dependencia en 001 y 012 (R2-17).
 - [ ] T033 Con T012: la desinstalación selectiva invoca `Diagramas.exe --desinstalar` con las opciones elegidas, que exporta borradores y borra credenciales y datos; prueba (R2-10).
-- [ ] T034 En T018: UI-TEST-059, 061 y 064 pasan a pruebas nativas o manuales con T019 como evidencia; Playwright cubre solo la interfaz con servicios simulados (R2-11).
+- [x] T034 En T018: UI-TEST-059, 061 y 064 pasan a pruebas nativas o manuales con T019 como evidencia; Playwright cubre solo la interfaz con servicios simulados (R2-11).
 - [ ] T035 En T020: añadir la revisión de versiones de los lunes (05:47 y 06:47 UTC) (R2-26).
-- [ ] T036 Con T016: incluir en las licencias generadas y en la prueba de compatibilidad las fuentes OFL y, si se mantiene Rust, `Cargo.lock` (R2-27).
-- [ ] T037 Con T003: los avisos de la política tienen un tope de longitud y se muestran como texto plano escapado; prueba (R2-35).
+- [x] T036 Con T016: incluir en las licencias generadas y en la prueba de compatibilidad las fuentes OFL y, si se mantiene Rust, `Cargo.lock` (R2-27).
+- [x] T037 Con T003: los avisos de la política tienen un tope de longitud y se muestran como texto plano escapado; prueba (R2-35).

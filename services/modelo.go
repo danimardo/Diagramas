@@ -9,6 +9,7 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/policy"
 	"diagramas/internal/schema/relations"
 	"diagramas/internal/validation"
 )
@@ -183,6 +184,9 @@ func (s *ModeloService) Sugerencias(x DocumentoRevisionDTO) ([]SugerenciaDTO, er
 // consulta. Aceptar crea una relación lógica, nunca una clave foránea ni una
 // migración, y no cambia la fuente (RF-055).
 func (s *ModeloService) DecidirSugerencia(x DecisionSugerenciaDTO) (SugerenciaDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return SugerenciaDTO{}, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sg, ok := s.ultimas[x.DocumentoID][x.ID]

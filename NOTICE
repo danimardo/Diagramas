@@ -41,3 +41,9 @@ Este producto incluye componentes de terceros con sus propias licencias:
 Las dependencias de compilación y ejecución (Wails, Svelte, Vite, Zod,
 modernc.org/sqlite y otras) conservan sus licencias, recogidas en
 docs/versiones.md.
+
+El paquete distribuido incluye además AVISOS-DE-TERCEROS.txt con el nombre,
+la versión, la licencia y el texto de cada componente de terceros que se
+enlaza en el binario o se incluye en la interfaz. Se genera al compilar con
+`wails3 task licencias` (internal/licenses) y la aplicación lo muestra sin
+red en Ayuda › Acerca de › Licencias de terceros.
