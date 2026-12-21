@@ -8,7 +8,7 @@ import { FalloDominio } from "../../shared/puertos";
 import type { PuertosLienzo } from "../../shared/puertos-lienzo";
 import { EstadoLienzo } from "./estado.svelte";
 import { describir, nivelPorZoom, registrarNiveles, registrarTipoNodo, seDibujaDentro, tipoNodo } from "./extensiones";
-import { ajustarACuadricula, alinear, desplazar, distribuirUniforme, limitesDe, type Caja } from "./geometria";
+import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, limitesDe, type Caja } from "./geometria";
 import { aCss, estiloDe } from "./estilo";
 import { Seleccion } from "./seleccion.svelte";
 
@@ -215,5 +215,52 @@ describe("EstadoLienzo", () => {
     await e.deshacer(escena);
     await e.rehacer(escena);
     expect(p.llamadas.filter((l) => l === "deshacer" || l === "rehacer")).toEqual(["deshacer", "rehacer"]);
+  });
+});
+
+describe("mover un contenedor arrastra a sus hijos (008 T007)", () => {
+  // Carril con dos tareas y una subtarea anidada; una tarea fuera del carril.
+  const padres = new Map<string, string | undefined>([
+    ["carril", undefined],
+    ["t1", "carril"],
+    ["t2", "carril"],
+    ["sub", "t2"],
+    ["fuera", undefined],
+  ]);
+  const cajas = new Map<string, Caja>([
+    ["carril", caja("carril", 0, 0, 400, 100)],
+    ["t1", caja("t1", 20, 20)],
+    ["t2", caja("t2", 100, 20)],
+    ["sub", caja("sub", 110, 30)],
+    ["fuera", caja("fuera", 500, 500)],
+  ]);
+  const contenedores = new Set(["carril"]);
+
+  it("lleva a los descendientes el mismo desplazamiento que el carril", () => {
+    const r = acompanarContenedores([{ id: "carril", x: 40, y: 16 }], cajas, padres, contenedores, new Set());
+    expect(Object.fromEntries(r.map((m) => [m.id, [m.x, m.y]]))).toEqual({ carril: [40, 16], t1: [60, 36], t2: [140, 36], sub: [150, 46] });
+  });
+
+  it("no mueve dos veces lo que ya se movía, ni lo fijado, ni lo ajeno al carril", () => {
+    const r = acompanarContenedores(
+      [
+        { id: "carril", x: 8, y: 0 },
+        { id: "t1", x: 99, y: 99 },
+      ],
+      cajas,
+      padres,
+      contenedores,
+      new Set(["t2"]),
+    );
+    const por = Object.fromEntries(r.map((m) => [m.id, [m.x, m.y]]));
+    expect(por["t1"]).toEqual([99, 99]);
+    expect(por["t2"]).toBeUndefined();
+    expect(por["fuera"]).toBeUndefined();
+    expect(por["sub"]).toEqual([118, 30]);
+  });
+
+  it("deja igual el movimiento de un elemento que no es contenedor", () => {
+    const m = [{ id: "t1", x: 28, y: 20 }];
+    expect(acompanarContenedores(m, cajas, padres, contenedores, new Set())).toEqual(m);
   });
 });

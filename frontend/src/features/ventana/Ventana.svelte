@@ -39,6 +39,8 @@
   import { GestorDbml } from "../dbml/gestor.svelte";
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import InspectorDbml from "../dbml/InspectorDbml.svelte";
+  import InspectorBpmn from "../bpmn/InspectorBpmn.svelte";
+  import { registrarBpmn } from "../bpmn/registro";
   import PanelEscena from "../escena/PanelEscena.svelte";
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
@@ -252,6 +254,8 @@
   }
   const i18n = usarTraductor();
   const t = i18n.t;
+  // 008 · Tipos de BPMN en el lienzo; el subtítulo lee el idioma activo al dibujar.
+  registrarBpmn((clave) => t(clave as ClaveTexto));
   const foco = usarGestorFoco();
   const ocultas = $derived<("codigo" | "lienzo")[]>(hayLienzo ? [] : ["lienzo"]);
   const NOMBRES_VISTAS = $derived({ codigo: t("paneles.vista.codigo"), lienzo: t("paneles.vista.lienzo") });
@@ -670,6 +674,7 @@
     {#if estadoLienzo && vistaEscena?.escena}
       <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
       {#if estadoDbml}<InspectorDbml dbml={estadoDbml} soloLectura={docActivo?.soloLectura ?? false} />{/if}
+      {#if lenguajeActivo === "bpmn"}<InspectorBpmn escena={vistaEscena.escena} diagnosticos={vistaEscena.diagnosticos} seleccion={estadoLienzo.seleccion} />{/if}
     {:else}
       <p class="panel__texto">{t("inspector.vacio")}</p>
     {/if}

@@ -4,7 +4,7 @@
   import { Handle, Position, useViewport, type NodeProps } from "@xyflow/svelte";
   import { Icon } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { describir, nivelPorZoom, type Lenguaje } from "./extensiones";
+  import { describir, nivelPorZoom, type FormaNodo, type Lenguaje } from "./extensiones";
   import type { DecoracionNodo, ElementoEscena, EstiloElemento } from "./motor";
 
   interface Datos extends Record<string, unknown> {
@@ -14,6 +14,7 @@
     estilo: EstiloElemento;
     fijado: boolean;
     contenedor: boolean;
+    forma?: FormaNodo | undefined;
     lenguaje: Lenguaje | undefined;
   }
   let { data, selected = false }: NodeProps = $props();
@@ -36,6 +37,9 @@
   class:nodo--sel={selected}
   class:nodo--contenedor={d.contenedor}
   class:nodo--previa={previa}
+  class:nodo--circulo={d.forma === "circulo"}
+  class:nodo--redondeada={d.forma === "redondeada"}
+  data-forma={d.forma}
   data-previsualizacion={previa ? "1" : undefined}
   data-nivel={nivel}
   data-fijado={d.fijado ? "1" : undefined}
@@ -46,6 +50,9 @@
   style:color={d.estilo.texto}
 >
   <Handle type="target" position={Position.Left} isConnectable={false} />
+  {#if d.forma === "rombo"}
+    <svg class="nodo__rombo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,1 99,50 50,99 1,50" vector-effect="non-scaling-stroke" /></svg>
+  {/if}
   <div class="nodo__cab">
     <span class="nodo__titulo">{descripcion.titulo}</span>
     {#if d.fijado}<span class="nodo__alfiler" title={t("lienzo.fijado")}><Icon name="lock" /></span>{/if}
@@ -71,6 +78,30 @@
     border-radius: var(--radius-sm);
     font-size: var(--text-body-sm-size);
     color: var(--text-primary);
+  }
+  .nodo--circulo {
+    border-radius: 50%;
+    text-align: center;
+  }
+  .nodo--redondeada {
+    border-radius: var(--radius-lg);
+  }
+  .nodo[data-forma="rombo"] {
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    background: transparent !important;
+    text-align: center;
+  }
+  .nodo__rombo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--surface-raised);
+    stroke: var(--border);
+    stroke-width: 1px;
+    z-index: -1;
   }
   .nodo--contenedor {
     border-style: dashed;

@@ -19,11 +19,15 @@ export interface Descripcion {
   lineas?: readonly string[];
 }
 
+export type FormaNodo = "rectangulo" | "redondeada" | "circulo" | "rombo";
+
 export interface TipoNodo {
   /** Valor de `Elemento.tipo` de la escena. */
   tipo: string;
   /** Un contenedor se dibuja detrás de sus hijos (carriles de 008). */
   contenedor?: boolean;
+  /** Contorno del nodo (008): el tipo se distingue por la forma y no solo por el color. */
+  forma?: FormaNodo;
   /** Tamaño si la escena no lo trae. */
   ancho?: number;
   alto?: number;

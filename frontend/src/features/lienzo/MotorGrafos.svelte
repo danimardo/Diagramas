@@ -7,7 +7,7 @@
   import { untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { dasharray, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
-  import { ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
+  import { acompanarContenedores, ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import type { ElementoEscena, PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
@@ -63,7 +63,7 @@
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
         ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), lenguaje },
+        data: { elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje },
       };
       return n;
     });
@@ -104,6 +104,13 @@
   }
   const suma = (e: MouseEvent | TouchEvent) => "ctrlKey" in e && (e.ctrlKey || e.shiftKey);
 
+  /** Un contenedor movido a mano lleva a su contenido (008 T007). */
+  function conContenido(movs: ReturnType<typeof desplazar>) {
+    const padres = new Map(escena.elementos.map((e) => [e.id, e.padre]));  
+    const contenedores = new Set(escena.elementos.filter((e) => tipoNodo(lenguaje, e.tipo).contenedor).map((e) => e.id));  
+    return acompanarContenedores(movs, cajas, padres, contenedores, fijados);
+  }
+
   function alSoltar({ nodes: movidos }: { nodes: Node[] }) {
     const movs = movidos
       .map((n) => ({ id: n.id, x: cuadricula ? ajustarACuadricula(n.position.x, cuadricula) : n.position.x, y: cuadricula ? ajustarACuadricula(n.position.y, cuadricula) : n.position.y }))
@@ -111,7 +118,7 @@
         const c = untrack(() => cajas.get(m.id));
         return !c || c.x !== m.x || c.y !== m.y;
       });
-    if (movs.length > 0) onMover(movs);
+    if (movs.length > 0) onMover(conContenido(movs));
   }
 
   // Flechas: 1 paso de cuadrícula; Mayús, 10 (UI-SPEC T1). Se captura antes de
@@ -128,7 +135,7 @@
     e.preventDefault();
     e.stopPropagation();
     const paso = (cuadricula ?? PASO_CUADRICULA) * (e.shiftKey ? 10 : 1);
-    onMover(desplazar(cs, dx * paso, dy * paso, cuadricula));
+    onMover(conContenido(desplazar(cs, dx * paso, dy * paso, cuadricula)));
   }
 </script>
 

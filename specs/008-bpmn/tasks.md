@@ -46,12 +46,12 @@ description: "Tareas de 008 BPMN"
   - `Flujo` sin destino con `BPMN-RAMA-SIN-DESTINO` en su rango;
   - `Extension` conservada.
   - `Proceso.id` del atributo BPMN y `Carril.elementos` como contenedor.
-- [ ] T007 [US1] Implementar en `internal/languages/bpmn/` el modelo, la escena con carriles como contenedores y la geometría de `DI` o del `Distribuidor` de 005, hasta pasar T006.
+- [x] T007 [US1] Implementar en `internal/languages/bpmn/` el modelo, la escena con carriles como contenedores y la geometría de `DI` o del `Distribuidor` de 005, hasta pasar T006.
 - [x] T008 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004, con el diagnóstico informativo `BPMN-NO-SE-EJECUTA` para el contenido ejecutable (RF-113).
 - [x] T009 [US1] Escribir y pasar en `tests/integracion/bpmn_ejecutable_test.go`, con monitor de red, la prueba de que `scriptTask`, la condición de script y la importación remota no se ejecutan ni se cargan, y se conservan al guardar (CA-113).
 - [x] T010 [US1] Reserva humana (HALL-001): si el inventario confirma la sintaxis textual de BPMN de Diagrams (PAR-007), escribir su analizador y emisor en `internal/languages/bpmn/textual/` con prueba primero. Si no la confirma, proponer la exclusión de PAR-007.
 - [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de D-008-1 en `internal/languages/bpmn/matriz.go`, con la prueba que compara la fuente (CA-116).
-- [ ] T012 [US1] Implementar «No se ejecuta» en el inspector y la etiqueta del tipo, y escribir y pasar UI-TEST-045 a UI-TEST-047 en `tests/e2e/bpmn.spec.ts`.
+- [x] T012 [US1] Implementar «No se ejecuta» en el inspector y la etiqueta del tipo, y escribir y pasar UI-TEST-045 a UI-TEST-047 en `tests/e2e/bpmn.spec.ts`.
 
 ---
 
