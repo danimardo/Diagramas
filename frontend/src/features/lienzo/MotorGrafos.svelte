@@ -5,14 +5,16 @@
   import { Background, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { untrack } from "svelte";
-  import { describir, seDibujaDentro, tipoNodo } from "./extensiones";
-  import { ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
+  import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import { dasharray, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import { acompanarContenedores, ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import type { ElementoEscena, PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
 
-  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, onMover }: PropsMotor = $props();
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, onMover }: PropsMotor = $props();
 
+  const t = usarTraductor().t;
   const nodeTypes = { elemento: NodoElemento };
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);
@@ -50,7 +52,7 @@
     nodes = estructura.nodos.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
-      const desc = describir(lenguaje, e, estructura.hijos.get(e.id) ?? []);
+      const dec = decoraciones?.nodos.get(e.id);
       const n: Node = {
         id: e.id,
         type: "elemento",
@@ -60,8 +62,8 @@
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
-        ariaLabel: desc.titulo,
-        data: { descripcion: desc, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), lenguaje },
+        ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
+        data: { elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje },
       };
       return n;
     });
@@ -77,6 +79,8 @@
         target: d,
         type: "smoothstep",
         selected: sel.has(r.id),
+        ...(dasharray(trazoDe(lenguaje, r.tipo)) ? { style: `stroke-dasharray: ${dasharray(trazoDe(lenguaje, r.tipo))}` } : {}),
+        data: { trazo: trazoDe(lenguaje, r.tipo) },
         ...(r.cardinalidad ? { label: r.cardinalidad } : {}),
         ariaLabel: r.cardinalidad ? `${r.tipo} ${r.cardinalidad}` : r.tipo,
         animated: false,
@@ -100,6 +104,13 @@
   }
   const suma = (e: MouseEvent | TouchEvent) => "ctrlKey" in e && (e.ctrlKey || e.shiftKey);
 
+  /** Un contenedor movido a mano lleva a su contenido (008 T007). */
+  function conContenido(movs: ReturnType<typeof desplazar>) {
+    const padres = new Map(escena.elementos.map((e) => [e.id, e.padre]));  
+    const contenedores = new Set(escena.elementos.filter((e) => tipoNodo(lenguaje, e.tipo).contenedor).map((e) => e.id));  
+    return acompanarContenedores(movs, cajas, padres, contenedores, fijados);
+  }
+
   function alSoltar({ nodes: movidos }: { nodes: Node[] }) {
     const movs = movidos
       .map((n) => ({ id: n.id, x: cuadricula ? ajustarACuadricula(n.position.x, cuadricula) : n.position.x, y: cuadricula ? ajustarACuadricula(n.position.y, cuadricula) : n.position.y }))
@@ -107,7 +118,7 @@
         const c = untrack(() => cajas.get(m.id));
         return !c || c.x !== m.x || c.y !== m.y;
       });
-    if (movs.length > 0) onMover(movs);
+    if (movs.length > 0) onMover(conContenido(movs));
   }
 
   // Flechas: 1 paso de cuadrícula; Mayús, 10 (UI-SPEC T1). Se captura antes de
@@ -124,7 +135,7 @@
     e.preventDefault();
     e.stopPropagation();
     const paso = (cuadricula ?? PASO_CUADRICULA) * (e.shiftKey ? 10 : 1);
-    onMover(desplazar(cs, dx * paso, dy * paso, cuadricula));
+    onMover(conContenido(desplazar(cs, dx * paso, dy * paso, cuadricula)));
   }
 </script>
 

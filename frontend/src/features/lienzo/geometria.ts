@@ -101,6 +101,39 @@ export function desplazar(cajas: readonly Caja[], dx: number, dy: number, cuadri
   }));
 }
 
+/**
+ * Mover un contenedor (un carril de BPMN, un grupo de tablas) arrastra a todo
+ * lo que contiene: cada descendiente recibe el mismo desplazamiento. Lo que ya
+ * viaja en `movs`, lo fijado y lo que no está dentro no se toca. `padres` da el
+ * padre de cada elemento de la escena y `contenedores` los ids que lo son.
+ */
+export function acompanarContenedores(
+  movs: readonly Movimiento[],
+  cajas: ReadonlyMap<string, Caja>,
+  padres: ReadonlyMap<string, string | undefined>,
+  contenedores: ReadonlySet<string>,
+  fijados: ReadonlySet<string>,
+): Movimiento[] {
+  const salida = [...movs];
+  const ya = new Set(movs.map((m) => m.id));  
+  for (const m of movs) {
+    const origen = cajas.get(m.id);
+    if (!origen || !contenedores.has(m.id)) continue;
+    const dx = m.x - origen.x;
+    const dy = m.y - origen.y;
+    if (dx === 0 && dy === 0) continue;
+    for (const [id, c] of cajas) {
+      if (ya.has(id) || fijados.has(id)) continue;
+      let p = padres.get(id);
+      for (let i = 0; p !== undefined && i < 64 && p !== m.id; i++) p = padres.get(p);
+      if (p !== m.id) continue;
+      ya.add(id);
+      salida.push({ id, x: c.x + dx, y: c.y + dy });
+    }
+  }
+  return salida;
+}
+
 export interface Limites {
   x: number;
   y: number;

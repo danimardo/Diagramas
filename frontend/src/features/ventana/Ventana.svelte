@@ -35,6 +35,13 @@
   import BarraPaneles from "../paneles/BarraPaneles.svelte";
   import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
+  import { usarPuertosModelo } from "../../shared/puertos-modelo";
+  import { GestorDbml } from "../dbml/gestor.svelte";
+  import LienzoDbml from "../dbml/LienzoDbml.svelte";
+  import InspectorDbml from "../dbml/InspectorDbml.svelte";
+  import InspectorBpmn from "../bpmn/InspectorBpmn.svelte";
+  import EtiquetaFamilia from "../mermaid/EtiquetaFamilia.svelte";
+  import { registrarBpmn } from "../bpmn/registro";
   import PanelEscena from "../escena/PanelEscena.svelte";
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
@@ -104,6 +111,10 @@
   const puertosLienzo = usarPuertosLienzo();
   const gestorLienzo = puertosLienzo ? new GestorLienzo(puertosLienzo) : null;
   const estadoLienzo = $derived(docActivo && gestorLienzo ? gestorLienzo.de(docActivo.id) : undefined);
+  // 006 · Vista ER de los documentos DBML (niveles, exploración y vistas guardadas).
+  const puertosModelo = usarPuertosModelo();
+  const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
+  const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
   const CLAVE_PANELES = "diagramas.paneles.v1";
   const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
   function guardarPaneles() {
@@ -244,6 +255,8 @@
   }
   const i18n = usarTraductor();
   const t = i18n.t;
+  // 008 · Tipos de BPMN en el lienzo; el subtítulo lee el idioma activo al dibujar.
+  registrarBpmn((clave) => t(clave as ClaveTexto));
   const foco = usarGestorFoco();
   const ocultas = $derived<("codigo" | "lienzo")[]>(hayLienzo ? [] : ["lienzo"]);
   const NOMBRES_VISTAS = $derived({ codigo: t("paneles.vista.codigo"), lienzo: t("paneles.vista.lienzo") });
@@ -610,7 +623,9 @@
         {#if vistaEscena && hayLienzo}
           <Lienzo vista={vistaEscena} onIrAlError={irARango}>
             {#snippet escena(e)}
-              {#if estadoLienzo}
+              {#if estadoLienzo && estadoDbml}
+                <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} />
+              {:else if estadoLienzo}
                 <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} />
               {/if}
             {/snippet}
@@ -620,7 +635,10 @@
       {#if estadoLienzo}
         <div class="doc doc--paneles">
           <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
-          <div class="doc__barra" hidden={!hayLienzo}>
+          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid"}>
+            {#if lenguajeActivo === "mermaid"}
+              <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
+            {/if}
             <BarraPaneles {disposicion} onGuardado={guardarPaneles} />
           </div>
           <div class="doc__area">
@@ -659,6 +677,8 @@
   <aside class="ds-workbench__inspector ds-glass-inline" aria-label={t("region.inspector")} hidden={!inspectorVisible} data-region="UI-REG-008">
     {#if estadoLienzo && vistaEscena?.escena}
       <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
+      {#if estadoDbml}<InspectorDbml dbml={estadoDbml} soloLectura={docActivo?.soloLectura ?? false} />{/if}
+      {#if lenguajeActivo === "bpmn"}<InspectorBpmn escena={vistaEscena.escena} diagnosticos={vistaEscena.diagnosticos} seleccion={estadoLienzo.seleccion} />{/if}
     {:else}
       <p class="panel__texto">{t("inspector.vacio")}</p>
     {/if}
@@ -761,6 +781,8 @@
     position: relative;
   }
   .doc__barra {
+    display: flex;
+    align-items: center;
     position: absolute;
     top: var(--space-1);
     right: var(--space-6);

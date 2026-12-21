@@ -2,6 +2,9 @@ import { diagnosticos } from "../diagnosticos/catalogo";
 import { espacio } from "./espacio";
 import { editor } from "./editor";
 import { escena } from "./escena";
+import { bpmn } from "./bpmn";
+import { mermaid } from "./mermaid";
+import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
@@ -13,6 +16,9 @@ export const pt = {
   ...escena.pt,
   ...lienzo.pt,
   ...ingenieria.pt,
+  ...dbml.pt,
+  ...bpmn.pt,
+  ...mermaid.pt,
   ...menu.pt,
   ...distribucion.pt,
   ...editor.pt,

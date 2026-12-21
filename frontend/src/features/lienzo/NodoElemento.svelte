@@ -4,29 +4,43 @@
   import { Handle, Position, useViewport, type NodeProps } from "@xyflow/svelte";
   import { Icon } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { nivelPorZoom, type Descripcion, type Lenguaje } from "./extensiones";
-  import type { EstiloElemento } from "./motor";
+  import { describir, nivelPorZoom, type FormaNodo, type Lenguaje } from "./extensiones";
+  import type { DecoracionNodo, ElementoEscena, EstiloElemento } from "./motor";
 
   interface Datos extends Record<string, unknown> {
-    descripcion: Descripcion;
+    elemento: ElementoEscena;
+    hijos: readonly ElementoEscena[];
+    decoracion: DecoracionNodo | undefined;
     estilo: EstiloElemento;
     fijado: boolean;
     contenedor: boolean;
+    forma?: FormaNodo | undefined;
     lenguaje: Lenguaje | undefined;
   }
   let { data, selected = false }: NodeProps = $props();
   const d = $derived(data as Datos);
   const t = usarTraductor().t;
   const vp = useViewport();
-  const nivel = $derived(nivelPorZoom(d.lenguaje, vp.current.zoom));
-  const lineas = $derived(nivel === "completo" ? (d.descripcion.lineas ?? []) : []);
-  const nombre = $derived(d.fijado ? t("lienzo.fijadoNombre", { nombre: d.descripcion.titulo }) : d.descripcion.titulo);
+  const nivel = $derived(d.decoracion?.nivel ?? nivelPorZoom(d.lenguaje, vp.current.zoom));
+  const descripcion = $derived(describir(d.lenguaje, d.elemento, d.hijos, { nivel, extra: d.decoracion?.extra }));
+  const lineas = $derived(descripcion.lineas ?? []);
+  const previa = $derived(Boolean(d.decoracion?.previsualizacion));
+  const indicador = $derived(d.decoracion?.indicador);
+  const nombre = $derived.by(() => {
+    const base = d.fijado ? t("lienzo.fijadoNombre", { nombre: descripcion.titulo }) : descripcion.titulo;
+    return previa ? t("lienzo.previsualizacionNombre", { nombre: base }) : base;
+  });
 </script>
 
 <div
   class="nodo"
   class:nodo--sel={selected}
   class:nodo--contenedor={d.contenedor}
+  class:nodo--previa={previa}
+  class:nodo--circulo={d.forma === "circulo"}
+  class:nodo--redondeada={d.forma === "redondeada"}
+  data-forma={d.forma}
+  data-previsualizacion={previa ? "1" : undefined}
   data-nivel={nivel}
   data-fijado={d.fijado ? "1" : undefined}
   aria-label={nombre}
@@ -36,12 +50,20 @@
   style:color={d.estilo.texto}
 >
   <Handle type="target" position={Position.Left} isConnectable={false} />
+  {#if d.forma === "rombo"}
+    <svg class="nodo__rombo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,1 99,50 50,99 1,50" vector-effect="non-scaling-stroke" /></svg>
+  {/if}
   <div class="nodo__cab">
-    <span class="nodo__titulo">{d.descripcion.titulo}</span>
+    <span class="nodo__titulo">{descripcion.titulo}</span>
     {#if d.fijado}<span class="nodo__alfiler" title={t("lienzo.fijado")}><Icon name="lock" /></span>{/if}
+    {#if d.decoracion?.nivelFijado}<span class="nodo__candado" data-candado="nivel" title={t("lienzo.nivelFijado")}><Icon name="lock" /><span class="nodo__solo-texto">{t("lienzo.nivelFijado")}</span></span>{/if}
   </div>
-  {#if nivel !== "esquematico" && d.descripcion.subtitulo}<div class="nodo__sub">{d.descripcion.subtitulo}</div>{/if}
+  {#if previa}<div class="nodo__etiqueta" data-etiqueta="previsualizacion">{t("lienzo.previsualizacion")}</div>{/if}
+  {#if nivel !== "esquematico" && descripcion.subtitulo}<div class="nodo__sub">{descripcion.subtitulo}</div>{/if}
   {#each lineas as l, i (i)}<div class="nodo__linea">{l}</div>{/each}
+  {#if indicador}
+    <button type="button" class="nodo__indicador nodrag nopan" aria-label={indicador.nombre} data-indicador="relacionadas" onclick={(e) => { e.stopPropagation(); indicador.alActivar(); }}>{indicador.texto}</button>
+  {/if}
   <Handle type="source" position={Position.Right} isConnectable={false} />
 </div>
 
@@ -57,8 +79,66 @@
     font-size: var(--text-body-sm-size);
     color: var(--text-primary);
   }
+  .nodo--circulo {
+    border-radius: 50%;
+    text-align: center;
+  }
+  .nodo--redondeada {
+    border-radius: var(--radius-lg);
+  }
+  .nodo[data-forma="rombo"] {
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    background: transparent !important;
+    text-align: center;
+  }
+  .nodo__rombo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--surface-raised);
+    stroke: var(--border);
+    stroke-width: 1px;
+    z-index: -1;
+  }
   .nodo--contenedor {
     border-style: dashed;
+  }
+  .nodo--previa {
+    border-style: dashed;
+    border-width: var(--focus-width);
+    opacity: 0.7;
+  }
+  .nodo__etiqueta {
+    padding: 0 var(--space-2);
+    font-style: italic;
+    color: var(--text-secondary);
+  }
+  .nodo__candado {
+    display: inline-flex;
+  }
+  .nodo__solo-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .nodo__indicador {
+    margin: var(--space-1) var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .nodo__indicador:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-offset);
   }
   .nodo--sel {
     outline: var(--focus-width) solid var(--focus);

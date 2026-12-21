@@ -25,7 +25,7 @@ var superficie = map[string][]string{
 	"BusquedaService": {"Buscar", "Cancelar", "Resultado"},
 	// 006 · contracts/servicios.md (T009; GuardarVista, DiferenciasVista y
 	// NivelDetalle llegan con T010 a T012)
-	"ModeloService":       {"DecidirSugerencia", "Explorar", "Sugerencias"},
+	"ModeloService":       {"AbrirVista", "AceptarDiferenciasVista", "DecidirSugerencia", "DetalleTablas", "DiferenciasVista", "Explorar", "GuardarVista", "RelacionesLogicas", "Sugerencias", "Vistas"},
 	"ReglasService":       {"Activar", "Listar"},
 	"CorreccionesService": {"Aplicar", "Proponer"},
 	// 007 · contracts/servicios.md

@@ -50,11 +50,11 @@ description: "Tareas de 006 DBML y entidad-relación"
   - Sin dependencia de DBML, para que lo reutilicen 014 y 015.
 - [x] T008 [US1] Implementar `internal/schema/relations/` hasta pasar T007. Una sugerencia aceptada sigue siendo lógica: no genera clave foránea ni migración (RF-055).
 - [x] T009 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/modelo.go` (`ModeloService`) con su prueba de superficie.
-- [ ] T010 [P] [US1] Implementar en `frontend/src/features/dbml/` los niveles de detalle con los umbrales de D-006-1 (`NivelDetalle.umbrales` y `NivelDetalle.porTabla` de `data-model.md`), sin que cambie una tabla fijada (RF-054).
-- [ ] T011 [P] [US1] Implementar en `frontend/src/features/dbml/` los indicadores de tablas ausentes, la exploración y la incorporación sin duplicar, solo con teclado (RF-055a y RF-055b).
-- [ ] T012 [US1] Implementar las vistas guardadas, estáticas y dinámicas (`VistaGuardada.modalidad` de `data-model.md`), con escenario 5 de la guía (RF-055c).
+- [x] T010 [P] [US1] Implementar en `frontend/src/features/dbml/` los niveles de detalle con los umbrales de D-006-1 (`NivelDetalle.umbrales` y `NivelDetalle.porTabla` de `data-model.md`), sin que cambie una tabla fijada (RF-054).
+- [x] T011 [P] [US1] Implementar en `frontend/src/features/dbml/` los indicadores de tablas ausentes, la exploración y la incorporación sin duplicar, solo con teclado (RF-055a y RF-055b).
+- [x] T012 [US1] Implementar las vistas guardadas, estáticas y dinámicas (`VistaGuardada.modalidad` de `data-model.md`), con escenario 5 de la guía (RF-055c).
 - [x] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de edición de D-006-2 en `internal/languages/dbml/matriz.go`, con la prueba de integración que compara la fuente (escenario 7).
-- [ ] T014 [US1] Escribir y pasar UI-TEST-024 a UI-TEST-028 en `tests/e2e/dbml.spec.ts`.
+- [x] T014 [US1] Escribir y pasar UI-TEST-024 a UI-TEST-028 en `tests/e2e/dbml.spec.ts`.
 
 ---
 
@@ -90,4 +90,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 ## Paridad añadida por el promotor (19-12-2026)
 
-- [ ] T018 Prueba primero (TST-002). Implementar y verificar PAR-033 (grupos de tablas), PAR-034 (enumeraciones) y PAR-035 (notas) en el modelo DBML, la escena y la vista ER. El corpus de prueba debe contener un ejemplo de cada uno.
+- [x] T018 Prueba primero (TST-002). Implementar y verificar PAR-033 (grupos de tablas), PAR-034 (enumeraciones) y PAR-035 (notas) en el modelo DBML, la escena y la vista ER. El corpus de prueba debe contener un ejemplo de cada uno.
