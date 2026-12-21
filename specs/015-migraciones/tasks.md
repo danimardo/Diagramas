@@ -20,21 +20,21 @@ description: "Tareas de 015 Comparación y migraciones"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Completar [equivalencias.md](contracts/equivalencias.md) y `data/equivalencias/` con los tipos por par de motores y la capacidad de DDL transaccional por motor y versión. Cada fila cita su fuente oficial; las versiones son las de D-013-3.
+- [x] T001 Completar [equivalencias.md](contracts/equivalencias.md) y `data/equivalencias/` con los tipos por par de motores y la capacidad de DDL transaccional por motor y versión. Cada fila cita su fuente oficial; las versiones son las de D-013-3.
 - [ ] T002 Reserva humana (D-015-1): el promotor revisa y aprueba las tablas de T001 antes de implementar.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T003 Escribir una prueba de dependencias que falle si `internal/migrations` importa `internal/connectors`, en `internal/migrations/frontera_test.go`.
-- [ ] T004 Escribir en rojo en `internal/migrations/orden_test.go` las pruebas de orden y ciclos:
+- [x] T003 Escribir una prueba de dependencias que falle si `internal/migrations` importa `internal/connectors`, en `internal/migrations/frontera_test.go`.
+- [x] T004 Escribir en rojo en `internal/migrations/orden_test.go` las pruebas de orden y ciclos:
   - orden topológico estable;
   - ciclos de claves foráneas resueltos añadiendo la clave después;
   - ciclos entre vistas, funciones y triggers, y dependencias desconocidas, en revisión manual (RF-063g).
 
   Con `Operacion.dependencias` de `data-model.md`.
-- [ ] T005 Implementar las operaciones, el orden y los ciclos en `internal/migrations/`, hasta pasar T003 y T004.
+- [x] T005 Implementar las operaciones, el orden y los ciclos en `internal/migrations/`, hasta pasar T003 y T004.
 
 ---
 

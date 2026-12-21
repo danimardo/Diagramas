@@ -27,6 +27,7 @@ declare module "@wailsio/runtime" {
             "politica:estado": services$0.EstadoPoliticaDTO;
             "recuperacion:pendiente": services$0.RecuperacionPendienteEventoDTO;
             "registro:estado": services$0.RegistroEventoDTO;
+            "rendimiento:modo": services$0.RendimientoModoEventoDTO;
             "sistema:apariencia": services$0.AparienciaEventoDTO;
             "ventana:cerrar": services$0.CerrarVentanaEventoDTO;
         }

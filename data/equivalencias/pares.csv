@@ -1,0 +1,481 @@
+origen,destino,tipo_origen,tipo_destino,condicion,clase,ambigua,motivo,estado,fuentes
+SQL Server,PostgreSQL,tinyint,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MS-INT;PG-NUM
+SQL Server,PostgreSQL,smallint,smallint,,equivalente,no,Mismo rango.,sin verificar,MS-INT;PG-NUM
+SQL Server,PostgreSQL,int,integer,,equivalente,no,Mismo rango.,sin verificar,MS-INT;PG-NUM
+SQL Server,PostgreSQL,bigint,bigint,,equivalente,no,Mismo rango.,verificado,MS-INT;PG-NUM
+SQL Server,PostgreSQL,"decimal(p,s) / numeric(p,s)","numeric(p,s)",,equivalente,no,Los topes del origen caben en el destino.,verificado,MS-DEC;PG-NUM
+SQL Server,PostgreSQL,real,real,,equivalente,no,Mismo tamaño.,sin verificar,MS-FLOAT;PG-NUM
+SQL Server,PostgreSQL,float(n),double precision,,equivalente,no,Mismo tamaño.,verificado,MS-FLOAT;PG-NUM
+SQL Server,PostgreSQL,bit,boolean,,equivalente,no,"Verdadero, falso y NULL.",verificado,MS-BIT;PG-BOOL
+SQL Server,PostgreSQL,date,date,,equivalente,no,Rango del destino igual o mayor.,verificado,MS-DATE;PG-DT
+SQL Server,PostgreSQL,time(p),time(p),precisión ≤ 6,equivalente,no,Fracciones de segundo dentro del destino.,verificado,MS-TIME;PG-DT
+SQL Server,PostgreSQL,time(p),time(p),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,verificado,MS-TIME;PG-DT
+SQL Server,PostgreSQL,datetime2(p),timestamp(p),precisión ≤ 6,equivalente,no,Fracciones dentro del destino.,verificado,MS-DT2;PG-DT
+SQL Server,PostgreSQL,datetime2(p),timestamp(p),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,verificado,MS-DT2;PG-DT
+SQL Server,PostgreSQL,datetime,timestamp(p),,equivalente,no,"Precisión igual o menor. El origen redondea a .000, .003 o .007 s.",verificado,MS-DT;PG-DT
+SQL Server,PostgreSQL,datetimeoffset(p),timestamptz(p),,con-perdida,sí,"El destino no conserva el desplazamiento horario original, solo el instante en UTC.",verificado,MS-DTO;PG-DT
+SQL Server,PostgreSQL,char(n),char(n),,equivalente,sí,Relleno con espacios en ambos. Longitud en bytes en el origen y en caracteres en el destino.,verificado,MS-CHAR;PG-CHAR
+SQL Server,PostgreSQL,nchar(n),char(n),,equivalente,sí,Relleno con espacios en ambos. Longitud en bytes en el origen y en caracteres en el destino.,verificado,MS-NCHAR;PG-CHAR
+SQL Server,PostgreSQL,varchar(n | max),varchar(n),n ≤ 10.485.760,equivalente,sí,"Mismo comportamiento. Longitud en bytes o pares de bytes en el origen, caracteres en el destino.",verificado,MS-CHAR;PG-CHAR
+SQL Server,PostgreSQL,varchar(n | max),varchar / text,n = max (2 GB),equivalente,sí,Se usa text; valores de más de unos 1 GB no caben.,verificado,MS-CHAR;PG-CHAR
+SQL Server,PostgreSQL,nvarchar(n | max),varchar(n),n ≤ 10.485.760,equivalente,sí,"Mismo comportamiento. Longitud en bytes o pares de bytes en el origen, caracteres en el destino.",verificado,MS-NCHAR;PG-CHAR
+SQL Server,PostgreSQL,nvarchar(n | max),varchar / text,n = max (2 GB),equivalente,sí,Se usa text; valores de más de unos 1 GB no caben.,verificado,MS-NCHAR;PG-CHAR
+SQL Server,PostgreSQL,binary(n),bytea,,equivalente,no,bytea no admite longitud declarada: se pierde el tope n del origen.,sin verificar,MS-BIN;PG-BIN
+SQL Server,PostgreSQL,varbinary(n | max),bytea,,equivalente,no,bytea no admite longitud declarada: se pierde el tope n del origen.,sin verificar,MS-BIN;PG-BIN
+SQL Server,PostgreSQL,uniqueidentifier,uuid,,equivalente,no,Mismo valor de 128 bits.,verificado,MS-GUID;PG-UUID
+SQL Server,PostgreSQL,json,json,,equivalente,no,Misma política de conservación del documento.,sin verificar,MS-JSON;PG-JSON
+SQL Server,PostgreSQL,json,jsonb,,con-perdida,no,"El destino normaliza: no conserva espacios ni, según el motor, el orden de claves o las claves duplicadas.",sin verificar,MS-JSON;PG-JSON
+SQL Server,PostgreSQL,money / smallmoney,money,,equivalente,sí,Ambos son tipos de moneda. En PostgreSQL la escala depende de lc_monetary y puede no ser 4.,verificado,MS-MONEY;PG-MONEY
+SQL Server,PostgreSQL,"xml, geography, geometry, hierarchyid, rowversion, sql_variant",—,,sin-correspondencia,sí,Tipos propios de SQL Server sin correspondencia comprobada en PostgreSQL.,sin verificar,MS-TIPOS
+SQL Server,MySQL,tinyint,TINYINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MY-INT
+SQL Server,MySQL,smallint,SMALLINT,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MY-INT
+SQL Server,MySQL,int,INT,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MY-INT
+SQL Server,MySQL,bigint,BIGINT,,equivalente,no,Mismo rango.,verificado,MS-INT;MY-INT
+SQL Server,MySQL,"decimal(p,s) / numeric(p,s)","DECIMAL(M,D)",p ≤ 65 y s ≤ 30,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,MS-DEC;MY-NUMSYN
+SQL Server,MySQL,"decimal(p,s) / numeric(p,s)","DECIMAL(M,D)",p > 65 o s > 30,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,MS-DEC;MY-NUMSYN
+SQL Server,MySQL,real,FLOAT,,equivalente,no,Mismo tamaño.,sin verificar,MS-FLOAT;MY-NUMSYN
+SQL Server,MySQL,float(n),DOUBLE,,equivalente,no,Mismo tamaño.,verificado,MS-FLOAT;MY-NUMSYN
+SQL Server,MySQL,bit,BOOLEAN / BOOL,,equivalente,no,Valores 0 y 1.,verificado,MS-BIT;MY-NUMSYN
+SQL Server,MySQL,date,DATE,,equivalente,no,Rango del destino menor. El rango «admitido» de MySQL no garantiza valores anteriores.,verificado,MS-DATE;MY-DTSYN
+SQL Server,MySQL,time(p),TIME(fsp),precisión ≤ 6,equivalente,no,Fracciones de segundo dentro del destino.,verificado,MS-TIME;MY-DTSYN
+SQL Server,MySQL,time(p),TIME(fsp),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,verificado,MS-TIME;MY-DTSYN
+SQL Server,MySQL,datetime2(p),DATETIME(fsp),precisión ≤ 6,equivalente,no,Fracciones dentro del destino.,verificado,MS-DT2;MY-DT
+SQL Server,MySQL,datetime2(p),DATETIME(fsp),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,verificado,MS-DT2;MY-DT
+SQL Server,MySQL,datetime2(p),DATETIME(fsp),fechas anteriores a 1000,con-perdida,no,El destino admite fechas desde el año 1000.,verificado,MS-DT2;MY-DT
+SQL Server,MySQL,datetime,DATETIME(fsp),,equivalente,no,"Precisión igual o menor. El origen redondea a .000, .003 o .007 s.",verificado,MS-DT;MY-DT
+SQL Server,MySQL,datetimeoffset(p),TIMESTAMP(fsp),,con-perdida,sí,"El destino no conserva el desplazamiento horario original, solo el instante en UTC y el rango del destino (desde 1970, hasta 2038).",verificado,MS-DTO;MY-DT
+SQL Server,MySQL,char(n),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,verificado,MS-CHAR;MY-CHAR
+SQL Server,MySQL,char(n),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,MS-CHAR;MY-CHAR
+SQL Server,MySQL,nchar(n),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,verificado,MS-NCHAR;MY-CHAR
+SQL Server,MySQL,nchar(n),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,MS-NCHAR;MY-CHAR
+SQL Server,MySQL,varchar(n | max),VARCHAR(M),n ≤ 65535 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,MS-CHAR;MY-CHAR
+SQL Server,MySQL,varchar(n | max),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65535 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,MS-CHAR;MY-BLOB
+SQL Server,MySQL,nvarchar(n | max),VARCHAR(M),n ≤ 65535 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,MS-NCHAR;MY-CHAR
+SQL Server,MySQL,nvarchar(n | max),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65535 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,MS-NCHAR;MY-BLOB
+SQL Server,MySQL,binary(n),BINARY(M) / VARBINARY(M),n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MS-BIN;MY-BLOB
+SQL Server,MySQL,binary(n),TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MS-BIN;MY-BLOB
+SQL Server,MySQL,varbinary(n | max),BINARY(M) / VARBINARY(M),n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MS-BIN;MY-BLOB
+SQL Server,MySQL,varbinary(n | max),TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MS-BIN;MY-BLOB
+SQL Server,MySQL,uniqueidentifier,CHAR(36) o BINARY(16),,sin-correspondencia,sí,MySQL no tiene tipo UUID comprobado en esta fecha: hay que elegir entre CHAR(36) y BINARY(16).,verificado,MS-GUID
+SQL Server,MySQL,json,JSON,,con-perdida,no,"El destino normaliza: no conserva espacios ni, según el motor, el orden de claves o las claves duplicadas.",sin verificar,MS-JSON;MY-JSON
+SQL Server,MySQL,money / smallmoney,"DECIMAL(M,D)",,equivalente,sí,"Se usa un decimal (p. ej. DECIMAL(19,4) para money de SQL Server).",verificado,MS-MONEY;MY-NUMSYN
+SQL Server,MySQL,"xml, geography, geometry, hierarchyid, rowversion, sql_variant",—,,sin-correspondencia,sí,Tipos propios de SQL Server sin correspondencia comprobada en MySQL.,sin verificar,MS-TIPOS
+SQL Server,MariaDB,tinyint,TINYINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MA-TIPOS
+SQL Server,MariaDB,smallint,SMALLINT,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MA-TIPOS
+SQL Server,MariaDB,int,INT,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MA-TIPOS
+SQL Server,MariaDB,bigint,BIGINT,,equivalente,no,Mismo rango.,sin verificar,MS-INT;MA-TIPOS
+SQL Server,MariaDB,"decimal(p,s) / numeric(p,s)","DECIMAL(M,D)",,equivalente,no,Los topes del origen caben en el destino.,verificado,MS-DEC;MA-DEC
+SQL Server,MariaDB,real,FLOAT / DOUBLE,,equivalente,no,Destino de mayor tamaño.,sin verificar,MS-FLOAT;MA-TIPOS
+SQL Server,MariaDB,float(n),FLOAT / DOUBLE,,equivalente,no,Mismo tamaño.,sin verificar,MS-FLOAT;MA-TIPOS
+SQL Server,MariaDB,bit,BOOLEAN,,equivalente,no,Valores 0 y 1.,verificado,MS-BIT;MA-BOOL
+SQL Server,MariaDB,date,DATE,,equivalente,no,Rango del destino menor.,sin verificar,MS-DATE;MA-TIPOS
+SQL Server,MariaDB,time(p),TIME(p),precisión ≤ 6,equivalente,no,Fracciones de segundo dentro del destino.,sin verificar,MS-TIME;MA-TIPOS
+SQL Server,MariaDB,time(p),TIME(p),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,sin verificar,MS-TIME;MA-TIPOS
+SQL Server,MariaDB,datetime2(p),DATETIME(p),precisión ≤ 6,equivalente,no,Fracciones dentro del destino.,verificado,MS-DT2;MA-DATETIME
+SQL Server,MariaDB,datetime2(p),DATETIME(p),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,verificado,MS-DT2;MA-DATETIME
+SQL Server,MariaDB,datetime,DATETIME(p),,equivalente,no,"Precisión igual o menor. El origen redondea a .000, .003 o .007 s.",verificado,MS-DT;MA-DATETIME
+SQL Server,MariaDB,datetimeoffset(p),TIMESTAMP(p),,con-perdida,sí,"El destino no conserva el desplazamiento horario original, solo el instante en UTC y el rango del destino (desde 1970, hasta 2038 o 2106 según versión).",verificado,MS-DTO;MA-TS
+SQL Server,MariaDB,char(n),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,sin verificar,MS-CHAR;MA-TIPOS
+SQL Server,MariaDB,char(n),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,MS-CHAR;MA-VARCHAR
+SQL Server,MariaDB,nchar(n),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,sin verificar,MS-NCHAR;MA-TIPOS
+SQL Server,MariaDB,nchar(n),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,MS-NCHAR;MA-VARCHAR
+SQL Server,MariaDB,varchar(n | max),VARCHAR(M),n ≤ 65532 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,MS-CHAR;MA-VARCHAR
+SQL Server,MariaDB,varchar(n | max),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65532 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,MS-CHAR;MA-TIPOS
+SQL Server,MariaDB,nvarchar(n | max),VARCHAR(M),n ≤ 65532 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,MS-NCHAR;MA-VARCHAR
+SQL Server,MariaDB,nvarchar(n | max),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65532 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,MS-NCHAR;MA-TIPOS
+SQL Server,MariaDB,binary(n),BINARY / VARBINARY / BLOB,n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MS-BIN;MA-TIPOS
+SQL Server,MariaDB,binary(n),BINARY / VARBINARY / BLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MS-BIN;MA-TIPOS
+SQL Server,MariaDB,varbinary(n | max),BINARY / VARBINARY / BLOB,n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MS-BIN;MA-TIPOS
+SQL Server,MariaDB,varbinary(n | max),BINARY / VARBINARY / BLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MS-BIN;MA-TIPOS
+SQL Server,MariaDB,uniqueidentifier,UUID,,equivalente,no,Mismo valor de 128 bits.,verificado,MS-GUID;MA-UUID
+SQL Server,MariaDB,json,JSON,,equivalente,no,Misma política de conservación del documento.,sin verificar,MS-JSON;MA-JSON
+SQL Server,MariaDB,money / smallmoney,"DECIMAL(M,D)",,equivalente,sí,"Se usa un decimal (p. ej. DECIMAL(19,4) para money de SQL Server).",verificado,MS-MONEY;MA-DEC
+SQL Server,MariaDB,"xml, geography, geometry, hierarchyid, rowversion, sql_variant",—,,sin-correspondencia,sí,Tipos propios de SQL Server sin correspondencia comprobada en MariaDB.,sin verificar,MS-TIPOS
+SQL Server,SQLite,tinyint,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MS-INT;SL-DT3
+SQL Server,SQLite,smallint,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MS-INT;SL-DT3
+SQL Server,SQLite,int,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MS-INT;SL-DT3
+SQL Server,SQLite,bigint,INTEGER,,equivalente,no,Mismo rango. SQLite no impone el rango por columna.,verificado,MS-INT;SL-DT3
+SQL Server,SQLite,"decimal(p,s) / numeric(p,s)",NUMERIC (afinidad),,con-perdida,no,SQLite no guarda decimales exactos: un valor no entero se guarda como REAL de 8 bytes y pierde precisión.,verificado,MS-DEC;SL-DT3
+SQL Server,SQLite,real,REAL,,equivalente,no,Destino de mayor tamaño.,sin verificar,MS-FLOAT;SL-DT3
+SQL Server,SQLite,float(n),REAL,,equivalente,no,Mismo tamaño.,verificado,MS-FLOAT;SL-DT3
+SQL Server,SQLite,bit,BOOLEAN declarado,,equivalente,no,Valores 0 y 1.,verificado,MS-BIT;SL-DT3
+SQL Server,SQLite,date,TEXT (ISO 8601),,equivalente,sí,"SQLite no tiene tipo de fecha: la aplicación elige TEXT, REAL o INTEGER (datatype3 §2.2).",verificado,MS-DATE
+SQL Server,SQLite,time(p),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de hora.,verificado,MS-TIME
+SQL Server,SQLite,datetime2(p),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de fecha y hora.,verificado,MS-DT2
+SQL Server,SQLite,datetime,TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de fecha y hora.,verificado,MS-DT
+SQL Server,SQLite,datetimeoffset(p),TEXT (ISO 8601 con zona),,equivalente,sí,SQLite no tiene tipo de instante: la aplicación elige el formato.,verificado,MS-DTO
+SQL Server,SQLite,char(n),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica. Se pierde el relleno de CHAR.,verificado,MS-CHAR;SL-DT3
+SQL Server,SQLite,nchar(n),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica. Se pierde el relleno de CHAR.,verificado,MS-NCHAR;SL-DT3
+SQL Server,SQLite,varchar(n | max),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,verificado,MS-CHAR;SL-DT3
+SQL Server,SQLite,nvarchar(n | max),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,verificado,MS-NCHAR;SL-DT3
+SQL Server,SQLite,binary(n),BLOB,,equivalente,no,La longitud declarada no se aplica en SQLite.,verificado,MS-BIN;SL-DT3
+SQL Server,SQLite,varbinary(n | max),BLOB,,equivalente,no,La longitud declarada no se aplica en SQLite.,sin verificar,MS-BIN;SL-DT3
+SQL Server,SQLite,uniqueidentifier,TEXT o BLOB,,sin-correspondencia,sí,SQLite no tiene tipo UUID: hay que elegir entre TEXT y BLOB.,verificado,MS-GUID
+SQL Server,SQLite,json,TEXT,,con-perdida,sí,SQLite no tiene tipo JSON comprobado: el documento pasa a TEXT y se pierde la validación.,sin verificar,MS-JSON
+SQL Server,SQLite,money / smallmoney,NUMERIC (afinidad),,con-perdida,sí,SQLite no guarda decimales exactos.,verificado,MS-MONEY;SL-DT3
+SQL Server,SQLite,"xml, geography, geometry, hierarchyid, rowversion, sql_variant",—,,sin-correspondencia,sí,Tipos propios de SQL Server sin correspondencia comprobada en SQLite.,sin verificar,MS-TIPOS
+PostgreSQL,SQL Server,smallint,smallint,,equivalente,no,Mismo rango.,sin verificar,PG-NUM;MS-INT
+PostgreSQL,SQL Server,integer,int,,equivalente,no,Mismo rango.,sin verificar,PG-NUM;MS-INT
+PostgreSQL,SQL Server,bigint,bigint,,equivalente,no,Mismo rango.,verificado,PG-NUM;MS-INT
+PostgreSQL,SQL Server,"numeric(p,s)","decimal(p,s) / numeric(p,s)",p ≤ 38 y s ≤ 38,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,PG-NUM;MS-DEC
+PostgreSQL,SQL Server,"numeric(p,s)","decimal(p,s) / numeric(p,s)",p > 38 o s > 38,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,PG-NUM;MS-DEC
+PostgreSQL,SQL Server,numeric (sin precisión),"decimal(p,s) / numeric(p,s)",,con-perdida,sí,"El origen no tiene tope declarado de dígitos; el destino exige precisión y escala (máximo 38,38).",verificado,PG-NUM;MS-DEC
+PostgreSQL,SQL Server,real,real,,equivalente,sí,Mismo tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,sin verificar,PG-NUM;MS-FLOAT
+PostgreSQL,SQL Server,double precision,float(n),,equivalente,sí,Mismo tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,verificado,PG-NUM;MS-FLOAT
+PostgreSQL,SQL Server,boolean,bit,,equivalente,no,"Verdadero, falso y NULL.",verificado,PG-BOOL;MS-BIT
+PostgreSQL,SQL Server,date,date,fechas dentro de 0001–9999,equivalente,no,Rango del destino menor.,verificado,PG-DT;MS-DATE
+PostgreSQL,SQL Server,date,date,fechas fuera de 0001–9999,con-perdida,no,Fechas fuera del rango del destino no son representables.,verificado,PG-DT;MS-DATE
+PostgreSQL,SQL Server,time(p),time(p),,equivalente,no,Precisión igual o menor.,verificado,PG-DT;MS-TIME
+PostgreSQL,SQL Server,timestamp(p),datetime2(p),,equivalente,no,Precisión igual o menor.,verificado,PG-DT;MS-DT2
+PostgreSQL,SQL Server,timestamp(p),datetime2(p),fechas anteriores a 0001,con-perdida,no,El destino admite fechas desde el año 0001.,verificado,PG-DT;MS-DT2
+PostgreSQL,SQL Server,timestamptz(p),datetimeoffset(p),,equivalente,sí,Mismo instante; el destino exige un desplazamiento: hay que decidir cuál (UTC o el de la sesión).,verificado,PG-DT;MS-DTO
+PostgreSQL,SQL Server,interval,—,,sin-correspondencia,no,TIME no equivale a un intervalo; ningún tipo comprobado del destino lo representa.,verificado,PG-DT
+PostgreSQL,SQL Server,char(n),nchar(n),n ≤ 4.000,equivalente,sí,Unicode UTF-16; con caracteres suplementarios caben menos de n.,verificado,PG-CHAR;MS-NCHAR
+PostgreSQL,SQL Server,char(n),nvarchar(n | max),n > 4.000,equivalente,sí,nchar admite hasta 4.000: se pasa a nvarchar(max) y se pierde el relleno de longitud fija.,verificado,PG-CHAR;MS-NCHAR
+PostgreSQL,SQL Server,varchar(n),nvarchar(n | max),n ≤ 4.000,equivalente,sí,Unicode UTF-16; con caracteres suplementarios caben menos de n.,verificado,PG-CHAR;MS-NCHAR
+PostgreSQL,SQL Server,varchar(n),nvarchar(n | max),n > 4.000,equivalente,sí,Se pasa a nvarchar(max).,verificado,PG-CHAR;MS-NCHAR
+PostgreSQL,SQL Server,varchar / text,nvarchar(n | max),valor ≤ 2 GB,equivalente,sí,nvarchar(max) guarda Unicode (UTF-16).,verificado,PG-CHAR;MS-NCHAR
+PostgreSQL,SQL Server,bytea,varbinary(n | max),valor ≤ 2 GB,equivalente,no,varbinary(n) hasta 8.000 bytes o varbinary(max).,sin verificar,PG-BIN;MS-BIN
+PostgreSQL,SQL Server,uuid,uniqueidentifier,,equivalente,no,Mismo valor de 128 bits.,verificado,PG-UUID;MS-GUID
+PostgreSQL,SQL Server,json,json,,equivalente,no,Misma política de conservación del documento.,sin verificar,PG-JSON;MS-JSON
+PostgreSQL,SQL Server,jsonb,json,,equivalente,no,El destino conserva más información que el origen.,sin verificar,PG-JSON;MS-JSON
+PostgreSQL,SQL Server,money,money / smallmoney,,equivalente,sí,Ambos son tipos de moneda. En PostgreSQL la escala depende de lc_monetary y puede no ser 4.,verificado,PG-MONEY;MS-MONEY
+PostgreSQL,SQL Server,"arrays, enumerados, rangos, xml, geométricos y de red",—,,sin-correspondencia,sí,Tipos propios de PostgreSQL sin correspondencia comprobada en SQL Server.,sin verificar,
+PostgreSQL,MySQL,smallint,SMALLINT,,equivalente,no,Mismo rango.,verificado,PG-NUM;MY-INT
+PostgreSQL,MySQL,integer,INT,,equivalente,no,Mismo rango.,verificado,PG-NUM;MY-INT
+PostgreSQL,MySQL,bigint,BIGINT,,equivalente,no,Mismo rango.,verificado,PG-NUM;MY-INT
+PostgreSQL,MySQL,"numeric(p,s)","DECIMAL(M,D)",p ≤ 65 y s ≤ 30,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,PG-NUM;MY-NUMSYN
+PostgreSQL,MySQL,"numeric(p,s)","DECIMAL(M,D)",p > 65 o s > 30,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,PG-NUM;MY-NUMSYN
+PostgreSQL,MySQL,numeric (sin precisión),"DECIMAL(M,D)",,con-perdida,sí,"El origen no tiene tope declarado de dígitos; el destino exige precisión y escala (máximo 65,30).",verificado,PG-NUM;MY-NUMSYN
+PostgreSQL,MySQL,real,FLOAT,,equivalente,sí,Mismo tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,verificado,PG-NUM;MY-NUMSYN
+PostgreSQL,MySQL,double precision,DOUBLE,,equivalente,sí,Mismo tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,verificado,PG-NUM;MY-NUMSYN
+PostgreSQL,MySQL,boolean,BOOLEAN / BOOL,,equivalente,no,Valores 0 y 1.,verificado,PG-BOOL;MY-NUMSYN
+PostgreSQL,MySQL,date,DATE,fechas dentro de 1000–9999,equivalente,no,Rango del destino menor.,verificado,PG-DT;MY-DTSYN
+PostgreSQL,MySQL,date,DATE,fechas fuera de 1000–9999,con-perdida,no,Fechas fuera del rango del destino no son representables.,verificado,PG-DT;MY-DTSYN
+PostgreSQL,MySQL,time(p),TIME(fsp),,equivalente,sí,Precisión igual o menor. El destino admite además duraciones.,verificado,PG-DT;MY-DTSYN
+PostgreSQL,MySQL,timestamp(p),DATETIME(fsp),,equivalente,no,Precisión igual o menor.,verificado,PG-DT;MY-DT
+PostgreSQL,MySQL,timestamp(p),DATETIME(fsp),fechas anteriores a 1000,con-perdida,no,El destino admite fechas desde el año 1000.,verificado,PG-DT;MY-DT
+PostgreSQL,MySQL,timestamptz(p),TIMESTAMP(fsp),valores fuera del rango del destino,con-perdida,sí,TIMESTAMP del destino va de 1970 a 2038 (a 2106 desde MariaDB 11.5 comunidad).,verificado,PG-DT;MY-DT
+PostgreSQL,MySQL,interval,—,,sin-correspondencia,no,TIME no equivale a un intervalo; ningún tipo comprobado del destino lo representa.,verificado,PG-DT
+PostgreSQL,MySQL,char(n),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,verificado,PG-CHAR;MY-CHAR
+PostgreSQL,MySQL,char(n),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,PG-CHAR;MY-CHAR
+PostgreSQL,MySQL,varchar(n),VARCHAR(M),n ≤ 65535 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,PG-CHAR;MY-CHAR
+PostgreSQL,MySQL,varchar(n),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65535 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,PG-CHAR;MY-BLOB
+PostgreSQL,MySQL,varchar / text,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,valor ≤ 4 GB,equivalente,sí,"Se elige TEXT, MEDIUMTEXT o LONGTEXT según el tamaño esperado.",sin verificar,PG-CHAR;MY-BLOB
+PostgreSQL,MySQL,bytea,BINARY(M) / VARBINARY(M),n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,PG-BIN;MY-BLOB
+PostgreSQL,MySQL,bytea,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,PG-BIN;MY-BLOB
+PostgreSQL,MySQL,uuid,CHAR(36) o BINARY(16),,sin-correspondencia,sí,MySQL no tiene tipo UUID comprobado en esta fecha: hay que elegir entre CHAR(36) y BINARY(16).,verificado,PG-UUID
+PostgreSQL,MySQL,json,JSON,,con-perdida,no,"El destino normaliza: no conserva espacios ni, según el motor, el orden de claves o las claves duplicadas.",verificado,PG-JSON;MY-JSON
+PostgreSQL,MySQL,jsonb,JSON,,equivalente,sí,Ambos normalizan el documento (el criterio de orden de claves puede diferir).,verificado,PG-JSON;MY-JSON
+PostgreSQL,MySQL,money,"DECIMAL(M,D)",,equivalente,sí,"Se usa un decimal (p. ej. DECIMAL(19,4) para money de SQL Server). La escala del money de PostgreSQL depende de lc_monetary.",verificado,PG-MONEY;MY-NUMSYN
+PostgreSQL,MySQL,"arrays, enumerados, rangos, xml, geométricos y de red",—,,sin-correspondencia,sí,Tipos propios de PostgreSQL sin correspondencia comprobada en MySQL.,sin verificar,
+PostgreSQL,MariaDB,smallint,SMALLINT,,equivalente,no,Mismo rango.,sin verificar,PG-NUM;MA-TIPOS
+PostgreSQL,MariaDB,integer,INT,,equivalente,no,Mismo rango.,sin verificar,PG-NUM;MA-TIPOS
+PostgreSQL,MariaDB,bigint,BIGINT,,equivalente,no,Mismo rango.,sin verificar,PG-NUM;MA-TIPOS
+PostgreSQL,MariaDB,"numeric(p,s)","DECIMAL(M,D)",p ≤ 65 y s ≤ 38,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,PG-NUM;MA-DEC
+PostgreSQL,MariaDB,"numeric(p,s)","DECIMAL(M,D)",p > 65 o s > 38,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,PG-NUM;MA-DEC
+PostgreSQL,MariaDB,numeric (sin precisión),"DECIMAL(M,D)",,con-perdida,sí,"El origen no tiene tope declarado de dígitos; el destino exige precisión y escala (máximo 65,38).",verificado,PG-NUM;MA-DEC
+PostgreSQL,MariaDB,real,FLOAT / DOUBLE,,equivalente,sí,Destino de mayor tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,sin verificar,PG-NUM;MA-TIPOS
+PostgreSQL,MariaDB,double precision,FLOAT / DOUBLE,,equivalente,sí,Mismo tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,sin verificar,PG-NUM;MA-TIPOS
+PostgreSQL,MariaDB,boolean,BOOLEAN,,equivalente,no,Valores 0 y 1.,verificado,PG-BOOL;MA-BOOL
+PostgreSQL,MariaDB,date,DATE,fechas dentro de 1000–9999,equivalente,no,Rango del destino menor.,sin verificar,PG-DT;MA-TIPOS
+PostgreSQL,MariaDB,date,DATE,fechas fuera de 1000–9999,con-perdida,no,Fechas fuera del rango del destino no son representables.,sin verificar,PG-DT;MA-TIPOS
+PostgreSQL,MariaDB,time(p),TIME(p),,equivalente,sí,Precisión igual o menor. El destino admite además duraciones.,sin verificar,PG-DT;MA-TIPOS
+PostgreSQL,MariaDB,timestamp(p),DATETIME(p),,equivalente,no,Precisión igual o menor.,verificado,PG-DT;MA-DATETIME
+PostgreSQL,MariaDB,timestamp(p),DATETIME(p),fechas anteriores a 0001,con-perdida,no,El destino admite fechas desde el año 0001.,verificado,PG-DT;MA-DATETIME
+PostgreSQL,MariaDB,timestamptz(p),TIMESTAMP(p),valores fuera del rango del destino,con-perdida,sí,TIMESTAMP del destino va de 1970 a 2038 (a 2106 desde MariaDB 11.5 comunidad).,verificado,PG-DT;MA-TS
+PostgreSQL,MariaDB,interval,—,,sin-correspondencia,no,TIME no equivale a un intervalo; ningún tipo comprobado del destino lo representa.,verificado,PG-DT
+PostgreSQL,MariaDB,char(n),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,sin verificar,PG-CHAR;MA-TIPOS
+PostgreSQL,MariaDB,char(n),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,PG-CHAR;MA-VARCHAR
+PostgreSQL,MariaDB,varchar(n),VARCHAR(M),n ≤ 65532 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,PG-CHAR;MA-VARCHAR
+PostgreSQL,MariaDB,varchar(n),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65532 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,PG-CHAR;MA-TIPOS
+PostgreSQL,MariaDB,varchar / text,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,valor ≤ 4 GB,equivalente,sí,"Se elige TEXT, MEDIUMTEXT o LONGTEXT según el tamaño esperado.",sin verificar,PG-CHAR;MA-TIPOS
+PostgreSQL,MariaDB,bytea,BINARY / VARBINARY / BLOB,n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,PG-BIN;MA-TIPOS
+PostgreSQL,MariaDB,bytea,BINARY / VARBINARY / BLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,PG-BIN;MA-TIPOS
+PostgreSQL,MariaDB,uuid,UUID,,equivalente,no,Mismo valor de 128 bits.,verificado,PG-UUID;MA-UUID
+PostgreSQL,MariaDB,json,JSON,,equivalente,no,Misma política de conservación del documento.,verificado,PG-JSON;MA-JSON
+PostgreSQL,MariaDB,jsonb,JSON,,equivalente,no,El destino conserva más información que el origen.,verificado,PG-JSON;MA-JSON
+PostgreSQL,MariaDB,money,"DECIMAL(M,D)",,equivalente,sí,"Se usa un decimal (p. ej. DECIMAL(19,4) para money de SQL Server). La escala del money de PostgreSQL depende de lc_monetary.",verificado,PG-MONEY;MA-DEC
+PostgreSQL,MariaDB,"arrays, enumerados, rangos, xml, geométricos y de red",—,,sin-correspondencia,sí,Tipos propios de PostgreSQL sin correspondencia comprobada en MariaDB.,sin verificar,
+PostgreSQL,SQLite,smallint,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,integer,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,bigint,INTEGER,,equivalente,no,Mismo rango. SQLite no impone el rango por columna.,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,"numeric(p,s)",NUMERIC (afinidad),,con-perdida,no,SQLite no guarda decimales exactos: un valor no entero se guarda como REAL de 8 bytes y pierde precisión.,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,numeric (sin precisión),NUMERIC (afinidad),,con-perdida,no,SQLite no guarda decimales exactos: un valor no entero se guarda como REAL de 8 bytes y pierde precisión.,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,real,REAL,,equivalente,sí,Destino de mayor tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,double precision,REAL,,equivalente,sí,Mismo tamaño. NaN e infinitos del origen: el destino puede no admitirlos (sin verificar).,verificado,PG-NUM;SL-DT3
+PostgreSQL,SQLite,boolean,BOOLEAN declarado,,equivalente,no,Valores 0 y 1.,verificado,PG-BOOL;SL-DT3
+PostgreSQL,SQLite,date,TEXT (ISO 8601),,equivalente,sí,"SQLite no tiene tipo de fecha: la aplicación elige TEXT, REAL o INTEGER (datatype3 §2.2).",verificado,PG-DT
+PostgreSQL,SQLite,time(p),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de hora.,verificado,PG-DT
+PostgreSQL,SQLite,timestamp(p),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de fecha y hora.,verificado,PG-DT
+PostgreSQL,SQLite,timestamptz(p),TEXT (ISO 8601 con zona),,equivalente,sí,SQLite no tiene tipo de instante: la aplicación elige el formato.,verificado,PG-DT
+PostgreSQL,SQLite,interval,—,,sin-correspondencia,no,TIME no equivale a un intervalo; ningún tipo comprobado del destino lo representa.,verificado,PG-DT
+PostgreSQL,SQLite,char(n),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica. Se pierde el relleno de CHAR.,verificado,PG-CHAR;SL-DT3
+PostgreSQL,SQLite,varchar(n),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,verificado,PG-CHAR;SL-DT3
+PostgreSQL,SQLite,varchar / text,TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,verificado,PG-CHAR;SL-DT3
+PostgreSQL,SQLite,bytea,BLOB,,equivalente,no,La longitud declarada no se aplica en SQLite.,sin verificar,PG-BIN;SL-DT3
+PostgreSQL,SQLite,uuid,TEXT o BLOB,,sin-correspondencia,sí,SQLite no tiene tipo UUID: hay que elegir entre TEXT y BLOB.,verificado,PG-UUID
+PostgreSQL,SQLite,json,TEXT,,con-perdida,sí,SQLite no tiene tipo JSON comprobado: el documento pasa a TEXT y se pierde la validación.,verificado,PG-JSON
+PostgreSQL,SQLite,jsonb,TEXT,,con-perdida,sí,SQLite no tiene tipo JSON comprobado: el documento pasa a TEXT y se pierde la validación.,verificado,PG-JSON
+PostgreSQL,SQLite,money,NUMERIC (afinidad),,con-perdida,sí,SQLite no guarda decimales exactos.,verificado,PG-MONEY;SL-DT3
+PostgreSQL,SQLite,"arrays, enumerados, rangos, xml, geométricos y de red",—,,sin-correspondencia,sí,Tipos propios de PostgreSQL sin correspondencia comprobada en SQLite.,sin verificar,
+MySQL,SQL Server,TINYINT,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,SMALLINT,smallint,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,MEDIUMINT,int,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,INT,int,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,BIGINT,bigint,,equivalente,no,Mismo rango.,verificado,MY-INT;MS-INT
+MySQL,SQL Server,TINYINT UNSIGNED,tinyint,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,SMALLINT UNSIGNED,int,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,MEDIUMINT UNSIGNED,int,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MY-INT;MS-INT
+MySQL,SQL Server,INT UNSIGNED,bigint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;MS-INT
+MySQL,SQL Server,BIGINT UNSIGNED,"decimal(p,s) / numeric(p,s)",,equivalente,sí,Ningún entero del destino cubre 0 a 2^64−1: se usa un decimal de 20 dígitos y escala 0. Cambia la familia del tipo y la aritmética.,verificado,MY-INT;MS-DEC
+MySQL,SQL Server,"DECIMAL(M,D)","decimal(p,s) / numeric(p,s)",p ≤ 38 y s ≤ 38,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,MY-NUMSYN;MS-DEC
+MySQL,SQL Server,"DECIMAL(M,D)","decimal(p,s) / numeric(p,s)",p > 38 o s > 38,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,MY-NUMSYN;MS-DEC
+MySQL,SQL Server,FLOAT,real,,equivalente,no,Mismo tamaño.,sin verificar,MY-NUMSYN;MS-FLOAT
+MySQL,SQL Server,DOUBLE,float(n),,equivalente,no,Mismo tamaño.,verificado,MY-NUMSYN;MS-FLOAT
+MySQL,SQL Server,BOOLEAN / BOOL,bit,,con-perdida,sí,"El origen acepta cualquier entero (cero falso, no cero verdadero); el destino solo distingue dos valores y se perdería el entero original.",verificado,MY-NUMSYN;MS-BIT
+MySQL,SQL Server,BIT(M),—,,sin-correspondencia,sí,Cadena de bits sin tipo equivalente comprobado en el destino (BIT(1) podría ser un booleano).,verificado,MY-NUMSYN
+MySQL,SQL Server,DATE,date,,equivalente,no,Rango del destino igual o mayor.,verificado,MY-DTSYN;MS-DATE
+MySQL,SQL Server,TIME(fsp),time(p),,con-perdida,sí,El origen admite negativos y más de 24 h (duración); el destino solo guarda una hora del día.,verificado,MY-DTSYN;MS-TIME
+MySQL,SQL Server,DATETIME(fsp),datetime2(p),,equivalente,no,Precisión igual o menor.,verificado,MY-DT;MS-DT2
+MySQL,SQL Server,TIMESTAMP(fsp),datetimeoffset(p),,equivalente,sí,Mismo instante; el destino exige un desplazamiento: hay que decidir cuál (UTC o el de la sesión).,verificado,MY-DT;MS-DTO
+MySQL,SQL Server,CHAR(M),nchar(n),n ≤ 4.000,equivalente,sí,Unicode UTF-16; con caracteres suplementarios caben menos de n.,verificado,MY-CHAR;MS-NCHAR
+MySQL,SQL Server,CHAR(M),nvarchar(n | max),n > 4.000,equivalente,sí,nchar admite hasta 4.000: se pasa a nvarchar(max) y se pierde el relleno de longitud fija.,verificado,MY-CHAR;MS-NCHAR
+MySQL,SQL Server,VARCHAR(M),nvarchar(n | max),n ≤ 4.000,equivalente,sí,Unicode UTF-16; con caracteres suplementarios caben menos de n.,verificado,MY-CHAR;MS-NCHAR
+MySQL,SQL Server,VARCHAR(M),nvarchar(n | max),n > 4.000,equivalente,sí,Se pasa a nvarchar(max).,verificado,MY-CHAR;MS-NCHAR
+MySQL,SQL Server,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,nvarchar(n | max),valor ≤ 2 GB,equivalente,sí,nvarchar(max) guarda Unicode (UTF-16).,sin verificar,MY-BLOB;MS-NCHAR
+MySQL,SQL Server,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,nvarchar(n | max),LONGTEXT de más de 2 GB,con-perdida,no,El destino admite hasta 2 GB por valor.,sin verificar,MY-BLOB;MS-NCHAR
+MySQL,SQL Server,BINARY(M) / VARBINARY(M),varbinary(n | max),valor ≤ 2 GB,equivalente,no,varbinary(n) hasta 8.000 bytes o varbinary(max).,sin verificar,MY-BLOB;MS-BIN
+MySQL,SQL Server,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,varbinary(n | max),valor ≤ 2 GB,equivalente,no,varbinary(n) hasta 8.000 bytes o varbinary(max).,sin verificar,MY-BLOB;MS-BIN
+MySQL,SQL Server,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,varbinary(n | max),LONGBLOB de más de 2 GB,con-perdida,no,El máximo de varbinary(max) es de unos 2 GB (sin verificar).,sin verificar,MY-BLOB;MS-BIN
+MySQL,SQL Server,JSON,json,,equivalente,no,El destino conserva más información que el origen.,sin verificar,MY-JSON;MS-JSON
+MySQL,SQL Server,"YEAR, ENUM, SET, geométricos",—,,sin-correspondencia,sí,Tipos propios de MySQL sin correspondencia comprobada en SQL Server.,sin verificar,MY-DTSYN
+MySQL,PostgreSQL,TINYINT,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,SMALLINT,smallint,,equivalente,no,Mismo rango.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,MEDIUMINT,integer,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,INT,integer,,equivalente,no,Mismo rango.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,BIGINT,bigint,,equivalente,no,Mismo rango.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,TINYINT UNSIGNED,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,SMALLINT UNSIGNED,integer,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,MEDIUMINT UNSIGNED,integer,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,INT UNSIGNED,bigint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,BIGINT UNSIGNED,"numeric(p,s)",,equivalente,sí,Ningún entero del destino cubre 0 a 2^64−1: se usa un decimal de 20 dígitos y escala 0. Cambia la familia del tipo y la aritmética.,verificado,MY-INT;PG-NUM
+MySQL,PostgreSQL,"DECIMAL(M,D)","numeric(p,s)",,equivalente,no,Los topes del origen caben en el destino.,verificado,MY-NUMSYN;PG-NUM
+MySQL,PostgreSQL,FLOAT,real,,equivalente,no,Mismo tamaño.,verificado,MY-NUMSYN;PG-NUM
+MySQL,PostgreSQL,DOUBLE,double precision,,equivalente,no,Mismo tamaño.,verificado,MY-NUMSYN;PG-NUM
+MySQL,PostgreSQL,BOOLEAN / BOOL,boolean,,con-perdida,sí,"El origen acepta cualquier entero (cero falso, no cero verdadero); el destino solo distingue dos valores y se perdería el entero original.",verificado,MY-NUMSYN;PG-BOOL
+MySQL,PostgreSQL,BIT(M),—,,sin-correspondencia,sí,Cadena de bits sin tipo equivalente comprobado en el destino (BIT(1) podría ser un booleano).,verificado,MY-NUMSYN
+MySQL,PostgreSQL,DATE,date,,equivalente,no,Rango del destino igual o mayor.,verificado,MY-DTSYN;PG-DT
+MySQL,PostgreSQL,TIME(fsp),time(p),,con-perdida,sí,El origen admite negativos y más de 24 h (duración); el destino solo guarda una hora del día.,verificado,MY-DTSYN;PG-DT
+MySQL,PostgreSQL,DATETIME(fsp),timestamp(p),,equivalente,no,Precisión igual o menor.,verificado,MY-DT;PG-DT
+MySQL,PostgreSQL,TIMESTAMP(fsp),timestamptz(p),,equivalente,sí,Misma semántica de instante en UTC; el valor visible depende de la zona de la sesión del destino.,verificado,MY-DT;PG-DT
+MySQL,PostgreSQL,CHAR(M),char(n),,equivalente,sí,Relleno con espacios en ambos.,verificado,MY-CHAR;PG-CHAR
+MySQL,PostgreSQL,VARCHAR(M),varchar(n),n ≤ 10.485.760,equivalente,no,Mismo comportamiento.,verificado,MY-CHAR;PG-CHAR
+MySQL,PostgreSQL,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,varchar / text,valor ≤ 1 GB,equivalente,no,text guarda unos 1 GB por valor.,sin verificar,MY-BLOB;PG-CHAR
+MySQL,PostgreSQL,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,varchar / text,valor > 1 GB,con-perdida,no,PostgreSQL almacena unos 1 GB como máximo por valor.,sin verificar,MY-BLOB;PG-CHAR
+MySQL,PostgreSQL,BINARY(M) / VARBINARY(M),bytea,,equivalente,no,bytea no admite longitud declarada: se pierde el tope n del origen.,sin verificar,MY-BLOB;PG-BIN
+MySQL,PostgreSQL,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,bytea,,equivalente,no,,sin verificar,MY-BLOB;PG-BIN
+MySQL,PostgreSQL,JSON,json,,equivalente,no,El destino conserva más información que el origen.,verificado,MY-JSON;PG-JSON
+MySQL,PostgreSQL,JSON,jsonb,,equivalente,sí,Ambos normalizan el documento (el criterio de orden de claves puede diferir).,verificado,MY-JSON;PG-JSON
+MySQL,PostgreSQL,"YEAR, ENUM, SET, geométricos",—,,sin-correspondencia,sí,Tipos propios de MySQL sin correspondencia comprobada en PostgreSQL.,sin verificar,MY-DTSYN
+MySQL,MariaDB,TINYINT,TINYINT,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,SMALLINT,SMALLINT,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,MEDIUMINT,MEDIUMINT,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,INT,INT,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,BIGINT,BIGINT,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,TINYINT UNSIGNED,TINYINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,SMALLINT UNSIGNED,SMALLINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,MEDIUMINT UNSIGNED,MEDIUMINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,INT UNSIGNED,INT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,BIGINT UNSIGNED,BIGINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MY-INT;MA-TIPOS
+MySQL,MariaDB,"DECIMAL(M,D)","DECIMAL(M,D)",,equivalente,no,Los topes del origen caben en el destino.,verificado,MY-NUMSYN;MA-DEC
+MySQL,MariaDB,FLOAT,FLOAT / DOUBLE,,equivalente,no,Destino de mayor tamaño.,sin verificar,MY-NUMSYN;MA-TIPOS
+MySQL,MariaDB,DOUBLE,FLOAT / DOUBLE,,equivalente,no,Mismo tamaño.,sin verificar,MY-NUMSYN;MA-TIPOS
+MySQL,MariaDB,BOOLEAN / BOOL,BOOLEAN,,equivalente,no,Misma semántica de entero.,verificado,MY-NUMSYN;MA-BOOL
+MySQL,MariaDB,BIT(M),—,,sin-correspondencia,sí,Cadena de bits sin tipo equivalente comprobado en el destino (BIT(1) podría ser un booleano).,verificado,MY-NUMSYN
+MySQL,MariaDB,DATE,DATE,,equivalente,no,Rango del destino igual o mayor.,sin verificar,MY-DTSYN;MA-TIPOS
+MySQL,MariaDB,TIME(fsp),TIME(p),,equivalente,sí,Precisión igual o menor. El destino admite además duraciones.,sin verificar,MY-DTSYN;MA-TIPOS
+MySQL,MariaDB,DATETIME(fsp),DATETIME(p),,equivalente,no,Precisión igual o menor.,verificado,MY-DT;MA-DATETIME
+MySQL,MariaDB,TIMESTAMP(fsp),TIMESTAMP(p),,equivalente,sí,Misma semántica de instante en UTC; el valor visible depende de la zona de la sesión del destino.,verificado,MY-DT;MA-TS
+MySQL,MariaDB,CHAR(M),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,sin verificar,MY-CHAR;MA-TIPOS
+MySQL,MariaDB,CHAR(M),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,verificado,MY-CHAR;MA-VARCHAR
+MySQL,MariaDB,VARCHAR(M),VARCHAR(M),n ≤ 65532 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,MY-CHAR;MA-VARCHAR
+MySQL,MariaDB,VARCHAR(M),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65532 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,MY-CHAR;MA-TIPOS
+MySQL,MariaDB,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,valor ≤ 4 GB,equivalente,sí,"Se elige TEXT, MEDIUMTEXT o LONGTEXT según el tamaño esperado.",sin verificar,MY-BLOB;MA-TIPOS
+MySQL,MariaDB,BINARY(M) / VARBINARY(M),BINARY / VARBINARY / BLOB,n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MY-BLOB;MA-TIPOS
+MySQL,MariaDB,BINARY(M) / VARBINARY(M),BINARY / VARBINARY / BLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MY-BLOB;MA-TIPOS
+MySQL,MariaDB,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,BINARY / VARBINARY / BLOB,n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MY-BLOB;MA-TIPOS
+MySQL,MariaDB,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,BINARY / VARBINARY / BLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MY-BLOB;MA-TIPOS
+MySQL,MariaDB,JSON,JSON,,equivalente,no,El destino conserva más información que el origen.,verificado,MY-JSON;MA-JSON
+MySQL,MariaDB,"YEAR, ENUM, SET, geométricos",—,,sin-correspondencia,sí,Tipos propios de MySQL sin correspondencia comprobada en MariaDB.,sin verificar,MY-DTSYN
+MySQL,SQLite,TINYINT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,SMALLINT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,MEDIUMINT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,INT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,BIGINT,INTEGER,,equivalente,no,Mismo rango. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,TINYINT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,SMALLINT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,MEDIUMINT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,INT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,BIGINT UNSIGNED,NUMERIC (afinidad),valores > 2^63−1,con-perdida,sí,INTEGER de SQLite es de 64 bits con signo; un valor mayor se guarda como REAL y pierde precisión.,verificado,MY-INT;SL-DT3
+MySQL,SQLite,"DECIMAL(M,D)",NUMERIC (afinidad),,con-perdida,no,SQLite no guarda decimales exactos: un valor no entero se guarda como REAL de 8 bytes y pierde precisión.,verificado,MY-NUMSYN;SL-DT3
+MySQL,SQLite,FLOAT,REAL,,equivalente,no,Destino de mayor tamaño.,verificado,MY-NUMSYN;SL-DT3
+MySQL,SQLite,DOUBLE,REAL,,equivalente,no,Mismo tamaño.,verificado,MY-NUMSYN;SL-DT3
+MySQL,SQLite,BOOLEAN / BOOL,BOOLEAN declarado,,equivalente,no,Misma semántica de entero.,verificado,MY-NUMSYN;SL-DT3
+MySQL,SQLite,BIT(M),—,,sin-correspondencia,sí,Cadena de bits sin tipo equivalente comprobado en el destino (BIT(1) podría ser un booleano).,verificado,MY-NUMSYN
+MySQL,SQLite,DATE,TEXT (ISO 8601),,equivalente,sí,"SQLite no tiene tipo de fecha: la aplicación elige TEXT, REAL o INTEGER (datatype3 §2.2).",verificado,MY-DTSYN
+MySQL,SQLite,TIME(fsp),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de hora.,verificado,MY-DTSYN
+MySQL,SQLite,DATETIME(fsp),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de fecha y hora.,verificado,MY-DT
+MySQL,SQLite,TIMESTAMP(fsp),TEXT (ISO 8601 con zona),,equivalente,sí,SQLite no tiene tipo de instante: la aplicación elige el formato.,verificado,MY-DT
+MySQL,SQLite,CHAR(M),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica. Se pierde el relleno de CHAR.,verificado,MY-CHAR;SL-DT3
+MySQL,SQLite,VARCHAR(M),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,verificado,MY-CHAR;SL-DT3
+MySQL,SQLite,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,sin verificar,MY-BLOB;SL-DT3
+MySQL,SQLite,BINARY(M) / VARBINARY(M),BLOB,,equivalente,no,La longitud declarada no se aplica en SQLite.,sin verificar,MY-BLOB;SL-DT3
+MySQL,SQLite,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,BLOB,,equivalente,no,La longitud declarada no se aplica en SQLite.,sin verificar,MY-BLOB;SL-DT3
+MySQL,SQLite,JSON,TEXT,,con-perdida,sí,SQLite no tiene tipo JSON comprobado: el documento pasa a TEXT y se pierde la validación.,verificado,MY-JSON
+MySQL,SQLite,"YEAR, ENUM, SET, geométricos",—,,sin-correspondencia,sí,Tipos propios de MySQL sin correspondencia comprobada en SQLite.,sin verificar,MY-DTSYN
+MariaDB,SQL Server,TINYINT,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,SMALLINT,smallint,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,MEDIUMINT,int,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,INT,int,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,BIGINT,bigint,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,TINYINT UNSIGNED,tinyint,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,SMALLINT UNSIGNED,int,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,MEDIUMINT UNSIGNED,int,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,INT UNSIGNED,bigint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;MS-INT
+MariaDB,SQL Server,BIGINT UNSIGNED,"decimal(p,s) / numeric(p,s)",,equivalente,sí,Ningún entero del destino cubre 0 a 2^64−1: se usa un decimal de 20 dígitos y escala 0. Cambia la familia del tipo y la aritmética.,sin verificar,MA-TIPOS;MS-DEC
+MariaDB,SQL Server,"DECIMAL(M,D)","decimal(p,s) / numeric(p,s)",p ≤ 38 y s ≤ 38,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,MA-DEC;MS-DEC
+MariaDB,SQL Server,"DECIMAL(M,D)","decimal(p,s) / numeric(p,s)",p > 38 o s > 38,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,MA-DEC;MS-DEC
+MariaDB,SQL Server,FLOAT / DOUBLE,float(n),,equivalente,no,Mismo tamaño.,sin verificar,MA-TIPOS;MS-FLOAT
+MariaDB,SQL Server,BOOLEAN,bit,,con-perdida,sí,"El origen acepta cualquier entero (cero falso, no cero verdadero); el destino solo distingue dos valores y se perdería el entero original.",verificado,MA-BOOL;MS-BIT
+MariaDB,SQL Server,DATE,date,,equivalente,no,Rango del destino igual o mayor.,sin verificar,MA-TIPOS;MS-DATE
+MariaDB,SQL Server,TIME(p),time(p),,con-perdida,sí,El origen admite negativos y más de 24 h (duración); el destino solo guarda una hora del día.,sin verificar,MA-TIPOS;MS-TIME
+MariaDB,SQL Server,DATETIME(p),datetime2(p),,equivalente,no,Precisión igual o menor.,verificado,MA-DATETIME;MS-DT2
+MariaDB,SQL Server,TIMESTAMP(p),datetimeoffset(p),,equivalente,sí,Mismo instante; el destino exige un desplazamiento: hay que decidir cuál (UTC o el de la sesión).,verificado,MA-TS;MS-DTO
+MariaDB,SQL Server,CHAR(M),nchar(n),n ≤ 4.000,equivalente,sí,Unicode UTF-16; con caracteres suplementarios caben menos de n.,sin verificar,MA-TIPOS;MS-NCHAR
+MariaDB,SQL Server,CHAR(M),nvarchar(n | max),n > 4.000,equivalente,sí,nchar admite hasta 4.000: se pasa a nvarchar(max) y se pierde el relleno de longitud fija.,sin verificar,MA-TIPOS;MS-NCHAR
+MariaDB,SQL Server,VARCHAR(M),nvarchar(n | max),n ≤ 4.000,equivalente,sí,Unicode UTF-16; con caracteres suplementarios caben menos de n.,verificado,MA-VARCHAR;MS-NCHAR
+MariaDB,SQL Server,VARCHAR(M),nvarchar(n | max),n > 4.000,equivalente,sí,Se pasa a nvarchar(max).,verificado,MA-VARCHAR;MS-NCHAR
+MariaDB,SQL Server,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,nvarchar(n | max),valor ≤ 2 GB,equivalente,sí,nvarchar(max) guarda Unicode (UTF-16).,sin verificar,MA-TIPOS;MS-NCHAR
+MariaDB,SQL Server,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,nvarchar(n | max),LONGTEXT de más de 2 GB,con-perdida,no,El destino admite hasta 2 GB por valor.,sin verificar,MA-TIPOS;MS-NCHAR
+MariaDB,SQL Server,BINARY / VARBINARY / BLOB,varbinary(n | max),valor ≤ 2 GB,equivalente,no,varbinary(n) hasta 8.000 bytes o varbinary(max).,sin verificar,MA-TIPOS;MS-BIN
+MariaDB,SQL Server,UUID,uniqueidentifier,,equivalente,no,Mismo valor de 128 bits.,verificado,MA-UUID;MS-GUID
+MariaDB,SQL Server,JSON,json,,equivalente,no,Misma política de conservación del documento.,sin verificar,MA-JSON;MS-JSON
+MariaDB,SQL Server,"ENUM, SET, SEQUENCE, geométricos",—,,sin-correspondencia,sí,Tipos propios de MariaDB sin correspondencia comprobada en SQL Server.,sin verificar,
+MariaDB,PostgreSQL,TINYINT,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,SMALLINT,smallint,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,MEDIUMINT,integer,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,INT,integer,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,BIGINT,bigint,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,TINYINT UNSIGNED,smallint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,SMALLINT UNSIGNED,integer,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,MEDIUMINT UNSIGNED,integer,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,INT UNSIGNED,bigint,,equivalente,no,Destino de rango mayor: se amplía sin perder valores.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,BIGINT UNSIGNED,"numeric(p,s)",,equivalente,sí,Ningún entero del destino cubre 0 a 2^64−1: se usa un decimal de 20 dígitos y escala 0. Cambia la familia del tipo y la aritmética.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,"DECIMAL(M,D)","numeric(p,s)",,equivalente,no,Los topes del origen caben en el destino.,verificado,MA-DEC;PG-NUM
+MariaDB,PostgreSQL,FLOAT / DOUBLE,double precision,,equivalente,no,Mismo tamaño.,sin verificar,MA-TIPOS;PG-NUM
+MariaDB,PostgreSQL,BOOLEAN,boolean,,con-perdida,sí,"El origen acepta cualquier entero (cero falso, no cero verdadero); el destino solo distingue dos valores y se perdería el entero original.",verificado,MA-BOOL;PG-BOOL
+MariaDB,PostgreSQL,DATE,date,,equivalente,no,Rango del destino igual o mayor.,sin verificar,MA-TIPOS;PG-DT
+MariaDB,PostgreSQL,TIME(p),time(p),,con-perdida,sí,El origen admite negativos y más de 24 h (duración); el destino solo guarda una hora del día.,sin verificar,MA-TIPOS;PG-DT
+MariaDB,PostgreSQL,DATETIME(p),timestamp(p),,equivalente,no,Precisión igual o menor.,verificado,MA-DATETIME;PG-DT
+MariaDB,PostgreSQL,TIMESTAMP(p),timestamptz(p),,equivalente,sí,Misma semántica de instante en UTC; el valor visible depende de la zona de la sesión del destino.,verificado,MA-TS;PG-DT
+MariaDB,PostgreSQL,CHAR(M),char(n),,equivalente,sí,Relleno con espacios en ambos.,sin verificar,MA-TIPOS;PG-CHAR
+MariaDB,PostgreSQL,VARCHAR(M),varchar(n),n ≤ 10.485.760,equivalente,no,Mismo comportamiento.,verificado,MA-VARCHAR;PG-CHAR
+MariaDB,PostgreSQL,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,varchar / text,valor ≤ 1 GB,equivalente,no,text guarda unos 1 GB por valor.,sin verificar,MA-TIPOS;PG-CHAR
+MariaDB,PostgreSQL,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,varchar / text,valor > 1 GB,con-perdida,no,PostgreSQL almacena unos 1 GB como máximo por valor.,sin verificar,MA-TIPOS;PG-CHAR
+MariaDB,PostgreSQL,BINARY / VARBINARY / BLOB,bytea,,equivalente,no,bytea no admite longitud declarada: se pierde el tope n del origen.,sin verificar,MA-TIPOS;PG-BIN
+MariaDB,PostgreSQL,UUID,uuid,,equivalente,no,Mismo valor de 128 bits.,verificado,MA-UUID;PG-UUID
+MariaDB,PostgreSQL,JSON,json,,equivalente,no,Misma política de conservación del documento.,verificado,MA-JSON;PG-JSON
+MariaDB,PostgreSQL,JSON,jsonb,,con-perdida,no,"El destino normaliza: no conserva espacios ni, según el motor, el orden de claves o las claves duplicadas.",verificado,MA-JSON;PG-JSON
+MariaDB,PostgreSQL,"ENUM, SET, SEQUENCE, geométricos",—,,sin-correspondencia,sí,Tipos propios de MariaDB sin correspondencia comprobada en PostgreSQL.,sin verificar,
+MariaDB,MySQL,TINYINT,TINYINT,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,SMALLINT,SMALLINT,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,MEDIUMINT,MEDIUMINT,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,INT,INT,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,BIGINT,BIGINT,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,TINYINT UNSIGNED,TINYINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,SMALLINT UNSIGNED,SMALLINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,MEDIUMINT UNSIGNED,MEDIUMINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,INT UNSIGNED,INT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,BIGINT UNSIGNED,BIGINT UNSIGNED,,equivalente,no,Mismo rango.,sin verificar,MA-TIPOS;MY-INT
+MariaDB,MySQL,"DECIMAL(M,D)","DECIMAL(M,D)",p ≤ 65 y s ≤ 30,equivalente,no,Equivalente si la precisión y la escala declaradas caben en el destino.,verificado,MA-DEC;MY-NUMSYN
+MariaDB,MySQL,"DECIMAL(M,D)","DECIMAL(M,D)",p > 65 o s > 30,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,MA-DEC;MY-NUMSYN
+MariaDB,MySQL,FLOAT / DOUBLE,DOUBLE,,equivalente,no,Mismo tamaño.,sin verificar,MA-TIPOS;MY-NUMSYN
+MariaDB,MySQL,BOOLEAN,BOOLEAN / BOOL,,equivalente,no,Misma semántica de entero.,verificado,MA-BOOL;MY-NUMSYN
+MariaDB,MySQL,DATE,DATE,,equivalente,no,Rango del destino igual o mayor. El rango «admitido» de MySQL no garantiza valores anteriores.,sin verificar,MA-TIPOS;MY-DTSYN
+MariaDB,MySQL,TIME(p),TIME(fsp),,equivalente,sí,Precisión igual o menor. El destino admite además duraciones.,sin verificar,MA-TIPOS;MY-DTSYN
+MariaDB,MySQL,DATETIME(p),DATETIME(fsp),,equivalente,no,Precisión igual o menor.,verificado,MA-DATETIME;MY-DT
+MariaDB,MySQL,DATETIME(p),DATETIME(fsp),fechas anteriores a 1000,con-perdida,no,El destino admite fechas desde el año 1000.,verificado,MA-DATETIME;MY-DT
+MariaDB,MySQL,TIMESTAMP(p),TIMESTAMP(fsp),,equivalente,sí,Misma semántica de instante en UTC; el valor visible depende de la zona de la sesión del destino.,verificado,MA-TS;MY-DT
+MariaDB,MySQL,CHAR(M),CHAR(M),n ≤ 255,equivalente,sí,El destino elimina los espacios finales al leer CHAR; otros motores los tratan de otro modo.,sin verificar,MA-TIPOS;MY-CHAR
+MariaDB,MySQL,CHAR(M),VARCHAR(M),n > 255,equivalente,sí,CHAR no admite más de 255: se pasa a VARCHAR y se pierde el relleno.,sin verificar,MA-TIPOS;MY-CHAR
+MariaDB,MySQL,VARCHAR(M),VARCHAR(M),n ≤ 65535 y fila ≤ 65.535 bytes,equivalente,sí,El tope real depende del tamaño de fila compartido y del juego de caracteres.,verificado,MA-VARCHAR;MY-CHAR
+MariaDB,MySQL,VARCHAR(M),TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,n > 65535 o fila excedida,equivalente,sí,"Se pasa a TEXT, MEDIUMTEXT o LONGTEXT.",sin verificar,MA-VARCHAR;MY-BLOB
+MariaDB,MySQL,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,valor ≤ 4 GB,equivalente,sí,"Se elige TEXT, MEDIUMTEXT o LONGTEXT según el tamaño esperado.",sin verificar,MA-TIPOS;MY-BLOB
+MariaDB,MySQL,BINARY / VARBINARY / BLOB,BINARY(M) / VARBINARY(M),n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,MA-TIPOS;MY-BLOB
+MariaDB,MySQL,BINARY / VARBINARY / BLOB,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,MA-TIPOS;MY-BLOB
+MariaDB,MySQL,UUID,CHAR(36) o BINARY(16),,sin-correspondencia,sí,MySQL no tiene tipo UUID comprobado en esta fecha: hay que elegir entre CHAR(36) y BINARY(16).,verificado,MA-UUID
+MariaDB,MySQL,JSON,JSON,,con-perdida,no,"El destino normaliza: no conserva espacios ni, según el motor, el orden de claves o las claves duplicadas.",verificado,MA-JSON;MY-JSON
+MariaDB,MySQL,"ENUM, SET, SEQUENCE, geométricos",—,,sin-correspondencia,sí,Tipos propios de MariaDB sin correspondencia comprobada en MySQL.,sin verificar,
+MariaDB,SQLite,TINYINT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,SMALLINT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,MEDIUMINT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,INT,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,BIGINT,INTEGER,,equivalente,no,Mismo rango. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,TINYINT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,SMALLINT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,MEDIUMINT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,INT UNSIGNED,INTEGER,,equivalente,no,Destino de rango mayor: se amplía sin perder valores. SQLite no impone el rango por columna.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,BIGINT UNSIGNED,NUMERIC (afinidad),valores > 2^63−1,con-perdida,sí,INTEGER de SQLite es de 64 bits con signo; un valor mayor se guarda como REAL y pierde precisión.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,"DECIMAL(M,D)",NUMERIC (afinidad),,con-perdida,no,SQLite no guarda decimales exactos: un valor no entero se guarda como REAL de 8 bytes y pierde precisión.,verificado,MA-DEC;SL-DT3
+MariaDB,SQLite,FLOAT / DOUBLE,REAL,,equivalente,no,Mismo tamaño.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,BOOLEAN,BOOLEAN declarado,,equivalente,no,Misma semántica de entero.,verificado,MA-BOOL;SL-DT3
+MariaDB,SQLite,DATE,TEXT (ISO 8601),,equivalente,sí,"SQLite no tiene tipo de fecha: la aplicación elige TEXT, REAL o INTEGER (datatype3 §2.2).",sin verificar,MA-TIPOS
+MariaDB,SQLite,TIME(p),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de hora.,sin verificar,MA-TIPOS
+MariaDB,SQLite,DATETIME(p),TEXT (ISO 8601),,equivalente,sí,SQLite no tiene tipo de fecha y hora.,verificado,MA-DATETIME
+MariaDB,SQLite,TIMESTAMP(p),TEXT (ISO 8601 con zona),,equivalente,sí,SQLite no tiene tipo de instante: la aplicación elige el formato.,verificado,MA-TS
+MariaDB,SQLite,CHAR(M),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica. Se pierde el relleno de CHAR.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,VARCHAR(M),TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,verificado,MA-VARCHAR;SL-DT3
+MariaDB,SQLite,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,TEXT,,equivalente,no,Los datos se conservan; la longitud declarada no se aplica.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,BINARY / VARBINARY / BLOB,BLOB,,equivalente,no,La longitud declarada no se aplica en SQLite.,sin verificar,MA-TIPOS;SL-DT3
+MariaDB,SQLite,UUID,TEXT o BLOB,,sin-correspondencia,sí,SQLite no tiene tipo UUID: hay que elegir entre TEXT y BLOB.,verificado,MA-UUID
+MariaDB,SQLite,JSON,TEXT,,con-perdida,sí,SQLite no tiene tipo JSON comprobado: el documento pasa a TEXT y se pierde la validación.,verificado,MA-JSON
+MariaDB,SQLite,"ENUM, SET, SEQUENCE, geométricos",—,,sin-correspondencia,sí,Tipos propios de MariaDB sin correspondencia comprobada en SQLite.,sin verificar,
+SQLite,SQL Server,INTEGER,bigint,,equivalente,sí,Mismo rango. Tipado dinámico en el origen: la declaración no garantiza que todos los valores sean enteros.,verificado,SL-DT3;MS-INT
+SQLite,SQL Server,NUMERIC (afinidad),"decimal(p,s) / numeric(p,s)",,con-perdida,sí,Los valores no tienen precisión ni escala declaradas; hay que elegirlas y pueden ser enteros o REAL.,verificado,SL-DT3;MS-DEC
+SQLite,SQL Server,REAL,float(n),,equivalente,no,Mismo tamaño.,verificado,SL-DT3;MS-FLOAT
+SQLite,SQL Server,BOOLEAN declarado,bit,,con-perdida,sí,"El origen acepta cualquier entero (cero falso, no cero verdadero); el destino solo distingue dos valores y se perdería el entero original.",verificado,SL-DT3;MS-BIT
+SQLite,SQL Server,DATE/DATETIME/TIMESTAMP declarados,date,,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;MS-DATE
+SQLite,SQL Server,DATE/DATETIME/TIMESTAMP declarados,datetime2(p),,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;MS-DT2
+SQLite,SQL Server,TEXT,nvarchar(n | max),valor ≤ 2 GB,equivalente,sí,nvarchar(max) guarda Unicode (UTF-16).,verificado,SL-DT3;MS-NCHAR
+SQLite,SQL Server,BLOB,varbinary(n | max),valor ≤ 2 GB,equivalente,no,varbinary(n) hasta 8.000 bytes o varbinary(max).,sin verificar,SL-DT3;MS-BIN
+SQLite,SQL Server,"UUID, JSON y otros nombres declarados",—,,sin-correspondencia,sí,Tipos propios de SQLite sin correspondencia comprobada en SQL Server.,sin verificar,SL-DT3
+SQLite,PostgreSQL,INTEGER,bigint,,equivalente,sí,Mismo rango. Tipado dinámico en el origen: la declaración no garantiza que todos los valores sean enteros.,verificado,SL-DT3;PG-NUM
+SQLite,PostgreSQL,NUMERIC (afinidad),"numeric(p,s)",,con-perdida,sí,Los valores no tienen precisión ni escala declaradas; hay que elegirlas y pueden ser enteros o REAL.,verificado,SL-DT3;PG-NUM
+SQLite,PostgreSQL,REAL,double precision,,equivalente,no,Mismo tamaño.,verificado,SL-DT3;PG-NUM
+SQLite,PostgreSQL,BOOLEAN declarado,boolean,,con-perdida,sí,"El origen acepta cualquier entero (cero falso, no cero verdadero); el destino solo distingue dos valores y se perdería el entero original.",verificado,SL-DT3;PG-BOOL
+SQLite,PostgreSQL,DATE/DATETIME/TIMESTAMP declarados,date,,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;PG-DT
+SQLite,PostgreSQL,DATE/DATETIME/TIMESTAMP declarados,timestamp(p),,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;PG-DT
+SQLite,PostgreSQL,TEXT,varchar / text,valor ≤ 1 GB,equivalente,no,text guarda unos 1 GB por valor.,verificado,SL-DT3;PG-CHAR
+SQLite,PostgreSQL,BLOB,bytea,,equivalente,no,,sin verificar,SL-DT3;PG-BIN
+SQLite,PostgreSQL,"UUID, JSON y otros nombres declarados",—,,sin-correspondencia,sí,Tipos propios de SQLite sin correspondencia comprobada en PostgreSQL.,sin verificar,SL-DT3
+SQLite,MySQL,INTEGER,BIGINT,,equivalente,sí,Mismo rango. Tipado dinámico en el origen: la declaración no garantiza que todos los valores sean enteros.,verificado,SL-DT3;MY-INT
+SQLite,MySQL,NUMERIC (afinidad),"DECIMAL(M,D)",,con-perdida,sí,Los valores no tienen precisión ni escala declaradas; hay que elegirlas y pueden ser enteros o REAL.,verificado,SL-DT3;MY-NUMSYN
+SQLite,MySQL,REAL,DOUBLE,,equivalente,no,Mismo tamaño.,verificado,SL-DT3;MY-NUMSYN
+SQLite,MySQL,BOOLEAN declarado,BOOLEAN / BOOL,,equivalente,no,Misma semántica de entero.,verificado,SL-DT3;MY-NUMSYN
+SQLite,MySQL,DATE/DATETIME/TIMESTAMP declarados,DATE,,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;MY-DTSYN
+SQLite,MySQL,DATE/DATETIME/TIMESTAMP declarados,DATETIME(fsp),,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;MY-DT
+SQLite,MySQL,TEXT,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,valor ≤ 4 GB,equivalente,sí,"Se elige TEXT, MEDIUMTEXT o LONGTEXT según el tamaño esperado.",sin verificar,SL-DT3;MY-BLOB
+SQLite,MySQL,BLOB,BINARY(M) / VARBINARY(M),n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,SL-DT3;MY-BLOB
+SQLite,MySQL,BLOB,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,SL-DT3;MY-BLOB
+SQLite,MySQL,"UUID, JSON y otros nombres declarados",—,,sin-correspondencia,sí,Tipos propios de SQLite sin correspondencia comprobada en MySQL.,sin verificar,SL-DT3
+SQLite,MariaDB,INTEGER,BIGINT,,equivalente,sí,Mismo rango. Tipado dinámico en el origen: la declaración no garantiza que todos los valores sean enteros.,sin verificar,SL-DT3;MA-TIPOS
+SQLite,MariaDB,NUMERIC (afinidad),"DECIMAL(M,D)",,con-perdida,sí,Los valores no tienen precisión ni escala declaradas; hay que elegirlas y pueden ser enteros o REAL.,verificado,SL-DT3;MA-DEC
+SQLite,MariaDB,REAL,FLOAT / DOUBLE,,equivalente,no,Mismo tamaño.,sin verificar,SL-DT3;MA-TIPOS
+SQLite,MariaDB,BOOLEAN declarado,BOOLEAN,,equivalente,no,Misma semántica de entero.,verificado,SL-DT3;MA-BOOL
+SQLite,MariaDB,DATE/DATETIME/TIMESTAMP declarados,DATE,,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",sin verificar,SL-DT3;MA-TIPOS
+SQLite,MariaDB,DATE/DATETIME/TIMESTAMP declarados,DATETIME(p),,con-perdida,sí,"El contenido declarado como fecha puede ser TEXT, REAL o INTEGER: hay que confirmar el formato antes de convertir.",verificado,SL-DT3;MA-DATETIME
+SQLite,MariaDB,TEXT,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,valor ≤ 4 GB,equivalente,sí,"Se elige TEXT, MEDIUMTEXT o LONGTEXT según el tamaño esperado.",sin verificar,SL-DT3;MA-TIPOS
+SQLite,MariaDB,BLOB,BINARY / VARBINARY / BLOB,n ≤ 65.535,equivalente,no,VARBINARY o BLOB según el tamaño.,sin verificar,SL-DT3;MA-TIPOS
+SQLite,MariaDB,BLOB,BINARY / VARBINARY / BLOB,tamaño mayor,equivalente,no,Se elige el BLOB que cubra el tamaño esperado.,sin verificar,SL-DT3;MA-TIPOS
+SQLite,MariaDB,"UUID, JSON y otros nombres declarados",—,,sin-correspondencia,sí,Tipos propios de SQLite sin correspondencia comprobada en MariaDB.,sin verificar,SL-DT3

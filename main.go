@@ -63,6 +63,7 @@ func init() {
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
+	application.RegisterEvent[services.RendimientoModoEventoDTO](services.EventoRendimientoModo)
 	application.RegisterEvent[services.MenuAccionEventoDTO](services.EventoMenuAccion)
 	application.RegisterEvent[services.ConexionEstadoEventoDTO](services.EventoConexionEstado)
 	application.RegisterEvent[services.ConexionAvisoEventoDTO](services.EventoConexionAviso)
@@ -269,6 +270,7 @@ func ejecutar() error {
 		application.NewService(c.Distribucion),
 		application.NewService(c.IngenieriaInversa),
 		application.NewService(c.Avisos),
+		application.NewService(c.Rendimiento),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

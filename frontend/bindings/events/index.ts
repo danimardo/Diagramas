@@ -84,6 +84,11 @@ export const RecuperacionPendiente = "recuperacion:pendiente";
 export const RegistroEstado = "registro:estado";
 
 /**
+ * Name of the custom event "rendimiento:modo".
+ */
+export const RendimientoModo = "rendimiento:modo";
+
+/**
  * Name of the custom event "sistema:apariencia".
  */
 export const SistemaApariencia = "sistema:apariencia";

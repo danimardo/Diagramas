@@ -1212,6 +1212,15 @@ export interface MenuAccionEventoDTO {
 }
 
 /**
+ * ModoRendimientoDTO es el estado del modo. Inactivo: motivo y desde vacíos.
+ */
+export interface ModoRendimientoDTO {
+    "activo": boolean;
+    "motivo"?: string;
+    "desde"?: string;
+}
+
+/**
  * MotorDTO identifica el motor que produjo la escena.
  */
 export interface MotorDTO {
@@ -1231,6 +1240,14 @@ export interface MotorPlantUMLDTO {
      */
     "estado": string;
     "motivo"?: string;
+}
+
+/**
+ * MuestraFpsDTO es una muestra de FPS del lienzo: instante RFC 3339 y FPS.
+ */
+export interface MuestraFpsDTO {
+    "instante": string;
+    "fps": number;
 }
 
 /**
@@ -1757,6 +1774,16 @@ export interface RelacionLogicaDTO {
 export interface RelocalizarDTO {
     "documentoId": string;
     "ruta": string;
+}
+
+/**
+ * RendimientoModoEventoDTO es la carga de rendimiento:modo.
+ */
+export interface RendimientoModoEventoDTO {
+    "documentoId": string;
+    "activo": boolean;
+    "motivo"?: string;
+    "desde"?: string;
 }
 
 /**
