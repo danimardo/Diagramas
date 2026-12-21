@@ -9,6 +9,7 @@ import { edicion } from "./edicion";
 import { conversion } from "./conversion";
 import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
+import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
@@ -20,6 +21,7 @@ export const fr = {
   ...escena.fr,
   ...lienzo.fr,
   ...ingenieria.fr,
+  ...conexiones.fr,
   ...dbml.fr,
   ...bpmn.fr,
   ...mermaid.fr,

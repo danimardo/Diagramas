@@ -45,6 +45,7 @@ func nuevoEntorno() (entorno, error) {
 				dir, _ := os.Getwd() // sin carpeta, solo se aceptan rutas absolutas
 				d.AlVentanaUtil = func() { recibirDeOtraInstancia(d, reg, args, dir) }
 			}
+			conectarNotificaciones(op, d)
 			op.SingleInstance = &application.SingleInstanceOptions{
 				UniqueID: "app.diagramas.escritorio",
 				OnSecondInstanceLaunch: func(datos application.SecondInstanceData) {

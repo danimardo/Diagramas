@@ -12,6 +12,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -24,6 +25,7 @@ import (
 	"diagramas/internal/connectors"
 	"diagramas/internal/ids"
 	"diagramas/internal/storage"
+	"diagramas/internal/validation"
 )
 
 // Códigos de error estables.
@@ -466,6 +468,13 @@ func (b *Biblioteca) validar(c Conexion) error {
 		return noValida("categoriaId")
 	}
 	if err := connectors.ValidarParametros(c.Motor, c.Parametros); err != nil {
+		// P-EJ-01: la frontera conserva el código específico (sin el valor).
+		if v, ok := errors.AsType[*validation.Error](err); ok {
+			switch v.Codigo {
+			case connectors.CodigoParametroProhibido, connectors.CodigoOpcionNoAdmitida, connectors.CodigoMotorDesconocido:
+				return &Error{Codigo: v.Codigo, Campo: "parametros"}
+			}
+		}
 		return noValida("parametros")
 	}
 	if len(c.Etiquetas) > maxEtiquetas {

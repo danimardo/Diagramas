@@ -455,6 +455,24 @@ func (s *ConexionesService) autorizacion(dc *DependenciasConexiones, proyectoID,
 	return r, nil
 }
 
+// Autorizacion lee el estado de la autorización del par proyecto y
+// conexión sin crearla: sin autorización devuelve vigente=false y motivo
+// «sin-autorizacion» (UI-DEC-017). Una conexión inexistente es
+// CON-NO-ENCONTRADA.
+func (s *ConexionesService) Autorizacion(proyectoID, id string) (AutorizacionDTO, error) {
+	dc, err := conexionesDe(s.d)
+	if err != nil {
+		return AutorizacionDTO{}, err
+	}
+	if _, ok := dc.Biblioteca.Conexion(id); !ok {
+		return AutorizacionDTO{}, validation.Nuevo(connections.CodigoNoEncontrada, nil)
+	}
+	if _, ok := dc.Biblioteca.Autorizacion(proyectoID, id); !ok {
+		return AutorizacionDTO{ProyectoID: proyectoID, ConexionID: id, Horarios: []string{}, Motivo: "sin-autorizacion", Proximas: []string{}}, nil
+	}
+	return s.autorizacion(dc, proyectoID, id)
+}
+
 // Autorizar acepta las comprobaciones automáticas del par proyecto y
 // conexión con sus horarios y zona IANA (vacía: la del equipo).
 func (s *ConexionesService) Autorizar(proyectoID, id string, horarios []string, zona string) (AutorizacionDTO, error) {

@@ -31,6 +31,7 @@ type Conector interface {
 | `Credenciales(id, secreto, guardar)` | Da el secreto para la sesión y, con `guardar`, lo guarda en el llavero. Dar la credencial confirma el destino actual (CA-CONEX-08a) | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE` (queda solo en la sesión) |
 | `Olvidar(id)` | Borra el secreto de sesión | — |
 | `Autorizar(proyectoId, id, horarios, zona)` | `AutorizacionDTO` | `CON-NO-VALIDA` (`zona`, `horarios`, `proyectoId`), `CON-NO-ENCONTRADA` |
+| `Autorizacion(proyectoId, id)` | `AutorizacionDTO`. Lee el estado sin crearlo: sin autorización devuelve `vigente=false` y `motivo=sin-autorizacion` | `CON-NO-ENCONTRADA` (conexión) |
 | `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339 | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
 | `Actividad(filtro)` | `LecturaCatalogoDTO[]` de la conexión de `filtro.conexionId` | `CON-INTERNO` |
 
@@ -47,7 +48,10 @@ type Conector interface {
 
 | Código | Significado |
 |---|---|
-| `CON-NO-VALIDA` | Entrada rechazada; `campo` indica cuál. Un parámetro prohibido o una opción no admitida llegan como `campo=parametros` |
+| `CON-NO-VALIDA` | Entrada rechazada; `campo` indica cuál. Un parámetro con valor no válido llega como `campo=parametros` |
+| `CON-PARAMETRO-PROHIBIDO` | Un parámetro de la lista de prohibidos (contraseñas, opciones de sesión…); `campo=parametros`, sin el valor |
+| `CON-OPCION-NO-ADMITIDA` | Una opción fuera de la lista blanca del motor o con valor no admitido; `campo=parametros` |
+| `CON-MOTOR-DESCONOCIDO` | Motor fuera de los seis admitidos; `campo=parametros` |
 | `CON-NO-ENCONTRADA` | Conexión, categoría o autorización inexistente |
 | `CON-SALIDA-PRODUCCION-SIN-CONFIRMAR` | Sacar una conexión de producción sin `confirmarSalida` |
 | `CON-CLASE-INMUTABLE` | Intento de cambiar la clase de una categoría |

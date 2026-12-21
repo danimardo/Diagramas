@@ -351,3 +351,98 @@ func (r relojDoblePrueba) Pared() time.Time { return r.r.Ahora() }
 func (r relojDoblePrueba) Monotono() time.Duration {
 	return r.r.Ahora().Sub(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 }
+
+// 014 (decisión del 21-12-2026): la referencia de la importación vive en el
+// proyecto, sin credenciales ni datos de conexión; en lectura, o sin
+// proyecto abierto, queda en la cuenta (opción conservadora, D-EJ-16).
+
+func (x *entornoInversa) importarEn(t *testing.T, proyecto string) DocumentoDTO {
+	t.Helper()
+	p, err := x.ing.Proponer(ProponerInversaDTO{ProyectoID: proyecto, ConexionID: "c1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := x.ing.Confirmar(ConfirmarInversaDTO{PropuestaID: p.PropuestaID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r.Documento
+}
+
+func TestReferenciaDeImportacionSeGuardaEnElProyecto(t *testing.T) {
+	x := nuevoInversa(t)
+	p := x.abrirVentas(t, true)
+	doc := x.importarEn(t, p.ID)
+	archivo := filepath.Join(x.carpeta, "ingenieria", doc.ID+".json")
+	datos, err := os.ReadFile(archivo)
+	if err != nil {
+		t.Fatalf("la referencia no está en el proyecto: %v", err)
+	}
+	for _, prohibido := range []string{"password", "pwd=", "server=", "host=", "user id", "postgres://", "secreto"} {
+		if strings.Contains(strings.ToLower(string(datos)), prohibido) {
+			t.Fatalf("la referencia contiene %q", prohibido)
+		}
+	}
+	if !strings.Contains(string(datos), "clientes") {
+		t.Fatal("la referencia no contiene los nombres importados")
+	}
+	if _, ok := x.dep.Almacen.PorDocumento(doc.ID); ok {
+		t.Fatal("la referencia no debe quedar además en la cuenta")
+	}
+	// Otra persona (otra cuenta, sin ingenieria.db) compara con la del proyecto.
+	alm, err := reverse.AbrirAlmacen(t.Context(), filepath.Join(t.TempDir(), "otra.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = alm.Cerrar() })
+	x.dep.Almacen = alm
+	x.catalog = "v2-sucesiva.json"
+	c, err := x.ing.Comparar(RefDocumentoDTO{DocumentoID: doc.ID})
+	if err != nil || len(c.Diferencias) == 0 {
+		t.Fatalf("comparar con la referencia del proyecto: %+v %v", c, err)
+	}
+	// Aplicar actualiza la referencia del proyecto, no la cuenta.
+	cur, _ := x.n.docs.Instantanea(doc.ID)
+	var alta string
+	for _, d := range c.Diferencias {
+		if d.Tipo == "alta" {
+			alta = d.ID
+		}
+	}
+	if _, err = x.ing.AplicarDiferencias(AplicarDiferenciasDTO{DocumentoID: doc.ID, RevisionBase: cur.Revision, Seleccion: []string{alta}}); err != nil {
+		t.Fatal(err)
+	}
+	despues, _ := os.ReadFile(archivo)
+	if string(despues) == string(datos) || !strings.Contains(string(despues), "devoluciones") {
+		t.Fatal("la referencia del proyecto no se actualizó")
+	}
+	if _, ok := alm.PorDocumento(doc.ID); ok {
+		t.Fatal("la actualización escribió en la cuenta")
+	}
+}
+
+func TestReferenciaDeProyectoEnLecturaQuedaEnLaCuenta(t *testing.T) {
+	x := nuevoInversa(t)
+	p := x.abrirVentas(t, false)
+	doc := x.importarEn(t, p.ID)
+	if _, err := os.Stat(filepath.Join(x.carpeta, "ingenieria")); err == nil {
+		t.Fatal("un proyecto en solo lectura no se modifica")
+	}
+	if reg, ok := x.dep.Almacen.PorDocumento(doc.ID); !ok || reg.ProyectoID != p.ID {
+		t.Fatalf("la referencia debe quedar en la cuenta: %+v %v", reg, ok)
+	}
+	if _, err := x.ing.Comparar(RefDocumentoDTO{DocumentoID: doc.ID}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestComprobarUsaLasReferenciasDelProyecto(t *testing.T) {
+	x := nuevoInversa(t)
+	p := x.abrirVentas(t, true)
+	x.importarEn(t, p.ID)
+	x.catalog = "v2-sucesiva.json"
+	r, err := x.dep.Comprobar(t.Context(), p.ID, "c1", scheduling.OrigenManual)
+	if err != nil || r.Nuevos == 0 {
+		t.Fatalf("comprobación con la referencia del proyecto: %+v %v", r, err)
+	}
+}

@@ -25,6 +25,8 @@
   import type { PuertosVentanaLienzo } from "./shared/puertos-ventana-lienzo";
   import { EnlaceLienzo } from "./features/paneles/enlace.svelte";
   import { fijarRendimiento, GestorRendimiento } from "./features/rendimiento/rendimiento.svelte";
+  import type { PuertosConexiones } from "./shared/puertos-conexiones";
+  import type { PuertosIngenieria } from "./shared/puertos-ingenieria";
 
   interface Props {
     puertos: Puertos;
@@ -51,9 +53,13 @@
     puertosRendimiento?: PuertosRendimiento | undefined;
     /** 005 · El lienzo en otra ventana; ausente en el arnés aislado. */
     puertosVentanaLienzo?: PuertosVentanaLienzo | undefined;
+    /** 013 · Conexiones; ausente en el arnés aislado. */
+    puertosConexiones?: PuertosConexiones | undefined;
+    /** 014 · Ingeniería inversa y avisos; ausente en el arnés aislado. */
+    puertosIngenieria?: PuertosIngenieria | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosEdicion, puertosConversion, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosEdicion, puertosConversion, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo, puertosConexiones, puertosIngenieria }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -126,5 +132,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {rendimiento} {enlace} alCambiarRendimiento={(a) => (enRendimiento = a)} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {puertosConexiones} {puertosIngenieria} {rendimiento} {enlace} alCambiarRendimiento={(a) => (enRendimiento = a)} />
 {/if}

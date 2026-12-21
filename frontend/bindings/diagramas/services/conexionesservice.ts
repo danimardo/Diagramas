@@ -23,6 +23,16 @@ export function Actividad(f: $models.FiltroActividadDTO): $CancellablePromise<$m
 }
 
 /**
+ * Autorizacion lee el estado de la autorización del par proyecto y
+ * conexión sin crearla: sin autorización devuelve vigente=false y motivo
+ * «sin-autorizacion» (UI-DEC-017). Una conexión inexistente es
+ * CON-NO-ENCONTRADA.
+ */
+export function Autorizacion(proyectoID: string, id: string): $CancellablePromise<$models.AutorizacionDTO> {
+    return $Call.ByID(3836355763, proyectoID, id);
+}
+
+/**
  * Autorizar acepta las comprobaciones automáticas del par proyecto y
  * conexión con sus horarios y zona IANA (vacía: la del equipo).
  */

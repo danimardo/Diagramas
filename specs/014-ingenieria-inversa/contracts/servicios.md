@@ -25,3 +25,7 @@ Versión 2 · 014 · [Modelo de datos](../data-model.md)
 | `Reglas(proyecto)`, `GuardarRegla(r)`, `BorrarRegla(id)` (añadido en la versión 2), `Exclusiones(proyecto)` y `BorrarExclusion(id)` | — |
 
 Eventos: `avisos:cambio` (contadores por proyecto) y `comprobacion:estado`.
+
+## Referencia de la importación (decisión del 21-12-2026)
+
+La referencia de cada documento importado se guarda en el proyecto, en `ingenieria/<documentoId>.json`, para que otra persona pueda comparar. Contiene nombres, estructura y, si se pidió, definiciones; nunca credenciales, cadena de conexión, servidor ni usuario. Se escribe con escritura atómica dentro de la raíz del proyecto y, en un paquete, se reempaqueta como el resto de operaciones de 002. Las programaciones y los ajustes locales siguen en la cuenta. Códigos de la referencia: `RI-REFERENCIA-NO-VALIDA` (identificador de documento que no sirve como nombre de archivo), `RI-REFERENCIA-ILEGIBLE` y `RI-REFERENCIA-POSTERIOR` (formato más nuevo: se informa y no se reescribe). Sin proyecto abierto, en solo lectura o en una copia duplicada, la referencia queda en la cuenta y el proyecto no se modifica (D-EJ-16).
