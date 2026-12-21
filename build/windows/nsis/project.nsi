@@ -179,6 +179,8 @@ LangString MSG_FALLO_DATOS ${LANG_PORTUGUESE} "Não foi possível apagar os dado
 
 ; ---------------------------------------------------------------- en uso
 
+; En una instalación o desinstalación silenciosa (/S) no hay quien pulse
+; «Reintentar»: se cancela sin tocar nada (código 2) en vez de colgarse.
 ; Un archivo de «en-uso» bloqueado es un proceso vivo; uno sin bloqueo es un
 ; resto de un cierre anómalo y se borra (RF-073). Nunca se sustituye un
 ; ejecutable en uso.
@@ -200,7 +202,7 @@ LangString MSG_FALLO_DATOS ${LANG_PORTUGUESE} "Não foi possível apagar os dado
   ${prefijo}fin:
   FindClose $R0
   StrCmp $R9 1 0 ${prefijo}libre
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(MSG_EN_USO)" IDRETRY ${prefijo}reintentar
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(MSG_EN_USO)" /SD IDCANCEL IDRETRY ${prefijo}reintentar
     Abort
   ${prefijo}libre:
 !macroend
@@ -212,6 +214,7 @@ Function .onInit
     Abort
   ${EndIf}
   Call SeleccionarPathPorParametro
+  Call SeleccionarTipoPorParametro
 FunctionEnd
 
 Function .onVerifyInstDir
@@ -285,6 +288,16 @@ Function SeleccionarPathPorParametro
   ${GetOptions} $R0 "/PATH=" $R1
   ${If} $R1 == "1"
     SectionSetFlags ${SecPath} ${SF_SELECTED}
+  ${EndIf}
+FunctionEnd
+
+; Instalación silenciosa de solo la línea de órdenes: /TIPO=SOLOCLI (sin el
+; escritorio). Cualquier otro valor deja el tipo completo.
+Function SeleccionarTipoPorParametro
+  ${GetParameters} $R0
+  ${GetOptions} $R0 "/TIPO=" $R1
+  ${If} $R1 == "SOLOCLI"
+    SectionSetFlags ${SecEscritorio} 0
   ${EndIf}
 FunctionEnd
 
@@ -426,6 +439,9 @@ SectionEnd
 Section "un.Archivos"
   SetShellVarContext current
   Delete "$INSTDIR\Diagramas.exe"
+  ; Lo que deja la restauración del ejecutable anterior (T026): también es de la
+  ; instalación y sin él la carpeta no quedaría vacía.
+  Delete "$INSTDIR\Diagramas.exe.fallido-*"
   Delete "$INSTDIR\diagramas-cli.exe"
   Delete "$INSTDIR\node.exe"
   Delete "$INSTDIR\LICENSE"

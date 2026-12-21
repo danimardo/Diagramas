@@ -61,7 +61,11 @@ La rotación con dos claves **solo existe para la política** (RF-131, T027); el
 
 ## Línea de órdenes en el PATH (RF-132)
 
-El instalador ofrece una casilla **sin marcar** para añadir la carpeta de `diagramas-cli` al PATH **del usuario**. Nunca toca el PATH del sistema ni pide elevación. Conserva el tipo del valor y su contenido, no duplica la entrada, no trunca valores largos, avisa del cambio a Windows y, al desinstalar, retira solo lo que añadió. La instalación silenciosa no la activa salvo `/PATH=1` (`instalador.exe /S /PATH=1`). Si ya había una entrada igual que no puso el instalador, no se retira.
+El instalador ofrece una casilla **sin marcar** para añadir la carpeta de `diagramas-cli` al PATH **del usuario**. Nunca toca el PATH del sistema ni pide elevación. Conserva el tipo del valor y su contenido, no duplica la entrada, no trunca valores largos, avisa del cambio a Windows y, al desinstalar, retira solo lo que añadió. La instalación silenciosa no la activa salvo `/PATH=1` (`instalador.exe /S /PATH=1`).
+
+## Instalación silenciosa
+
+`instalador.exe /S` instala el tipo completo en la carpeta por defecto del usuario, sin elevación y sin tocar el PATH. Parámetros: `/TIPO=SOLOCLI` instala solo `diagramas-cli` (sin el escritorio), `/PATH=1` activa la casilla del PATH y `/D=<carpeta>` (siempre el último) cambia la carpeta; admite espacios. Si `Diagramas` o `diagramas-cli` se están ejecutando desde la instalación, el instalador silencioso **se cancela sin tocar nada (código 2)** en lugar de esperar: no sustituye nunca un ejecutable en uso (RF-073). El desinstalador silencioso conserva los datos locales; el borrado selectivo solo se elige en su pantalla. Si ya había una entrada igual que no puso el instalador, no se retira.
 
 ## Ventana de soporte (RNF-076)
 

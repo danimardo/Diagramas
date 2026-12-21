@@ -44,6 +44,9 @@ func TestGuionDelInstalador(t *testing.T) {
 		"alta del PATH con la CLI":         `--instalador-path anadir --carpeta "$INSTDIR"`,
 		"baja del PATH con la CLI":         `--instalador-path quitar`,
 		"PATH silencioso solo explícito":   `"/PATH="`,
+		"solo CLI silencioso":              `"/TIPO="`,
+		"borra el ejecutable fallido":      `Delete "$INSTDIR\Diagramas.exe.fallido-*"`,
+		"en uso sin diálogo en silencio":   `/SD IDCANCEL IDRETRY`,
 	}
 	for nombre, trozo := range debe {
 		if !strings.Contains(g, trozo) {
