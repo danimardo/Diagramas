@@ -1092,6 +1092,13 @@ export interface DocumentoRevisionEventoDTO {
 }
 
 /**
+ * DocumentoVistasDTO referencia un documento sin exigir su revisión.
+ */
+export interface DocumentoVistasDTO {
+    "documentoId": string;
+}
+
+/**
  * ElementoDTO de la escena.
  */
 export interface ElementoDTO {
@@ -2858,6 +2865,15 @@ export interface VistaInversaDTO {
     "tipo": string;
     "nombre"?: string;
     "objetos": string[] | null;
+}
+
+/**
+ * VistaNombreDTO es una vista en el árbol del explorador.
+ */
+export interface VistaNombreDTO {
+    "id": string;
+    "nombre": string;
+    "modalidad": string;
 }
 
 /**

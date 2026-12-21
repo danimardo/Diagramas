@@ -14,5 +14,6 @@ Implementa `Motor` de [003](../../003-renderizado/contracts/escena.md) y `Lengua
 | `DecidirSugerencia(id, decision)` | `aceptar`, `rechazar` u `ocultar` | `SugerenciaDTO` | `DBML-SUGERENCIA-DESCONOCIDA` |
 | `Explorar(e)` | `ExploracionDTO` | `{tablas[], relaciones[]}` como previsualización, sin efectos | `VAL-TOPE-SUPERADO` |
 | `GuardarVista(v)` | `VistaGuardadaDTO` | `{vistaId}` | `PRY-*` |
+| `VistasGuardadas(documentoId)` | — | `{id, nombre, modalidad}[]` de las vistas legibles del documento, para el explorador (002 T044). No analiza la fuente ni exige revisión; sirve también para un documento sin abrir | — |
 | `DiferenciasVista(vistaId)` | — | Altas y bajas propuestas para una vista dinámica | — |
 | `NivelDetalle(documentoId, vistaId?, cambio)` | global o por tabla | `NivelDetalleDTO` | — |

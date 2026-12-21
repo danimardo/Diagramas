@@ -351,3 +351,39 @@ func TestModeloDetalleDeTablas(t *testing.T) {
 		t.Fatalf("revisión obsoleta: %v", err)
 	}
 }
+
+// 002 T044: el explorador lista las vistas de un documento sin analizar su
+// fuente ni exigir una revisión (carga diferida al expandir).
+func TestModeloVistasGuardadasListaSinAnalizarElDocumento(t *testing.T) {
+	s := abrirVistas(t, modeloVistas)
+	if lista, err := s.m.VistasGuardadas(DocumentoVistasDTO{DocumentoID: s.doc.ID}); err != nil || len(lista) != 0 {
+		t.Fatalf("sin vistas: %+v %v", lista, err)
+	}
+	g, err := s.m.GuardarVista(vistaBase(s, "dinamica"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Una vista ilegible no se lista ni rompe el listado.
+	lista, err := s.m.VistasGuardadas(DocumentoVistasDTO{DocumentoID: s.doc.ID})
+	if err != nil || len(lista) != 1 || lista[0].ID != g.VistaID || lista[0].Nombre != "Pedidos y clientes" || lista[0].Modalidad != "dinamica" {
+		t.Fatalf("listado: %+v %v", lista, err)
+	}
+	if err = os.WriteFile(filepath.Join(s.carpeta, "vistas", g.VistaID+".json"), []byte("{no es json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if lista, err = s.m.VistasGuardadas(DocumentoVistasDTO{DocumentoID: s.doc.ID}); err != nil || len(lista) != 0 {
+		t.Fatalf("ilegible: %+v %v", lista, err)
+	}
+}
+
+func TestModeloVistasGuardadasDocumentoAjenoOSinProyecto(t *testing.T) {
+	s := abrirVistas(t, modeloVistas)
+	lista, err := s.m.VistasGuardadas(DocumentoVistasDTO{DocumentoID: "no-existe"})
+	if err != nil || len(lista) != 0 {
+		t.Fatalf("desconocido: %+v %v", lista, err)
+	}
+	var d DocumentoVistasDTO
+	if err = d.UnmarshalJSON([]byte(`{"documentoId":"x","otro":1}`)); err == nil {
+		t.Fatal("debe rechazar campos desconocidos")
+	}
+}

@@ -508,6 +508,53 @@ func (s *ModeloService) Vistas(x DocumentoRevisionDTO) ([]VistaResumenDTO, error
 	return out, nil
 }
 
+// DocumentoVistasDTO referencia un documento sin exigir su revisión.
+type DocumentoVistasDTO struct {
+	DocumentoID string `json:"documentoId"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *DocumentoVistasDTO) UnmarshalJSON(d []byte) error {
+	type alias DocumentoVistasDTO
+	a, err := decodificar[alias](d, topeRef)
+	*x = DocumentoVistasDTO(a)
+	return err
+}
+
+// VistaNombreDTO es una vista en el árbol del explorador.
+type VistaNombreDTO struct {
+	ID        string `json:"id"`
+	Nombre    string `json:"nombre"`
+	Modalidad string `json:"modalidad"`
+}
+
+// VistasGuardadas lista las vistas de un documento para el explorador (002 T044).
+// Lee solo los archivos de las vistas: ni analiza ni abre la fuente del
+// documento, así que sirve para uno sin abrir. Las ilegibles no se listan ni se tocan.
+func (s *ModeloService) VistasGuardadas(x DocumentoVistasDTO) ([]VistaNombreDTO, error) {
+	out := []VistaNombreDTO{}
+	p := s.n.proyectoDe(x.DocumentoID)
+	if p == nil {
+		return out, nil
+	}
+	s.n.mu.Lock()
+	var candidatas []string
+	for _, v := range p.m.Vistas {
+		if v.Documento == x.DocumentoID {
+			candidatas = append(candidatas, v.ID)
+		}
+	}
+	s.n.mu.Unlock()
+	for _, id := range candidatas {
+		_, v, _, err := s.leerVista(x.DocumentoID, id)
+		if err != nil {
+			continue
+		}
+		out = append(out, VistaNombreDTO{ID: v.ID, Nombre: v.Nombre, Modalidad: string(v.Modalidad)})
+	}
+	return out, nil
+}
+
 // AbrirVista devuelve la vista guardada tal como se aceptó.
 func (s *ModeloService) AbrirVista(x VistaRefDTO) (VistaGuardadaDTO, error) {
 	if err := s.revisionVigente(x.DocumentoID, x.Revision); err != nil {

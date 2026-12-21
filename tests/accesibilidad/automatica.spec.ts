@@ -173,6 +173,25 @@ for (const tema of ["claro", "oscuro"] as const) {
       await revisar(page, "estructura BPMN en árbol", '[data-testid="estructura"]');
     });
 
+    test("Explorador con las vistas guardadas de un modelo", async ({ page }) => {
+      const nombre = `Vistas${tema}`;
+      const p = copiaProyecto(nombre);
+      await abrirCarpeta(page, p.carpeta);
+      await conceder(page, nombre, { escritura: true });
+      await abrirDocumento(page, nombre);
+      await expect(editor(page)).toBeVisible();
+      await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+      await page.locator("[data-region='dbml-barra']").getByRole("button", { name: "Guardar como vista…" }).click();
+      const dialogo = page.getByRole("dialog", { name: "Guardar como vista" });
+      await dialogo.getByLabel("Nombre de la vista").fill("Resumen");
+      await dialogo.getByRole("button", { name: "Guardar vista" }).click();
+      await expect(dialogo).toBeHidden();
+      await proyectoEnArbol(page, nombre).getByRole("button", { name: /^ventas\.dbml/ }).focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(page.getByRole("button", { name: "Resumen, vista estática" })).toBeVisible();
+      await revisar(page, "explorador con vistas guardadas", '[role="tree"]');
+    });
+
     test("Revisión de una conversión", async ({ page }) => {
       const nombre = `Convierte${tema}`;
       const p = copiaProyecto(nombre);

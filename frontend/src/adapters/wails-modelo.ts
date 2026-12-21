@@ -15,6 +15,7 @@ export function crearPuertosModeloWails(): PuertosModelo {
     logicas: (documentoId, revision) => llamar(ModeloService.RelacionesLogicas({ documentoId, revision }), c.relacionesLogicasDTO),
     explorar: (documentoId, revision, e) => llamar(ModeloService.Explorar({ documentoId, revision, ...e }), c.exploracionPreviaDTO),
     vistas: (documentoId, revision) => llamar(ModeloService.Vistas({ documentoId, revision }), c.vistasResumenDTO),
+    vistasGuardadas: (documentoId) => llamar(ModeloService.VistasGuardadas({ documentoId }), c.vistasNombreDTO),
     guardarVista: (v) => llamar(ModeloService.GuardarVista(v as unknown as VistaBinding), c.vistaIdDTO),
     abrirVista: (documentoId, revision, vistaId) => llamar(ModeloService.AbrirVista({ documentoId, revision, vistaId }), c.vistaGuardadaDTO),
     diferencias: (documentoId, revision, vistaId) => llamar(ModeloService.DiferenciasVista({ documentoId, revision, vistaId }), c.diferenciasVistaDTO),

@@ -97,3 +97,12 @@ export function Sugerencias(x: $models.DocumentoRevisionDTO): $CancellablePromis
 export function Vistas(x: $models.DocumentoRevisionDTO): $CancellablePromise<$models.VistaResumenDTO[] | null> {
     return $Call.ByID(1946311776, x);
 }
+
+/**
+ * VistasGuardadas lista las vistas de un documento para el explorador (002 T044).
+ * Lee solo los archivos de las vistas: ni analiza ni abre la fuente del
+ * documento, así que sirve para uno sin abrir. Las ilegibles no se listan ni se tocan.
+ */
+export function VistasGuardadas(x: $models.DocumentoVistasDTO): $CancellablePromise<$models.VistaNombreDTO[] | null> {
+    return $Call.ByID(3188649240, x);
+}

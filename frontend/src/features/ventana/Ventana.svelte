@@ -13,6 +13,7 @@
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
   import AvisoDuplicado from "../proyectos/AvisoDuplicado.svelte";
   import Explorador from "../proyectos/Explorador.svelte";
+  import { EstadoVistasExplorador } from "../proyectos/vistas-explorador.svelte";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
@@ -170,9 +171,41 @@
   });
   $effect(() => alCambiarRendimiento?.(modoActivo.activo));
   // 006 · Vista ER de los documentos DBML (niveles, exploración y vistas guardadas).
-  const puertosModelo = usarPuertosModelo();
+  const puertosModeloBase = usarPuertosModelo();
+  // 002 T044 · Las vistas guardadas se muestran bajo su modelo en el explorador: se leen al expandir
+  // y se actualizan cuando se crea una.
+  const vistasExplorador = puertosModeloBase ? new EstadoVistasExplorador((id) => puertosModeloBase.vistasGuardadas(id)) : undefined;
+  const puertosModelo = puertosModeloBase
+    ? {
+        ...puertosModeloBase,
+        guardarVista: async (v: Parameters<typeof puertosModeloBase.guardarVista>[0]) => {
+          const r = await puertosModeloBase.guardarVista(v);
+          void vistasExplorador?.cambio(v.documentoId);
+          return r;
+        },
+      }
+    : undefined;
+  let vistaPendiente = $state<{ documentoId: string; vistaId: string } | null>(null);
+  async function abrirVistaGuardada(proyectoId: string, documentoId: string, vistaId: string) {
+    vistaPendiente = { documentoId, vistaId };
+    await espacio.abrirDocumento({ proyectoId, documentoId });
+  }
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // La vista elegida en el explorador se aplica cuando el modelo ya cargó sus vistas.
+  $effect(() => {
+    const p = vistaPendiente;
+    if (!p) return;
+    if (docActivo && docActivo.id !== p.documentoId) {
+      vistaPendiente = null;
+      return;
+    }
+    const e = estadoDbml;
+    if (e && e.documentoId === p.documentoId && e.vistas.some((v) => v.id === p.vistaId)) {
+      vistaPendiente = null;
+      untrack(() => void e.abrirVista(p.vistaId));
+    }
+  });
   // 007 · Conversión de secuencias entre sintaxis (UI-SCR-019).
   const puertosConversion = usarPuertosConversion();
   const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
@@ -705,6 +738,8 @@
       {#if actividad === "explorador"}
         <Explorador
           {espacio}
+          vistas={vistasExplorador}
+          onAbrirVista={(proyectoId, documentoId, vistaId) => void abrirVistaGuardada(proyectoId, documentoId, vistaId)}
           onAbrir={(proyectoId, documentoId) => espacio.abrirDocumento({ proyectoId, documentoId })}
           onAcceso={(p) => {
             accesoDe = p;

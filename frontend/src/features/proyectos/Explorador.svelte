@@ -1,11 +1,14 @@
 <script lang="ts">
   // Explorador (UI-REG-003): proyectos y documentos con marcas de estado,
-  // vínculos y destinos rotos con Relocalizar (RF-095, RF-098).
+  // vínculos y destinos rotos con Relocalizar (RF-095, RF-098). Bajo cada modelo DBML
+  // se muestran sus vistas guardadas (002 T044), con el patrón de árbol accesible:
+  // teclado completo, foco único (tabindex itinerante) y estado anunciado.
   import { Button, Icon } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { DocumentoProyectoDTO, ProyectoDTO } from "../../shared/contratos-espacio";
   import { marcaDe } from "../guardado/marca";
   import type { Espacio } from "./espacio.svelte";
+  import type { EstadoVistasExplorador } from "./vistas-explorador.svelte";
 
   interface Props {
     espacio: Espacio;
@@ -13,12 +16,72 @@
     onAcceso: (p: ProyectoDTO) => void;
     onPropiedades: (p: ProyectoDTO) => void;
     onRelocalizar: (d: DocumentoProyectoDTO) => void;
+    /** Vistas guardadas por modelo; sin ellas el explorador muestra solo documentos. */
+    vistas?: EstadoVistasExplorador | undefined;
+    onAbrirVista?: (proyectoId: string, documentoId: string, vistaId: string) => void;
   }
 
-  let { espacio, onAbrir, onAcceso, onPropiedades, onRelocalizar }: Props = $props();
+  let { espacio, onAbrir, onAcceso, onPropiedades, onRelocalizar, vistas, onAbrirVista }: Props = $props();
   const t = usarTraductor().t;
 
   const nombre = (ruta: string) => ruta.split("/").at(-1) ?? ruta;
+  const conVistas = (d: DocumentoProyectoDTO) => vistas !== undefined && d.tipo === "dbml" && !d.pendiente;
+
+  // Filas enfocables, en el orden visual: documentos y, bajo un modelo expandido, sus vistas.
+  const filas = $derived(
+    espacio.proyectos.flatMap((p) =>
+      p.documentos.flatMap((d) => [`d:${d.id}`, ...(conVistas(d) && vistas?.abierto(d.id) ? vistas.de(d.id).vistas.map((v) => `v:${d.id}:${v.id}`) : [])]),
+    ),
+  );
+  let filaActiva = $state("");
+  const filaTab = $derived(filas.includes(filaActiva) ? filaActiva : (filas[0] ?? ""));
+
+  function enfocar(raiz: HTMLElement, id: string) {
+    filaActiva = id;
+    raiz.querySelector<HTMLElement>(`[data-fila="${CSS.escape(id)}"]`)?.focus();
+  }
+
+  function alTeclear(e: KeyboardEvent, id: string, documentoId: string, esModelo: boolean) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const raiz = e.currentTarget instanceof HTMLElement ? e.currentTarget.closest<HTMLElement>('[role="tree"]') : null;
+    if (!raiz) return;
+    const i = filas.indexOf(id);
+    let destino: string | undefined;
+    switch (e.key) {
+      case "ArrowDown":
+        destino = filas[i + 1] ?? id;
+        break;
+      case "ArrowUp":
+        destino = filas[Math.max(0, i - 1)];
+        break;
+      case "Home":
+        destino = filas[0];
+        break;
+      case "End":
+        destino = filas.at(-1);
+        break;
+      case "ArrowRight":
+        if (!esModelo || !vistas) return;
+        e.preventDefault();
+        if (!vistas.abierto(documentoId)) void vistas.alternar(documentoId);
+        else if (filas[i + 1]?.startsWith(`v:${documentoId}:`)) destino = filas[i + 1];
+        if (!destino) return;
+        break;
+      case "ArrowLeft":
+        if (esModelo && vistas?.abierto(documentoId)) {
+          e.preventDefault();
+          void vistas.alternar(documentoId);
+          return;
+        }
+        if (!esModelo) destino = `d:${documentoId}`;
+        else return;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    if (destino) enfocar(raiz, destino);
+  }
 </script>
 
 {#if espacio.proyectos.length === 0}
@@ -43,10 +106,21 @@
             {@const abierto = espacio.documento(d.id)}
             {@const marca = abierto ? marcaDe(abierto) : null}
             {@const n = d.ruta ? nombre(d.ruta) : d.id}
-            <li role="treeitem" aria-selected={espacio.activo === d.id} class="documento">
+            {@const hijas = conVistas(d) && vistas ? vistas.de(d.id) : null}
+            <li role="treeitem" aria-selected={espacio.activo === d.id} aria-expanded={conVistas(d) && vistas ? vistas.abierto(d.id) : undefined} class="documento">
+             <div class="documento__fila">
+              {#if conVistas(d) && vistas}
+                <button type="button" class="documento__plegar" tabindex="-1" aria-label={t("explorador.vistas.mostrar", { nombre: n })} onclick={() => void vistas.alternar(d.id)}>
+                  <span aria-hidden="true">{vistas.abierto(d.id) ? "▾" : "▸"}</span>
+                </button>
+              {/if}
               <button
                 type="button"
                 class="documento__abrir"
+                data-fila={`d:${d.id}`}
+                tabindex={filaTab === `d:${d.id}` ? 0 : -1}
+                onfocus={() => (filaActiva = `d:${d.id}`)}
+                onkeydown={(e) => alTeclear(e, `d:${d.id}`, d.id, conVistas(d))}
                 disabled={d.pendiente}
                 title={d.ruta}
                 onclick={() => onAbrir(p.id, d.id)}
@@ -62,6 +136,37 @@
                 <Button size="sm" variant="ghost" aria-label={t("explorador.relocalizar", { nombre: n })} onclick={() => onRelocalizar(d)}>
                   {t("reciente.relocalizar")}
                 </Button>
+              {/if}
+             </div>
+              {#if hijas && vistas?.abierto(d.id)}
+                <ul role="group" class="vistas" aria-label={t("explorador.vistas.de", { nombre: n })}>
+                  {#each hijas.vistas as v (v.id)}
+                    {@const id = `v:${d.id}:${v.id}`}
+                    <li role="treeitem" aria-selected="false" class="vista">
+                      <button
+                        type="button"
+                        class="documento__abrir"
+                        data-fila={id}
+                        data-vista={v.id}
+                        tabindex={filaTab === id ? 0 : -1}
+                        onfocus={() => (filaActiva = id)}
+                        onkeydown={(e) => alTeclear(e, id, d.id, false)}
+                        aria-label={`${v.nombre}, ${t(v.modalidad === "dinamica" ? "explorador.vista.dinamica" : "explorador.vista.estatica")}`}
+                        onclick={() => onAbrirVista?.(p.id, d.id, v.id)}
+                      >
+                        <Icon name="file" />
+                        <span>{v.nombre}</span>
+                      </button>
+                    </li>
+                  {/each}
+                  {#if hijas.estado === "cargando" && hijas.vistas.length === 0}
+                    <li role="none" class="nota">{t("explorador.vistas.cargando")}</li>
+                  {:else if hijas.estado === "error"}
+                    <li role="none" class="nota">{t("explorador.vistas.error")}</li>
+                  {:else if hijas.estado === "listo" && hijas.vistas.length === 0}
+                    <li role="none" class="nota">{t("explorador.vistas.vacio")}</li>
+                  {/if}
+                </ul>
               {/if}
             </li>
           {/each}
@@ -99,6 +204,36 @@
   }
   .documentos {
     padding-inline-start: var(--space-4);
+  }
+  .documento__fila {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .documento {
+    flex-wrap: wrap;
+  }
+  .documento__fila {
+    min-width: 0;
+  }
+  .vistas {
+    flex-basis: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 var(--space-5);
+  }
+  .vista {
+    display: flex;
+  }
+  .documento__plegar {
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0 var(--space-1);
+    font: inherit;
   }
   .documento__abrir {
     flex: 1;
