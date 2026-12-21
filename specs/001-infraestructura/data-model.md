@@ -13,6 +13,8 @@ Dueño: `internal/preferences`. Escritor único: el caso de uso `ActualizarPrefe
 | efectos | texto | `automatico`, `reducidos`, `sin-efectos` | `automatico` | RF-093 |
 | autoguardado | texto | `desactivado`, `activado` | `desactivado` | RF-002 de 002 (añadido con T041 de 002, 19-12-2026) |
 | intervaloGuardado | entero (s) | `5`, `10`, `30`, `60`, `120` | `30` | RF-004 de 002 (añadido con T041 de 002, 19-12-2026) |
+| recalculoModo | texto | `predeterminado`, `automatico`, `manual` | `predeterminado` | RF-018a de 002 y RF-063o de 015: ajuste general de recálculo de simulaciones; una excepción local del proyecto prevalece (añadido el 21-12-2026) |
+| recalculoUmbral | entero (s) | `3`, `5`, `10`, `15`, `30`, `60` | `10` | RF-018a de 002 y RF-063q de 015: aviso de recálculo lento (añadido el 21-12-2026) |
 
 - **Invariantes.** Un valor fuera del conjunto se rechaza con `PRF-VALOR-NO-ADMITIDO` y no se guarda (UI-TEST-005). Las claves desconocidas se conservan al reescribir (VAL-002). Clave de hasta 64 caracteres y valor de hasta 4 KiB (VAL-003).
 - **Resolución.** `idioma = sistema` se resuelve con el idioma de Windows si es es, en, pt o fr; si no, `es`. `apariencia = sistema` sigue al tema de Windows y cambia con él.

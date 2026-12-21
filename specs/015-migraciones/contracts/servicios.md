@@ -28,7 +28,7 @@ Versión 1 · 015 · [Modelo de datos](../data-model.md) · [Equivalencias](equi
 | Método | Salida | Errores |
 |---|---|---|
 | `Preparar(comparacionId, destino, version)` | `MigracionDTO` con la estrategia recomendada y su motivo | — |
-| `Configurar(migracionId, cambios)` | `MigracionDTO`; puede invalidar la simulación y recalcularla en segundo plano. `recalculoManual` y `umbralSegundos` son excepciones locales y no cambian el proyecto | — |
+| `Configurar(migracionId, cambios)` | `MigracionDTO`; puede invalidar la simulación y recalcularla en segundo plano. `recalculoManual` y `umbralSegundos` son excepciones locales y no cambian el proyecto; `restablecerModo` y `restablecerUmbral` las quitan y vuelve el ajuste general de Preferencias (RF-018a). `MigracionDTO` indica `origenModo` y `origenUmbral` (proyecto, general o predeterminado) y `ofertaManual` (la simulación anterior superó el umbral: solo se ofrece pasar a manual, nunca cambia el modo, RF-063q) | — |
 | `Simular(migracionId)` | `{tareaId}` y evento `simulacion:progreso` (`en-curso`, `lenta`, `completada` o `cancelada`); cancelable | `MIG-ORIGEN-CAMBIADO` |
 | `DescartarSimulacion(migracionId)` | Registrado en el informe | — |
 | `Generar(migracionId, ruta)` | `ConjuntoGeneradoDTO` | `MIG-SIMULACION-REQUERIDA`, `MIG-SIMULACION-OBSOLETA`, `MIG-NADA-GENERABLE` (conserva los anteriores) |
