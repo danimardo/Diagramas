@@ -137,7 +137,7 @@ func TestPolicyRefreshDescargaSoloLaPolitica(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	cliente := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // servidor de prueba local
+	cliente := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
 
 	g := p.gestor(t, "1.0.0")
 	env := Entorno{Politica: &PoliticaGestor{Gestor: g, URL: srv.URL + "/pol.json", Cliente: cliente}}

@@ -68,8 +68,8 @@ func comprobarObjeto(ruta string, peligrosa func(uint32) bool, exigirPropietario
 		return errors.New("no se pudo leer la seguridad")
 	}
 	if exigirPropietario {
-		owner, _, err := sd.Owner()
-		if err != nil || owner == nil || !(owner.IsWellKnown(windows.WinBuiltinAdministratorsSid) || owner.IsWellKnown(windows.WinLocalSystemSid)) {
+		owner, _, errO := sd.Owner()
+		if errO != nil || owner == nil || (!owner.IsWellKnown(windows.WinBuiltinAdministratorsSid) && !owner.IsWellKnown(windows.WinLocalSystemSid)) {
 			return errors.New("el propietario no es Administradores ni SYSTEM")
 		}
 	}
@@ -77,7 +77,7 @@ func comprobarObjeto(ruta string, peligrosa func(uint32) bool, exigirPropietario
 	if err != nil || dacl == nil {
 		return errors.New("sin lista de control de acceso: acceso sin restricciones")
 	}
-	for i := uint32(0); i < uint32(dacl.AceCount); i++ {
+	for i := range uint32(dacl.AceCount) {
 		var ace *windows.ACCESS_ALLOWED_ACE
 		if err := windows.GetAce(dacl, i, &ace); err != nil {
 			return errors.New("no se pudo leer la lista de control de acceso")
@@ -85,7 +85,7 @@ func comprobarObjeto(ruta string, peligrosa func(uint32) bool, exigirPropietario
 		if ace.Header.AceType != windows.ACCESS_ALLOWED_ACE_TYPE || ace.Header.AceFlags&inheritOnlyACE != 0 {
 			continue
 		}
-		sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
+		sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart)) //nolint:gosec // el SID sigue a la cabecera del ACE (winnt.h)
 		for _, t := range sidsNoConfiables {
 			if sid.IsWellKnown(t) && peligrosa(uint32(ace.Mask)) {
 				return errors.New("un grupo sin privilegios puede modificarlo")

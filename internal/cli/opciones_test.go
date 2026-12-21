@@ -41,8 +41,7 @@ func TestExclusionesMutuas(t *testing.T) {
 			if err == nil {
 				t.Fatalf("debía rechazarse; invocación %+v", inv)
 			}
-			var uso *ErrUso
-			if !errors.As(err, &uso) {
+			if _, ok := errors.AsType[*ErrUso](err); !ok {
 				t.Fatalf("error %T, quiero *ErrUso: %v", err, err)
 			}
 			if got := CodigoDeError(err); got != 2 {

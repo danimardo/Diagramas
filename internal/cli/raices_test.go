@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -25,7 +26,7 @@ func escribir(t *testing.T, ruta, contenido string) string {
 // si el sistema no la admite.
 func unir(t *testing.T, enlace, destino string) bool {
 	t.Helper()
-	salida, err := exec.Command("cmd", "/c", "mklink", "/J", enlace, destino).CombinedOutput()
+	salida, err := exec.CommandContext(context.Background(), "cmd", "/c", "mklink", "/J", enlace, destino).CombinedOutput()
 	if err != nil {
 		t.Skipf("no se pudo crear la unión: %v %s", err, salida)
 	}
@@ -139,11 +140,11 @@ func TestRaicesDeLectura(t *testing.T) {
 		}
 	}
 	defer r.Cerrar()
-	if b, err := r.Leer(propio, 1024); err != nil || string(b) != "tema" {
-		t.Fatalf("dentro de la raíz: %q %v", b, err)
+	if b, errL := r.Leer(propio, 1024); errL != nil || string(b) != "tema" {
+		t.Fatalf("dentro de la raíz: %q %v", b, errL)
 	}
-	if _, err := r.Leer(vinculado, 1024); !errors.Is(err, ErrLecturaDenegada) {
-		t.Fatalf("fuera de la raíz: %v", err)
+	if _, errL := r.Leer(vinculado, 1024); !errors.Is(errL, ErrLecturaDenegada) {
+		t.Fatalf("fuera de la raíz: %v", errL)
 	}
 	// --allow-read amplía las raíces.
 	r2, err := NuevasRaices([]string{entrada}, []string{otra})

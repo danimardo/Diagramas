@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -69,11 +70,11 @@ func TestNombresCortosYMayusculas(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer r.Cerrar()
-	if b, err := r.Leer(cortoDoc, 10); err != nil || string(b) != "x" {
-		t.Fatalf("nombre corto dentro de la raíz: %q %v (%s)", b, err, cortoDoc)
+	if b, errL := r.Leer(cortoDoc, 10); errL != nil || string(b) != "x" {
+		t.Fatalf("nombre corto dentro de la raíz: %q %v (%s)", b, errL, cortoDoc)
 	}
-	if _, err := r.Leer(corto(fuera), 10); !errors.Is(err, ErrLecturaDenegada) {
-		t.Fatalf("nombre corto fuera de la raíz: %v", err)
+	if _, errL := r.Leer(corto(fuera), 10); !errors.Is(errL, ErrLecturaDenegada) {
+		t.Fatalf("nombre corto fuera de la raíz: %v", errL)
 	}
 	// La raíz abierta por su nombre corto equivale a la larga.
 	r2, err := NuevasRaices([]string{corto(dir)}, nil)
@@ -103,10 +104,10 @@ func TestUnidadSubstSeResuelveAlDestinoReal(t *testing.T) {
 	if letra == "" {
 		t.Skip("sin letra de unidad libre")
 	}
-	if err := exec.Command("subst", letra, base).Run(); err != nil {
+	if err := exec.CommandContext(context.Background(), "subst", letra, base).Run(); err != nil {
 		t.Skipf("subst no disponible: %v", err)
 	}
-	defer func() { _ = exec.Command("subst", letra, "/d").Run() }()
+	defer func() { _ = exec.CommandContext(context.Background(), "subst", letra, "/d").Run() }()
 	real, err := rutaSegura(letra + `\a.dbml`)
 	if err != nil {
 		t.Fatal(err)

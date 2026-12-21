@@ -215,8 +215,8 @@ type OpcionesRecorrido struct {
 
 func casa(patrones []string, relativa string) bool {
 	base := relativa
-	if i := strings.LastIndex(relativa, "/"); i >= 0 {
-		base = relativa[i+1:]
+	if _, cola, ok := strings.CutLast(relativa, "/"); ok {
+		base = cola
 	}
 	for _, p := range patrones {
 		if ok, _ := filepath.Match(p, base); ok {
@@ -230,7 +230,7 @@ func casa(patrones []string, relativa string) bool {
 }
 
 // Extensiones de los documentos que la CLI recorre en una carpeta.
-var extensionesDocumento = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".bpmn"}
+var extensionesDocumento = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".seq", ".bpmn"}
 
 // EsDocumento indica si la extensión es de un documento que se recorre.
 func EsDocumento(nombre string) bool {

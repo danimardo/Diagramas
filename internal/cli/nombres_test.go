@@ -179,8 +179,7 @@ func TestPlantillaDeNombre(t *testing.T) {
 			}
 			continue
 		}
-		var uso *ErrUso
-		if !errors.As(err, &uso) {
+		if _, ok := errors.AsType[*ErrUso](err); !ok {
 			t.Errorf("%q debía rechazarse con error de uso: %v", mala, err)
 		}
 	}

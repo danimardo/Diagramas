@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os/exec"
 	"slices"
 	"strings"
@@ -28,7 +29,7 @@ var prohibidas = []string{
 func dependencias(t *testing.T, paquete string) []string {
 	t.Helper()
 	// Una CLI pensada para Windows: se comprueba el grafo real de ese destino.
-	cmd := exec.Command("go", "list", "-deps", paquete)
+	cmd := exec.CommandContext(context.Background(), "go", "list", "-deps", paquete)
 	cmd.Env = append(cmd.Environ(), "GOOS=windows", "GOARCH=amd64")
 	salida, err := cmd.CombinedOutput()
 	if err != nil {

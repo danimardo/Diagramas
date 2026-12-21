@@ -27,6 +27,12 @@ tasks:
     cmds:
       - task: windows:build
 
+  cli:compilar:
+    summary: Compila diagramas-cli (012), el ejecutable sin Wails ni interfaz, en bin/. Las claves y la dirección de la política se inyectan con -ldflags al empaquetar (016).
+    deps: [motores:js]
+    cmds:
+      - go build -o {{.BIN_DIR}}/diagramas-cli.exe ./cmd/diagramas-cli
+
   package:
     summary: Empaqueta una compilación de producción.
     deps: [motores:js, licencias]

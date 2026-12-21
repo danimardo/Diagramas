@@ -26,7 +26,7 @@ func rutaReal(ruta string) (string, error) {
 	defer func() { _ = windows.CloseHandle(h) }()
 	buf := make([]uint16, 512)
 	for {
-		n, err := windows.GetFinalPathNameByHandle(h, &buf[0], uint32(len(buf)), volumeNameDOS)
+		n, err := windows.GetFinalPathNameByHandle(h, &buf[0], uint32(len(buf)), volumeNameDOS) //nolint:gosec // len(buf) es 512 o el tamaño que devolvió el sistema
 		if err != nil {
 			return "", err
 		}

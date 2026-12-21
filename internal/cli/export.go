@@ -48,7 +48,9 @@ func tipoPorExtension(nombre string) (tipo, motivo string) {
 	case ".mmd", ".mermaid":
 		return "mermaid", ""
 	case ".puml", ".plantuml":
-		return "secuencias", ""
+		return "plantuml", ""
+	case ".seq":
+		return "diagrams", ""
 	case ".bpmn":
 		return "bpmn", ""
 	case ".sql", ".drawio", ".dio":
@@ -86,21 +88,21 @@ func (r *registroDiag) Linea(msg string, kv ...string) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	var linea string
+	var b strings.Builder
 	if r.json {
-		campos := `"msg":` + strconv.Quote(msg)
+		b.WriteString(`{"msg":` + strconv.Quote(msg))
 		for i := 0; i+1 < len(kv); i += 2 {
-			campos += `,` + strconv.Quote(kv[i]) + `:` + strconv.Quote(kv[i+1])
+			b.WriteString(`,` + strconv.Quote(kv[i]) + `:` + strconv.Quote(kv[i+1]))
 		}
-		linea = "{" + campos + "}"
+		b.WriteString("}")
 	} else {
-		linea = msg
+		b.WriteString(msg)
 		for i := 0; i+1 < len(kv); i += 2 {
-			linea += " " + kv[i] + "=" + kv[i+1]
+			b.WriteString(" " + kv[i] + "=" + kv[i+1])
 		}
 	}
 	for _, w := range r.ws {
-		_, _ = fmt.Fprintln(w, linea)
+		_, _ = fmt.Fprintln(w, b.String())
 	}
 }
 
@@ -173,8 +175,8 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 		return CodigoParametros
 	}
 	if !dry {
-		if err := os.MkdirAll(salidaAbs, 0o750); err != nil {
-			fallo(env, fmt.Errorf("no se pudo crear la carpeta de salida: %w", err))
+		if errDir := os.MkdirAll(salidaAbs, 0o750); errDir != nil {
+			fallo(env, fmt.Errorf("no se pudo crear la carpeta de salida: %w", errDir))
 			return CodigoFallo
 		}
 		raizSalida, err = os.OpenRoot(salidaAbs)
@@ -186,11 +188,11 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 	}
 	existe := func(rel string) bool {
 		if raizSalida == nil {
-			_, err := os.Lstat(filepath.Join(salidaAbs, filepath.FromSlash(rel)))
-			return err == nil
+			_, errStat := os.Lstat(filepath.Join(salidaAbs, filepath.FromSlash(rel)))
+			return errStat == nil
 		}
-		_, err := raizSalida.Lstat(rel)
-		return err == nil
+		_, errStat := raizSalida.Lstat(rel)
+		return errStat == nil
 	}
 
 	if politica == "rename" {
@@ -207,10 +209,10 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 				return exporting.Informe{}, validation.Nuevo(exporting.MotivoExistente, nil)
 			}
 			t0 := time.Now()
-			inf, err := env.Exportador.Generar(ctx, p.sol, w)
+			inf, errGen := env.Exportador.Generar(ctx, p.sol, w)
 			p.duracion = time.Since(t0)
 			diag.Linea("generado", "entrada", p.entrada, "formato", p.formato, "destino", p.destino)
-			return inf, err
+			return inf, errGen
 		}
 		resultados, err = exporting.Ejecutar(ctx, raizSalida, entradas, generar, exporting.Opciones{
 			Estricto: o.Bool("strict"), PermitirParcial: o.Bool("allow-partial"), OmitirExistentes: politica == "skip-existing",

@@ -52,8 +52,8 @@ func LeerAdministrada(programData string, seguridad Seguridad) (ConfiguracionAdm
 	if seguridad == nil {
 		return ConfiguracionAdministrada{}, ErrAdministradaInsegura
 	}
-	if err := seguridad(ruta); err != nil {
-		return ConfiguracionAdministrada{}, errors.Join(ErrAdministradaInsegura, err)
+	if errSeg := seguridad(ruta); errSeg != nil {
+		return ConfiguracionAdministrada{}, errors.Join(ErrAdministradaInsegura, errSeg)
 	}
 	f, err := os.Open(ruta) //nolint:gosec // ruta fija comprobada
 	if err != nil {

@@ -1,15 +1,22 @@
 package main
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+
+	"golang.org/x/sys/windows"
 
 	"diagramas/internal/cli"
+	"diagramas/internal/composicion"
+	"diagramas/internal/diagrams"
 	"diagramas/internal/inuse"
+	"diagramas/internal/languages/dbml"
 	winplat "diagramas/internal/platform/windows"
 	"diagramas/internal/policy"
 )
@@ -67,11 +74,66 @@ func abrirPolitica(datos string) (cli.Politica, error) {
 	return &cli.PoliticaGestor{Gestor: g, URL: urlPolitica}, nil
 }
 
+// motoresPerezosos abre el anfitrión JS (un proceso de Node) solo cuando una
+// orden necesita una escena o el modelo DBML: ayuda, versión, política y
+// diagnóstico no lo arrancan.
+type motoresPerezosos struct {
+	mu  sync.Mutex
+	m   *composicion.Motores
+	err error
+}
+
+func (p *motoresPerezosos) abrir() (*composicion.Motores, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.m == nil && p.err == nil {
+		// Node va empaquetado junto al ejecutable (js.Localizar).
+		p.m, p.err = composicion.Abrir(composicion.Opciones{})
+	}
+	return p.m, p.err
+}
+
+func (p *motoresPerezosos) Escena(ctx context.Context, l diagrams.Lenguaje, fuente string) (diagrams.ResultadoEscena, error) {
+	m, err := p.abrir()
+	if err != nil {
+		return diagrams.ResultadoEscena{}, err
+	}
+	return m.Escena(ctx, l, fuente)
+}
+
+func (p *motoresPerezosos) DBML(ctx context.Context, fuente string) (*dbml.Modelo, []diagrams.Diagnostico, error) {
+	m, err := p.abrir()
+	if err != nil {
+		return nil, nil, err
+	}
+	return m.DBML(ctx, fuente)
+}
+
+func (p *motoresPerezosos) cerrar() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.m != nil {
+		p.m.Cerrar()
+	}
+}
+
 // entorno compone la CLI. La carpeta de datos del usuario sale de las rutas
 // de la plataforma; no es un ajuste de la CLI (RF-047).
 func entorno() (cli.Entorno, func()) {
-	env := cli.Entorno{Stdout: os.Stdout, Stderr: os.Stderr, Version: version}
-	cierre := func() {}
+	motores := &motoresPerezosos{}
+	env := cli.Entorno{
+		Stdout: os.Stdout, Stderr: os.Stderr, Version: version,
+		Motores: motores,
+		// PENDIENTE 011: Siguiente debe ser el motor de imagen y documento
+		// (pintor y consolidados de internal/export). Sin él, solo están
+		// disponibles los formatos «fuente» y «drawio».
+		Exportador: cli.ExportadorBase{Motores: motores},
+		Seguridad:  cli.SeguridadWindows,
+	}
+	if pd, err := windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0); err == nil {
+		env.ProgramData = pd
+	}
+	cierre := motores.cerrar
 	rutas, err := winplat.RutasDesde(os.Getenv)
 	if err != nil {
 		env.AbrirPolitica = func() (cli.Politica, error) { return nil, err }
@@ -80,7 +142,7 @@ func entorno() (cli.Entorno, func()) {
 	env.AbrirPolitica = func() (cli.Politica, error) { return abrirPolitica(rutas.Datos) }
 	// 016 T008: la actualización detecta la CLI en marcha por esta marca.
 	if m, err := inuse.Registrar(rutas.Datos, os.Getpid(), inuse.TipoCLI, winplat.BloquearExclusivo); err == nil {
-		cierre = func() { _ = m.Close() }
+		cierre = func() { motores.cerrar(); _ = m.Close() }
 	}
 	return env, cierre
 }

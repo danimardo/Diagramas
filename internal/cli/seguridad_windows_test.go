@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -82,7 +83,7 @@ func TestSeguridadRechazaEnlaceYAusente(t *testing.T) {
 }
 
 func ejecutarIcacls(ruta string, args ...string) error {
-	return exec.Command("icacls", append([]string{ruta}, args...)...).Run()
+	return exec.CommandContext(context.Background(), "icacls", append([]string{ruta}, args...)...).Run()
 }
 
 // La parte de permisos (sin el propietario) sí se comprueba sin elevar: el

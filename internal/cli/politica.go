@@ -84,7 +84,7 @@ func comprobarPolitica(env Entorno, inv *Invocacion) error {
 
 func ejecutarPolitica(ctx context.Context, env Entorno, inv *Invocacion) int {
 	if env.Politica == nil {
-		fallo(env, fmt.Errorf("no hay política de versión mínima en esta compilación"))
+		fallo(env, errors.New("no hay política de versión mínima en esta compilación"))
 		return CodigoFallo
 	}
 	switch inv.Subcomando {

@@ -29,3 +29,62 @@ El motor de exportación de 011 (`internal/export`: pintor y consolidados) lo es
 | 21-12-2026 | T011 (con doble) | `go test ./internal/cli` | PASS | 100 entradas y 6 errores: 94 completos y 6 fallidos identificados; `--fail-fast` se detiene tras el primero (7 completos, 1 fallido, 92 omitidos); PDF fallido con PNG y SVG válidos y tres resultados, sin temporales; informe JSON con fechas UTC y salida estándar solo con el informe; destino existente (error por defecto con el previo conservado, `--skip-existing`, `--rename`, `--overwrite`, fallo al sobrescribir); estados y códigos 1, 3 y 0; `--strict`; `--dry-run`; SQL y Draw.io como entrada fallan con `CLI-ENTRADA-SOLO-ESCRITORIO`; recurso fuera de raíces denegado y autorizado con `--allow-read`; cancelación. **Todo con un doble del puerto `Exportador`**: no se ha probado ningún motor real de 011. |
 | 21-12-2026 | T012 | `go test ./internal/cli -run "Manifiesto\|Update\|SalidaAjena"` | FAIL: sin manifiesto, todo se regenera y no hay conflictos | Rojo esperado (6 pruebas). |
 | 21-12-2026 | T012, T013 | `go test ./internal/cli` | PASS | Manifiesto con huellas SHA-256 de fuente, recursos, estilos, configuración y motor, sin secretos, contenido ni rutas; cambiar solo un recurso regenera solo `d000`; cambios de fuente, de configuración y de motor; salida borrada se regenera; SVG editado: `conflicto`, conservado, sin llamar al motor, `--fail-fast` se detiene, `--on-conflict rename` produce `d001_1.svg` y la siguiente pasada la reconoce (no crea copias nuevas), `overwrite` sustituye; manifiesto dañado, con campo desconocido, de formato posterior o ausente: las tres salidas son `conflicto`, el manifiesto dañado se conserva como `.invalido`; `--dry-run` no escribe manifiesto. |
+| 21-12-2026 | T014 | `go test ./internal/cli -run Convertir` | PASS tras 1 corrección | Las pruebas y `convert.go` se escribieron juntas, sin corrida roja separada. Secuencia con pérdidas (`cajas.mmd` → diagrams): sin `--aceptar-perdidas`, `requiere-decision`, código 3, destino anterior intacto y la lista en el JSON; con la opción, completo, código 0 y la misma lista. Sin pérdidas, rechazos (SQL y Draw.io de entrada, origen con errores, DBML hacia una sintaxis, secuencia hacia SQL, misma sintaxis, entrada inexistente, extensión desconocida), `--to` desconocido (2), destino igual a la entrada, y escritura atómica sin temporales. |
+| 21-12-2026 | composición | `go build` + salida de `sinwails` antes y después, sobre 60 archivos del corpus | IGUALES (`cmp`) | Se extrajo la composición de motores de `tests/equivalencia/sinwails` a `internal/composicion`. La salida JSON del binario es idéntica byte a byte a la anterior. No se ha ejecutado `wails3 task test:equivalencia` (compila la server build): la prueba de equivalencia compila `sinwails` y pasa en `go test ./tests/equivalencia/...` (se salta sin `DIAGRAMAS_SERVIDOR`). |
+| 21-12-2026 | T015 | `go test -race ./tests/cli` | PASS (21 casos, 49 omitidos) | Compila el ejecutable real y lo ejecuta con un entorno mínimo, APPDATA y LOCALAPPDATA propios y sin entrada estándar. Lote con un resultado de cada estado (códigos 1, 3 y 0; `--strict` con `--allow-partial` da 2 sin crear nada); `db`, `compare` y `migrate` dan 2; los siete casos de referencia (DBML, tres sintaxis de secuencia, Mermaid, BPMN UTF-8 y BPMN ISO-8859-1) con `fuente` (idéntica byte a byte) y `drawio`; las seis conversiones entre sintaxis; pérdidas con el binario; DBML a DDL SQLite con el motor real y `postgres` rechazado sin escribir; SQL y Draw.io de entrada fallidos con `CLI-ENTRADA-SOLO-ESCRITORIO`; dos perfiles distintos y variables de entorno con nombres de propiedades dan salidas idénticas y una unión no se sigue; política con claves efímeras inyectadas con `-ldflags`: importar sin red, por debajo de la mínima 4 sin tocar salidas, ayuda, versión, diagnóstico y `policy check` siguen, 2 antes que 4, versión igual a la mínima permite, mínima inferior posterior no la reduce, versión beta queda por debajo. **Omitidos (49)**: png, svg, pdf, jpeg, webp, markdown y html por cada una de las 7 entradas, por falta del motor de 011. |
+| 21-12-2026 | cierre del bloque | `golangci-lint run` y `golangci-lint run --build-tags server` sobre `./cmd/... ./internal/cli/... ./internal/composicion/... ./tests/cli/... ./tests/equivalencia/...` | 0 issues en las dos variantes | Tras corregir 26 avisos (sombreado, `CommandContext`, `AsType`, etc.). |
+| 21-12-2026 | cierre del bloque | `go test -race -count=1 ./internal/cli ./internal/composicion ./cmd/... ./tests/cli ./tests/equivalencia/...` | PASS | `./tests/cli` tarda 97 s con `-race` (compila el binario 4 veces y arranca Node). |
+
+## Decisiones tomadas por delegación (conservadoras; reversibles)
+
+- **D-1 · Formato por defecto.** Sin `--format`, `export` produce `svg`. El contrato no lo fija.
+- **D-2 · Identificadores de formato.** `png, svg, pdf, jpeg, webp, markdown, html, fuente, drawio`. El contrato dice «y otros formatos admitidos».
+- **D-3 · `policy import` por debajo de la mínima.** Devuelve 4, siguiendo literalmente T019 (solo `help`, `version`, `diagnostico`, `policy check` y `policy refresh`). RF-120 diría «solo ayuda, versión y diagnóstico»; T019 añade `refresh`.
+- **D-4 · `policy check`** devuelve 0 aunque el modo sea restringido (la orden funcionó) y escribe `modo`, `version`, `minima`, `origen` y `emitida` en texto. El contrato no define salida JSON de `policy`.
+- **D-5 · Destino de `convert`.** `--out` es un archivo; se reemplaza de forma atómica (temporal y renombrado) y nunca se escribe sobre la propia entrada. CA-ACL-072 habla de «conservar el destino anterior» cuando requiere decisión, lo que supone que un destino previo puede existir.
+- **D-6 · DDL.** Los avisos de `ddl.DesdeModelo` y del emisor van a `avisos` del JSON y no obligan a `--aceptar-perdidas` (igual que en el escritorio, `ExportarDDL`). Solo las pérdidas de las secuencias exigen la opción.
+- **D-7 · `{project}`** es el nombre de la carpeta de la entrada (o de la carpeta del archivo suelto). No se lee `manifest.json` porque `internal/projects` arrastra `database/sql`, prohibido por T021.
+- **D-8 · `{index}`** se escribe con tres cifras (`002`); `{date}` y `{time}` en hora local (VAL-004).
+- **D-9 · `--max-depth n`** cuenta las carpetas por debajo de la entrada: 0 es solo la propia carpeta. Sin `--recursive` no se baja.
+- **D-10 · Sufijo de `--rename`:** `_1`, `_2`… (primer nombre libre). Con `--update --on-conflict rename` una salida ya renombrada e intacta se reconoce y no se duplica.
+- **D-11 · El manifiesto se mantiene en toda exportación** que escribe algo (no solo con `--update`), para que la siguiente tenga procedencia. Un manifiesto ilegible se conserva como `.diagramas-export.json.invalido` antes de escribir el nuevo; si no se escribe nada, no se toca.
+- **D-12 · Conflicto de nombres (`--collision=error`)** se informa como estado `conflicto` (RF-118 lo asigna a RF-031).
+- **D-13 · `--dry-run`** devuelve cada par como `omitido` con motivo `CLI-SIMULACION`, sin crear carpetas ni manifiesto.
+- **D-14 · `.seq`** se admite como entrada (sintaxis Diagrams del corpus de 007), aunque 002 no le da tipo de documento.
+- **D-15 · Topes:** 10 MiB por fuente y 64 MiB por recurso vinculado (M-17 no fija cifras); 64 KB para `cli.json`; 8 MiB para el manifiesto.
+- **D-16 · Estado «requiere decisión» en JSON** se escribe `requiere-decision`; `duracion` va en milisegundos.
+- **D-17 · Marca de proceso.** La CLI registra `en-uso/cli-<pid>` en la carpeta de datos del usuario al arrancar (016 T008) y comparte con el escritorio la carpeta de política `Datos\Politica`.
+
+## Abierto
+
+- **T011 (motor real).** Conectar el motor de 011 como `Siguiente` de `cli.ExportadorBase` en `cmd/diagramas-cli/composicion.go`. Interfaz que 012 espera de él: `internal/cli/exportador.go`.
+  ```go
+  type Exportador interface {
+      Version() string                                                     // parte de la huella incremental
+      Formatos() []string                                                  // los que sabe producir hoy
+      Dependencias(ctx, Solicitud) (Dependencias, error)                   // recursos vinculados (rutas) y estilos efectivos
+      Generar(ctx, Solicitud, io.Writer) (exporting.Informe, error)       // escribe solo en w
+  }
+  ```
+  `Solicitud` lleva el `Documento` (fuente en bytes, tipo, carpeta), el formato, las propiedades ordinarias ya resueltas con la precedencia de RF-047 y `Leer`, la única vía permitida para leer recursos, logotipos o perfiles (raíces de lectura, RF-023). Los errores de `Generar` con código de `validation` pasan como motivo; el texto libre no se muestra. `exporting.Informe` marca `Incompleto`, `Ilegible` (RF-040) y `RequiereDecision` con sus omisiones.
+- **`--combine`** (consolidados de RF-032): falla con código 1 y un mensaje hasta que exista el motor.
+- **Perfiles, complemento del diagrama, proyecto y ajustes locales** (RF-047): `Entorno.AjustesDe` está definido y probado en su precedencia (T004), pero ninguna fuente real lo alimenta todavía. Hace falta leer perfil (`internal/profiles`), complemento (`internal/projects/complemento`) y ajustes locales sin arrastrar `database/sql`. `--profile` se analiza y se ignora.
+- **Proyectos `.diagramas`** como entrada (RF-119): no se leen porque `internal/projects` importa `database/sql` y T021 lo prohíbe en la CLI. Las carpetas con documentos sí.
+- **Cancelación con Ctrl+C:** el contexto se cancela con `signal.NotifyContext`; lo ya completo se conserva (probado en proceso con contexto cancelado; no probado enviando una señal real al ejecutable).
+- **CA-ACL-072 en lote:** la prueba habla de convertir «una secuencia que requiere aceptar pérdidas junto a otra válida»; el contrato de `convert` admite una sola entrada. Propuesta: que `convert` acepte varias entradas con `--out` carpeta.
+- **T016 y T017** quedan para el coordinador.
+
+## No comprobado
+
+- Archivo `cli.json` con propietario Administradores o SYSTEM aceptado de verdad (T018): exige un proceso elevado; solo se probó el rechazo, los permisos de grupos amplios (con `icacls`, sin elevar) y la lógica con una comprobación simulada.
+- Nombres cortos 8.3 de archivos creados por las pruebas: el volumen temporal no los genera. Se probó `PROGRA~1` del sistema.
+- Recursos UNC de otro equipo: solo `\\localhost\C$` y la contención por componentes.
+- Instalador, empaquetado y `-ldflags` de producción de la CLI (016).
+- No se ejecutó `wails3 task verify` ni `test:equivalencia` (T017, coordinador).
+
+## Propuestas fuera de zona
+
+- **`internal/projects` sin `database/sql`.** Para leer `.diagramas` y proyectos de carpeta en la CLI hace falta separar el lector del manifiesto y del complemento (JSON) del almacén SQLite de los paquetes. Hoy el paquete entero arrastra `database/sql` y la prueba de fronteras de 012 lo prohíbe.
+- **Ruta de instalación de Node.** `internal/engines/js.Localizar` consulta `DIAGRAMAS_NODE` antes de buscar `node.exe` junto al ejecutable. No es un ajuste de la CLI (RF-047), pero una variable de entorno cambia el ejecutable que lanza el anfitrión. Propuesta: que `Localizar` ignore la variable en la CLI de producción (por ejemplo, con una opción que 016 fije al empaquetar). Las pruebas la usan para apuntar al Node del equipo.
+- **Taskfile.** Se añadió solo `cli:compilar` (`bin/diagramas-cli.exe`). Falta decidir si `verify` debe ejecutar `./tests/cli` (97 s con `-race`).
+- **`AGENTS.md`/`TESTING.md`**: nada que cambiar.

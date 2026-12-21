@@ -41,6 +41,9 @@ type Entorno struct {
 	// órdenes (perfil, complemento, proyecto y ajustes locales); nil usa solo
 	// la línea de órdenes y los valores predeterminados.
 	AjustesDe func(Documento) Fuentes
+	// Motores compone los motores de lenguaje (DBML y escenas); nil impide
+	// los formatos y conversiones que los necesitan.
+	Motores Motores
 	// Ahora es el reloj; nil usa time.Now.
 	Ahora func() time.Time
 }
@@ -96,6 +99,8 @@ func Ejecutar(ctx context.Context, args []string, env Entorno) int {
 		return ejecutarDiagnostico(env, inv)
 	case "export":
 		return ejecutarExport(ctx, env, inv)
+	case "convert":
+		return ejecutarConvert(ctx, env, inv)
 	}
 	_, _ = fmt.Fprintf(env.Stderr, "diagramas-cli: %s aún no está disponible\n", inv.Orden)
 	return CodigoFallo
