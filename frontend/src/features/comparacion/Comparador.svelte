@@ -122,9 +122,9 @@
   .comparador { display: grid; gap: var(--space-2); padding: var(--space-3); font-size: var(--text-body-size); }
   .paneles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-  li.elegida { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 1px; }
+  li.elegida { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
   button { font: inherit; text-align: left; background: none; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); color: inherit; cursor: pointer; width: 100%; }
-  button:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+  button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
   .simbolo { display: inline-block; min-width: 1.5ch; font-weight: 700; }
   .marca { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0 var(--space-1); margin-left: var(--space-2); font-size: var(--text-body-sm-size); }
   .vincular { display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
