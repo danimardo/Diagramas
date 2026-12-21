@@ -245,11 +245,11 @@
       <span>{t("edicion.deshecho")}</span>
     {/if}
   </div>
-  <div role="alert" class="edi__error">
-    {#if aviso?.tipo === "error" && aviso.fallo}
+  {#if aviso?.tipo === "error" && aviso.fallo}
+    <div role="alert" class="edi__error">
       <span data-codigo={aviso.fallo.codigo}>{textoErrorEdicion(t, aviso.fallo.codigo, aviso.fallo.parametros ? { ...aviso.fallo.parametros, documento: nombreDe(aviso.fallo.parametros["documentoId"] ?? "") } : undefined)}</span>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </section>
 
 <style>

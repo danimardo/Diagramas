@@ -185,7 +185,7 @@
   }
   .historial__texto {
     margin: 0;
-    max-block-size: 12rem;
+    max-block-size: 30vh;
     overflow: auto;
     font-family: var(--font-mono);
     font-size: var(--text-code-size);

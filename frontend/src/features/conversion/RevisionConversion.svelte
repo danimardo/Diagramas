@@ -152,7 +152,7 @@
   .rev__texto {
     margin: 0;
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6);
-    max-block-size: 16rem;
+    max-block-size: 30vh;
     overflow: auto;
     border: 1px solid var(--border);
     background: var(--surface-sunken);

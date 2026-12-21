@@ -942,7 +942,7 @@
   .estado__historial {
     padding: var(--space-1) var(--space-2);
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-bottom: var(--focus-width) solid transparent;
     background: transparent;
     color: var(--text-secondary);
     font: inherit;
