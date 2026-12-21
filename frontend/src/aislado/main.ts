@@ -5,11 +5,13 @@ import { mount, type Component } from "svelte";
 import "../app.css";
 import { IDIOMAS, type Idioma } from "../shared/contratos";
 import EscenarioEscena from "./EscenarioEscena.svelte";
+import EscenarioIngenieria from "./EscenarioIngenieria.svelte";
 import Proveedor from "./Proveedor.svelte";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- registro heterogéneo de escenarios
 const ESCENARIOS: Record<string, Component<any>> = {
   escena: EscenarioEscena,
+  ingenieria: EscenarioIngenieria,
 };
 
 const parametros = new URLSearchParams(location.search);

@@ -92,12 +92,34 @@ export interface AplicacionDTO {
 }
 
 /**
+ * AplicacionInversaDTO es el resultado de AplicarDiferencias.
+ */
+export interface AplicacionInversaDTO {
+    "revision": number;
+    "puntoPrevioId"?: string;
+    "afectadas": string[] | null;
+}
+
+/**
  * AplicarCorreccionesDTO es la entrada de Aplicar: identificadores de Proponer.
  */
 export interface AplicarCorreccionesDTO {
     "documentoId": string;
     "revision": number;
     "correcciones": string[] | null;
+}
+
+/**
+ * AplicarDiferenciasDTO aplica solo lo seleccionado. Simular lista lo
+ * afectado sin cambiar nada: las diferencias se muestran antes de aplicar.
+ */
+export interface AplicarDiferenciasDTO {
+    "documentoId": string;
+    "revisionBase": number;
+    "seleccion"?: string[] | null;
+    "renombrados"?: string[] | null;
+    "bajasConfirmadas"?: string[] | null;
+    "simular"?: boolean;
 }
 
 /**
@@ -108,6 +130,15 @@ export interface AplicarEdicionDTO {
     "propuestaId": string;
     "ocurrencias"?: number[] | null;
     "grupos"?: string[] | null;
+}
+
+/**
+ * ArbolInversaDTO es el resultado de Explorar.
+ */
+export interface ArbolInversaDTO {
+    "motor": string;
+    "esquemas": EsquemaArbolDTO[] | null;
+    "noLeidas": string[] | null;
 }
 
 /**
@@ -154,6 +185,32 @@ export interface AvisoDDLDTO {
 }
 
 /**
+ * AvisoDTO es un aviso agrupado.
+ */
+export interface AvisoDTO {
+    "id": string;
+    "proyectoId": string;
+    "conexionId": string;
+    "objeto": string;
+    "elementoTipo": string;
+    "tipo": string;
+    "aspecto"?: string;
+    "antes"?: string;
+    "despues"?: string;
+    "importancia": string;
+    "reglas": string[] | null;
+    "predeterminada": boolean;
+    "dependientes": number;
+    "dependenciasDesconocidas": boolean;
+    "primera": string;
+    "ultima": string;
+    "repeticiones": number;
+    "estado": string;
+    "resolucion"?: string;
+    "resueltoEn"?: string;
+}
+
+/**
  * AvisoPoliticaDTO es un aviso informativo en texto plano (T037).
  */
 export interface AvisoPoliticaDTO {
@@ -177,6 +234,22 @@ export interface BorradorDTO {
     "documentoId": string;
     "nombre": string;
     "tipo": string;
+}
+
+/**
+ * BorrarExclusionDTO identifica una exclusión.
+ */
+export interface BorrarExclusionDTO {
+    "proyectoId": string;
+    "id": string;
+}
+
+/**
+ * BorrarReglaDTO identifica una regla.
+ */
+export interface BorrarReglaDTO {
+    "proyectoId": string;
+    "id": string;
 }
 
 /**
@@ -237,6 +310,15 @@ export interface CapacidadDTO {
 }
 
 /**
+ * CategoriaArbolDTO agrupa los objetos de una categoría.
+ */
+export interface CategoriaArbolDTO {
+    "categoria": string;
+    "estado": string;
+    "objetos": ObjetoArbolDTO[] | null;
+}
+
+/**
  * CategoriaDTO es una categoría de entorno; la clase solo se fija al crearla.
  */
 export interface CategoriaDTO {
@@ -265,6 +347,14 @@ export interface CerrarVentanaEventoDTO {
 }
 
 /**
+ * CitaDTO es una hora local de un día de la semana.
+ */
+export interface CitaDTO {
+    "dia": number;
+    "hora": string;
+}
+
+/**
  * ClaveDTO identifica un reciente.
  */
 export interface ClaveDTO {
@@ -279,6 +369,27 @@ export interface CoincidenciaDTO {
     "rango": RangoDTO;
     "contexto": string;
     "elementoId"?: string;
+}
+
+/**
+ * ComparacionInversaDTO es el resultado de Comparar. Pendientes son los
+ * objetos no leídos cuya baja puede confirmar la persona a mano (D-EJ-03).
+ */
+export interface ComparacionInversaDTO {
+    "diferencias": DiferenciaInversaDTO[] | null;
+    "noLeidas": string[] | null;
+    "pendientes": string[] | null;
+}
+
+/**
+ * ComprobacionEstadoDTO es el evento comprobacion:estado.
+ */
+export interface ComprobacionEstadoDTO {
+    "proyectoId": string;
+    "conexionId": string;
+    "estado": string;
+    "origen"?: string;
+    "codigo"?: string;
 }
 
 /**
@@ -351,6 +462,15 @@ export interface ConfirmarImportacionDTO {
 }
 
 /**
+ * ConfirmarInversaDTO confirma una propuesta. Las definiciones solo se
+ * conservan si la persona lo pide (RF-058).
+ */
+export interface ConfirmarInversaDTO {
+    "propuestaId": string;
+    "conservarDefiniciones"?: boolean;
+}
+
+/**
  * ConsultaBusquedaDTO es la entrada de Buscar. Go valida la expresión y los
  * topes (VAL-001); Zod solo da el mensaje inmediato. DocumentoID identifica el
  * documento del ámbito «documento».
@@ -364,6 +484,21 @@ export interface ConsultaBusquedaDTO {
     "mayusculas": boolean;
     "regex": boolean;
     "tipos": string[] | null;
+}
+
+/**
+ * ContadorProyectoDTO son los avisos pendientes de un proyecto.
+ */
+export interface ContadorProyectoDTO {
+    "pendientes": number;
+    "porImportancia": { [_ in string]?: number } | null;
+}
+
+/**
+ * ContadoresAvisosDTO es el evento avisos:cambio: contadores por proyecto.
+ */
+export interface ContadoresAvisosDTO {
+    "proyectos": { [_ in string]?: ContadorProyectoDTO } | null;
 }
 
 /**
@@ -455,6 +590,20 @@ export interface DecisionSugerenciaDTO {
 }
 
 /**
+ * DescartarAvisoDTO descarta un aviso y crea la exclusión elegida.
+ */
+export interface DescartarAvisoDTO {
+    "id": string;
+    "modo": string;
+    "hasta"?: string;
+
+    /**
+     * Motivo es una nota opcional de la persona.
+     */
+    "motivo"?: string;
+}
+
+/**
  * DiagnosticoDTO sin texto libre: la interfaz compone el texto (RF-101).
  */
 export interface DiagnosticoDTO {
@@ -474,6 +623,26 @@ export interface DiferenciaDTO {
     "hasta": number;
     "antes": string;
     "despues": string;
+}
+
+/**
+ * DiferenciaInversaDTO es una diferencia estructural. No expone texto de
+ * definiciones, solo sus huellas.
+ */
+export interface DiferenciaInversaDTO {
+    "id": string;
+    "tipo": string;
+    "objeto": string;
+    "destino"?: string;
+    "elementoTipo": string;
+    "padre"?: string;
+    "esquema"?: string;
+    "aspecto"?: string;
+    "antes"?: string;
+    "despues"?: string;
+    "confianza"?: number;
+    "ambigua"?: boolean;
+    "alternativas"?: string[] | null;
 }
 
 /**
@@ -556,6 +725,15 @@ export interface ElementoRecuperacionDTO {
 }
 
 /**
+ * EnlaceLinajeDTO es una arista del linaje.
+ */
+export interface EnlaceLinajeDTO {
+    "origen": string;
+    "destino": string;
+    "transformacion": string;
+}
+
+/**
  * EntradaRegistroDTO es una fila del visor, ya sanitizada.
  */
 export interface EntradaRegistroDTO {
@@ -585,6 +763,15 @@ export interface EscenaListaEventoDTO {
     "documentoId": string;
     "revision": number;
     "operacionId": string;
+}
+
+/**
+ * EsquemaArbolDTO es un esquema del árbol (UI-DEC-018).
+ */
+export interface EsquemaArbolDTO {
+    "esquema": string;
+    "estado": string;
+    "categorias": CategoriaArbolDTO[] | null;
 }
 
 /**
@@ -646,6 +833,21 @@ export interface EventoFrontendDTO {
 }
 
 /**
+ * ExclusionAvisoDTO es una exclusión personal.
+ */
+export interface ExclusionAvisoDTO {
+    "id": string;
+    "proyectoId": string;
+    "conexionId": string;
+    "modo": string;
+    "objeto": string;
+    "tipoCambio": string;
+    "hasta"?: string;
+    "motivo"?: string;
+    "creada": string;
+}
+
+/**
  * ExploracionDTO pide una previsualización de dependencias (RF-055b).
  */
 export interface ExploracionDTO {
@@ -665,6 +867,14 @@ export interface ExploracionDTO {
 export interface ExploracionPreviaDTO {
     "tablas": NodoExploracionDTO[] | null;
     "relaciones": string[] | null;
+}
+
+/**
+ * ExplorarInversaDTO identifica la conexión que se lee.
+ */
+export interface ExplorarInversaDTO {
+    "proyectoId": string;
+    "conexionId": string;
 }
 
 /**
@@ -700,6 +910,17 @@ export interface FiltroActividadDTO {
 }
 
 /**
+ * FiltroAvisosDTO filtra la lista. Estado vacío son los pendientes;
+ * "resuelto" es el historial.
+ */
+export interface FiltroAvisosDTO {
+    "proyectoId"?: string;
+    "conexionId"?: string;
+    "estado"?: string;
+    "importancia"?: string;
+}
+
+/**
  * FiltroRegistrosDTO filtra el visor (UI-SCR-023) por nivel, prefijo de
  * código e intervalo, con paginación.
  */
@@ -710,6 +931,14 @@ export interface FiltroRegistrosDTO {
     "hasta"?: string;
     "pagina"?: number;
     "tamano"?: number;
+}
+
+/**
+ * GrafoLinajeDTO es el resultado de Linaje.
+ */
+export interface GrafoLinajeDTO {
+    "nodos": NodoLinajeDTO[] | null;
+    "aristas": EnlaceLinajeDTO[] | null;
 }
 
 /**
@@ -823,6 +1052,16 @@ export interface LicenciaTerceroDTO {
 }
 
 /**
+ * LinajeInversaDTO pide el linaje de un objeto o columna.
+ */
+export interface LinajeInversaDTO {
+    "documentoId": string;
+    "objetoId": string;
+    "sentido": string;
+    "profundidad": number;
+}
+
+/**
  * MenuAccionEventoDTO es la carga de menu:accion.
  */
 export interface MenuAccionEventoDTO {
@@ -860,6 +1099,14 @@ export interface NodoExploracionDTO {
 }
 
 /**
+ * NodoLinajeDTO es un nodo del recorrido.
+ */
+export interface NodoLinajeDTO {
+    "id": string;
+    "nivel": number;
+}
+
+/**
  * NovedadDTO es una versión del historial integrado.
  */
 export interface NovedadDTO {
@@ -873,6 +1120,14 @@ export interface NovedadDTO {
  */
 export interface NuevoDTO {
     "tipo": string;
+}
+
+/**
+ * ObjetoArbolDTO es un objeto del árbol.
+ */
+export interface ObjetoArbolDTO {
+    "id": string;
+    "nombre": string;
 }
 
 /**
@@ -971,6 +1226,18 @@ export interface PendienteDTO {
 }
 
 /**
+ * PerfilInversaDTO es el perfil de importación (sin datos de conexión).
+ */
+export interface PerfilInversaDTO {
+    "esquemas"?: string[] | null;
+    "nombres"?: string[] | null;
+    "tipos"?: string[] | null;
+    "sentido"?: string;
+    "profundidad"?: number;
+    "exclusiones"?: string[] | null;
+}
+
+/**
  * PermisoDTO es un permiso concedido.
  */
 export interface PermisoDTO {
@@ -1023,12 +1290,45 @@ export interface PrevisualizacionDTO {
 }
 
 /**
+ * ProgramacionEstadoDTO es el estado y las próximas ejecuciones.
+ */
+export interface ProgramacionEstadoDTO {
+    "pausada": boolean;
+    "detenidaPorZona": boolean;
+    "proximas": ProximaDTO[] | null;
+}
+
+/**
+ * ProgramarDTO configura las comprobaciones de una conexión. El intervalo se
+ * mide en tiempo transcurrido (RF-059b).
+ */
+export interface ProgramarDTO {
+    "proyectoId": string;
+    "conexionId": string;
+    "intervaloMinutos"?: number;
+    "citas"?: CitaDTO[] | null;
+    "ventanas"?: VentanaDTO[] | null;
+    "zona"?: string;
+    "alAbrir"?: boolean;
+    "produccion"?: boolean;
+}
+
+/**
  * ProponerDTO es la entrada de Proponer: sin códigos, todos los diagnósticos.
  */
 export interface ProponerDTO {
     "documentoId": string;
     "revision": number;
     "codigos": string[] | null;
+}
+
+/**
+ * ProponerInversaDTO pide la propuesta de una importación.
+ */
+export interface ProponerInversaDTO {
+    "proyectoId": string;
+    "conexionId": string;
+    "perfil": PerfilInversaDTO;
 }
 
 /**
@@ -1045,10 +1345,32 @@ export interface PropuestaEdicionDTO {
 }
 
 /**
+ * PropuestaInversaDTO no crea nada hasta confirmar.
+ */
+export interface PropuestaInversaDTO {
+    "propuestaId": string;
+    "objetos": string[] | null;
+    "dependencias": string[] | null;
+    "excluidos": string[] | null;
+    "noLeidas": string[] | null;
+    "recuento": { [_ in string]?: number } | null;
+}
+
+/**
  * PropuestaRefDTO identifica una propuesta.
  */
 export interface PropuestaRefDTO {
     "propuestaId": string;
+}
+
+/**
+ * ProximaDTO es una próxima ejecución en hora local.
+ */
+export interface ProximaDTO {
+    "instante": string;
+    "local": string;
+    "zonaLocal": string;
+    "zonaConexion": string;
 }
 
 /**
@@ -1148,6 +1470,21 @@ export interface RefDocumentoDTO {
 }
 
 /**
+ * RefProgramacionDTO identifica una programación.
+ */
+export interface RefProgramacionDTO {
+    "proyectoId": string;
+    "conexionId": string;
+}
+
+/**
+ * RefProyectoAvisosDTO identifica un proyecto.
+ */
+export interface RefProyectoAvisosDTO {
+    "proyectoId": string;
+}
+
+/**
  * RegistroEventoDTO es la carga de registro:estado.
  */
 export interface RegistroEventoDTO {
@@ -1160,6 +1497,19 @@ export interface RegistroEventoDTO {
 export interface RegistrosDTO {
     "total": number;
     "entradas": EntradaRegistroDTO[] | null;
+}
+
+/**
+ * ReglaAvisoDTO es una regla de importancia.
+ */
+export interface ReglaAvisoDTO {
+    "id"?: string;
+    "proyectoId": string;
+    "ambito": string;
+    "objetivo"?: string;
+    "tipoCambio"?: string;
+    "importancia": string;
+    "prioridad"?: number;
 }
 
 /**
@@ -1203,6 +1553,14 @@ export interface RenombrarDTO {
     "elementoId": string;
     "nombre": string;
     "ambito": string;
+}
+
+/**
+ * ResolverAvisoDTO cierra un aviso con su motivo.
+ */
+export interface ResolverAvisoDTO {
+    "id": string;
+    "motivo": string;
 }
 
 /**
@@ -1291,6 +1649,14 @@ export interface ResultadoGuardadoDTO {
 }
 
 /**
+ * ResultadoInversaDTO es el resultado de Confirmar.
+ */
+export interface ResultadoInversaDTO {
+    "documento": DocumentoDTO;
+    "vistas": VistaInversaDTO[] | null;
+}
+
+/**
  * RevisionDTO es la revisión resultante.
  */
 export interface RevisionDTO {
@@ -1345,4 +1711,23 @@ export interface SugerenciaDTO {
     "destino": ExtremoDTO;
     "motivo": string;
     "estado": string;
+}
+
+/**
+ * VentanaDTO es una franja permitida.
+ */
+export interface VentanaDTO {
+    "dias"?: number[] | null;
+    "desde"?: string;
+    "hasta"?: string;
+}
+
+/**
+ * VistaInversaDTO es una vista generada: referencias, nunca copias.
+ */
+export interface VistaInversaDTO {
+    "id": string;
+    "tipo": string;
+    "nombre"?: string;
+    "objetos": string[] | null;
 }

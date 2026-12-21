@@ -2,6 +2,7 @@ import { diagnosticos } from "../diagnosticos/catalogo";
 import { espacio } from "./espacio";
 import { editor } from "./editor";
 import { escena } from "./escena";
+import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
 import { distribucion } from "./distribucion";
@@ -9,6 +10,7 @@ import { distribucion } from "./distribucion";
 export const fr = {
   ...espacio.fr,
   ...escena.fr,
+  ...ingenieria.fr,
   ...menu.fr,
   ...distribucion.fr,
   ...editor.fr,

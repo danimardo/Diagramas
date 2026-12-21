@@ -66,6 +66,8 @@ func init() {
 	application.RegisterEvent[services.ConexionAvisoEventoDTO](services.EventoConexionAviso)
 	application.RegisterEvent[services.EstadoPoliticaDTO](services.EventoPolitica)
 	application.RegisterEvent[services.EstadoActualizacionDTO](services.EventoActualizacion)
+	application.RegisterEvent[services.ContadoresAvisosDTO](services.EventoAvisosCambio)
+	application.RegisterEvent[services.ComprobacionEstadoDTO](services.EventoComprobacionEstado)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
