@@ -65,3 +65,13 @@ export interface MotorDibujo {
   /** El motor admite mover elementos (las secuencias, no). */
   admiteMover: boolean;
 }
+
+/**
+ * 017 · Nivel de detalle que el motor de grafos calcula una sola vez por cambio
+ * de zoom y comparte con todos los nodos por contexto: si cada nodo leyera el
+ * zoom, cada paso de rueda recorrería todos los nodos del modelo.
+ */
+export const CONTEXTO_NIVEL = Symbol("diagramas:nivel-por-zoom");
+export interface NivelCompartido {
+  readonly valor: string;
+}

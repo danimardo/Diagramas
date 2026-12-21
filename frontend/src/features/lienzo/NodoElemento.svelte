@@ -5,7 +5,8 @@
   import { Icon } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { describir, nivelPorZoom, type FormaNodo, type Lenguaje } from "./extensiones";
-  import type { DecoracionNodo, ElementoEscena, EstiloElemento } from "./motor";
+  import { getContext } from "svelte";
+  import { CONTEXTO_NIVEL, type DecoracionNodo, type ElementoEscena, type EstiloElemento, type NivelCompartido } from "./motor";
 
   interface Datos extends Record<string, unknown> {
     elemento: ElementoEscena;
@@ -21,7 +22,9 @@
   const d = $derived(data as Datos);
   const t = usarTraductor().t;
   const vp = useViewport();
-  const nivel = $derived(d.decoracion?.nivel ?? nivelPorZoom(d.lenguaje, vp.current.zoom));
+  // El motor de grafos comparte el nivel: leer el zoom aquí haría que cada paso de rueda recorriera todos los nodos.
+  const compartido = getContext<NivelCompartido | undefined>(CONTEXTO_NIVEL);
+  const nivel = $derived(d.decoracion?.nivel ?? compartido?.valor ?? nivelPorZoom(d.lenguaje, vp.current.zoom));
   const descripcion = $derived(describir(d.lenguaje, d.elemento, d.hijos, { nivel, extra: d.decoracion?.extra }));
   const lineas = $derived(descripcion.lineas ?? []);
   const previa = $derived(Boolean(d.decoracion?.previsualizacion));
@@ -44,8 +47,9 @@
   data-nivel={nivel}
   data-fijado={d.fijado ? "1" : undefined}
   aria-label={nombre}
-  style:background={d.contenedor ? "transparent" : d.estilo.relleno}
-  style:border-color={d.estilo.borde}
+  style:background={d.contenedor ? undefined : d.estilo.relleno}
+  style:border-color={d.contenedor ? undefined : d.estilo.borde}
+  style:--contenedor-borde={d.contenedor ? d.estilo.borde : undefined}
   style:border-width={d.estilo.grosor ? `${d.estilo.grosor}px` : undefined}
   style:color={d.estilo.texto}
 >
@@ -106,8 +110,17 @@
     stroke-width: 1px;
     z-index: -1;
   }
+  /* Contorno discontinuo con degradados: `border-style: dashed` en un carril de miles de píxeles traza miles de guiones por cuadro (017). */
   .nodo--contenedor {
-    border-style: dashed;
+    --guion: repeating-linear-gradient(90deg, var(--contenedor-borde, var(--border)) 0 var(--space-2), transparent var(--space-2) calc(var(--space-2) + var(--space-1)));
+    --guion-v: repeating-linear-gradient(0deg, var(--contenedor-borde, var(--border)) 0 var(--space-2), transparent var(--space-2) calc(var(--space-2) + var(--space-1)));
+    border-color: transparent;
+    background-color: transparent;
+    background-image: var(--guion), var(--guion), var(--guion-v), var(--guion-v);
+    background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+    background-position: 0 0, 0 100%, 0 0, 100% 0;
+    background-repeat: no-repeat;
+    background-origin: border-box;
   }
   .nodo--previa {
     border-style: dashed;

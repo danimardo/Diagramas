@@ -24,8 +24,8 @@ const BUSCADO = { dbml: "Table", "dbml-estres": "Table", secuencias: "participan
 const ESCENARIOS = arg("escenario", "dbml,secuencias,bpmn,mermaid").split(",");
 const N = Number(arg("ejecuciones", EJECUCIONES));
 const SALIDA = resolve(arg("salida", join(aqui, "resultados")));
-const PUERTO = 34191;
-const EXE = join(raiz, ".task/diagramas-medida.exe");
+const PUERTO = Number(arg("puerto", process.env.DIAGRAMAS_PUERTO_MEDIDA ?? 34191));
+const EXE = resolve(raiz, arg("exe", ".task/diagramas-medida.exe"));
 const MARCA = "ʘ"; // no aparece en ningún escenario: identifica la llamada de la pulsación
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -122,7 +122,7 @@ async function ejecucion(modelo, extension, buscado, anotar) {
     await medir("apertura", async () => {
       const t = performance.now();
       spawn(EXE, [documento], { env, stdio: "ignore" });
-      await pagina.waitForFunction(() => document.querySelector(".svelte-flow__node:not([data-id='zona:sin-cargar'])") || document.querySelector("[data-motor='konva'][data-listo='1']"), null, { polling: "raf", timeout: 90_000 });
+      await pagina.waitForFunction(() => document.querySelector(".svelte-flow__node:not([data-id='zona:sin-cargar'])") || document.querySelector("[data-panoramica][data-listo='1']") || document.querySelector("[data-motor='konva'][data-listo='1']"), null, { polling: "raf", timeout: 90_000 });
       return performance.now() - t;
     });
     if (process.argv.includes("--capturas")) await pagina.screenshot({ path: join(SALIDA, `apertura-${extension}.png`) });

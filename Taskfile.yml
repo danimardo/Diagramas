@@ -255,7 +255,7 @@ tasks:
       - task: go:analisis
       - task: go:pruebas
       - task: frontend:comprobar
-      - node --test tests/rendimiento/serie.test.mjs
+      - node --test tests/rendimiento/serie.test.mjs motores/js/entradas/claves-dbml.test.mjs
 
   verify:impact:
     summary: Integración de una entrega. Mientras no haya selección por impacto, ejecuta el conjunto afectado completo.
