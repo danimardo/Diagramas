@@ -192,3 +192,27 @@ func (s *ActualizacionService) FijarPreferencias(p PreferenciasActualizacionDTO)
 	err := s.d.PrefsActualizacion.Fijar(updates.Preferencias{Canal: updates.Canal(p.Canal), Automatica: p.Automatica})
 	return s.Estado(), err
 }
+
+// AvisoRestauracionDTO es el aviso de que se volvió a la versión anterior
+// porque la nueva no llegó a arrancar bien (T026). No lleva nada del usuario.
+type AvisoRestauracionDTO struct {
+	Hay               bool   `json:"hay"`
+	VersionFallida    string `json:"versionFallida,omitempty"`
+	VersionRestaurada string `json:"versionRestaurada,omitempty"`
+}
+
+// AvisoRestauracion lo da UNA sola vez: tras leerlo se borra. La interfaz lo
+// pide al arrancar y lo muestra sin bloquear nada.
+func (s *ActualizacionService) AvisoRestauracion() AvisoRestauracionDTO {
+	if s.d.Recuperador == nil {
+		return AvisoRestauracionDTO{}
+	}
+	a, ok := s.d.Recuperador.TomarAviso()
+	if !ok {
+		return AvisoRestauracionDTO{}
+	}
+	if s.d.Registro != nil {
+		s.d.Registro.Registrar(EventoActRestauracion, "", logging.Campos{"fallida": a.VersionFallida, "restaurada": a.VersionRestaurada})
+	}
+	return AvisoRestauracionDTO{Hay: true, VersionFallida: a.VersionFallida, VersionRestaurada: a.VersionRestaurada}
+}

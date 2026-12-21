@@ -17,6 +17,7 @@ Evento `politica:estado`. La CLI usa la misma guarda y devuelve el código 4 de 
 | Método | Salida | Errores |
 |---|---|---|
 | `Estado()` | `EstadoActualizacionDTO` | — |
+| `AvisoRestauracion()` | `AvisoRestauracionDTO` (`hay`, `versionFallida`, `versionRestaurada`); se da **una sola vez** y se borra al leerlo (T026) | — |
 | `Buscar()` | — (reinicia el contador de intentos) | — |
 | `Descargar()`, `Cancelar()` y `Instalar()` | — | `ACT-BLOQUEADA` (con los bloqueos), `ACT-ESPACIO`, `ACT-FIRMA`, `ACT-RED` |
 

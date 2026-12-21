@@ -67,6 +67,9 @@ const es = {
   "act.firma.texto": "La firma del paquete descargado no es válida. Se ha descartado y la versión instalada sigue intacta.",
   "act.red": "No se pudo comprobar · se reintentará en 10 minutos",
   "act.espacio": "No hay espacio suficiente en el disco para descargar la actualización.",
+  "act.restaurado.titulo": "Se ha vuelto a la versión anterior",
+  "act.restaurado.texto": "La versión {fallida} no llegó a arrancar bien y se ha restaurado la {restaurada}. Tus proyectos, borradores y preferencias no se han tocado.",
+  "act.restaurado.cerrar": "Cerrar el aviso",
 };
 type Textos = Record<keyof typeof es, string>;
 const en: Textos = {
@@ -136,6 +139,9 @@ const en: Textos = {
   "act.firma.texto": "The signature of the downloaded package is not valid. It has been discarded and the installed version is unchanged.",
   "act.red": "Could not check · will retry in 10 minutes",
   "act.espacio": "There is not enough disk space to download the update.",
+  "act.restaurado.titulo": "Back to the previous version",
+  "act.restaurado.texto": "Version {fallida} did not start correctly, so version {restaurada} was restored. Your projects, drafts and preferences were not touched.",
+  "act.restaurado.cerrar": "Close the notice",
 };
 const pt: Textos = {
   "actividad.ayuda": "Ajuda",
@@ -204,6 +210,9 @@ const pt: Textos = {
   "act.firma.texto": "A assinatura do pacote transferido não é válida. Foi descartado e a versão instalada mantém-se intacta.",
   "act.red": "Não foi possível verificar · nova tentativa dentro de 10 minutos",
   "act.espacio": "Não há espaço suficiente no disco para transferir a atualização.",
+  "act.restaurado.titulo": "Voltou à versão anterior",
+  "act.restaurado.texto": "A versão {fallida} não arrancou corretamente e foi restaurada a {restaurada}. Os seus projetos, rascunhos e preferências não foram alterados.",
+  "act.restaurado.cerrar": "Fechar o aviso",
 };
 const fr: Textos = {
   "actividad.ayuda": "Aide",
@@ -272,6 +281,9 @@ const fr: Textos = {
   "act.firma.texto": "La signature du paquet téléchargé n’est pas valide. Il a été rejeté et la version installée reste intacte.",
   "act.red": "Vérification impossible · nouvel essai dans 10 minutes",
   "act.espacio": "Espace disque insuffisant pour télécharger la mise à jour.",
+  "act.restaurado.titulo": "Retour à la version précédente",
+  "act.restaurado.texto": "La version {fallida} n'a pas démarré correctement et la version {restaurada} a été restaurée. Vos projets, brouillons et préférences n'ont pas été modifiés.",
+  "act.restaurado.cerrar": "Fermer l'avis",
 };
 
 export const distribucion = { es, en, pt, fr };

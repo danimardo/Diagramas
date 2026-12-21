@@ -1,5 +1,5 @@
 // Dobles en memoria de los puertos de 016 para las pruebas de componente.
-import type { AcercaDe, EstadoActualizacion, EstadoPolitica, Paquete, Registros } from "../../shared/contratos-distribucion";
+import type { AcercaDe, AvisoRestauracion, EstadoActualizacion, EstadoPolitica, Paquete, Registros } from "../../shared/contratos-distribucion";
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosDistribucion } from "../../shared/puertos-distribucion";
 
@@ -19,6 +19,10 @@ export interface DoblesDistribucion {
   paquete: Paquete;
   guardados: number;
   instalaciones: number;
+  /** Lo que devolverá la próxima petición del aviso de restauración (se da una sola vez). */
+  restauracion: AvisoRestauracion;
+  /** Cuántas veces se pidió el aviso de restauración. */
+  peticionesRestauracion: number;
   /** El próximo acercaDe falla. */
   fallarAcerca: boolean;
   emitirPolitica(e: EstadoPolitica): void;
@@ -55,6 +59,8 @@ export function crearDoblesDistribucion(): DoblesDistribucion {
     paquete: { archivos: [{ nombre: "resumen.json", contenido: '{"sistema":"Windows 11"}' }, { nombre: "errores.jsonl", contenido: "" }], errores: 0 },
     guardados: 0,
     instalaciones: 0,
+    restauracion: { hay: false },
+    peticionesRestauracion: 0,
     fallarAcerca: false,
     politica: estadoPolitica(),
     actualizacion: estadoActualizacion(),
@@ -93,6 +99,12 @@ export function crearDoblesDistribucion(): DoblesDistribucion {
         alCambiar: (cb) => {
           oyentesA.add(cb);
           return () => oyentesA.delete(cb);
+        },
+        avisoRestauracion: () => {
+          d.peticionesRestauracion++;
+          const a = d.restauracion;
+          d.restauracion = { hay: false };
+          return Promise.resolve(a);
         },
         buscar: () => Promise.resolve(),
         descargar: () => Promise.resolve(),

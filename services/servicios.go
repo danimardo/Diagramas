@@ -98,6 +98,9 @@ type Dependencias struct {
 	Actualizador       *updates.Actualizador
 	PrefsActualizacion *updates.AlmacenPreferencias
 	DatosInstalacion   string
+	// Recuperador guarda la copia del ejecutable anterior y el aviso de que se
+	// restauró (T026); nil si no se pudo localizar el ejecutable.
+	Recuperador *updates.Recuperador
 	// Diagnóstico y «Acerca de» (RF-077, HU-016-B): carpeta de registros,
 	// descripción del sistema, CHANGELOG.md y licencias de terceros
 	// incrustados por la composición.

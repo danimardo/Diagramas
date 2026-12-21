@@ -94,6 +94,7 @@ export type {
     AvisoDTO,
     AvisoMigDTO,
     AvisoPoliticaDTO,
+    AvisoRestauracionDTO,
     BloqueadaSimDTO,
     BloqueoActualizacionDTO,
     BorradorDTO,

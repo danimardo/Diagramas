@@ -38,6 +38,8 @@ const (
 
 	archivoPendiente = "pendiente.json"
 	archivoBloqueo   = "intercambio.lock"
+	archivoAviso     = "restauracion.json"
+	maxAviso         = 1024
 	carpetaCopia     = "anterior"
 	maxPendiente     = 4096
 )
@@ -282,6 +284,9 @@ func (r *Recuperador) Evaluar(versionEnEjecucion string) (Resultado, error) {
 		return FalloRestauracion, err
 	}
 	r.limpiar()
+	// El aviso es una cortesía: si no se puede guardar, la restauración ya
+	// está hecha y queda en el registro.
+	_ = r.guardarAviso(AvisoRestauracion{VersionFallida: p.VersionNueva, VersionRestaurada: p.VersionAnterior, Fecha: r.ahora().UTC()})
 	return Restaurado, nil
 }
 
@@ -308,4 +313,69 @@ func restaurar(p Pendiente, ahora time.Time) error {
 func isSharing(err error) bool {
 	var e syscall.Errno
 	return errors.As(err, &e) && e == 32
+}
+
+// AvisoRestauracion informa de que se volvió a la versión anterior porque la
+// nueva no confirmó su arranque. Solo lleva versiones y fecha.
+type AvisoRestauracion struct {
+	VersionFallida    string    `json:"versionFallida"`
+	VersionRestaurada string    `json:"versionRestaurada"`
+	Fecha             time.Time `json:"fecha"`
+}
+
+func (r *Recuperador) guardarAviso(a AvisoRestauracion) error {
+	datos, err := json.Marshal(a)
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(r.Dir, 0o750); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(r.Dir, ".restauracion.*.tmp")
+	if err != nil {
+		return err
+	}
+	_, errW := tmp.Write(datos)
+	if err = errors.Join(errW, tmp.Close()); err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	if err = os.Rename(tmp.Name(), filepath.Join(r.Dir, archivoAviso)); err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	return nil
+}
+
+// versionLimpia acepta solo lo que puede ser una versión (SemVer): se muestra
+// en la interfaz y no debe llevar texto libre.
+func versionLimpia(v string) bool {
+	if v == "" || len(v) > 64 {
+		return false
+	}
+	for _, c := range v {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '.' || c == '-' || c == '+') {
+			return false
+		}
+	}
+	return true
+}
+
+// TomarAviso devuelve el aviso de la última restauración y lo borra: se da una
+// sola vez, en el primer arranque que lo pide. Un archivo ilegible, grande o
+// con versiones que no lo son se borra y se trata como ausente.
+func (r *Recuperador) TomarAviso() (AvisoRestauracion, bool) {
+	ruta := filepath.Join(r.Dir, archivoAviso)
+	f, err := os.Open(ruta) //nolint:gosec // archivo propio de la carpeta de actualización
+	if err != nil {
+		return AvisoRestauracion{}, false
+	}
+	datos, errLeer := io.ReadAll(io.LimitReader(f, maxAviso+1))
+	_ = f.Close() // lectura
+	_ = os.Remove(ruta)
+	var a AvisoRestauracion
+	if errLeer != nil || len(datos) > maxAviso || json.Unmarshal(datos, &a) != nil || !versionLimpia(a.VersionFallida) || !versionLimpia(a.VersionRestaurada) {
+		return AvisoRestauracion{}, false
+	}
+	return a, true
 }
