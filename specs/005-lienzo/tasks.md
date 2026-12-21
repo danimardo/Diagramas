@@ -45,11 +45,11 @@ description: "Tareas de 005 Lienzo, estilos y distribución"
 
 ### Distribución (RF-107)
 
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/layout/layout_test.go` las pruebas de distribución con una escena de cruces conocida:
+- [x] T006 [P] [US1] Escribir en rojo en `internal/layout/layout_test.go` las pruebas de distribución con una escena de cruces conocida:
   - en modo inteligente, los elementos fijados no se mueven y el desplazamiento medio es menor;
   - las coordenadas externas a la selección no cambian (CA-LIENZO-01);
   - `SolicitudDistribucion.modo` según `data-model.md`.
-- [ ] T007 [US1] Implementar `internal/layout/` con dagre y elkjs en el anfitrión JS de 003 (D-005-1) y los modos manual, automático e inteligente, hasta pasar T006.
+- [x] T007 [US1] Implementar `internal/layout/` con dagre y elkjs en el anfitrión JS de 003 (D-005-1) y los modos manual, automático e inteligente, hasta pasar T006.
 
 ### Complemento visual (RF-043, RF-044)
 
