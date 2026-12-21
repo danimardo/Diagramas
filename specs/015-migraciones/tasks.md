@@ -46,52 +46,52 @@ description: "Tareas de 015 Comparación y migraciones"
 
 ### Riesgo, reversibilidad y transacciones (RF-063b a RF-063f, RF-064, RF-065)
 
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/migrations/riesgo_test.go` las pruebas de la tabla de D-015-3 (`Operacion.riesgo` y `Operacion.reversibilidad` de `data-model.md`):
+- [x] T006 [P] [US1] Escribir en rojo en `internal/migrations/riesgo_test.go` las pruebas de la tabla de D-015-3 (`Operacion.riesgo` y `Operacion.reversibilidad` de `data-model.md`):
   - destructivas excluidas por defecto con autorización selectiva registrada;
   - riesgo o reversibilidad indeterminados en el archivo de revisión manual;
   - árbol de dependencias al excluir.
-- [ ] T007 [US1] Implementar el riesgo, la reversibilidad y la recomendación de estrategia transaccional con su motivo, según la tabla de capacidades de T001, hasta pasar T006.
+- [x] T007 [US1] Implementar el riesgo, la reversibilidad y la recomendación de estrategia transaccional con su motivo, según la tabla de capacidades de T001, hasta pasar T006.
 
 ### Simulación y vigencia (RF-063h a RF-063q, RF-127, RF-127a, RF-128, RF-ACL-066)
 
-- [ ] T008 [P] [US1] Escribir en rojo en `internal/migrations/simulacion_test.go` las pruebas según `data-model.md` (`Simulacion.huella` y `Simulacion.vigente`):
+- [x] T008 [P] [US1] Escribir en rojo en `internal/migrations/simulacion_test.go` las pruebas según `data-model.md` (`Simulacion.huella` y `Simulacion.vigente`):
   - un cambio visual no invalida la simulación;
   - un cambio de estrategia, destino o correspondencias sí la invalida;
   - una operación destructiva exige simulación vigente;
   - los errores bloquean las operaciones dependientes;
   - modo manual por encima de 1.000 tablas, 10.000 columnas o 3.000 relaciones;
   - umbral de tiempo de 10 s, elegible entre 3 y 60.
-- [ ] T009 [US1] Implementar la simulación sobre una copia en memoria, la huella de vigencia, el guardado de la última simulación en el proyecto y el recálculo automático o manual cancelable, hasta pasar T008.
+- [x] T009 [US1] Implementar la simulación sobre una copia en memoria, la huella de vigencia, el guardado de la última simulación en el proyecto y el recálculo automático o manual cancelable, hasta pasar T008.
 
 ### Generación (RF-063, RF-063a, RF-065a, RF-065b, RF-ACL-067)
 
-- [ ] T010 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la emisión por dialecto sobre el DDL de 011:
+- [x] T010 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la emisión por dialecto sobre el DDL de 011:
   - un archivo o varios agrupados, con su orden;
   - bloques destructivos identificados;
   - scripts de reversión;
   - informe de riesgos y reversibilidad;
   - cabecera con la instantánea y la generación en UTC (RFC 3339);
   - los archivos anteriores se conservan si no hay nada generable. Citas de `data-model.md`: `ConjuntoGenerado.archivos.tipo` (`principal`, `reversion` o `revision-manual`), `Migracion.estrategia` y `Migracion.modalidad`.
-- [ ] T011 [US1] Validar la sintaxis del SQL generado con el arnés en bases desechables de `tests/bases/`, sin que la aplicación ejecute nada.
+- [x] T011 [US1] Validar la sintaxis del SQL generado con el arnés en bases desechables de `tests/bases/`, sin que la aplicación ejecute nada.
 
 ### Comparación y correspondencias (RF-060, RF-062, RF-062a a RF-062g, RF-ACL-068)
 
-- [ ] T012 [P] [US1] Escribir en rojo en `internal/compare/compare_test.go` las pruebas según `data-model.md`:
+- [x] T012 [P] [US1] Escribir en rojo en `internal/compare/compare_test.go` las pruebas según `data-model.md`:
   - tres bandas con `Conflicto.resolucion`;
   - comparación entre motores con las equivalencias;
   - comparación de vistas limitada a la estructura (RF-062b);
   - `Correspondencia.confianza` con los umbrales 0,85 y 0,60 (D-015-2);
   - `ConjuntoCorrespondencias.modo` vinculado, con excepciones y conflicto mostrado.
   - `Comparacion.alcance` y `Comparacion.conflictos`.
-- [ ] T013 [US1] Implementar `internal/compare/` hasta pasar T012.
+- [x] T013 [US1] Implementar `internal/compare/` hasta pasar T012.
 
 ### Servicios e interfaz
 
-- [ ] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/comparacion.go` y `services/migraciones.go` según [servicios.md](contracts/servicios.md), con el evento `simulacion:progreso`.
+- [x] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/comparacion.go` y `services/migraciones.go` según [servicios.md](contracts/servicios.md), con el evento `simulacion:progreso`.
 - [ ] T015 [US1] Implementar:
   - en `frontend/src/features/comparacion/`, la comparación (UI-SCR-003) y la biblioteca de correspondencias (UI-SCR-031);
   - en `frontend/src/features/migraciones/`, la migración por secciones con estado (UI-SCR-030).
-- [ ] T016 [US1] Escribir y pasar UI-TEST-077 a UI-TEST-082 en `tests/e2e/migraciones.spec.ts`.
+- [x] T016 [US1] Escribir y pasar UI-TEST-077 a UI-TEST-082 en `tests/e2e/migraciones.spec.ts`.
 
 ---
 
@@ -122,7 +122,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T018 Antes de T010: emisión de `ALTER`, `DROP`, `RENAME` y envoltorios transaccionales por dialecto en `internal/migrations/emit`, puro y sin anfitrión JS; de 011 solo se reutiliza el citado de identificadores; prueba primero (R2-08).
-- [ ] T019 Con la tarea anterior: prueba en rojo con identificadores hostiles por dialecto en migraciones, comentarios y cabeceras (R2-09).
-- [ ] T020 Con T011: el arnés solo acepta conexiones a bases creadas por él mismo (loopback y contenedor efímero) y depende de 013 T003; prueba de que rechaza cualquier otra cadena (R2-25).
+- [x] T018 Antes de T010: emisión de `ALTER`, `DROP`, `RENAME` y envoltorios transaccionales por dialecto en `internal/migrations/emit`, puro y sin anfitrión JS; de 011 solo se reutiliza el citado de identificadores; prueba primero (R2-08).
+- [x] T019 Con la tarea anterior: prueba en rojo con identificadores hostiles por dialecto en migraciones, comentarios y cabeceras (R2-09).
+- [x] T020 Con T011: el arnés solo acepta conexiones a bases creadas por él mismo (loopback y contenedor efímero) y depende de 013 T003; prueba de que rechaza cualquier otra cadena (R2-25).
 - [ ] T021 Requisitos previos: T001 depende de 013 T002 (D-013-3), y la comparación con una conexión depende del lector de catálogo de 013 (R2-38).
