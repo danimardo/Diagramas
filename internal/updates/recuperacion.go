@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
+	"syscall"
 	"time"
 
 	"diagramas/internal/validation"
@@ -27,11 +29,15 @@ import (
 // Códigos y plazos.
 const (
 	CodigoRestauracion = "ACT-RESTAURACION"
+	// CodigoIntercambio: otra instancia ya está intercambiando el ejecutable
+	// (T032, R2-17).
+	CodigoIntercambio = "ACT-INTERCAMBIO-EN-CURSO"
 	// PlazoArranque es lo que tiene la versión nueva para confirmar que
 	// arrancó (ventana lista).
 	PlazoArranque = 2 * time.Minute
 
 	archivoPendiente = "pendiente.json"
+	archivoBloqueo   = "intercambio.lock"
 	carpetaCopia     = "anterior"
 	maxPendiente     = 4096
 )
@@ -69,6 +75,43 @@ type Recuperador struct {
 	Dir   string
 	Ahora func() time.Time
 	Plazo time.Duration
+	// Bloquear toma el bloqueo exclusivo del intercambio (T032); en
+	// producción, winplat.BloquearExclusivo. Nil lo desactiva. Windows lo
+	// libera al terminar el proceso, también si cae.
+	Bloquear func(ruta string) (io.Closer, error)
+
+	mu     sync.Mutex
+	cierre io.Closer
+}
+
+func (r *Recuperador) bloquear() error {
+	if r.Bloquear == nil {
+		return nil
+	}
+	if err := os.MkdirAll(r.Dir, 0o750); err != nil {
+		return validation.Nuevo(CodigoRestauracion, map[string]string{"motivo": "estado"})
+	}
+	c, err := r.Bloquear(filepath.Join(r.Dir, archivoBloqueo))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrPermission) || isSharing(err) {
+			return validation.Nuevo(CodigoIntercambio, nil)
+		}
+		return validation.Nuevo(CodigoRestauracion, map[string]string{"motivo": "bloqueo"})
+	}
+	r.mu.Lock()
+	r.cierre = c
+	r.mu.Unlock()
+	return nil
+}
+
+func (r *Recuperador) liberar() {
+	r.mu.Lock()
+	c := r.cierre
+	r.cierre = nil
+	r.mu.Unlock()
+	if c != nil {
+		_ = c.Close() // el bloqueo no guarda datos
+	}
 }
 
 func (r *Recuperador) ahora() time.Time {
@@ -152,7 +195,15 @@ func (r *Recuperador) escribirPendiente(p Pendiente) error {
 // Preparar guarda la copia del ejecutable en uso y deja pendiente la
 // confirmación de la versión nueva. Llámese justo antes de instalar; si falla,
 // no debe instalarse.
-func (r *Recuperador) Preparar(ejecutable, versionAnterior, versionNueva string) error {
+func (r *Recuperador) Preparar(ejecutable, versionAnterior, versionNueva string) (err error) {
+	if err = r.bloquear(); err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			r.liberar()
+		}
+	}()
 	huella, err := huellaArchivo(ejecutable)
 	if err != nil {
 		return validation.Nuevo(CodigoRestauracion, map[string]string{"motivo": "sin-ejecutable"})
@@ -191,12 +242,14 @@ func (r *Recuperador) Pendiente() (Pendiente, bool, error) {
 func (r *Recuperador) limpiar() {
 	_ = os.Remove(filepath.Join(r.Dir, archivoPendiente))
 	_ = os.RemoveAll(filepath.Join(r.Dir, carpetaCopia))
+	r.liberar()
 }
 
 // Confirmar es la señal de arranque correcto de la versión nueva: borra la
 // copia y lo pendiente.
 func (r *Recuperador) Confirmar() error {
 	if _, ok, err := r.Pendiente(); err != nil || !ok {
+		r.liberar()
 		return err
 	}
 	r.limpiar()
@@ -248,4 +301,11 @@ func restaurar(p Pendiente, ahora time.Time) error {
 		return validation.Nuevo(CodigoRestauracion, map[string]string{"motivo": "copiar"})
 	}
 	return nil
+}
+
+// isSharing reconoce la violación de uso compartido de Windows
+// (ERROR_SHARING_VIOLATION, 32): otro manejador mantiene el bloqueo.
+func isSharing(err error) bool {
+	var e syscall.Errno
+	return errors.As(err, &e) && e == 32
 }

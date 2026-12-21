@@ -123,7 +123,7 @@ func conectarActualizador(app *application.App, d *services.Dependencias) {
 // anterior (se usa en el siguiente arranque); si está dentro del plazo, confirma
 // cuando la aplicación arranca. Los datos del usuario no se tocan.
 func verificarArranqueTrasActualizar(app *application.App, datos string) *updates.Recuperador {
-	rec := &updates.Recuperador{Dir: filepath.Join(datos, "actualizacion")}
+	rec := &updates.Recuperador{Dir: filepath.Join(datos, "actualizacion"), Bloquear: winplat.BloquearExclusivo}
 	if res, _ := rec.Evaluar(version); res == updates.EnCurso {
 		app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { _ = rec.Confirmar() })
 	}

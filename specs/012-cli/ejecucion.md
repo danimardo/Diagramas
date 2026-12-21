@@ -101,3 +101,5 @@ El motor de exportación de 011 (`internal/export`: pintor y consolidados) lo es
 ## Propuestas fuera de zona (lote 3)
 
 - `services/nucleo.go`: ya usa `vinculos.Vinculos` (dos líneas); sin más cambios.
+
+- **Dependencia de 016 (T032).** `diagramas-cli` no se actualiza a sí misma, porque no tiene red (frontera de `go list -deps`). Se actualiza con el instalador de 016, tipo «Solo línea de órdenes» o «Completa». Ver [publicación](../../docs/publicacion.md). Propuesta para 001: avisar en el escritorio cuando la CLI instalada sea anterior.

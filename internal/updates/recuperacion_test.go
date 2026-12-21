@@ -1,10 +1,15 @@
 package updates
 
 import (
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	winplat "diagramas/internal/platform/windows"
+	"diagramas/internal/validation"
 )
 
 // 016 T026 (R2-05, CA-016-A): copia del ejecutable anterior, señal de arranque
@@ -156,5 +161,63 @@ func TestEjecutandoLaVersionAnteriorSeDescartaLoPendiente(t *testing.T) {
 	}
 	if _, ok, _ := e.r.Pendiente(); ok {
 		t.Fatal("debe limpiarse")
+	}
+}
+
+// T032 (R2-17): el intercambio del ejecutable es exclusivo; dos instancias
+// no preparan una actualización a la vez ni pisan la copia ni lo pendiente.
+func TestIntercambioExclusivoEntreInstancias(t *testing.T) {
+	e := nuevoEscenario(t)
+	e.r.Bloquear = winplat.BloquearExclusivo
+	otra := &Recuperador{Dir: e.r.Dir, Ahora: e.r.Ahora, Bloquear: winplat.BloquearExclusivo}
+	t.Cleanup(e.r.liberar)
+	t.Cleanup(otra.liberar)
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	err := otra.Preparar(e.exe, "1.0.0", "1.2.0")
+	v, ok := errors.AsType[*validation.Error](err)
+	if !ok || v.Codigo != CodigoIntercambio {
+		t.Fatalf("la segunda instancia debía rechazarse con %s: %v", CodigoIntercambio, err)
+	}
+	if p, ok, _ := e.r.Pendiente(); !ok || p.VersionNueva != "1.1.0" {
+		t.Fatalf("la segunda instancia no debe tocar lo pendiente: %+v", p)
+	}
+	// Al terminar la primera (confirmación o fallo del reinicio) se libera.
+	if err = e.r.Confirmar(); err != nil {
+		t.Fatal(err)
+	}
+	if err = otra.Preparar(e.exe, "1.0.0", "1.2.0"); err != nil {
+		t.Fatalf("liberado el bloqueo debía poder preparar: %v", err)
+	}
+}
+
+// Un bloqueo que dejó un proceso caído (archivo sin manejador abierto) no
+// impide actualizar.
+func TestBloqueoHuerfanoNoImpideActualizar(t *testing.T) {
+	e := nuevoEscenario(t)
+	e.r.Bloquear = winplat.BloquearExclusivo
+	t.Cleanup(e.r.liberar)
+	if err := os.MkdirAll(e.r.Dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	e.escribir(t, filepath.Join(e.r.Dir, archivoBloqueo), "")
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatalf("bloqueo huérfano: %v", err)
+	}
+}
+
+// Si no se puede bloquear por otra causa, no se instala y no queda nada a medias.
+func TestFalloAlBloquearNoDejaCopiaNiPendiente(t *testing.T) {
+	e := nuevoEscenario(t)
+	e.r.Bloquear = func(string) (io.Closer, error) { return nil, errors.New("disco de solo lectura") }
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err == nil {
+		t.Fatal("debía fallar")
+	}
+	if _, ok, _ := e.r.Pendiente(); ok {
+		t.Fatal("no debe quedar pendiente")
+	}
+	if _, err := os.Stat(filepath.Join(e.r.Dir, carpetaCopia)); err == nil {
+		t.Fatal("no debe quedar copia")
 	}
 }
