@@ -114,3 +114,16 @@ test("017 · un modelo grande visto entero se dibuja como panorámica y al acerc
   await expect(page.locator(".svelte-flow__node").first()).toBeVisible();
   await expect(panoramica).toHaveCount(0);
 });
+
+test("017 · desde la panorámica, ir a un resultado de la búsqueda acerca la vista y dibuja su nodo", async ({ page }) => {
+  await abrirModelo(page, "PanoramicaBuscar", modelo(400, 1));
+  await expect(page.locator("[data-panoramica][data-listo='1']")).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press("Control+Shift+F");
+  const campo = page.getByRole("searchbox", { name: "Texto a buscar" });
+  await campo.fill("Table t0399");
+  await campo.press("Enter");
+  await page.getByRole("button", { name: /Ir a .*Table t0399/ }).first().click();
+  await expect(nodo(page, "t0399")).toBeVisible();
+  await expect(nodo(page, "t0399")).toBeInViewport();
+  await expect(page.locator("[data-panoramica]")).toHaveCount(0);
+});

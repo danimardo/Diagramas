@@ -19,3 +19,9 @@ Se evalúa el percentil 95 y, en los FPS, el 5, por rango más cercano. `cumple`
 - El arnés no vacía la caché de disco de Windows. Solo la primera ejecución tras reiniciar es un arranque en frío estricto.
 - La compilación de medida solo añade el puerto de depuración de WebView2. `verify:paquete` comprueba que el paquete normal no lo contiene.
 - El cierre de CA-071 exige medir en el equipo de referencia (T012, reserva humana). Las medidas hechas en otro equipo son orientativas.
+
+**Opciones y diagnóstico**
+
+- `--puerto=` (o `DIAGRAMAS_PUERTO_MEDIDA`) cambia el puerto de depuración (34191 por omisión) y `--exe=` el ejecutable, para trabajar en paralelo con otros proyectos.
+- `perfilar.mjs` es una herramienta de diagnóstico, no de aceptación: `node tests/rendimiento/perfilar.mjs --escenario=dbml --fase=navegacion|apertura|editor|experimentos [--traza] [--puerto=…] [--salida=…]`. Escribe un `.cpuprofile` y lista el tiempo propio por función. Con `DIAGRAMAS_SIN_MINIFICAR=1` al compilar el frontend los nombres son legibles. La fase `experimentos` alterna «sin cambio» y variantes CSS (`--variantes=archivo.json`) en la misma instancia.
+

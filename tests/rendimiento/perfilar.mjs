@@ -208,10 +208,37 @@ try {
     const texto = pagina.getByRole("textbox", { name: /^Texto de / });
     await texto.click();
     await pagina.keyboard.press("Control+End");
+    await pagina.evaluate(() => {
+      const reg = (globalThis.__red = []);
+      addEventListener("beforeinput", () => reg.push({ t: performance.now(), e: "tecla" }), { capture: true });
+      const original = globalThis.fetch;
+      globalThis.fetch = async (...a) => {
+        const t = performance.now();
+        const cuerpo = String(a[1]?.body ?? "");
+        const r = await original(...a);
+        reg.push({ t, ms: Math.round(performance.now() - t), url: String(a[0]).slice(-40), cuerpo: cuerpo.slice(0, 60), bytes: cuerpo.length });
+        return r;
+      };
+    });
+    const trazaEd = process.argv.includes("--traza");
+    const evEd = [];
+    if (trazaEd) {
+      cdp.on("Tracing.dataCollected", (d) => evEd.push(...d.value));
+      await cdp.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline,blink,blink.user_timing", transferMode: "ReportEvents" });
+    }
     p = await perfil(async () => {
       await pagina.keyboard.insertText(MARCA);
       await pausa(3000);
     });
+    if (trazaEd) {
+      const fin = new Promise((r) => cdp.once("Tracing.tracingComplete", r));
+      await cdp.send("Tracing.end");
+      await fin;
+      const largos = evEd.filter((e) => e.ph === "X" && e.dur > 15000).sort((a, b) => a.ts - b.ts);
+      const t0 = largos[0]?.ts ?? 0;
+      for (const e of largos) console.log("EV", String(Math.round((e.ts - t0) / 1000)).padStart(6), "ms +", String(Math.round(e.dur / 1000)).padStart(4), e.name, JSON.stringify(e.args?.data ?? {}).slice(0, 120));
+    }
+    console.log("RED", JSON.stringify(await pagina.evaluate(() => globalThis.__red.map((r) => ({ ...r, t: Math.round(r.t) })))));
   }
   if (p) writeFileSync(join(SALIDA, `perfil-${ESC}-${FASE}.cpuprofile`), JSON.stringify(p));
   // Tiempo propio por función.

@@ -64,3 +64,19 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 ## R-006 · Cierre de la paridad (RF-133)
 
 - **Decisión.** Al cerrar 017 se revisan las 38 filas de 001. Cada fila «Verificada» enlaza su ejecución y cada «Excluida» tiene aprobación. HALL-001 está resuelto. Una fila «Contrastada» sin ejecución impide declarar la paridad.
+
+## R-007 · Perfil de DBML, Mermaid y BPMN con 1.000 tablas (optimización del motor actual)
+
+Decisión del promotor (21-12-2026): solo optimizar lo actual (@xyflow/svelte en los grafos); sin cambiar de motor, sin dependencias nuevas y sin cambiar los objetivos. Herramienta: `tests/rendimiento/perfilar.mjs` (perfil de CPU, métricas del hilo principal y experimentos CSS alternados «sin cambio / con cambio» en la misma instancia). **Las cifras son orientativas**: el equipo estaba al 85-94 % de CPU por otros proyectos y no es el de referencia (T012 sigue abierta).
+
+| Hallazgo | Evidencia | Medida tomada |
+|---|---|---|
+| El modelo entero a la vista (el encuadre normal de DBML y Mermaid con 1.000 nodos: zoom 0,05) deja 979 nodos y 1.970 aristas en el DOM. | 48.000 elementos del DOM y 340 MB de montón JS; 60 ms de tarea por cuadro de zoom; 10-15 ms de JavaScript por cuadro (el recorrido reactivo de Svelte, no el dibujo). Con `display:none` en nodos y aristas, +7 FPS cada uno. | Vista panorámica (D-EJ-10). |
+| Cada nodo leía el zoom (`useViewport`) para su nivel de detalle: cada paso de rueda recorría 979 derivados. | `#traverse`, `is_current`, `mark` y `#resolve` sumaban unos 900 ms de 6 s. | Nivel compartido por contexto (D-EJ-11). |
+| El panel de problemas dibujaba 2.492 avisos `DBML-RELACION-TIPOS` del escenario generado. | 30.000 de los 48.000 elementos del DOM. | Lotes de 100 con botón (D-EJ-12). |
+| BPMN: 9-12 FPS con el hilo principal ocioso (472 ms de tarea en 6 s) y la GPU saturada. | `RasterDecoderImpl::DoRasterCHROMIUM::Deserializing` = 5,8 s de 6 s. Ocultar los carriles: 55 FPS; contorno continuo: 58; con degradados: 56. Los 20 carriles son cajas de miles de píxeles con `border-style: dashed`: miles de guiones por cuadro y por escala. | Contorno discontinuo con degradados (D-EJ-13). |
+| DBML: abrir 1.000 tablas tardaba 5-7 s, casi todo en el análisis de `@dbml/parse` (Node). | Perfil de Node: `Filepath.toKey` 2,8 s de 6 s (recompone la clave con `split`, `encodeURIComponent` y `join` en cada consulta de la caché del compilador); después la propia caché (`globalQuery`). | Claves memoizadas sin tocar el paquete (D-EJ-14): de 5,3-7,5 s a 2,7-3,4 s de análisis. |
+| Editor (≤ 100 ms): colas de 250-450 ms de forma irregular. | La llamada `AplicarCambios` tarda 14-22 ms (3 de 3 ejecuciones en DBML); entre la pulsación y la llamada hay una tarea nativa de unos 220 ms del renderizador sin eventos de traza ni JavaScript, y la escritura del historial (SQLite, 342 KB) tarda 9 ms de mediana y 39 ms de máximo en un banco aparte. En Mermaid la cola estuvo en la llamada (205 ms). | **Sin resolver** (ver ejecución). |
+
+Descartado tras medir: `will-change: transform` en el viewport (6 FPS: rasteriza una capa enorme en cada escala), `contain` en los nodos, quitar el trazo de interacción de las aristas y `pointer-events: none` (sin efecto medible), y `content-visibility` en la lista de problemas (sin efecto: lo que pesa es el número de elementos).
+
