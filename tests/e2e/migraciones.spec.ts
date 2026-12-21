@@ -25,6 +25,9 @@ test("comparar dos modelos, vincular, guardar y aplicar un conjunto, simular y g
   await abrirCarpeta(page, p.carpeta);
   await conceder(page, "Migrar", { escritura: true });
   await abrirDocumento(page, "Migrar");
+  // Abrir un documento lo activa cuando termina la apertura: si aún no ha terminado,
+  // esa activación tardía sustituye a «Comparar y migrar» y oculta la pantalla.
+  await expect(editor(page)).toBeVisible();
   await page.getByRole("button", { name: "Cambios del catálogo" }).click();
   await page.getByRole("button", { name: "Comparar y migrar" }).click();
 
