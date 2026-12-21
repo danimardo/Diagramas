@@ -79,11 +79,31 @@ func Construir(res diff.Resultado, c Contexto) Construccion {
 			}
 		}
 	}
+	b.restriccionesDeTablasNuevas()
 	b.dependenciasDeBaja()
 	for i := range b.ops {
 		b.ops[i] = Evaluar(b.ops[i])
 	}
 	return Construccion{Operaciones: b.ops, Pendientes: b.pend}
+}
+
+// restriccionesDeTablasNuevas añade las operaciones de los índices, únicas y
+// claves foráneas de las tablas nuevas. La comparación solo informa de la
+// tabla, no de sus partes, y la clave primaria ya va dentro de CREATE TABLE.
+func (b *constructor) restriccionesDeTablasNuevas() {
+	for _, t := range b.c.Despues.Elementos {
+		if t.Padre != "" || t.Tipo != "tabla" {
+			continue
+		}
+		if _, nueva := b.creada[t.ID]; !nueva {
+			continue
+		}
+		for _, h := range b.hijos[t.ID] {
+			if esRestriccion(h.Tipo) && h.Tipo != "clave" {
+				b.diferencia(diff.Diferencia{Tipo: diff.Alta, Objeto: h.ID, Despues: &h})
+			}
+		}
+	}
 }
 
 func elementoDe(d diff.Diferencia) diff.Elemento {
