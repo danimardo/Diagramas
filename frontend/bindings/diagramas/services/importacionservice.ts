@@ -32,8 +32,7 @@ export function Confirmar(x: $models.ConfirmarImportacionDTO): $CancellablePromi
 }
 
 /**
- * ExportarDDL escribe el SQL del documento DBML. Los emisores de
- * PostgreSQL, SQL Server y MySQL llegan con el motor JS (T020).
+ * ExportarDDL escribe el SQL del documento DBML.
  */
 export function ExportarDDL(x: $models.ExportarDDLDTO): $CancellablePromise<$models.AvisoDDLDTO[] | null> {
     return $Call.ByID(2421839758, x);

@@ -1,0 +1,32 @@
+// Adaptador de 011: único punto que importa los bindings de exportación e
+// importación. Valida con Zod cada respuesta y cada evento.
+import { z } from "zod";
+import { ExportacionService, ImportacionService } from "../../bindings/diagramas/services";
+import { ExportacionProgreso } from "../../bindings/events";
+import { documentoDTO } from "../shared/contratos-espacio";
+import * as c from "../shared/contratos-intercambio";
+import type { PuertosIntercambio } from "../shared/puertos-intercambio";
+import { llamar, oir } from "./wails-espacio";
+
+const avisosDDL = z.array(z.object({ codigo: z.string(), parametros: z.record(z.string(), z.string()).nullish().transform((v) => v ?? undefined) })).nullable().transform((v) => v ?? []);
+const textos = z.array(z.string()).nullable().transform((v) => v ?? []);
+
+export function crearPuertosIntercambioWails(): PuertosIntercambio {
+  return {
+    exportacion: {
+      planificar: (s) => llamar(ExportacionService.Planificar(s), c.planExportacionDTO),
+      exportar: (planId, confirmaciones) => llamar(ExportacionService.Exportar({ planId, confirmaciones }), c.tareaExportacionDTO),
+      previsualizar: (proyectoId, documentoId, pagina, ancho, opciones) =>
+        llamar(ExportacionService.Previsualizar({ proyectoId, documentoId, pagina, ancho, opciones }), c.paginaPrevisualizadaDTO),
+      perfiles: (proyectoId) => llamar(ExportacionService.Perfiles({ proyectoId }), c.perfilDTO.array().nullable().transform((v) => v ?? [])),
+      plantillas: () => llamar(ExportacionService.Plantillas(), c.plantillaDTO.array().nullable().transform((v) => v ?? [])),
+      alProgreso: (cb) => oir(ExportacionProgreso, c.progresoExportacionDTO, cb),
+    },
+    importacion: {
+      analizar: (ruta, dialecto) => llamar(ImportacionService.Analizar({ ruta, ...(dialecto ? { dialecto } : {}) }), c.propuestaImportacionDTO),
+      confirmar: (propuestaId, seleccion) => llamar(ImportacionService.Confirmar({ propuestaId, seleccion }), documentoDTO),
+      exportarDDL: (documentoId, dialecto, ruta) => llamar(ImportacionService.ExportarDDL({ documentoId, dialecto, ruta }), avisosDDL),
+      exportarDrawio: (documentoId, ruta) => llamar(ImportacionService.ExportarDrawio({ documentoId, ruta }), textos),
+    },
+  };
+}

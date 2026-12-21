@@ -39,6 +39,10 @@
   import AvisosActualizacion from "../actualizacion/AvisosActualizacion.svelte";
   import IndicadorActualizacion from "../actualizacion/IndicadorActualizacion.svelte";
   import { EstadoDistribucion } from "../actualizacion/distribucion.svelte";
+  import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
+  import Exportar from "../exportacion/Exportar.svelte";
+  import Publicar from "../exportacion/Publicar.svelte";
+  import Revision from "../importacion/Revision.svelte";
 
   interface Props {
     estado: EstadoVentana;
@@ -48,9 +52,11 @@
     puertosMenu?: PuertosMenu | undefined;
     /** 016 · Acerca de, diagnóstico, política y actualizaciones; ausente en el arnés aislado. */
     puertosDistribucion?: PuertosDistribucion | undefined;
+    /** 011 · Exportar, publicar e importar; ausente en el arnés aislado. */
+    puertosIntercambio?: PuertosIntercambio | undefined;
   }
 
-  let { estado, espacio, escena, puertosMenu, puertosDistribucion }: Props = $props();
+  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio }: Props = $props();
 
   // 016 · Estado de la política y del actualizador (los puertos no cambian).
   const distribucion = (() => (puertosDistribucion ? new EstadoDistribucion(puertosDistribucion) : null))();
@@ -268,6 +274,22 @@
 
   // Acciones comunes a los atajos y a la barra de menú nativa (001 T053).
   let pedirAcerca = $state(false);
+  // 011 · Intercambio: Exportar (Ctrl+E), Publicar documentación e Importar.
+  let pedirExportar = $state(false);
+  let pedirPublicar = $state(false);
+  let pedirImportar = $state(false);
+  const proyectoPublicable = $derived(proyectoActivo ?? espacio.proyectos[0]);
+  // El gráfico del documento activo no está disponible si no hay escena
+  // vigente o esta trae errores (RF-053).
+  const motivoSinGrafico = $derived.by(() => {
+    if (!docActivo || !lenguajeActivo) return null;
+    const v = vistaEscena;
+    if (!v || v.actividad === "en-curso") return null;
+    const error = v.diagnosticos.find((x) => x.gravedad === "error");
+    if (error) return error.codigo;
+    if (!v.escena || v.obsoleta) return v.fallo ?? "EXP-ESCENA-NO-DISPONIBLE";
+    return null;
+  });
   const accionesMenu = {
     nuevo: () => (pedirNuevo = true),
     abrir: () => (pedirArchivo = true),
@@ -287,6 +309,9 @@
     } else if (e.shiftKey && k === "f") {
       e.preventDefault();
       void abrirBusqueda();
+    } else if (!e.shiftKey && k === "e" && puertosIntercambio) {
+      e.preventDefault();
+      pedirExportar = true;
     } else if (!e.shiftKey && k === "n") {
       e.preventDefault();
       accionesMenu.nuevo();
@@ -378,6 +403,14 @@
         </button>
       {/each}
       <div class="ds-activitybar__fin">
+        {#if puertosIntercambio}
+          <button type="button" class="ds-activitybar__boton" aria-pressed={pedirExportar} aria-label={t("ix.exportar.titulo")} title={`${t("ix.exportar.titulo")} (Ctrl+E)`} aria-keyshortcuts="Control+E" onclick={() => (pedirExportar = true)}>
+            <Icon name="upload" />
+          </button>
+          <button type="button" class="ds-activitybar__boton" aria-pressed={pedirImportar} aria-label={t("ix.importar.titulo")} title={t("ix.importar.titulo")} onclick={() => (pedirImportar = true)}>
+            <Icon name="download" />
+          </button>
+        {/if}
         <button
           type="button"
           class="ds-activitybar__boton"
@@ -643,6 +676,25 @@
 />
 {#if puertosDistribucion}
   <Diagnostico bind:open={pedirDiagnostico} puertos={puertosDistribucion.diagnostico} />
+{/if}
+{#if puertosIntercambio}
+  <Exportar
+    bind:open={pedirExportar}
+    puertos={puertosIntercambio}
+    documento={docActivo}
+    {motivoSinGrafico}
+    onPublicar={() => {
+      pedirExportar = false;
+      pedirPublicar = true;
+    }}
+  />
+  <Publicar bind:open={pedirPublicar} puertos={puertosIntercambio} proyecto={proyectoPublicable} />
+  <Revision
+    bind:open={pedirImportar}
+    puertos={puertosIntercambio.importacion}
+    restringido={Boolean(distribucion?.restringido)}
+    onCreado={(documentoId) => void espacio.abrirDocumento({ documentoId })}
+  />
 {/if}
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />

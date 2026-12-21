@@ -11,6 +11,7 @@ import * as CorreccionesService from "./correccionesservice.js";
 import * as DiagnosticoService from "./diagnosticoservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as EdicionService from "./edicionservice.js";
+import * as ExportacionService from "./exportacionservice.js";
 import * as HistorialService from "./historialservice.js";
 import * as ImportacionService from "./importacionservice.js";
 import * as ModeloService from "./modeloservice.js";
@@ -34,6 +35,7 @@ export {
     DiagnosticoService,
     DocumentosService,
     EdicionService,
+    ExportacionService,
     HistorialService,
     ImportacionService,
     ModeloService,
@@ -68,6 +70,7 @@ export type {
     AvisoPoliticaDTO,
     BloqueoActualizacionDTO,
     BorradorDTO,
+    BorrarPerfilDTO,
     BusquedaProgresoEventoDTO,
     CambioDTO,
     CambioPreferenciaDTO,
@@ -84,6 +87,7 @@ export type {
     ConexionDTO,
     ConexionEstadoEventoDTO,
     ConfigurarMotorDTO,
+    ConfirmacionesDTO,
     ConfirmarImportacionDTO,
     ConsultaBusquedaDTO,
     ConversionDTO,
@@ -97,6 +101,7 @@ export type {
     DecisionSugerenciaDTO,
     DiagnosticoDTO,
     DiferenciaDTO,
+    DinamicaPerfilDTO,
     DocumentoDTO,
     DocumentoEstadoEventoDTO,
     DocumentoProyectoDTO,
@@ -104,6 +109,7 @@ export type {
     DocumentoRevisionEventoDTO,
     ElementoDTO,
     ElementoRecuperacionDTO,
+    EntradaPlanDTO,
     EntradaRegistroDTO,
     EscenaDTO,
     EscenaListaEventoDTO,
@@ -114,6 +120,7 @@ export type {
     ExploracionDTO,
     ExploracionPreviaDTO,
     ExportarDDLDTO,
+    ExportarDTO,
     ExportarDrawioDTO,
     ExtremoDTO,
     FiltroActividadDTO,
@@ -122,6 +129,7 @@ export type {
     GrupoCambiosDTO,
     GuardadoConexionDTO,
     GuardarComoDTO,
+    GuardarPerfilDTO,
     ImportacionPropuestaDTO,
     IncidenciaImportacionDTO,
     InfoServidorDTO,
@@ -138,17 +146,24 @@ export type {
     ObjetoImportacionDTO,
     OcurrenciaDTO,
     OpcionesEscenaDTO,
+    OpcionesExportacionDTO,
     OperacionBloqueadaDTO,
     OperacionDTO,
     OperacionGraficaDTO,
+    PaginaPrevisualizadaDTO,
     PaqueteDTO,
     ParametrosDTO,
     PendienteDTO,
+    PerfilExportacionDTO,
     PermisoDTO,
     PestanaSesionDTO,
+    PlanExportacionDTO,
+    PlantillaDTO,
     PreferenciasActualizacionDTO,
     PreferenciasDTO,
     PrevisualizacionDTO,
+    PrevisualizarDTO,
+    ProgresoExportacionDTO,
     ProponerDTO,
     PropuestaEdicionDTO,
     PropuestaRefDTO,
@@ -175,6 +190,7 @@ export type {
     ResultadoBusquedaDTO,
     ResultadoCierreDTO,
     ResultadoEscenaDTO,
+    ResultadoExportacionDTO,
     ResultadoGrupoDTO,
     ResultadoGuardadoDTO,
     RevisionDTO,
@@ -182,5 +198,7 @@ export type {
     SentenciaNoInterpretadaDTO,
     SesionDTO,
     SolicitudEscenaDTO,
-    SugerenciaDTO
+    SolicitudExportacionDTO,
+    SugerenciaDTO,
+    TareaExportacionDTO
 } from "./models.js";

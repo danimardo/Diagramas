@@ -64,6 +64,8 @@ type OpcionesExportacionDTO struct {
 	Modo        string   `json:"modo,omitempty"`
 	Escala      *float64 `json:"escala,omitempty"`
 	UmbralTexto *float64 `json:"umbralTexto,omitempty"`
+	// EscalaImagen de PNG, JPEG y WebP; vacío es 2x (RF-041).
+	EscalaImagen *float64 `json:"escalaImagen,omitempty"`
 }
 
 // SolicitudExportacionDTO pide un plan. Perfil aporta Documentos, Formatos y
@@ -112,7 +114,10 @@ type PlanExportacionDTO struct {
 	PlanID   string                     `json:"planId"`
 	Entradas []EntradaPlanDTO           `json:"entradas"`
 	Avisos   []IncidenciaImportacionDTO `json:"avisos"`
-	Caduca   string                     `json:"caduca"`
+	// Incompletos son los documentos cuyo gráfico no se pudo producir: un
+	// consolidado los sustituye por una sección de error y pide confirmación.
+	Incompletos []string `json:"incompletos"`
+	Caduca      string   `json:"caduca"`
 }
 
 // ConfirmacionesDTO son las autorizaciones de la persona.
@@ -314,6 +319,10 @@ func opcionesDe(o OpcionesExportacionDTO) (export.Opciones, error) {
 		return export.Opciones{}, err
 	}
 	op := export.Opciones{Pagina: pag, Tema: &tema}
+	op.Imagen.Escala = 2
+	if o.EscalaImagen != nil {
+		op.Imagen.Escala = *o.EscalaImagen
+	}
 	if o.Plantilla != "" {
 		pl, ok := export.PlantillaPorID(o.Plantilla)
 		if !ok {
@@ -525,6 +534,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	}
 	var entradas []EntradaPlanDTO
 	avisos := []IncidenciaImportacionDTO{}
+	incompletos := []string{}
 	aviso := func(a export.Aviso, doc string) {
 		avisos = append(avisos, IncidenciaImportacionDTO{Codigo: a.Codigo, Parametros: mapaAviso(a.Parametros, doc)})
 	}
@@ -536,6 +546,9 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 			ct, errC := pv.Contenido(ctx, d)
 			if errC != nil {
 				return PlanExportacionDTO{}, errC
+			}
+			if ct.Escena == nil && ct.SVG == "" {
+				incompletos = append(incompletos, d.ID)
 			}
 			if ct.Escena == nil {
 				continue
@@ -564,6 +577,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 			for _, f := range x.Formatos {
 				e := EntradaPlanDTO{Documento: d.ID, Nombre: d.Nombre, Formato: f, Destino: destinoUnico(base, f)}
 				if ct.Escena == nil && ct.SVG == "" {
+					incompletos = append(incompletos, d.ID)
 					e.Error = ct.Codigo
 					if e.Error == "" {
 						e.Error = CodigoEscenaNoDisponible
@@ -609,7 +623,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	if entradas == nil {
 		entradas = []EntradaPlanDTO{}
 	}
-	return PlanExportacionDTO{PlanID: id, Entradas: entradas, Avisos: avisos, Caduca: plan.creado.Add(vidaPlan).UTC().Format(time.RFC3339)}, nil
+	return PlanExportacionDTO{PlanID: id, Entradas: entradas, Avisos: avisos, Incompletos: slices.Compact(incompletos), Caduca: plan.creado.Add(vidaPlan).UTC().Format(time.RFC3339)}, nil
 }
 
 func validarSolicitud(x SolicitudExportacionDTO) error {

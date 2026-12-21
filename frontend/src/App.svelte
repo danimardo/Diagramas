@@ -15,6 +15,7 @@
   import { EstadoEscena } from "./features/escena/escena.svelte";
   import type { PuertosMenu } from "./shared/puertos-menu";
   import type { PuertosDistribucion } from "./shared/puertos-distribucion";
+  import type { PuertosIntercambio } from "./shared/puertos-intercambio";
 
   interface Props {
     puertos: Puertos;
@@ -25,9 +26,11 @@
     puertosMenu?: PuertosMenu | undefined;
     /** 016 · Acerca de, diagnóstico, política y actualizaciones. */
     puertosDistribucion?: PuertosDistribucion | undefined;
+    /** 011 · Exportar, publicar e importar. */
+    puertosIntercambio?: PuertosIntercambio | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosIntercambio }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -81,5 +84,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} />
 {/if}
