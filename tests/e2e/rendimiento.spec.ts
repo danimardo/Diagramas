@@ -122,7 +122,8 @@ test("017 · desde la panorámica, ir a un resultado de la búsqueda acerca la v
   const campo = page.getByRole("searchbox", { name: "Texto a buscar" });
   await campo.fill("Table t0399");
   await campo.press("Enter");
-  await page.getByRole("button", { name: /Ir a .*Table t0399/ }).first().click();
+  // La búsqueda del proyecto también ve copias de pruebas anteriores: se elige la del documento abierto.
+  await page.getByRole("button", { name: /Ir a ventas\.dbml: Table t0399/ }).click();
   await expect(nodo(page, "t0399")).toBeVisible();
   await expect(nodo(page, "t0399")).toBeInViewport();
   await expect(page.locator("[data-panoramica]")).toHaveCount(0);
