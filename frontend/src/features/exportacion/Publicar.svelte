@@ -321,13 +321,13 @@
   }
   .seccion {
     margin: var(--space-3) 0 var(--space-1);
-    font-size: 1em;
+    font-size: var(--text-body-sm-size);
   }
   .docs {
     list-style: none;
     padding: 0;
     margin: 0 0 var(--space-3);
-    max-height: 14rem;
+    max-height: 40vh;
     overflow: auto;
   }
   .excluido {
@@ -352,7 +352,7 @@
   }
   .previa img {
     max-width: 100%;
-    border: 1px solid var(--border-subtle, #ccc);
+    border: 1px solid var(--border-subtle);
   }
   .acciones {
     display: flex;
@@ -361,7 +361,7 @@
     margin-top: var(--space-4);
   }
   .aviso {
-    color: var(--status-danger, #b42318);
+    color: var(--text-danger);
   }
   .tenue {
     color: var(--text-secondary);

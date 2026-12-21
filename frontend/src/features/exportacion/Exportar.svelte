@@ -319,7 +319,7 @@
   .plan p {
     margin: 0;
     font-family: var(--font-mono, monospace);
-    font-size: 0.85em;
+    font-size: var(--text-caption-size);
   }
   .acciones {
     display: flex;
@@ -328,10 +328,10 @@
     margin-top: var(--space-4);
   }
   .aviso {
-    color: var(--status-danger, #b42318);
+    color: var(--text-danger);
   }
   .exito {
-    color: var(--status-success, #067647);
+    color: var(--status-success);
   }
   .tenue {
     color: var(--text-secondary);

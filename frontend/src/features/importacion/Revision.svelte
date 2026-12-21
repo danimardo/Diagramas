@@ -203,14 +203,14 @@
   }
   .seccion {
     margin: var(--space-3) 0 var(--space-1);
-    font-size: 1em;
+    font-size: var(--text-body-sm-size);
   }
   .objetos,
   .incidencias {
     list-style: none;
     padding: 0;
     margin: 0;
-    max-height: 16rem;
+    max-height: 40vh;
     overflow: auto;
   }
   .incidencias li {
@@ -226,7 +226,7 @@
     margin-top: var(--space-4);
   }
   .aviso {
-    color: var(--status-danger, #b42318);
+    color: var(--text-danger);
   }
   .tenue {
     color: var(--text-secondary);
