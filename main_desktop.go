@@ -39,6 +39,7 @@ func nuevoEntorno() (entorno, error) {
 			return services.AparienciaSistema{Oscuro: a.Oscuro, Transparencia: a.Transparencia, MovimientoReducido: a.MovimientoReducido}
 		},
 		ajustar: func(op *application.Options, d *services.Dependencias, reg *logging.Registrador) {
+			conectarNotificaciones(op, d)
 			op.SingleInstance = &application.SingleInstanceOptions{
 				UniqueID: "app.diagramas.escritorio",
 				OnSecondInstanceLaunch: func(datos application.SecondInstanceData) {

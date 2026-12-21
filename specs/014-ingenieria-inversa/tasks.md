@@ -89,7 +89,7 @@ description: "Tareas de 014 Ingeniería inversa"
   - `Exclusion.modo` sin ocultar la comparación manual;
   - almacenamiento local por usuario.
 - [x] T013 [US1] Implementar `internal/notices/` con la clasificación predeterminada de D-014-3, hasta pasar T012.
-- [ ] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar las notificaciones del sistema mediante el adaptador de Windows, tras comprobar el mecanismo de Wails v3 con la documentación vigente. Registrar la elección en `specs/014-ingenieria-inversa/research.md`.
+- [x] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar las notificaciones del sistema mediante el adaptador de Windows, tras comprobar el mecanismo de Wails v3 con la documentación vigente. Registrar la elección en `specs/014-ingenieria-inversa/research.md`.
 
 ### Servicios e interfaz
 
