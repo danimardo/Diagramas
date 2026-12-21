@@ -48,7 +48,9 @@
     }
   };
 
-  let formato = $state<Formato>(guardado("ix.formato", "png") as Formato);
+  // Lo que la persona eligió; si ese formato no está disponible para este
+  // documento se usa el primero que lo esté, sin olvidar la elección.
+  let elegido = $state<Formato>(guardado("ix.formato", "png") as Formato);
   let escala = $state("2");
   let tema = $state("claro");
   let dialecto = $state("postgresql");
@@ -61,9 +63,7 @@
   let progreso = $state<ProgresoExportacionDTO | null>(null);
   let tarea: string | null = null;
 
-  const esGrafico = $derived((GRAFICOS as readonly string[]).includes(formato));
   const sinProyecto = $derived(Boolean(documento && !documento.proyectoId));
-  const necesitaProyecto = $derived(["png", "svg", "jpeg", "webp", "pdf"].includes(formato));
   const bloqueado = (f: Formato) => {
     if (!documento) return true;
     if (f === "sql") return documento.tipo !== "dbml";
@@ -71,17 +71,12 @@
     if (["png", "svg", "jpeg", "webp", "pdf"].includes(f) && sinProyecto) return true;
     return false;
   };
-  const formatoValido = $derived(!bloqueado(formato));
-  const imagen = $derived(["png", "jpeg", "webp"].includes(formato));
 
-  // El formato recordado puede estar bloqueado para este documento: se pasa
-  // al primero disponible.
-  $effect(() => {
-    if (open && documento && bloqueado(formato)) {
-      const libre = FORMATOS.find((f) => !bloqueado(f));
-      if (libre) formato = libre;
-    }
-  });
+  const formato = $derived<Formato>(bloqueado(elegido) ? (FORMATOS.find((f) => !bloqueado(f)) ?? elegido) : elegido);
+  const formatoValido = $derived(!bloqueado(formato));
+  const esGrafico = $derived((GRAFICOS as readonly string[]).includes(formato));
+  const necesitaProyecto = $derived(["png", "svg", "jpeg", "webp", "pdf"].includes(formato));
+  const imagen = $derived(["png", "jpeg", "webp"].includes(formato));
 
   // Todo cambio invalida el plan calculado.
   $effect(() => {
@@ -206,7 +201,7 @@
         <legend>{t("ix.exportar.formato")}</legend>
         {#each FORMATOS as f (f)}
           <label class="opcion" class:opcion--bloqueada={bloqueado(f)}>
-            <input type="radio" name="ix-formato" value={f} checked={formato === f} disabled={bloqueado(f)} onchange={() => (formato = f)} />
+            <input type="radio" name="ix-formato" value={f} checked={formato === f} disabled={bloqueado(f)} onchange={() => (elegido = f)} />
             {ETIQUETA[f]}
           </label>
         {/each}

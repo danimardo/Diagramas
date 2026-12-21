@@ -43,6 +43,8 @@ const (
 	maxPlanes           = 2
 	maxDocumentosPlan   = 200
 	tiempoEscenaExport  = 30 * time.Second
+	esperaEscenaVentana = 1500 * time.Millisecond
+	intentosEscena      = 3
 	tiempoPrevisualizar = 30 * time.Second
 	tiempoMermaid       = 30 * time.Second
 	maxLogotipo         = 2 << 20
@@ -426,41 +428,84 @@ func (s *ExportacionService) instantanea(ctx context.Context, p *proyectoAbierto
 }
 
 // escena devuelve la escena vigente del documento o el código por el que no
-// la hay.
+// la hay. La ventana pide la suya por su cuenta y cada solicitud cancela la
+// anterior del mismo documento: si algo cancela la propia, se espera un momento a la
+// que ha ganado y se reintenta.
 func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea) (*diagrams.Escena, string) {
 	if s.n.escenas == nil {
 		return nil, CodigoEscenaNoDisponible
 	}
-	if e := s.n.escenas.Escena(i.ID); e != nil && e.Revision == i.Revision && e.Estado == diagrams.Vigente {
+	vigente := func() *diagrams.Escena {
+		if e := s.n.escenas.Escena(i.ID); e != nil && e.Revision == i.Revision && e.Estado == diagrams.Vigente {
+			return e
+		}
+		return nil
+	}
+	if e := vigente(); e != nil {
 		return e, ""
 	}
-	id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
-	if err != nil {
-		return nil, codigoErrorExp(err)
+	codigo := CodigoEscenaNoDisponible
+	for range intentosEscena {
+		id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
+		if err != nil {
+			return nil, codigoErrorExp(err)
+		}
+		var r diagrams.ResultadoEscena
+		var terminada bool
+		var errR error
+		if !espera(ctx, tiempoEscenaExport, func() bool {
+			r, terminada, errR = s.n.escenas.Resultado(id)
+			return errR != nil || terminada
+		}) {
+			s.n.escenas.Cancelar(id)
+			return nil, CodigoEscenaNoDisponible
+		}
+		if errR != nil {
+			return nil, codigoErrorExp(errR)
+		}
+		if !terminada {
+			s.n.escenas.Cancelar(id)
+			return nil, CodigoEscenaNoDisponible
+		}
+		if r.Escena != nil && r.Escena.Estado == diagrams.Vigente {
+			return r.Escena, ""
+		}
+		codigo = codigoPrimero(r.Diagnosticos)
+		if codigo != diagrams.CodigoCancelada {
+			return nil, codigo
+		}
+		// Otra solicitud la canceló: si esa llega a buen puerto, se usa.
+		if !espera(ctx, esperaEscenaVentana, func() bool { return vigente() != nil }) {
+			return nil, CodigoEscenaNoDisponible
+		}
+		if e := vigente(); e != nil {
+			return e, ""
+		}
 	}
-	limite := time.NewTimer(tiempoEscenaExport)
+	return nil, codigo
+}
+
+// espera consulta cada pocos milisegundos hasta que listo() sea verdadero,
+// venza el plazo (devuelve true: se sigue adelante) o se cancele el contexto
+// (devuelve false).
+func espera(ctx context.Context, plazo time.Duration, listo func() bool) bool {
+	if listo() {
+		return true
+	}
+	limite := time.NewTimer(plazo)
 	defer limite.Stop()
 	tic := time.NewTicker(10 * time.Millisecond)
 	defer tic.Stop()
 	for {
-		r, terminada, err := s.n.escenas.Resultado(id)
-		switch {
-		case err != nil:
-			return nil, codigoErrorExp(err)
-		case terminada:
-			if r.Escena != nil && r.Escena.Estado == diagrams.Vigente {
-				return r.Escena, ""
-			}
-			return nil, codigoPrimero(r.Diagnosticos)
-		}
 		select {
 		case <-ctx.Done():
-			s.n.escenas.Cancelar(id)
-			return nil, CodigoEscenaNoDisponible
+			return false
 		case <-limite.C:
-			s.n.escenas.Cancelar(id)
-			return nil, CodigoEscenaNoDisponible
+			return true
 		case <-tic.C:
+			if listo() {
+				return true
+			}
 		}
 	}
 }

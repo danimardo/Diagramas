@@ -284,7 +284,8 @@
   const motivoSinGrafico = $derived.by(() => {
     if (!docActivo || !lenguajeActivo) return null;
     const v = vistaEscena;
-    if (!v || v.actividad === "en-curso") return null;
+    // Hasta que el dibujo termina (o falla) no se sabe si hay gráfico.
+    if (!v || v.actividad === "en-curso" || v.actividad === "inactiva") return null;
     const error = v.diagnosticos.find((x) => x.gravedad === "error");
     if (error) return error.codigo;
     if (!v.escena || v.obsoleta) return v.fallo ?? "EXP-ESCENA-NO-DISPONIBLE";
