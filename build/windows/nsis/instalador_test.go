@@ -40,6 +40,10 @@ func TestGuionDelInstalador(t *testing.T) {
 		"renuncia explícita a exportar":    `--sin-exportar-borradores`,
 		"confirmación del borrado":         "MSG_CONFIRMAR",
 		"detiene la desinstalación":        "MSG_FALLO_DATOS",
+		"casilla del PATH sin marcar":      `Section /o "$(SEC_PATH)" SecPath`,
+		"alta del PATH con la CLI":         `--instalador-path anadir --carpeta "$INSTDIR"`,
+		"baja del PATH con la CLI":         `--instalador-path quitar`,
+		"PATH silencioso solo explícito":   `"/PATH="`,
 	}
 	for nombre, trozo := range debe {
 		if !strings.Contains(g, trozo) {
@@ -51,6 +55,8 @@ func TestGuionDelInstalador(t *testing.T) {
 		"instalación de máquina":          "HKLM",
 		"carpeta de Archivos de programa": "$PROGRAMFILES",
 		"cambio del PATH":                 "EnVar",
+		"PATH escrito desde NSIS":         "Environment",
+		"PATH en cadenas de NSIS":         "ReadRegStr HKCU",
 		"descarga en el instalador":       "inetc::",
 	} {
 		if strings.Contains(g, trozo) {
@@ -60,6 +66,10 @@ func TestGuionDelInstalador(t *testing.T) {
 	// El borrado de datos precede al de los archivos (hace falta Diagramas.exe).
 	if strings.Index(g, `Section "un.Datos locales"`) > strings.Index(g, `Section "un.Archivos"`) {
 		t.Error("los datos deben borrarse antes que los archivos")
+	}
+	// La baja del PATH se hace antes de borrar diagramas-cli.exe.
+	if strings.Index(g, `Section "un.Entorno"`) > strings.Index(g, `Section "un.Archivos"`) || !strings.Contains(g, `Section "un.Entorno"`) {
+		t.Error("el PATH debe retirarse antes de borrar los archivos")
 	}
 	// Cada texto está en los cuatro idiomas de la interfaz.
 	re := regexp.MustCompile(`(?m)^LangString (\w+) \$\{LANG_(\w+)\}`)

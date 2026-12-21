@@ -37,6 +37,7 @@ VIAddVersionKey "LegalCopyright" "(c) 2026, autores de Diagramas"
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !include "x64.nsh"
+!include "Sections.nsh"
 
 Name "${PRODUCTO}"
 OutFile "${SALIDA}"
@@ -91,6 +92,18 @@ LangString SEC_CLI ${LANG_SPANISH} "diagramas-cli (línea de órdenes)"
 LangString SEC_CLI ${LANG_ENGLISH} "diagramas-cli (command line)"
 LangString SEC_CLI ${LANG_FRENCH} "diagramas-cli (ligne de commande)"
 LangString SEC_CLI ${LANG_PORTUGUESE} "diagramas-cli (linha de comandos)"
+LangString SEC_PATH ${LANG_SPANISH} "Añadir diagramas-cli al PATH del usuario (opcional)"
+LangString SEC_PATH ${LANG_ENGLISH} "Add diagramas-cli to the user PATH (optional)"
+LangString SEC_PATH ${LANG_FRENCH} "Ajouter diagramas-cli au PATH de l'utilisateur (facultatif)"
+LangString SEC_PATH ${LANG_PORTUGUESE} "Adicionar o diagramas-cli ao PATH do utilizador (opcional)"
+LangString MSG_PATH_FALLO ${LANG_SPANISH} "No se pudo añadir diagramas-cli al PATH del usuario (código $0). La instalación continúa; puede añadirlo a mano."
+LangString MSG_PATH_FALLO ${LANG_ENGLISH} "diagramas-cli could not be added to the user PATH (code $0). The installation continues; you can add it by hand."
+LangString MSG_PATH_FALLO ${LANG_FRENCH} "Impossible d'ajouter diagramas-cli au PATH de l'utilisateur (code $0). L'installation continue ; vous pouvez l'ajouter à la main."
+LangString MSG_PATH_FALLO ${LANG_PORTUGUESE} "Não foi possível adicionar o diagramas-cli ao PATH do utilizador (código $0). A instalação continua; pode adicioná-lo manualmente."
+LangString MSG_PATH_BAJA_FALLO ${LANG_SPANISH} "No se pudo retirar diagramas-cli del PATH del usuario (código $0). La desinstalación continúa; retírelo a mano."
+LangString MSG_PATH_BAJA_FALLO ${LANG_ENGLISH} "diagramas-cli could not be removed from the user PATH (code $0). The uninstall continues; remove it by hand."
+LangString MSG_PATH_BAJA_FALLO ${LANG_FRENCH} "Impossible de retirer diagramas-cli du PATH de l'utilisateur (code $0). La désinstallation continue ; retirez-le à la main."
+LangString MSG_PATH_BAJA_FALLO ${LANG_PORTUGUESE} "Não foi possível remover o diagramas-cli do PATH do utilizador (código $0). A desinstalação continua; remova-o manualmente."
 LangString MSG_EN_USO ${LANG_SPANISH} "Diagramas o diagramas-cli se está ejecutando. Ciérrelo (o espere a que termine la conversión) y pulse Reintentar."
 LangString MSG_EN_USO ${LANG_ENGLISH} "Diagramas or diagramas-cli is running. Close it (or wait for the conversion to finish) and click Retry."
 LangString MSG_EN_USO ${LANG_FRENCH} "Diagramas ou diagramas-cli est en cours d'exécution. Fermez-le (ou attendez la fin de la conversion) puis cliquez sur Réessayer."
@@ -198,6 +211,7 @@ Function .onInit
     MessageBox MB_OK|MB_ICONSTOP "Windows x64"
     Abort
   ${EndIf}
+  Call SeleccionarPathPorParametro
 FunctionEnd
 
 Function .onVerifyInstDir
@@ -251,6 +265,28 @@ Section "$(SEC_CLI)" SecCLI
   SetOutPath "$INSTDIR"
   File "${ORIGEN}\diagramas-cli.exe"
 SectionEnd
+
+; RF-132: el PATH del usuario es una casilla sin marcar. La instalación
+; silenciosa no la activa salvo el parámetro explícito /PATH=1.
+Section /o "$(SEC_PATH)" SecPath
+  SetShellVarContext current
+  ${If} ${FileExists} "$INSTDIR\diagramas-cli.exe"
+    ; La lógica (tipo del valor, sin duplicados, sin truncar, aviso a Windows)
+    ; vive en diagramas-cli.exe: las cadenas de NSIS truncan a 1024 caracteres.
+    ExecWait '"$INSTDIR\diagramas-cli.exe" --instalador-path anadir --carpeta "$INSTDIR"' $0
+    ${If} $0 != 0
+      DetailPrint "$(MSG_PATH_FALLO)"
+    ${EndIf}
+  ${EndIf}
+SectionEnd
+
+Function SeleccionarPathPorParametro
+  ${GetParameters} $R0
+  ${GetOptions} $R0 "/PATH=" $R1
+  ${If} $R1 == "1"
+    SectionSetFlags ${SecPath} ${SF_SELECTED}
+  ${EndIf}
+FunctionEnd
 
 ; ---------------------------------------------------------------- desinstalación
 
@@ -369,6 +405,18 @@ Section "un.Datos locales"
     ${If} $0 != 0
       MessageBox MB_OK|MB_ICONSTOP "$(MSG_FALLO_DATOS)"
       Abort
+    ${EndIf}
+  ${EndIf}
+SectionEnd
+
+; RF-132: se retira solo la entrada que añadió el instalador, antes de borrar
+; diagramas-cli.exe, que es quien la conoce.
+Section "un.Entorno"
+  SetShellVarContext current
+  ${If} ${FileExists} "$INSTDIR\diagramas-cli.exe"
+    ExecWait '"$INSTDIR\diagramas-cli.exe" --instalador-path quitar' $0
+    ${If} $0 != 0
+      DetailPrint "$(MSG_PATH_BAJA_FALLO)"
     ${EndIf}
   ${EndIf}
 SectionEnd
