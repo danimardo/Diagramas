@@ -30,6 +30,17 @@ type Entorno struct {
 	// AbrirPolitica abre la política solo cuando una orden la necesita, de
 	// modo que ayuda y versión funcionan aunque la carpeta de datos falle.
 	AbrirPolitica func() (Politica, error)
+	// Exportador es el puerto hacia el motor de 011.
+	Exportador Exportador
+	// ProgramData es la carpeta ProgramData del sistema, de donde se lee
+	// cli.json (RF-023); vacía no lee configuración administrada. Seguridad
+	// comprueba su propietario y permisos (T018).
+	ProgramData string
+	Seguridad   Seguridad
+	// AjustesDe aporta las fuentes de configuración distintas de la línea de
+	// órdenes (perfil, complemento, proyecto y ajustes locales); nil usa solo
+	// la línea de órdenes y los valores predeterminados.
+	AjustesDe func(Documento) Fuentes
 	// Ahora es el reloj; nil usa time.Now.
 	Ahora func() time.Time
 }
@@ -83,6 +94,8 @@ func Ejecutar(ctx context.Context, args []string, env Entorno) int {
 		return ejecutarPolitica(ctx, env, inv)
 	case "diagnostico":
 		return ejecutarDiagnostico(env, inv)
+	case "export":
+		return ejecutarExport(ctx, env, inv)
 	}
 	_, _ = fmt.Fprintf(env.Stderr, "diagramas-cli: %s aún no está disponible\n", inv.Orden)
 	return CodigoFallo

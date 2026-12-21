@@ -45,32 +45,34 @@ type raiz struct {
 func NuevasRaices(entradas, extra []string) (*Raices, error) {
 	r := &Raices{}
 	for _, e := range entradas {
-		dir, err := carpetaDe(e)
-		if err != nil {
-			_ = r.Cerrar()
-			return nil, err
-		}
-		if err := r.abrir(dir); err != nil {
-			_ = r.Cerrar()
-			return nil, err
+		// Una entrada que no se puede resolver no aporta raíz: fallará al
+		// recorrerla, con su propio resultado.
+		if dir, err := carpetaDe(e); err == nil {
+			if err := r.abrir(dir); err != nil {
+				_ = r.Cerrar()
+				return nil, err
+			}
 		}
 	}
 	for _, e := range extra {
-		real, err := rutaSegura(e)
-		if err != nil {
-			_ = r.Cerrar()
-			return nil, err
-		}
-		if st, err := os.Stat(real); err != nil || !st.IsDir() {
-			_ = r.Cerrar()
-			return nil, uso("--allow-read: %q no es una carpeta existente", filepath.Base(e))
-		}
-		if err := r.abrir(real); err != nil {
+		if err := r.AnadirCarpeta(e); err != nil {
 			_ = r.Cerrar()
 			return nil, err
 		}
 	}
 	return r, nil
+}
+
+// AnadirCarpeta añade una raíz de lectura: debe ser una carpeta existente.
+func (r *Raices) AnadirCarpeta(ruta string) error {
+	real, err := rutaSegura(ruta)
+	if err != nil {
+		return err
+	}
+	if st, err := os.Stat(real); err != nil || !st.IsDir() {
+		return uso("%q no es una carpeta existente", filepath.Base(ruta))
+	}
+	return r.abrir(real)
 }
 
 func carpetaDe(entrada string) (string, error) {
