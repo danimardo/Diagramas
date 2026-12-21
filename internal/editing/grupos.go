@@ -283,7 +283,7 @@ func (s *Servicio) aplicarGrupo(p *Propuesta, g grupoListo, deshacer string) Res
 		r.Estado, r.Error = ResultadoFallido, err
 		return r
 	}
-	if err = s.alm.RegistrarDeshacer(deshacer, p.Origen, ids); err != nil {
+	if err = s.alm.RegistrarDeshacer(deshacer, p.Origen, p.Operacion, ids); err != nil {
 		r.Estado, r.Error = ResultadoRevertido, err
 		if errR := s.alm.Restaurar(deshacer, previos); errR != nil {
 			r.Estado = ResultadoFallido

@@ -37,7 +37,7 @@ Ref: facturas.c > clientes.id // clientes
 	rnColumna   = "Table x {\n  clientes int\n}\n"
 )
 
-func (a *almacenPrueba) DocumentosDelProyecto(string) ([]string, error) {
+func (a *almacenPrueba) DocumentosDelProyecto(string) ([]string, []NoLeido, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	var out []string
@@ -45,7 +45,7 @@ func (a *almacenPrueba) DocumentosDelProyecto(string) ([]string, error) {
 		out = append(out, id)
 	}
 	slices.Sort(out)
-	return out, nil
+	return out, nil, nil
 }
 
 func proyectoRenombrado(t *testing.T) (*Servicio, *almacenPrueba) {

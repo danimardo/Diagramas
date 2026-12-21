@@ -72,7 +72,7 @@ func (a *almacenPrueba) Aplicar(_, _ string, ss []Solicitud) (map[string]int64, 
 	return revs, nil
 }
 
-func (a *almacenPrueba) RegistrarDeshacer(grupo, origen string, ids []string) error {
+func (a *almacenPrueba) RegistrarDeshacer(grupo, origen, _ string, ids []string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.falloDeshac != nil {

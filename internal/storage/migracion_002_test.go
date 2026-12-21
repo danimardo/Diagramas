@@ -16,9 +16,9 @@ var tablas002 = []string{
 	"sesion", "reciente", "confianza", "vinculo", "copia", "preferencia_proyecto",
 }
 
-func comprobarEsquema2(t *testing.T, b *Base) {
+func comprobarEsquema(t *testing.T, b *Base) {
 	t.Helper()
-	if b.Version() != 2 || b.SoloLectura() {
+	if b.Version() != 3 || b.SoloLectura() {
 		t.Fatalf("versión %d, solo lectura %v", b.Version(), b.SoloLectura())
 	}
 	for _, tabla := range tablas002 {
@@ -37,7 +37,7 @@ func TestHistorialDesdeCero(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b.Cerrar()
-	comprobarEsquema2(t, b)
+	comprobarEsquema(t, b)
 }
 
 func TestHistorialDesdeVersion1(t *testing.T) {
@@ -55,7 +55,7 @@ func TestHistorialDesdeVersion1(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b.Cerrar()
-	comprobarEsquema2(t, b)
+	comprobarEsquema(t, b)
 	if _, err := os.Stat(ruta + ".antes-v1"); !os.IsNotExist(err) {
 		t.Fatalf("la copia previa debe borrarse tras migrar bien: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestMigracionInterrumpidaSeRestaura(t *testing.T) {
 		t.Fatalf("debe restaurar la copia y migrar: %v", err)
 	}
 	defer b.Cerrar()
-	comprobarEsquema2(t, b)
+	comprobarEsquema(t, b)
 	var v string
 	if err := b.DB().QueryRowContext(t.Context(), `SELECT valor FROM marca`).Scan(&v); err != nil || v != "original" {
 		t.Fatalf("datos de la copia no restaurados: %v %q", err, v)
@@ -169,5 +169,37 @@ func TestCopiaSobranteTrasMigrarSeBorra(t *testing.T) {
 	}
 	if _, err := os.Stat(ruta + ".antes-v1"); !os.IsNotExist(err) {
 		t.Fatalf("la copia sobrante debe borrarse: %v", err)
+	}
+}
+
+// 010 T007: la versión 3 añade descripción e instante al deshacer y conserva
+// las filas de la versión 2.
+func TestHistorialDesdeVersion2(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "historial.db")
+	b, err := Abrir(t.Context(), ruta, MigracionesHistorial[:2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO documento(id, revision) VALUES ('d1', 0)`,
+		`INSERT INTO contenido(hash, datos, tamano) VALUES ('h1', x'00', 1)`,
+		`INSERT INTO deshacer(documento_id, secuencia, grupo, origen, contenido_hash, posicion_actual, usado) VALUES ('d1', 1, 'g1', 'codigo', 'h1', 1, '2026-12-19T10:00:00Z')`,
+	} {
+		if _, err = b.DB().ExecContext(t.Context(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.Cerrar()
+	if b, err = Abrir(t.Context(), ruta, MigracionesHistorial); err != nil {
+		t.Fatal(err)
+	}
+	defer b.Cerrar()
+	comprobarEsquema(t, b)
+	var descripcion, creado string
+	if err = b.DB().QueryRowContext(t.Context(), `SELECT descripcion, creado FROM deshacer WHERE documento_id = 'd1'`).Scan(&descripcion, &creado); err != nil {
+		t.Fatal(err)
+	}
+	if descripcion != "" || creado != "2026-12-19T10:00:00Z" {
+		t.Fatalf("fila migrada: %q %q", descripcion, creado)
 	}
 }

@@ -556,6 +556,23 @@ export interface ElementoRecuperacionDTO {
 }
 
 /**
+ * EntradaHistorialDTO es un paso del historial compartido entre código y
+ * lienzo (010, RF-011). PuntoID sirve para Previsualizar y Restaurar; vacío
+ * si el paso no se puede restaurar.
+ */
+export interface EntradaHistorialDTO {
+    "puntoId"?: string;
+    "grupo": string;
+    "origen": string;
+    "ambito": string;
+    "descripcion"?: string;
+    "instante"?: string;
+    "actual": boolean;
+    "deshecha": boolean;
+    "disponible": boolean;
+}
+
+/**
  * EntradaRegistroDTO es una fila del visor, ya sanitizada.
  */
 export interface EntradaRegistroDTO {
@@ -852,6 +869,14 @@ export interface MotorPlantUMLDTO {
 }
 
 /**
+ * NoLeidoDTO es un documento del proyecto que no se pudo revisar.
+ */
+export interface NoLeidoDTO {
+    "documentoId": string;
+    "motivo": string;
+}
+
+/**
  * NodoExploracionDTO es una tabla de la previsualización y su nivel.
  */
 export interface NodoExploracionDTO {
@@ -1040,6 +1065,7 @@ export interface PropuestaEdicionDTO {
     "documentos": CambiosPropuestosDTO[] | null;
     "ocurrencias": OcurrenciaDTO[] | null;
     "grupos": GrupoCambiosDTO[] | null;
+    "noLeidos": NoLeidoDTO[] | null;
     "soloComplemento": boolean;
     "requiereRevision": boolean;
 }

@@ -47,7 +47,7 @@ description: "Tareas de 010 Edición bidireccional"
 
 ### Historial compartido (RF-011, RF-012)
 
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/editing/historial_test.go` la prueba del historial compartido:
+- [x] T006 [P] [US1] Escribir en rojo en `internal/editing/historial_test.go` la prueba del historial compartido:
   - mover 20 tablas o renombrar con referencias se deshace en un paso en ambas vistas;
   - deshacer 5 de 10 y editar deja el rehacer vacío y el estado de 10 recuperable como `previo-a-operacion`;
   - `EntradaHistorial.origen` según `data-model.md`.
@@ -60,12 +60,12 @@ description: "Tareas de 010 Edición bidireccional"
 ### Renombrado multidocumento (RF-049)
 
 - [x] T009 [P] [US1] Escribir en rojo en `internal/editing/renombrado_test.go` la prueba de clasificación de ocurrencias. Según `data-model.md`, `Ocurrencia.clase` es `inequivoca`, `ambigua` o `texto-libre`. Las ambiguas no se pueden seleccionar, y comentarios y homónimos no cambian.
-- [ ] T010 [US1] Implementar `EdicionService.Renombrar` como operación multidocumento de 002, con diario y un deshacer conjunto, hasta pasar T009.
+- [x] T010 [US1] Implementar `EdicionService.Renombrar` como operación multidocumento de 002, con diario y un deshacer conjunto, hasta pasar T009.
 
 ### Grupos de cambios (RF-089)
 
-- [ ] T011 [P] [US1] Escribir en rojo en `internal/editing/grupos_test.go` la prueba con 50 documentos, dos conflictos y uno de solo lectura. Ningún grupo deja referencias rotas, los bloqueados se informan y un grupo que falla se revierte. `GrupoCambios.estado` según `data-model.md`.
-- [ ] T012 [US1] Implementar los grupos de cambios en `internal/editing/grupos.go` hasta pasar T011.
+- [x] T011 [P] [US1] Escribir en rojo en `internal/editing/grupos_test.go` la prueba con 50 documentos, dos conflictos y uno de solo lectura. Ningún grupo deja referencias rotas, los bloqueados se informan y un grupo que falla se revierte. `GrupoCambios.estado` según `data-model.md`.
+- [x] T012 [US1] Implementar los grupos de cambios en `internal/editing/grupos.go` hasta pasar T011.
 
 ### Interfaz y matrices
 

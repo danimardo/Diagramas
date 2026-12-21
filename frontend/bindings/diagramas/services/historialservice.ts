@@ -22,6 +22,14 @@ export function CrearPunto(c: $models.CrearPuntoDTO): $CancellablePromise<$model
 }
 
 /**
+ * Entradas devuelve los pasos de código y lienzo del documento, del más
+ * reciente al más antiguo, con la posición actual marcada (010, UI-SCR-020).
+ */
+export function Entradas(r: $models.RefDocumentoDTO): $CancellablePromise<$models.EntradaHistorialDTO[] | null> {
+    return $Call.ByID(308479207, r);
+}
+
+/**
  * Previsualizar devuelve el texto de un punto.
  */
 export function Previsualizar(r: $models.PuntoRefDTO): $CancellablePromise<$models.PrevisualizacionDTO> {

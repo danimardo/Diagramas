@@ -3,12 +3,15 @@ package services
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/editing"
 	"diagramas/internal/history"
 	"diagramas/internal/ids"
+	"diagramas/internal/policy"
+	"diagramas/internal/text"
 	"diagramas/internal/validation"
 )
 
@@ -123,6 +126,12 @@ type GrupoCambiosDTO struct {
 	Motivo     string   `json:"motivo,omitempty"`
 }
 
+// NoLeidoDTO es un documento del proyecto que no se pudo revisar.
+type NoLeidoDTO struct {
+	DocumentoID string `json:"documentoId"`
+	Motivo      string `json:"motivo"`
+}
+
 // PropuestaEdicionDTO es la salida de Proponer y Renombrar, sin efectos.
 type PropuestaEdicionDTO struct {
 	ID               string                 `json:"id"`
@@ -130,6 +139,7 @@ type PropuestaEdicionDTO struct {
 	Documentos       []CambiosPropuestosDTO `json:"documentos"`
 	Ocurrencias      []OcurrenciaDTO        `json:"ocurrencias"`
 	Grupos           []GrupoCambiosDTO      `json:"grupos"`
+	NoLeidos         []NoLeidoDTO           `json:"noLeidos"`
 	SoloComplemento  bool                   `json:"soloComplemento"`
 	RequiereRevision bool                   `json:"requiereRevision"`
 }
@@ -153,6 +163,7 @@ type AplicacionDTO struct {
 // la fuente (010, contracts/servicios.md). Las reglas viven en
 // internal/editing; aquí solo se valida la frontera y se convierten tipos.
 type EdicionService struct {
+	n  *Nucleo
 	ed *editing.Servicio
 }
 
@@ -164,7 +175,7 @@ func NuevoEdicion(d *Dependencias) *EdicionService {
 		reg = d.Edicion
 	}
 	n := nucleo(d)
-	return &EdicionService{ed: editing.NuevoServicio(reg, &almacenEdicion{n: n}, ids.Nuevo)}
+	return &EdicionService{n: n, ed: editing.NuevoServicio(reg, &almacenEdicion{n: n}, ids.Nuevo)}
 }
 
 // Capacidades devuelve la matriz de RF-116 que se aplica al documento.
@@ -228,6 +239,9 @@ func (s *EdicionService) Renombrar(r RenombrarDTO) (PropuestaEdicionDTO, error) 
 
 // Aplicar aplica una propuesta vigente con la selección dada.
 func (s *EdicionService) Aplicar(a AplicarEdicionDTO) (AplicacionDTO, error) {
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return AplicacionDTO{}, err
+	}
 	if err := validation.CantidadMax("ocurrencias", len(a.Ocurrencias), maxSeleccionEdicion); err != nil {
 		return AplicacionDTO{}, err
 	}
@@ -249,6 +263,77 @@ func (s *EdicionService) Aplicar(a AplicarEdicionDTO) (AplicacionDTO, error) {
 	return out, nil
 }
 
+// DeshacerOperacion revierte una operación aplicada en todos sus documentos o
+// en ninguno (RF-049, T010). Si alguno cambió después, devuelve
+// HIS-GRUPO-DIVERGENTE con su documentoId y no toca nada.
+func (s *EdicionService) DeshacerOperacion(o OperacionDTO) (AplicacionDTO, error) {
+	if s.n == nil {
+		return AplicacionDTO{}, validation.Nuevo(history.CodigoSinHistorial, nil)
+	}
+	if err := s.n.exigir(policy.OpEditar); err != nil {
+		return AplicacionDTO{}, err
+	}
+	if err := validation.TextoMax("operacionId", o.OperacionID, diagrams.MaxID); err != nil {
+		return AplicacionDTO{}, err
+	}
+	revs, err := s.n.deshacerOperacion(context.Background(), o.OperacionID)
+	if err != nil {
+		return AplicacionDTO{}, err
+	}
+	return AplicacionDTO{Revisiones: revs, OperacionID: o.OperacionID, Grupos: []ResultadoGrupoDTO{}}, nil
+}
+
+func (n *Nucleo) deshacerOperacion(ctx context.Context, operacion string) (map[string]int64, error) {
+	previos, err := n.hist.DeshacerGrupo(ctx, operacion)
+	if err != nil {
+		return nil, err
+	}
+	revs, err := n.aplicarPrevios(ctx, operacion, previos)
+	if err != nil {
+		// La fuente no cambió: el historial vuelve a su sitio.
+		for _, e := range previos {
+			_, errR := n.hist.Rehacer(ctx, e.DocumentoID, e.Ambito)
+			n.degradado(errR)
+		}
+		return nil, err
+	}
+	return revs, nil
+}
+
+// aplicarPrevios sustituye el texto de los documentos por su estado previo,
+// todos o ninguno. Cada sustitución lleva la revisión comprobada: un cambio
+// que no pasó por el historial, o que llega a la vez, no se pisa.
+func (n *Nucleo) aplicarPrevios(ctx context.Context, operacion string, previos []history.EntradaDeshacer) (map[string]int64, error) {
+	divergente := func(id string) error {
+		return validation.Nuevo(history.CodigoGrupoDivergente, map[string]string{"documentoId": id})
+	}
+	sols := make([]documents.Solicitud, 0, len(previos))
+	for _, e := range previos {
+		inst, err := n.docs.Instantanea(e.DocumentoID)
+		if err != nil {
+			return nil, err
+		}
+		aplicado, err := n.hist.Siguiente(ctx, e.DocumentoID, e.Ambito)
+		if err != nil {
+			return nil, err
+		}
+		if e.Ambito != history.AmbitoDocumento || string(aplicado.Datos) != inst.Texto {
+			return nil, divergente(e.DocumentoID)
+		}
+		sols = append(sols, documents.Solicitud{DocumentoID: e.DocumentoID, RevisionBase: inst.Revision, Grupo: "deshacer-" + operacion,
+			Origen: documents.OrigenLienzo, Cambios: []documents.Cambio{{Desde: 0, Hasta: text.LongitudUTF16(inst.Texto), Texto: string(e.Datos)}}})
+	}
+	rs, err := n.docs.AplicarGrupo(sols)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(rs))
+	for i, r := range rs {
+		out[sols[i].DocumentoID] = r.Revision
+	}
+	return out, nil
+}
+
 // Descartar olvida una propuesta; la fuente conserva sus bytes.
 func (s *EdicionService) Descartar(r PropuestaRefDTO) error {
 	s.ed.Descartar(r.PropuestaID)
@@ -258,7 +343,10 @@ func (s *EdicionService) Descartar(r PropuestaRefDTO) error {
 func propuestaDTO(p editing.Propuesta) PropuestaEdicionDTO {
 	out := PropuestaEdicionDTO{ID: p.ID, Operacion: p.Operacion, SoloComplemento: p.SoloComplemento, RequiereRevision: p.RequiereRevision,
 		Documentos: make([]CambiosPropuestosDTO, 0, len(p.Documentos)), Ocurrencias: make([]OcurrenciaDTO, 0, len(p.Ocurrencias)),
-		Grupos: make([]GrupoCambiosDTO, 0, len(p.Grupos))}
+		Grupos: make([]GrupoCambiosDTO, 0, len(p.Grupos)), NoLeidos: make([]NoLeidoDTO, 0, len(p.NoLeidos))}
+	for _, x := range p.NoLeidos {
+		out.NoLeidos = append(out.NoLeidos, NoLeidoDTO{DocumentoID: x.DocumentoID, Motivo: x.Motivo})
+	}
 	for _, d := range p.Documentos {
 		x := CambiosPropuestosDTO{DocumentoID: d.DocumentoID, RevisionBase: d.RevisionBase, Regeneracion: d.Regeneracion,
 			Diferencias: make([]DiferenciaDTO, 0, len(d.Diferencias))}
@@ -293,6 +381,32 @@ func (a *almacenEdicion) Leer(id string) (editing.Documento, error) {
 		SoloLectura: i.SoloLectura, EnConflicto: i.Estado == documents.EnConflicto}, nil
 }
 
+// DocumentosDelProyecto implementa editing.Ambito: carga en memoria los
+// documentos del proyecto que aún no lo están, porque un renombrado debe
+// revisar todas las referencias. Los que no se pueden leer se informan.
+func (a *almacenEdicion) DocumentosDelProyecto(id string) ([]string, []editing.NoLeido, error) {
+	p := a.n.proyectoDe(id)
+	if p == nil {
+		return []string{id}, nil, nil
+	}
+	var leidos []string
+	var fuera []editing.NoLeido
+	for _, d := range slices.Clone(p.m.Documentos) {
+		if _, err := a.n.docs.Instantanea(d.ID); err != nil {
+			if _, err = a.n.abrirDocumento(context.Background(), AbrirDTO{ProyectoID: p.id, DocumentoID: d.ID}); err != nil {
+				motivo := documents.CodigoNoEncontrado
+				if v, ok := errors.AsType[*validation.Error](err); ok {
+					motivo = v.Codigo
+				}
+				fuera = append(fuera, editing.NoLeido{DocumentoID: d.ID, Motivo: motivo})
+				continue
+			}
+		}
+		leidos = append(leidos, d.ID)
+	}
+	return leidos, fuera, nil
+}
+
 func (a *almacenEdicion) Aplicar(grupo, origen string, ss []editing.Solicitud) (map[string]int64, error) {
 	sols := make([]documents.Solicitud, 0, len(ss))
 	for _, s := range ss {
@@ -301,6 +415,16 @@ func (a *almacenEdicion) Aplicar(grupo, origen string, ss []editing.Solicitud) (
 			cs = append(cs, documents.Cambio{Desde: c.Desde, Hasta: c.Hasta, Texto: c.Texto})
 		}
 		sols = append(sols, documents.Solicitud{DocumentoID: s.DocumentoID, RevisionBase: s.RevisionBase, Cambios: cs, Grupo: grupo, Origen: documents.Origen(origen)})
+	}
+	if origen == editing.OrigenRefactor {
+		// RF-049: un renombrado deja un punto recuperable en cada documento.
+		for _, s := range ss {
+			texto, _ := a.n.docs.Texto(s.DocumentoID)
+			if _, err := a.n.hist.CrearPunto(context.Background(), s.DocumentoID, []byte(texto), history.Manual, history.EtiquetaPrevia); err != nil {
+				a.n.degradado(err)
+				return nil, err
+			}
+		}
 	}
 	rs, err := a.n.docs.AplicarGrupo(sols)
 	if err != nil {
@@ -313,11 +437,11 @@ func (a *almacenEdicion) Aplicar(grupo, origen string, ss []editing.Solicitud) (
 	return out, nil
 }
 
-func (a *almacenEdicion) RegistrarDeshacer(grupo, origen string, docs []string) error {
+func (a *almacenEdicion) RegistrarDeshacer(grupo, origen, operacion string, docs []string) error {
 	entradas := make([]history.EntradaDeshacer, 0, len(docs))
 	for _, id := range docs {
 		texto, _ := a.n.docs.Texto(id)
-		entradas = append(entradas, history.EntradaDeshacer{DocumentoID: id, Grupo: grupo, Origen: origen, Ambito: history.AmbitoDocumento, Datos: []byte(texto)})
+		entradas = append(entradas, history.EntradaDeshacer{DocumentoID: id, Grupo: grupo, Origen: origen, Descripcion: operacion, Ambito: history.AmbitoDocumento, Datos: []byte(texto)})
 	}
 	var err error
 	if len(entradas) == 1 {

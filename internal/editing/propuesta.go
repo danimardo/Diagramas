@@ -47,8 +47,8 @@ type Almacen interface {
 	// revisiones nuevas. No registra el deshacer.
 	Aplicar(grupo, origen string, s []Solicitud) (map[string]int64, error)
 	// RegistrarDeshacer registra el estado vigente de los documentos como un
-	// único grupo de deshacer.
-	RegistrarDeshacer(grupo, origen string, ids []string) error
+	// único grupo de deshacer, con la operación como descripción.
+	RegistrarDeshacer(grupo, origen, operacion string, ids []string) error
 	// Restaurar devuelve los documentos a los textos dados (reversión).
 	Restaurar(grupo string, textos map[string]string) error
 }
@@ -78,6 +78,7 @@ type Propuesta struct {
 	Documentos      []CambiosPropuestos
 	Ocurrencias     []Ocurrencia
 	Grupos          []GrupoCambios
+	NoLeidos        []NoLeido
 	SoloComplemento bool
 	// RequiereRevision: regeneración, varios documentos o ambigüedad; la
 	// interfaz muestra UI-SCR-008 antes de aplicar.

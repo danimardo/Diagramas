@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"diagramas/internal/clock"
 	"diagramas/internal/ids"
@@ -16,6 +17,10 @@ const (
 	CodigoEntradaNoValida = "HIS-ENTRADA-NO-VALIDA"
 	CodigoGrupoDivergente = "HIS-GRUPO-DIVERGENTE"
 )
+
+// EtiquetaPrevia marca el punto que conserva lo que una operación iba a perder:
+// el texto previo a restaurar o la rama de rehacer abandonada (RF-012).
+const EtiquetaPrevia = "previo-a-operacion"
 
 // Ámbitos del deshacer (T030): el texto del documento o su complemento visual.
 const (
@@ -35,7 +40,9 @@ type EntradaDeshacer struct {
 	Origen            string
 	Ambito            string
 	HuellaComplemento string
-	Datos             []byte
+	// Descripcion es el código de la operación para el historial (010).
+	Descripcion string
+	Datos       []byte
 }
 
 func (e EntradaDeshacer) valida() bool {
@@ -137,8 +144,11 @@ func (h *Historial) registrar(ctx context.Context, tx *sql.Tx, e EntradaDeshacer
 			return err
 		}
 		if grupo == e.Grupo && posteriores == 0 && previos > 0 {
-			_, err = tx.ExecContext(ctx, `UPDATE deshacer SET contenido_hash = ?, huella_complemento = ?, usado = ? WHERE documento_id = ? AND secuencia = ?`,
-				hash, nulo(e.HuellaComplemento), h.ahora(), e.DocumentoID, cur)
+			_, err = tx.ExecContext(ctx, `UPDATE deshacer SET contenido_hash = ?, huella_complemento = ?, usado = ?, creado = ? WHERE documento_id = ? AND secuencia = ?`,
+				hash, nulo(e.HuellaComplemento), h.ahora(), h.ahora(), e.DocumentoID, cur)
+			return err
+		}
+		if err = h.conservarAbandonado(ctx, tx, e, posteriores); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, `DELETE FROM deshacer WHERE documento_id = ? AND ambito = ? AND secuencia > ?`,
@@ -150,10 +160,70 @@ func (h *Historial) registrar(ctx context.Context, tx *sql.Tx, e EntradaDeshacer
 			return err
 		}
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO deshacer(documento_id, secuencia, grupo, origen, ambito, huella_complemento, contenido_hash, posicion_actual, usado)
-		VALUES (?, (SELECT COALESCE(max(secuencia), 0) + 1 FROM deshacer WHERE documento_id = ?), ?, ?, ?, ?, ?, 1, ?)`,
-		e.DocumentoID, e.DocumentoID, e.Grupo, e.Origen, e.Ambito, nulo(e.HuellaComplemento), hash, h.ahora())
+	_, err = tx.ExecContext(ctx, `INSERT INTO deshacer(documento_id, secuencia, grupo, origen, ambito, huella_complemento, contenido_hash, posicion_actual, usado, creado, descripcion)
+		VALUES (?, (SELECT COALESCE(max(secuencia), 0) + 1 FROM deshacer WHERE documento_id = ?), ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+		e.DocumentoID, e.DocumentoID, e.Grupo, e.Origen, e.Ambito, nulo(e.HuellaComplemento), hash, h.ahora(), h.ahora(), e.Descripcion)
 	return err
+}
+
+// conservarAbandonado guarda como punto el último estado que se podía rehacer
+// antes de descartarlo (RF-012). El complemento no tiene puntos.
+func (h *Historial) conservarAbandonado(ctx context.Context, tx *sql.Tx, e EntradaDeshacer, posteriores int) error {
+	if posteriores == 0 || e.Ambito != AmbitoDocumento {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO punto(id, documento_id, contenido_hash, clase, creado, etiqueta)
+		SELECT ?, documento_id, contenido_hash, ?, ?, ? FROM deshacer WHERE documento_id = ? AND ambito = ? ORDER BY secuencia DESC LIMIT 1`,
+		nuevoID(), string(Manual), h.ahora(), EtiquetaPrevia, e.DocumentoID, e.Ambito)
+	return err
+}
+
+// Paso es una entrada del historial del documento (010, EntradaHistorial).
+type Paso struct {
+	Secuencia   int64
+	Grupo       string
+	Origen      string
+	Ambito      string
+	Descripcion string
+	Creado      time.Time
+	// Actual marca la posición vigente de su ámbito y Deshecha, los pasos que
+	// se pueden rehacer.
+	Actual     bool
+	Deshecha   bool
+	Disponible bool
+}
+
+// Entradas devuelve los pasos de código y lienzo de un documento, del más
+// reciente al más antiguo (RF-011).
+func (h *Historial) Entradas(ctx context.Context, documentoID string) ([]Paso, error) {
+	filas, err := h.db.QueryContext(ctx, `SELECT d.secuencia, d.grupo, d.origen, d.ambito, d.descripcion, d.creado, d.posicion_actual,
+		d.secuencia > COALESCE((SELECT a.secuencia FROM deshacer a WHERE a.documento_id = d.documento_id AND a.ambito = d.ambito AND a.posicion_actual = 1), d.secuencia),
+		EXISTS (SELECT 1 FROM contenido c WHERE c.hash = d.contenido_hash)
+		FROM deshacer d WHERE d.documento_id = ? ORDER BY d.secuencia DESC`, documentoID)
+	if err != nil {
+		return nil, noDisponible(err)
+	}
+	defer func() { _ = filas.Close() }()
+	var out []Paso
+	for filas.Next() {
+		var p Paso
+		var creado string
+		if err = filas.Scan(&p.Secuencia, &p.Grupo, &p.Origen, &p.Ambito, &p.Descripcion, &creado, &p.Actual, &p.Deshecha, &p.Disponible); err != nil {
+			return nil, noDisponible(err)
+		}
+		p.Creado, _ = time.Parse(time.RFC3339, creado) // vacío en filas antiguas
+		out = append(out, p)
+	}
+	return out, noDisponible(filas.Err())
+}
+
+// LeerPaso devuelve el estado de un paso sin mover el historial.
+func (h *Historial) LeerPaso(ctx context.Context, documentoID string, secuencia int64) (EntradaDeshacer, error) {
+	e, err := h.leerEntrada(ctx, h.db, documentoID, secuencia)
+	if errors.Is(err, sql.ErrNoRows) {
+		return e, validation.Nuevo(CodigoSinHistorial, nil)
+	}
+	return e, noDisponible(err)
 }
 
 func (h *Historial) leerEntrada(ctx context.Context, q consultor, documentoID string, secuencia int64) (EntradaDeshacer, error) {
@@ -228,6 +298,26 @@ func (h *Historial) Rehacer(ctx context.Context, documentoID, ambito string) (En
 	return h.moverUno(ctx, documentoID, ambito, +1)
 }
 
+// Siguiente devuelve el estado posterior al vigente sin mover el historial.
+func (h *Historial) Siguiente(ctx context.Context, documentoID, ambito string) (EntradaDeshacer, error) {
+	cur, hay, err := actual(ctx, h.db, documentoID, ambito)
+	if err != nil {
+		return EntradaDeshacer{}, noDisponible(err)
+	}
+	var s sql.NullInt64
+	if hay {
+		if err = h.db.QueryRowContext(ctx, `SELECT min(secuencia) FROM deshacer WHERE documento_id = ? AND ambito = ? AND secuencia > ?`,
+			documentoID, ambito, cur).Scan(&s); err != nil {
+			return EntradaDeshacer{}, noDisponible(err)
+		}
+	}
+	if !s.Valid {
+		return EntradaDeshacer{}, validation.Nuevo(CodigoSinHistorial, nil)
+	}
+	e, err := h.leerEntrada(ctx, h.db, documentoID, s.Int64)
+	return e, noDisponible(err)
+}
+
 // Actual devuelve el estado vigente de un documento y ámbito.
 func (h *Historial) Actual(ctx context.Context, documentoID, ambito string) (EntradaDeshacer, error) {
 	cur, hay, err := actual(ctx, h.db, documentoID, ambito)
@@ -244,16 +334,20 @@ func (h *Historial) Actual(ctx context.Context, documentoID, ambito string) (Ent
 // DeshacerGrupo deshace un grupo multidocumento en todos sus documentos o en
 // ninguno: si alguno tiene un estado posterior al grupo, falla sin cambios.
 // Devuelve el estado previo de cada documento para que documents lo aplique.
+// Una operación aplicada en varios grupos («operación/grupo», RF-089 de 010)
+// se deshace entera con el identificador de la operación. El error de grupo
+// divergente indica el documento que cambió.
 func (h *Historial) DeshacerGrupo(ctx context.Context, grupo string) ([]EntradaDeshacer, error) {
 	var previos []EntradaDeshacer
 	err := h.enTransaccion(ctx, func(tx *sql.Tx) error {
-		filas, err := tx.QueryContext(ctx, `SELECT documento_id, ambito, posicion_actual FROM deshacer WHERE grupo = ?`, grupo)
+		filas, err := tx.QueryContext(ctx, `SELECT documento_id, ambito, posicion_actual FROM deshacer
+			WHERE grupo = ?1 OR substr(grupo, 1, length(?1) + 1) = ?1 || '/' ORDER BY documento_id, ambito`, grupo)
 		if err != nil {
 			return err
 		}
 		type par struct{ doc, ambito string }
 		var pares []par
-		divergente := false
+		divergente := ""
 		for filas.Next() {
 			var p par
 			var actualFila int
@@ -261,7 +355,9 @@ func (h *Historial) DeshacerGrupo(ctx context.Context, grupo string) ([]EntradaD
 				_ = filas.Close()
 				return err
 			}
-			divergente = divergente || actualFila != 1
+			if actualFila != 1 && divergente == "" {
+				divergente = p.doc
+			}
 			pares = append(pares, p)
 		}
 		if err = filas.Close(); err != nil {
@@ -270,8 +366,8 @@ func (h *Historial) DeshacerGrupo(ctx context.Context, grupo string) ([]EntradaD
 		if len(pares) == 0 {
 			return validation.Nuevo(CodigoSinHistorial, nil)
 		}
-		if divergente {
-			return validation.Nuevo(CodigoGrupoDivergente, nil)
+		if divergente != "" {
+			return validation.Nuevo(CodigoGrupoDivergente, map[string]string{"documentoId": divergente})
 		}
 		for _, p := range pares {
 			e, err := h.mover(ctx, tx, p.doc, p.ambito, -1)

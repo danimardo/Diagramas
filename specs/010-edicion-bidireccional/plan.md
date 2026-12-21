@@ -27,7 +27,7 @@ Documentos: [investigación](research.md), [modelo de datos](data-model.md), [co
 
 **Tipo de proyecto**: orquestación de casos de uso.
 
-**Objetivos de rendimiento**: proponer una operación simple en 100 ms o menos (respuesta del editor de RNF-071).
+**Objetivos de rendimiento**: calcular los cambios de una operación simple en 100 ms o menos (respuesta del editor de RNF-071). Los 100 ms cubren solo ese cálculo; la revalidación completa de la fuente sigue el presupuesto de RNF-071 (T019, R1-27).
 
 **Restricciones**: principio I (diferencias y confirmación antes de regenerar); RF-ACL-075.
 

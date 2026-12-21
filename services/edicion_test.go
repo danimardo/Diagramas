@@ -59,7 +59,7 @@ func entornoEdicion(t *testing.T) (*entorno002, *EdicionService, DocumentoDTO) {
 
 // T018 · Superficie de EdicionService según contracts/servicios.md de 010.
 func TestEdicionSuperficie(t *testing.T) {
-	want := []string{"Aplicar", "Capacidades", "Descartar", "Proponer", "Renombrar"}
+	want := []string{"Aplicar", "Capacidades", "Descartar", "DeshacerOperacion", "Proponer", "Renombrar"}
 	if got := metodos(NuevoEdicion(nil)); !reflect.DeepEqual(got, want) {
 		t.Fatalf("EdicionService expone %v; el contrato dice %v", got, want)
 	}

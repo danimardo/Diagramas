@@ -78,7 +78,16 @@ type Renombrador interface {
 // Ambito lo implementa un almacén que conoce los documentos del proyecto de
 // un documento. Sin él, el ámbito «proyecto» se reduce al documento.
 type Ambito interface {
-	DocumentosDelProyecto(documentoID string) ([]string, error)
+	// DocumentosDelProyecto devuelve los documentos que Leer puede entregar y
+	// los que no se pudieron leer, que la propuesta informa.
+	DocumentosDelProyecto(documentoID string) ([]string, []NoLeido, error)
+}
+
+// NoLeido es un documento del proyecto que no se pudo revisar: puede tener
+// referencias que el renombrado no actualiza.
+type NoLeido struct {
+	DocumentoID string
+	Motivo      string
 }
 
 func nombreNuevoValido(n string) bool {
@@ -161,18 +170,20 @@ func (s *Servicio) Renombrar(ctx context.Context, documentoID string, elementoID
 		return Propuesta{}, noValida("nombre")
 	}
 	ids := []string{documentoID}
+	var noLeidos []NoLeido
 	if a, ok := s.alm.(Ambito); ok && proyecto {
-		otros, errAmbito := a.DocumentosDelProyecto(documentoID)
+		otros, fuera, errAmbito := a.DocumentosDelProyecto(documentoID)
 		if errAmbito != nil {
 			return Propuesta{}, errAmbito
 		}
+		noLeidos = fuera
 		for _, id := range otros {
 			if id != documentoID {
 				ids = append(ids, id)
 			}
 		}
 	}
-	p := &Propuesta{Operacion: "renombrar", Origen: OrigenRefactor, revisiones: map[string]int64{}}
+	p := &Propuesta{Operacion: "renombrar", Origen: OrigenRefactor, NoLeidos: noLeidos, revisiones: map[string]int64{}}
 	docs := map[string]Documento{}
 	for _, id := range ids {
 		x, errLeer := s.alm.Leer(id)
@@ -198,7 +209,7 @@ func (s *Servicio) Renombrar(ctx context.Context, documentoID string, elementoID
 		return Propuesta{}, err
 	}
 	conAmbiguas := slices.ContainsFunc(p.Ocurrencias, func(o Ocurrencia) bool { return o.Clase != Inequivoca })
-	p.RequiereRevision = len(cs) > 1 || conAmbiguas
+	p.RequiereRevision = len(cs) > 1 || conAmbiguas || len(noLeidos) > 0
 	for _, c := range cs {
 		p.Documentos = append(p.Documentos, CambiosPropuestos{DocumentoID: c.DocumentoID, RevisionBase: c.RevisionBase, Cambios: c.Cambios,
 			Diferencias: diferencias(docs[c.DocumentoID].Texto, c.Cambios)})

@@ -38,6 +38,15 @@ export function Descartar(r: $models.PropuestaRefDTO): $CancellablePromise<void>
 }
 
 /**
+ * DeshacerOperacion revierte una operación aplicada en todos sus documentos o
+ * en ninguno (RF-049, T010). Si alguno cambió después, devuelve
+ * HIS-GRUPO-DIVERGENTE con su documentoId y no toca nada.
+ */
+export function DeshacerOperacion(o: $models.OperacionDTO): $CancellablePromise<$models.AplicacionDTO> {
+    return $Call.ByID(2610824118, o);
+}
+
+/**
  * Proponer calcula los cambios de una operación gráfica sin aplicarlos.
  */
 export function Proponer(op: $models.OperacionGraficaDTO): $CancellablePromise<$models.PropuestaEdicionDTO> {

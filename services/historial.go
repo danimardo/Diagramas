@@ -2,15 +2,22 @@ package services
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
 	"diagramas/internal/clock"
 	"diagramas/internal/documents"
 	"diagramas/internal/history"
 	"diagramas/internal/policy"
+	"diagramas/internal/validation"
 )
 
 // EtiquetaPrevia marca el punto que se crea antes de restaurar.
-const EtiquetaPrevia = "previo-a-operacion"
+const EtiquetaPrevia = history.EtiquetaPrevia
+
+// prefijoPaso distingue, en PuntoRefDTO, un paso del historial de un punto:
+// «paso:<secuencia>:<documentoId>».
+const prefijoPaso = "paso:"
 
 // CrearPuntoDTO pide un punto manual.
 type CrearPuntoDTO struct {
@@ -49,6 +56,21 @@ type PuntoDTO struct {
 	Tamano      int64  `json:"tamano"`
 }
 
+// EntradaHistorialDTO es un paso del historial compartido entre código y
+// lienzo (010, RF-011). PuntoID sirve para Previsualizar y Restaurar; vacío
+// si el paso no se puede restaurar.
+type EntradaHistorialDTO struct {
+	PuntoID     string `json:"puntoId,omitempty"`
+	Grupo       string `json:"grupo"`
+	Origen      string `json:"origen"`
+	Ambito      string `json:"ambito"`
+	Descripcion string `json:"descripcion,omitempty"`
+	Instante    string `json:"instante,omitempty"`
+	Actual      bool   `json:"actual"`
+	Deshecha    bool   `json:"deshecha"`
+	Disponible  bool   `json:"disponible"`
+}
+
 // PrevisualizacionDTO es el texto de un punto, sin restaurarlo.
 type PrevisualizacionDTO struct {
 	Punto PuntoDTO `json:"punto"`
@@ -78,6 +100,45 @@ func (s *HistorialService) Puntos(r RefDocumentoDTO) ([]PuntoDTO, error) {
 	return out, nil
 }
 
+// Entradas devuelve los pasos de código y lienzo del documento, del más
+// reciente al más antiguo, con la posición actual marcada (010, UI-SCR-020).
+func (s *HistorialService) Entradas(r RefDocumentoDTO) ([]EntradaHistorialDTO, error) {
+	ps, err := s.n.hist.Entradas(context.Background(), r.DocumentoID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]EntradaHistorialDTO, 0, len(ps))
+	for _, p := range ps {
+		e := EntradaHistorialDTO{Grupo: p.Grupo, Origen: p.Origen, Ambito: p.Ambito, Descripcion: p.Descripcion,
+			Actual: p.Actual, Deshecha: p.Deshecha, Disponible: p.Disponible}
+		if !p.Creado.IsZero() {
+			e.Instante = clock.FormatoInstante(p.Creado)
+		}
+		if p.Disponible && p.Ambito == history.AmbitoDocumento {
+			e.PuntoID = prefijoPaso + strconv.FormatInt(p.Secuencia, 10) + ":" + r.DocumentoID
+		}
+		out = append(out, e)
+	}
+	return out, nil
+}
+
+// previsualizarPaso lee el texto de un paso del historial.
+func (s *HistorialService) previsualizarPaso(ctx context.Context, puntoID string) (PrevisualizacionDTO, error) {
+	sec, doc, ok := strings.Cut(strings.TrimPrefix(puntoID, prefijoPaso), ":")
+	n, err := strconv.ParseInt(sec, 10, 64)
+	if !ok || err != nil {
+		return PrevisualizacionDTO{}, validation.Nuevo(history.CodigoSinHistorial, nil)
+	}
+	e, err := s.n.hist.LeerPaso(ctx, doc, n)
+	if err != nil {
+		return PrevisualizacionDTO{}, err
+	}
+	if e.Ambito != history.AmbitoDocumento {
+		return PrevisualizacionDTO{}, validation.Nuevo(history.CodigoEntradaNoValida, nil)
+	}
+	return PrevisualizacionDTO{Punto: PuntoDTO{ID: puntoID, DocumentoID: doc, Tamano: int64(len(e.Datos))}, Texto: string(e.Datos)}, nil
+}
+
 // CrearPunto guarda un punto manual con el texto vigente.
 func (s *HistorialService) CrearPunto(c CrearPuntoDTO) (PuntoDTO, error) {
 	i, err := s.n.docs.Instantanea(c.DocumentoID)
@@ -92,6 +153,9 @@ func (s *HistorialService) CrearPunto(c CrearPuntoDTO) (PuntoDTO, error) {
 // Previsualizar devuelve el texto de un punto.
 func (s *HistorialService) Previsualizar(r PuntoRefDTO) (PrevisualizacionDTO, error) {
 	ctx := context.Background()
+	if strings.HasPrefix(r.PuntoID, prefijoPaso) {
+		return s.previsualizarPaso(ctx, r.PuntoID)
+	}
 	p, err := s.n.hist.Punto(ctx, r.PuntoID)
 	if err != nil {
 		return PrevisualizacionDTO{}, err
@@ -128,6 +192,6 @@ func (s *HistorialService) Restaurar(r PuntoRefDTO) (RevisionDTO, error) {
 	}
 	texto, rev := s.n.docs.Texto(id)
 	s.n.degradado(s.n.hist.RegistrarEstado(ctx, history.EntradaDeshacer{DocumentoID: id, Grupo: "restaurar-" + r.PuntoID,
-		Origen: string(documents.OrigenCodigo), Ambito: history.AmbitoDocumento, Datos: []byte(texto)}))
+		Origen: string(documents.OrigenCodigo), Descripcion: "restaurar", Ambito: history.AmbitoDocumento, Datos: []byte(texto)}))
 	return RevisionDTO{Revision: rev}, nil
 }

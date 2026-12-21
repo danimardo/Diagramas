@@ -15,7 +15,7 @@ var superficie = map[string][]string{
 	// 002 · contracts/servicios.md
 	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "Rehacer", "ResolverConflicto"},
 	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "QuitarReciente", "Recientes", "Relocalizar"},
-	"HistorialService":    {"CrearPunto", "Previsualizar", "Puntos", "Restaurar"},
+	"HistorialService":    {"CrearPunto", "Entradas", "Previsualizar", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
 	"CopiasService":       {"Crear", "Listar", "Restaurar", "Verificar"},
 	"SesionService":       {"Cargar", "Guardar", "PermitirCierre", "RecuperarBorrador"},
@@ -32,7 +32,7 @@ var superficie = map[string][]string{
 	"ConversionService":    {"Crear", "Previsualizar"},
 	"MotorPlantUMLService": {"Configurar", "Estado"},
 	// 010 · contracts/servicios.md
-	"EdicionService": {"Aplicar", "Capacidades", "Descartar", "Proponer", "Renombrar"},
+	"EdicionService": {"Aplicar", "Capacidades", "Descartar", "DeshacerOperacion", "Proponer", "Renombrar"},
 	// 013 · contracts/servicios.md
 	"ConexionesService": {"Actividad", "Autorizar", "Borrar", "Categorias", "Credenciales", "Guardar", "GuardarCategoria", "Listar", "Olvidar", "Probar", "Suspender"},
 	// 016 · contracts/servicios.md

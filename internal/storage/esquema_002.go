@@ -12,6 +12,7 @@ import (
 var MigracionesHistorial = []Migracion{
 	{Version: 1, Aplicar: func(context.Context, *sql.Tx) error { return nil }},
 	{Version: 2, Aplicar: ejecutar(esquema002...)},
+	{Version: 3, Aplicar: ejecutar(esquema010...)},
 }
 
 func ejecutar(sentencias ...string) func(context.Context, *sql.Tx) error {
@@ -23,6 +24,15 @@ func ejecutar(sentencias ...string) func(context.Context, *sql.Tx) error {
 		}
 		return nil
 	}
+}
+
+// esquema010 añade lo que muestra el historial del documento (010, RF-011):
+// la descripción del grupo y el instante del cambio, porque `usado` cambia al
+// deshacer y rehacer.
+var esquema010 = []string{
+	`ALTER TABLE deshacer ADD COLUMN descripcion TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE deshacer ADD COLUMN creado TEXT NOT NULL DEFAULT ''`,
+	`UPDATE deshacer SET creado = usado`,
 }
 
 var esquema002 = []string{
