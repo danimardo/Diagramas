@@ -36,6 +36,13 @@ El motor de exportación de 011 (`internal/export`: pintor y consolidados) lo es
 | 21-12-2026 | cierre del bloque | `go test -race -count=1 ./internal/cli ./internal/composicion ./cmd/... ./tests/cli ./tests/equivalencia/...` | PASS | `./tests/cli` tarda 97 s con `-race` (compila el binario 4 veces y arranca Node). |
 | 21-12-2026 | cierre | `golangci-lint run ./...` y `golangci-lint run --build-tags server ./...` | 0 issues en las dos variantes | Repositorio completo. `gofmt -l` señala `tests/piloto-pintor/piloto_test.go`, que no es de 012 (viene de la base). |
 | 21-12-2026 | `--profile` | `go test ./internal/cli` | PASS | `--profile` sin fuente de perfiles falla cerrado (1) sin leer ni escribir. |
+| 21-12-2026 | T011, T015 (lote 3) | `go test -count=1 ./tests/cli` antes de conectar | PASS con 49 omitidas | Base del lote: `CLI-FORMATO-NO-DISPONIBLE` en los 49 pares de png, svg, pdf, jpeg, webp, markdown y html. |
+| 21-12-2026 | T011 | `go vet ./internal/cli` y `go test -run VariasEntradas ./internal/cli` (convert) | FAIL: «la salida estándar no es el informe JSON: unexpected end of JSON input» | Rojo esperado: `convert` rechazaba más de una entrada. |
+| 21-12-2026 | T011, T015, convert | `go test -count=1 ./internal/cli ./tests/cli ./cmd/... ./internal/composicion ./internal/export/... ./internal/exporting/... ./internal/profiles` | PASS | Motor de 011 conectado: los 49 pares pasan con el binario real; `--combine` (pdf, html y markdown) con un consolidado por carpeta; Markdown con su carpeta de imágenes; `--profile` (formatos, tema, exclusión, conflicto de fuente, perfil ausente o ilegible); `convert` con varias entradas (CA-ACL-072: la que exige decisión conserva su destino, la válida se escribe, la rota falla, `--fail-fast` omite el resto con `EXP-LOTE-DETENIDO`, destinos duplicados en `conflicto`); proyecto `.diagramas` y carpeta con `manifest.json`; un `.diagramas` hostil falla sin extraerse. |
+| 21-12-2026 | CA-047 (T016) | `TestReproducibilidadEntrePerfiles` (`./tests/cli`) | PASS | Dos perfiles de usuario distintos (APPDATA y LOCALAPPDATA propios) y variables `THEME`, `DPI` y `DIAGRAMAS_TEMA` en uno: svg, png, pdf, jpeg, webp, html y markdown de tres documentos (más de 20 archivos) idénticos byte a byte; solo difiere el manifiesto incremental (lleva la hora). |
+| 21-12-2026 | DIAGRAMAS_NODE | `go test -run TestLocalizar ./internal/engines/js` con y sin `-tags produccion`; `TestVariableNodeIgnoradaEnProduccion` | PASS en ambas variantes | Desarrollo: la variable elige el Node. Producción: se ignora y los motores no abren sin el Node incluido (la exportación falla, código 1, sin escribir). |
+| 21-12-2026 | T021 | `go test ./cmd/diagramas-cli` | PASS | `internal/projects` ya no depende de `database/sql` (prueba nueva); la prueba de control usa `internal/projects/vinculos`. |
+| 21-12-2026 | cierre del lote 3 | `go test -race -count=1 ./internal/cli ./internal/composicion ./cmd/... ./internal/engines/js ./internal/projects/... ./internal/profiles ./internal/export ./tests/cli`; `golangci-lint run ./...` y `--build-tags server ./...` | PASS; 0 issues en las dos variantes | |
 
 ## Decisiones tomadas por delegación (conservadoras; reversibles)
 
@@ -59,22 +66,10 @@ El motor de exportación de 011 (`internal/export`: pintor y consolidados) lo es
 
 ## Abierto
 
-- **T011 (motor real).** Conectar el motor de 011 como `Siguiente` de `cli.ExportadorBase` en `cmd/diagramas-cli/composicion.go`. Interfaz que 012 espera de él: `internal/cli/exportador.go`.
-  ```go
-  type Exportador interface {
-      Version() string                                                     // parte de la huella incremental
-      Formatos() []string                                                  // los que sabe producir hoy
-      Dependencias(ctx, Solicitud) (Dependencias, error)                   // recursos vinculados (rutas) y estilos efectivos
-      Generar(ctx, Solicitud, io.Writer) (exporting.Informe, error)       // escribe solo en w
-  }
-  ```
-  `Solicitud` lleva el `Documento` (fuente en bytes, tipo, carpeta), el formato, las propiedades ordinarias ya resueltas con la precedencia de RF-047 y `Leer`, la única vía permitida para leer recursos, logotipos o perfiles (raíces de lectura, RF-023). Los errores de `Generar` con código de `validation` pasan como motivo; el texto libre no se muestra. `exporting.Informe` marca `Incompleto`, `Ilegible` (RF-040) y `RequiereDecision` con sus omisiones.
-- **`--combine`** (consolidados de RF-032): falla con código 1 y un mensaje hasta que exista el motor.
-- **Perfiles, complemento del diagrama, proyecto y ajustes locales** (RF-047): `Entorno.AjustesDe` está definido y probado en su precedencia (T004), pero ninguna fuente real lo alimenta todavía. Hace falta leer perfil (`internal/profiles`), complemento (`internal/projects/complemento`) y ajustes locales sin arrastrar `database/sql`. `--profile` falla cerrado (código 1, sin leer ni escribir) mientras no haya fuente de perfiles: ignorarlo podría incluir lo que el perfil excluye (RF-087).
-- **Proyectos `.diagramas`** como entrada (RF-119): no se leen porque `internal/projects` importa `database/sql` y T021 lo prohíbe en la CLI. Las carpetas con documentos sí.
+- **T011 y T015: cumplidas (21-12-2026, lote 3).** El motor de 011 es `cli.Motor011` (`internal/cli/motor011.go`), `Siguiente` de `cli.ExportadorBase`.
 - **Cancelación con Ctrl+C:** el contexto se cancela con `signal.NotifyContext`; lo ya completo se conserva (probado en proceso con contexto cancelado; no probado enviando una señal real al ejecutable).
-- **CA-ACL-072 en lote:** la prueba habla de convertir «una secuencia que requiere aceptar pérdidas junto a otra válida»; el contrato de `convert` admite una sola entrada. Propuesta: que `convert` acepte varias entradas con `--out` carpeta.
-- **T016 y T017** quedan para el coordinador.
+- **T016** (escenarios 1 a 12): con el binario real y un perfil limpio están los escenarios 8 (comparación reproducible de CA-047), 9, 10, 11 y 12. Los escenarios 1 a 7 se ejecutan en proceso con el sistema de archivos real y un doble del motor (los de 100 entradas, fallo simulado de PDF, SVG editado, recurso cambiado), no con el binario. Queda abierta hasta repetirlos con el binario si el coordinador lo exige. Ninguna parte necesita sesión gráfica.
+- **T017** queda para el coordinador (`wails3 task verify`).
 
 ## No comprobado
 
@@ -86,7 +81,23 @@ El motor de exportación de 011 (`internal/export`: pintor y consolidados) lo es
 
 ## Propuestas fuera de zona
 
-- **`internal/projects` sin `database/sql`.** Para leer `.diagramas` y proyectos de carpeta en la CLI hace falta separar el lector del manifiesto y del complemento (JSON) del almacén SQLite de los paquetes. Hoy el paquete entero arrastra `database/sql` y la prueba de fronteras de 012 lo prohíbe.
-- **Ruta de instalación de Node.** `internal/engines/js.Localizar` consulta `DIAGRAMAS_NODE` antes de buscar `node.exe` junto al ejecutable. No es un ajuste de la CLI (RF-047), pero una variable de entorno cambia el ejecutable que lanza el anfitrión. Propuesta: que `Localizar` ignore la variable en la CLI de producción (por ejemplo, con una opción que 016 fije al empaquetar). Las pruebas la usan para apuntar al Node del equipo.
+- **(Resuelta en el lote 3.) `internal/projects` sin `database/sql`.** Para leer `.diagramas` y proyectos de carpeta en la CLI hace falta separar el lector del manifiesto y del complemento (JSON) del almacén SQLite de los paquetes. Hoy el paquete entero arrastra `database/sql` y la prueba de fronteras de 012 lo prohíbe.
+- **(Resuelta en el lote 3, D-19.) Ruta de instalación de Node.** `internal/engines/js.Localizar` consulta `DIAGRAMAS_NODE` antes de buscar `node.exe` junto al ejecutable. No es un ajuste de la CLI (RF-047), pero una variable de entorno cambia el ejecutable que lanza el anfitrión. Propuesta: que `Localizar` ignore la variable en la CLI de producción (por ejemplo, con una opción que 016 fije al empaquetar). Las pruebas la usan para apuntar al Node del equipo.
 - **Taskfile.** Se añadió solo `cli:compilar` (`bin/diagramas-cli.exe`). Falta decidir si `verify` debe ejecutar `./tests/cli` (97 s con `-race`).
 - **`AGENTS.md`/`TESTING.md`**: nada que cambiar.
+
+## Decisiones del lote 3 (por delegación; conservadoras)
+
+- **D-18 · `convert` con varias entradas** (decisión del promotor, 21-12-2026): `--out` es la carpeta; un fallo no impide las demás y se informa de cada una; `--fail-fast` se añade a `convert` y omite el resto tras el primer resultado que no sea completo. Contrato y CA-ACL-072 actualizados.
+- **D-19 · `DIAGRAMAS_NODE`** (decisión del promotor): solo con la compilación sin la etiqueta `produccion` (`internal/engines/js/variable_desarrollo.go` y `variable_produccion.go`). Las versiones publicadas se compilan con `-tags produccion` (tareas de 016 en `Taskfile.yml`). Los arneses compilan sin la etiqueta.
+- **D-20 · `--combine`.** Un consolidado por carpeta de entrada y formato (pdf, html, markdown); nombre = carpeta; sin fecha en la portada para que la salida sea reproducible (CA-047). Con otro formato, código 2 antes de leer. Sin `--format`, pdf.
+- **D-21 · `--profile`.** El perfil se busca en `perfiles/<nombre>.json` de la carpeta de la entrada (o la del archivo). No se aplica la selección del perfil (las entradas las elige quien invoca) pero sí las exclusiones (RF-087). Si falta o no es válido, las entradas de esa carpeta fallan (`CLI-PERFIL-NO-ENCONTRADO` o el código de validación) sin exportar nada de ella. Los formatos del perfil se usan solo sin `--format`. Su plantilla se resuelve entre las del producto y su logotipo se lee con `Leer` (raíces de lectura).
+- **D-22 · `--scale`** es la escala de página (PDF); las imágenes se dimensionan con `--width`, `--height` o `--dpi` (excluyentes entre sí, código 2) o a 2x por omisión. `--background transparent` da fondo transparente.
+- **D-23 · Markdown.** Las imágenes auxiliares se escriben dentro de la carpeta de salida con `os.Root`, junto al destino, sin pasar por el manifiesto incremental (como en el escritorio).
+- **D-24 · Proyectos.** Una carpeta con `manifest.json` se recorre entera; un `.diagramas` se extrae a una carpeta temporal con `projects.ExtraerPaquete` (topes y validaciones de 002) y se borra al terminar. La referencia a documentos vinculados no se resuelve en la CLI (es local del equipo).
+- **D-25 · `VersionMotor011`** (`export-1`) forma parte de la huella incremental: súbase al cambiar la salida de `internal/export`.
+- **Separación de `internal/projects`.** El almacén de vínculos (`database/sql`) pasó a `internal/projects/vinculos` (cambio mecánico en `services/nucleo.go`, fuera de la zona de 012, para el tipo y el constructor). La lectura del manifiesto, de la carpeta y del paquete ya no arrastra `database/sql`.
+
+## Propuestas fuera de zona (lote 3)
+
+- `services/nucleo.go`: ya usa `vinculos.Vinculos` (dos líneas); sin más cambios.

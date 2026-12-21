@@ -25,7 +25,7 @@ var entradasReferencia = []entradaRef{
 	{"bpmn-iso-8859-1", corpus("bpmn", "latin1.bpmn")},
 }
 
-// Formatos que dependen del motor de 011 (pintor y consolidados).
+// Formatos que produce el motor de 011 (pintor y consolidados).
 var formatosDelMotorDeImagen = []string{"png", "svg", "pdf", "jpeg", "webp", "markdown", "html"}
 
 func TestParesDeEntradaYSalidaConElBinario(t *testing.T) {
@@ -56,9 +56,6 @@ func TestParesDeEntradaYSalidaConElBinario(t *testing.T) {
 				out := filepath.Join(t.TempDir(), "out")
 				s := correr(t, exe, p, nil, "export", e.ruta, "--out", out, "--format", f, "--json")
 				inf := informe(t, s)
-				if len(inf.Resultados) == 1 && inf.Resultados[0].Motivo == clipkg.MotivoFormatoNoDisponible {
-					t.Skipf("NO COMPROBADO: %s necesita el motor de exportación de 011, aún sin conectar", f)
-				}
 				if s.codigo != 0 || inf.Resultados[0].Estado != "completo" {
 					t.Fatalf("%d %s", s.codigo, s.stdout)
 				}

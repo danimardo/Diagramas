@@ -1,9 +1,7 @@
 // Package cli prueba diagramas-cli como lo usaría una automatización: el
 // ejecutable real, sin pantalla, con APPDATA y LOCALAPPDATA propios y un
-// entorno mínimo (012 T015, T016). Cuando un caso necesita el motor de
-// exportación de 011 (png, svg, pdf, jpeg, webp, markdown, html y
-// consolidados), que aún no está conectado, el caso se omite con ese motivo:
-// no se da por superado.
+// entorno mínimo (012 T015, T016), con el motor de exportación de 011
+// conectado (png, svg, pdf, jpeg, webp, markdown, html y consolidados).
 package cli
 
 import (
@@ -43,9 +41,17 @@ func TestMain(m *testing.M) {
 // construir compila diagramas-cli con los -ldflags indicados.
 func construir(t *testing.T, ldflags string) string {
 	t.Helper()
+	return construirCon(t, ldflags, "")
+}
+
+// construirCon es construir con etiquetas de compilación (por ejemplo
+// «produccion», la de las versiones publicadas).
+func construirCon(t *testing.T, ldflags, etiquetas string) string {
+	t.Helper()
 	muBin.Lock()
 	defer muBin.Unlock()
-	if exe, ok := binarios[ldflags]; ok {
+	clave := ldflags + "|" + etiquetas
+	if exe, ok := binarios[clave]; ok {
 		return exe
 	}
 	exe := filepath.Join(dirBin, "cli"+string(rune('a'+len(binarios)))+".exe")
@@ -53,12 +59,15 @@ func construir(t *testing.T, ldflags string) string {
 	if ldflags != "" {
 		args = append(args, "-ldflags", ldflags)
 	}
+	if etiquetas != "" {
+		args = append(args, "-tags", etiquetas)
+	}
 	args = append(args, "diagramas/cmd/diagramas-cli")
 	out, err := exec.CommandContext(context.Background(), "go", args...).CombinedOutput()
 	if err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
-	binarios[ldflags] = exe
+	binarios[clave] = exe
 	return exe
 }
 

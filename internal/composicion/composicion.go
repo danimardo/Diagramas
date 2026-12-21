@@ -36,6 +36,7 @@ type Motores struct {
 	anf   *js.Anfitrion
 	plan  *rendering.Planificador
 	dbml  *dbml.Analizador
+	mmd   *mermaid.Analizador
 	listo chan string
 	n     atomic.Int64
 }
@@ -61,7 +62,7 @@ func Abrir(op Opciones) (*Motores, error) {
 		return nil, fmt.Errorf("analizador BPMN: %w", err)
 	}
 	plan := rendering.Nuevo(adaptador.NuevoMotor(), dbml.NuevoMotor(an), mermaid.NuevoMotor(mm), bpmn.NuevoMotor(ab))
-	m := &Motores{anf: anf, plan: plan, dbml: an, listo: make(chan string, 1)}
+	m := &Motores{anf: anf, plan: plan, dbml: an, mmd: mm, listo: make(chan string, 1)}
 	plan.AlTerminar(func(_ string, _ int64, op string) {
 		select {
 		case m.listo <- op:
@@ -96,6 +97,17 @@ func (m *Motores) EscenaDe(ctx context.Context, doc string, revision int64, l di
 // DBML analiza una fuente DBML y devuelve su modelo y diagnósticos.
 func (m *Motores) DBML(ctx context.Context, fuente string) (*dbml.Modelo, []diagrams.Diagnostico, error) {
 	return m.dbml.Analizar(ctx, fuente)
+}
+
+// MermaidSVG dibuja una fuente Mermaid con el motor propio y devuelve su SVG
+// (el que usan SVG, PDF y PNG de la exportación). Sin dibujo, devuelve los
+// diagnósticos del análisis.
+func (m *Motores) MermaidSVG(ctx context.Context, fuente string) (string, []diagrams.Diagnostico, error) {
+	d, ds, err := m.mmd.Dibujar(ctx, fuente)
+	if err != nil || d == nil {
+		return "", ds, err
+	}
+	return d.SVG, ds, nil
 }
 
 // esperar al aviso de la operación. Un resultado sin escena (fuente no

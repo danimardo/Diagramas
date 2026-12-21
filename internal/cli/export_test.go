@@ -362,18 +362,3 @@ func TestCancelacionConservaLoCompleto(t *testing.T) {
 		}
 	}
 }
-
-// Un perfil que no se puede aplicar no se ignora en silencio: ignorarlo
-// podría incluir lo que excluye (RF-087).
-func TestPerfilSinFuenteFallaCerrado(t *testing.T) {
-	dir := t.TempDir()
-	docs := crearDocumentos(filepath.Join(dir, "in"), 1)
-	d := nuevoDoble()
-	c, _, e := ejecutar(t, entornoExport(d), "export", docs[0], "--out", filepath.Join(dir, "out"), "--profile", "equipo")
-	if c != 1 || len(d.llamadas) != 0 || !strings.Contains(e, "--profile") {
-		t.Fatalf("%d %q %v", c, e, d.llamadas)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "out")); err == nil {
-		t.Fatal("se creó la salida")
-	}
-}

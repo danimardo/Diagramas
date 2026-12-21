@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -60,7 +61,7 @@ type DefOrden struct {
 
 var ordenes = []DefOrden{
 	{"export", "diagramas-cli export <entradas…> --out <carpeta> [opciones]", "Exporta documentos y carpetas a imágenes, PDF, HTML, Markdown, fuente o Draw.io."},
-	{"convert", "diagramas-cli convert <entrada> --to <sintaxis|dialecto> --out <ruta> [--aceptar-perdidas] [--json]", "Convierte una secuencia a otra sintaxis o un DBML a DDL."},
+	{"convert", "diagramas-cli convert <entrada>… --to <sintaxis|dialecto> --out <ruta|carpeta> [--aceptar-perdidas] [--fail-fast] [--json]", "Convierte secuencias a otra sintaxis o DBML a DDL; con varias entradas, --out es una carpeta."},
 	{"policy", "diagramas-cli policy check | refresh | import <archivo>", "Consulta, actualiza o importa la política de versión mínima."},
 	{"version", "diagramas-cli version", "Muestra la versión."},
 	{"help", "diagramas-cli help [orden]", "Muestra la ayuda."},
@@ -117,7 +118,8 @@ var opcionesExport = []DefOpcion{
 
 var opcionesConvert = []DefOpcion{
 	{"to", tTexto, "sintaxis|dialecto", "Destino: diagrams, mermaid, plantuml o un dialecto SQL (sqlite)."},
-	{"out", tTexto, "ruta", "Archivo de salida (obligatorio)."},
+	{"out", tTexto, "ruta", "Archivo de salida, o carpeta con varias entradas (obligatorio)."},
+	{"fail-fast", tBool, "", "Se detiene tras el primer resultado que no sea completo."},
 	{"aceptar-perdidas", tBool, "", "Acepta las pérdidas de la conversión de secuencias."},
 }
 
@@ -386,14 +388,19 @@ func validar(inv *Invocacion) error {
 			return err
 		}
 	case "convert":
-		if len(inv.Entradas) != 1 {
-			return uso("convert necesita exactamente una entrada")
+		if len(inv.Entradas) == 0 {
+			return uso("convert necesita al menos una entrada")
 		}
 		if o.Texto("to") == "" {
 			return uso("convert necesita --to <sintaxis|dialecto>")
 		}
 		if o.Texto("out") == "" {
 			return uso("convert necesita --out <ruta>")
+		}
+		if len(inv.Entradas) > 1 {
+			if st, err := os.Stat(o.Texto("out")); err == nil && !st.IsDir() {
+				return uso("con varias entradas, --out debe ser una carpeta")
+			}
 		}
 	case "export":
 		return validarExport(inv)
@@ -453,6 +460,22 @@ func validarExport(inv *Invocacion) error {
 		if !slices.Contains(FormatosExport, f) {
 			return uso("formato %q no admitido; use %s", f, strings.Join(FormatosExport, ", "))
 		}
+	}
+	if o.Bool("combine") {
+		for _, f := range o.Lista("format") {
+			if !slices.Contains(FormatosConsolidado, f) {
+				return uso("--combine solo admite los formatos %s, no %q", strings.Join(FormatosConsolidado, ", "), f)
+			}
+		}
+	}
+	n := 0
+	for _, c := range []string{"width", "height", "dpi"} {
+		if o.Establecida(c) {
+			n++
+		}
+	}
+	if n > 1 {
+		return uso("--width, --height y --dpi son excluyentes")
 	}
 	if v := o.Texto("collision"); o.Establecida("collision") && !slices.Contains(Colisiones, v) {
 		return uso("--collision admite %s, no %q", strings.Join(Colisiones, ", "), v)

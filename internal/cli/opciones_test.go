@@ -116,7 +116,8 @@ func TestOrdenesYSubordenes(t *testing.T) {
 		{[]string{"diagnostico", "--out", "d.json"}, "diagnostico", "", true},
 		{[]string{"diagnostico"}, "", "", false},
 		{[]string{"convert", "a.puml", "--to", "mermaid", "--out", "o.mmd", "--aceptar-perdidas"}, "convert", "", true},
-		{[]string{"convert", "a.puml", "b.puml", "--to", "mermaid", "--out", "o"}, "", "", false},
+		{[]string{"convert", "a.puml", "b.puml", "--to", "mermaid", "--out", "o", "--fail-fast"}, "convert", "", true},
+		{[]string{"convert", "--to", "mermaid", "--out", "o"}, "", "", false},
 		{[]string{"inventada"}, "", "", false},
 		{nil, "", "", false},
 	}

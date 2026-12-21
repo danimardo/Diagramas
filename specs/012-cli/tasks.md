@@ -64,12 +64,12 @@ description: "Tareas de 012 CLI"
   - ningún destino compartido;
   - rechazo de un destino que escape de la carpeta de salida.
 - [x] T010 [US1] Implementar la resolución previa de nombres y colisiones hasta pasar T009.
-- [ ] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `export` sobre los casos de uso de 011:
+- [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `export` sobre los casos de uso de 011:
   - continuar por defecto y `--fail-fast`;
   - multiformato con un resultado por par;
   - escritura en temporal y renombrado;
   - `InformeLote` en JSON con fechas UTC (`data-model.md`).
-  - **Abierta (21-12-2026).** `export` está hecho sobre el puerto `Exportador` (`internal/cli/exportador.go`) y probado con un doble, y produce de verdad `fuente` y `drawio`. Falta conectar el motor de 011 (pintor: png, svg, pdf, jpeg, webp, markdown y html; y los consolidados de `--combine`) como `Siguiente` de `cli.ExportadorBase` en `cmd/diagramas-cli/composicion.go`. Hasta entonces esos formatos devuelven `CLI-FORMATO-NO-DISPONIBLE` y `--combine` falla. Ver [ejecucion.md](ejecucion.md).
+  - **Cumplida (21-12-2026).** `cli.Motor011` (`internal/cli/motor011.go`) conecta `internal/export` como `Siguiente` de `cli.ExportadorBase` en `cmd/diagramas-cli/composicion.go`: png, svg, pdf, jpeg, webp, markdown y html, `--combine` (un consolidado por carpeta de entrada y formato: pdf, html y markdown) y `--profile` (`perfiles/<nombre>.json` de la carpeta de la entrada). Ver [ejecucion.md](ejecucion.md).
 
 ### Incrementales y conflictos (RF-026, RF-027)
 
@@ -82,12 +82,12 @@ description: "Tareas de 012 CLI"
 ### Conversión y estados (RF-118, RF-119, RF-ACL-071, RF-ACL-072)
 
 - [x] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `convert` para secuencias (`--aceptar-perdidas`) y para DDL desde DBML, con «requiere decisión» y la lista de pérdidas en el JSON.
-- [ ] T015 [US1] Escribir y pasar en `tests/cli/estados_test.go` el lote con un resultado de cada estado. Debe comprobar:
+- [x] T015 [US1] Escribir y pasar en `tests/cli/estados_test.go` el lote con un resultado de cada estado. Debe comprobar:
   - los códigos 1, 3 y 0;
   - `--strict` con `--allow-partial` da 2;
   - las entradas SQL y Draw.io fallan con un motivo;
   - un caso de referencia por cada par de entrada y salida.
-  - **Abierta (21-12-2026).** Hecho y pasado: el lote con un resultado de cada estado y los códigos 1, 3 y 0, `--strict` con `--allow-partial` (2), SQL y Draw.io de entrada, y los pares de entrada con `fuente`, `drawio`, la conversión de secuencias y el DDL, con el binario real. Los 49 pares con png, svg, pdf, jpeg, webp, markdown y html se omiten (`t.Skip`) hasta conectar el motor de 011 (T011).
+  - **Cumplida (21-12-2026).** Los 49 pares con png, svg, pdf, jpeg, webp, markdown y html (7 entradas × 7 formatos) pasan con el binario real; ya no hay `t.Skip`.
 
 ---
 

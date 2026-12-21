@@ -105,7 +105,7 @@ Recomendación aceptada por delegación el 19 de diciembre de 2026. Permite a un
 Recomendación aceptada por delegación el 19 de diciembre de 2026. Mantiene el funcionamiento desatendido y conserva el contenido anterior.
 
 - **RF-ACL-072**. Ante una elección ambigua que la CLI no pueda resolver con los parámetros explícitos, informar del motivo por entrada sin solicitar interacción, escribir un resultado dudoso ni sustituir el destino. Mantener la regla de continuación de RF-024.
-- **CA-ACL-072**. Convertir una secuencia que requiere aceptar pérdidas junto a otra válida. La primera conserva el destino anterior y su resultado es «requiere decisión», con la lista de pérdidas en el JSON. La segunda se procesa salvo que se haya elegido --fail-fast y ya se haya detectado el fallo. Repetir con --aceptar-perdidas: ambas se convierten y el JSON incluye las pérdidas de la primera (REV-002, [RF-108a](../007-secuencias/spec.md)).
+- **CA-ACL-072**. Convertir una secuencia que requiere aceptar pérdidas junto a otra válida. La primera conserva el destino anterior y su resultado es «requiere decisión», con la lista de pérdidas en el JSON. La segunda se procesa salvo que se haya elegido --fail-fast y ya se haya detectado el fallo. `convert` admite varias entradas con una carpeta de salida en `--out` (decisión del promotor, 21-12-2026). Repetir con --aceptar-perdidas: ambas se convierten y el JSON incluye las pérdidas de la primera (REV-002, [RF-108a](../007-secuencias/spec.md)).
 
 ### A-3 y A-4 · Estados, códigos de salida y --strict
 

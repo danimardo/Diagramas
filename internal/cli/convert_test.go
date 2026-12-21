@@ -122,3 +122,56 @@ func TestConvertirNoSobrescribeLaEntrada(t *testing.T) {
 		t.Fatalf("%d %+v", c, r)
 	}
 }
+
+// CA-ACL-072 (decisión del promotor, 21-12-2026): varias entradas con una
+// carpeta de salida. La que exige decisión conserva su destino anterior y la
+// válida se procesa; con --aceptar-perdidas se convierten las dos.
+func TestConvertirVariasEntradasConCarpetaDeSalida(t *testing.T) {
+	cajas := copiarCorpus(t, "cajas.mmd")
+	buena := copiarCorpus(t, "activaciones.puml")
+	roto := escribir(t, filepath.Join(t.TempDir(), "roto.puml"), "esto no es una secuencia @@@")
+	out := filepath.Join(t.TempDir(), "salida")
+	previo := escribir(t, filepath.Join(out, "cajas.seq"), "DESTINO ANTERIOR")
+
+	c, o, e := ejecutar(t, Entorno{}, "convert", cajas, buena, roto, "--to", "diagrams", "--out", out, "--json")
+	inf := informe(t, o)
+	if len(inf.Resultados) != 3 || c != 1 {
+		t.Fatalf("%d %s %s", c, o, e)
+	}
+	porEntrada := map[string]ResultadoJSON{}
+	for _, r := range inf.Resultados {
+		porEntrada[r.Entrada] = r
+	}
+	if r := porEntrada["cajas.mmd"]; r.Estado != "requiere-decision" || len(r.Perdidas) == 0 || leerArchivo(t, previo) != "DESTINO ANTERIOR" {
+		t.Fatalf("cajas: %+v", r)
+	}
+	if r := porEntrada["activaciones.puml"]; r.Estado != "completo" || r.Destino != "activaciones.seq" {
+		t.Fatalf("válida: %+v", r)
+	}
+	if r := porEntrada["roto.puml"]; r.Estado != "fallido" {
+		t.Fatalf("rota: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(out, "activaciones.seq")); err != nil {
+		t.Fatal("la válida debía escribirse:", err)
+	}
+	// Con --aceptar-perdidas, las dos convertibles se convierten.
+	c, o, _ = ejecutar(t, Entorno{}, "convert", cajas, buena, "--to", "diagrams", "--out", out, "--json", "--aceptar-perdidas")
+	inf = informe(t, o)
+	if c != 0 || contar(inf)["completo"] != 2 || len(inf.Resultados[0].Perdidas) == 0 || leerArchivo(t, previo) == "DESTINO ANTERIOR" {
+		t.Fatalf("aceptando: %d %s", c, o)
+	}
+	// --fail-fast: tras el primer no completo se omite el resto.
+	out2 := filepath.Join(t.TempDir(), "s2")
+	c, o, _ = ejecutar(t, Entorno{}, "convert", cajas, buena, "--to", "diagrams", "--out", out2, "--json", "--fail-fast")
+	inf = informe(t, o)
+	if c != 3 || inf.Resultados[1].Estado != "omitido" || inf.Resultados[1].Motivo != "EXP-LOTE-DETENIDO" {
+		t.Fatalf("fail-fast: %d %s", c, o)
+	}
+	// Dos entradas que darían el mismo destino no se pisan.
+	otra := escribir(t, filepath.Join(t.TempDir(), "activaciones.puml"), "@startuml\nA -> B: hola\n@enduml\n")
+	c, o, _ = ejecutar(t, Entorno{}, "convert", buena, otra, "--to", "mermaid", "--out", filepath.Join(t.TempDir(), "s3"), "--json")
+	inf = informe(t, o)
+	if c != 1 || inf.Resultados[0].Estado != "completo" || inf.Resultados[1].Estado != "conflicto" {
+		t.Fatalf("duplicado: %d %s", c, o)
+	}
+}

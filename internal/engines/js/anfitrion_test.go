@@ -335,8 +335,15 @@ func TestLocalizar(t *testing.T) {
 		t.Fatalf("opción explícita: %q, %v", got, err)
 	}
 	t.Setenv(VariableNode, falso)
-	if got, err := Localizar(Opciones{}); err != nil || got != falso {
-		t.Fatalf("variable: %q, %v", got, err)
+	got, err := Localizar(Opciones{})
+	if variableNodeAdmitida {
+		// Desarrollo y pruebas: la variable elige el Node.
+		if err != nil || got != falso {
+			t.Fatalf("variable: %q, %v", got, err)
+		}
+	} else if err == nil {
+		// Versión publicada (-tags produccion): la variable se ignora.
+		t.Fatalf("la compilación de producción no debe obedecer %s: %q", VariableNode, got)
 	}
 	t.Setenv(VariableNode, "")
 	t.Setenv("PATH", dir)
