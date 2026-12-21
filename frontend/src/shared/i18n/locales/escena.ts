@@ -20,6 +20,7 @@ const es = {
   "escena.act.fallida": "No se pudo dibujar la escena",
   "escena.act.cancelar": "Cancelar dibujo",
   "escena.problemas.vacio": "Sin problemas.",
+  "escena.problemas.mas": "Mostrar {n} problemas más",
   "escena.problema.ir": "Ir al texto del problema {codigo}",
 };
 
@@ -43,6 +44,7 @@ const en: typeof es = {
   "escena.act.fallida": "The scene could not be drawn",
   "escena.act.cancelar": "Cancel drawing",
   "escena.problemas.vacio": "No problems.",
+  "escena.problemas.mas": "Show {n} more problems",
   "escena.problema.ir": "Go to the text of problem {codigo}",
 };
 
@@ -66,6 +68,7 @@ const pt: typeof es = {
   "escena.act.fallida": "Não foi possível desenhar a cena",
   "escena.act.cancelar": "Cancelar desenho",
   "escena.problemas.vacio": "Sem problemas.",
+  "escena.problemas.mas": "Mostrar mais {n} problemas",
   "escena.problema.ir": "Ir para o texto do problema {codigo}",
 };
 
@@ -89,6 +92,7 @@ const fr: typeof es = {
   "escena.act.fallida": "Impossible de dessiner la scène",
   "escena.act.cancelar": "Annuler le dessin",
   "escena.problemas.vacio": "Aucun problème.",
+  "escena.problemas.mas": "Afficher {n} problèmes de plus",
   "escena.problema.ir": "Aller au texte du problème {codigo}",
 };
 

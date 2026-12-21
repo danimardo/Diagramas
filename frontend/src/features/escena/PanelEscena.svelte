@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** 017 · Problemas que se dibujan de una vez: miles de elementos del DOM frenan todo el lienzo. */
+  export const LOTE_PROBLEMAS = 100;
+</script>
+
 <script lang="ts">
   // 003 · Actividad y Problemas de la escena (UI-REG-009): línea «Cancelado»
   // sin modal (UI-EST-009) y errores del motor como diagnóstico con código
@@ -28,13 +33,17 @@
     fallida: "escena.act.fallida",
   };
 
-  const problemas = $derived.by(() => {
+  let visibles = $state(LOTE_PROBLEMAS);
+  const todos = $derived.by(() => {
     const lista: Diagnostico[] = vista.diagnosticos.map(aDiagnostico);
     if (vista.fallo) {
       lista.push({ codigo: vista.fallo, gravedad: "error", clase: "semantica", documentoId, parametros: lenguaje ? { lenguaje } : {} });
     }
-    return lista.map((d) => ({ d, c: componerDiagnostico(i18n, d) }));
+    return lista;
   });
+  // Solo se componen y dibujan los visibles; el botón añade otro lote.
+  const problemas = $derived(todos.slice(0, visibles).map((d) => ({ d, c: componerDiagnostico(i18n, d) })));
+  const restantes = $derived(Math.max(0, todos.length - visibles));
   const claveActividad = $derived(TEXTO_ACTIVIDAD[vista.actividad]);
 </script>
 
@@ -53,7 +62,7 @@
   </section>
   <section aria-labelledby="escena-problemas">
     <h3 id="escena-problemas" class="escena-panel__titulo">{t("escena.panel.problemas")}</h3>
-    {#if problemas.length === 0}
+    {#if todos.length === 0}
       <p class="escena-panel__vacio">{t("escena.problemas.vacio")}</p>
     {:else}
       <ul class="escena-panel__lista" aria-label={t("escena.panel.problemas")}>
@@ -72,6 +81,9 @@
           </li>
         {/each}
       </ul>
+      {#if restantes > 0}
+        <Button variant="secondary" size="sm" onclick={() => (visibles += LOTE_PROBLEMAS)}>{t("escena.problemas.mas", { n: restantes })}</Button>
+      {/if}
     {/if}
   </section>
 </div>

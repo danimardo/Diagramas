@@ -5,7 +5,8 @@
   import { Icon } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { describir, nivelPorZoom, type FormaNodo, type Lenguaje } from "./extensiones";
-  import type { DecoracionNodo, ElementoEscena, EstiloElemento } from "./motor";
+  import { getContext } from "svelte";
+  import { CONTEXTO_NIVEL, type DecoracionNodo, type ElementoEscena, type EstiloElemento, type NivelCompartido } from "./motor";
 
   interface Datos extends Record<string, unknown> {
     elemento: ElementoEscena;
@@ -21,7 +22,9 @@
   const d = $derived(data as Datos);
   const t = usarTraductor().t;
   const vp = useViewport();
-  const nivel = $derived(d.decoracion?.nivel ?? nivelPorZoom(d.lenguaje, vp.current.zoom));
+  // El motor de grafos comparte el nivel: leer el zoom aquí haría que cada paso de rueda recorriera todos los nodos.
+  const compartido = getContext<NivelCompartido | undefined>(CONTEXTO_NIVEL);
+  const nivel = $derived(d.decoracion?.nivel ?? compartido?.valor ?? nivelPorZoom(d.lenguaje, vp.current.zoom));
   const descripcion = $derived(describir(d.lenguaje, d.elemento, d.hijos, { nivel, extra: d.decoracion?.extra }));
   const lineas = $derived(descripcion.lineas ?? []);
   const previa = $derived(Boolean(d.decoracion?.previsualizacion));

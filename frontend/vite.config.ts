@@ -12,6 +12,7 @@ export default defineConfig({
     watch: { ignored: EXCLUSIONES },
   },
   build: {
+    minify: process.env.DIAGRAMAS_SIN_MINIFICAR ? false : "oxc",
     target: "es2022",
     sourcemap: false,
   },

@@ -4,7 +4,7 @@
   import { MiniMap, useSvelteFlow } from "@xyflow/svelte";
   import { untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import type { Caja } from "./geometria";
+  import type { Caja, Limites } from "./geometria";
   import type { Seleccion } from "./seleccion.svelte";
 
   interface Props {
@@ -13,8 +13,11 @@
     cajaDe: (id: string) => Caja | undefined;
     minimapa: boolean;
     movimientoReducido: boolean;
+    /** Cada valor nuevo (> 0) pide encuadrar `limitesTodo()`: sin nodos montados @xyflow no puede hacerlo por su cuenta. */
+    encuadre: number;
+    limitesTodo: () => Limites;
   }
-  let { seleccion, cajaDe, minimapa, movimientoReducido }: Props = $props();
+  let { seleccion, cajaDe, minimapa, movimientoReducido, encuadre, limitesTodo }: Props = $props();
   const t = usarTraductor().t;
   const flujo = useSvelteFlow();
   const duracion = $derived(movimientoReducido ? 0 : 200);
@@ -32,6 +35,22 @@
     const h = caja?.height ?? 600;
     void flujo.setViewport({ x: v.x - dx * w * paso, y: v.y - dy * h * paso, zoom: v.zoom }, { duration: duracion });
   }
+
+  // Encuadre del modelo entero (017): se reintenta hasta que el lienzo tenga medidas.
+  $effect(() => {
+    if (encuadre === 0) return;
+    let h = 0;
+    let intentos = 0;
+    const intentar = () => {
+      const l = limitesTodo();
+      if (l.ancho <= 0 || l.alto <= 0) return;
+      void flujo.fitBounds({ x: l.x, y: l.y, width: l.ancho, height: l.alto }, { padding: 0.05, duration: 0 }).then((ok) => {
+        if (!ok && intentos++ < 120) h = requestAnimationFrame(intentar);
+      });
+    };
+    h = requestAnimationFrame(intentar);
+    return () => cancelAnimationFrame(h);
+  });
 
   // Centrar el elemento que la vista estructurada pide mostrar (RF-105).
   $effect(() => {

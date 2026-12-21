@@ -7,7 +7,7 @@ import Proveedor from "../../aislado/Proveedor.svelte";
 import type { EscenaDTO } from "../../shared/contratos-escena";
 import { CATALOGOS } from "../../shared/i18n/index.svelte";
 import Lienzo from "./Lienzo.svelte";
-import PanelEscena from "./PanelEscena.svelte";
+import PanelEscena, { LOTE_PROBLEMAS } from "./PanelEscena.svelte";
 import type { VistaEscena } from "./escena.svelte";
 
 const escena: EscenaDTO = {
@@ -84,6 +84,21 @@ describe("PanelEscena", () => {
     const { onCancelar } = panel({ actividad: "en-curso" });
     await fireEvent.click(screen.getByRole("button", { name: CATALOGOS.es["escena.act.cancelar"] }));
     expect(onCancelar).toHaveBeenCalledOnce();
+  });
+
+  it("017 · con miles de problemas dibuja un lote y el resto se pide con un botón, sin perder ninguno", async () => {
+    const muchos = Array.from({ length: 2500 }, (_, i) => ({ codigo: "DBML-RELACION-TIPOS", gravedad: "advertencia" as const, clase: "semantica" as const, rango: { desde: i, hasta: i + 1 }, documentoId: "d" }));
+    panel({ diagnosticos: muchos });
+    expect(screen.getAllByRole("listitem")).toHaveLength(LOTE_PROBLEMAS);
+    const mas = screen.getByRole("button", { name: /Mostrar \d+ problemas más/ });
+    expect(mas).toHaveTextContent(String(2500 - LOTE_PROBLEMAS));
+    await fireEvent.click(mas);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2 * LOTE_PROBLEMAS);
+  });
+
+  it("017 · con pocos problemas no hay botón", () => {
+    panel({ diagnosticos: [{ codigo: "REN-MOTOR-FALLO", gravedad: "error", clase: "semantica", documentoId: "d" }] });
+    expect(screen.queryByRole("button", { name: /problemas más/ })).toBeNull();
   });
 
   it("lista el error del motor con su código estable y lleva al rango (UI-TEST-022)", async () => {

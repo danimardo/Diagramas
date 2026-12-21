@@ -96,3 +96,21 @@ test("UI-TEST-052 · CA-072: con 5.000 tablas se busca una no dibujada, se muest
   await expect(carga).toHaveCount(0, { timeout: 60_000 });
   await expect(page.locator("[data-motor='xyflow']")).toHaveAttribute("data-nodos", "5000");
 });
+
+test("017 · un modelo grande visto entero se dibuja como panorámica y al acercar vuelven los nodos", async ({ page }) => {
+  await abrirModelo(page, "Panoramica", modelo(400, 1));
+  const panoramica = page.locator("[data-panoramica][data-listo='1']");
+  await expect(panoramica).toBeVisible({ timeout: 30_000 });
+  await expect(panoramica).toHaveAccessibleName(/Vista panorámica de 400 elementos/);
+  await expect(page.locator(".svelte-flow__node")).toHaveCount(0);
+  await expect(page.getByText("Vista panorámica · acerca el zoom para ver el detalle")).toBeVisible();
+  // Acercar con la rueda sobre el lienzo.
+  const caja = (await page.locator("[data-motor='xyflow']").boundingBox())!;
+  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  for (let i = 0; i < 40 && (await page.locator(".svelte-flow__node").count()) === 0; i++) {
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(60);
+  }
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible();
+  await expect(panoramica).toHaveCount(0);
+});

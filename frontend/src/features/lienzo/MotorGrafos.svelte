@@ -4,13 +4,15 @@
   // sustituir sin tocar el resto (ver motor.ts).
   import { Background, ConnectionMode, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
-  import { untrack } from "svelte";
+  import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { dasharray, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import { dasharray, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
   import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, type Caja } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
-  import type { ElementoEscena, PropsMotor } from "./motor";
+  import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
+  import Panoramica from "./Panoramica.svelte";
+  import { MIN_ELEMENTOS_PANORAMICA, segmentosDe, usarPanoramica, type NodoPanoramico } from "./panoramica";
   import AvisoCarga from "../rendimiento/AvisoCarga.svelte";
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
   import NodoZona from "../rendimiento/NodoZona.svelte";
@@ -19,6 +21,19 @@
 
   const t = usarTraductor().t;
   const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
+
+  // 017 · El nivel de detalle se calcula aquí, una vez por paso de zoom, y los nodos lo leen por contexto.
+  let zoomVista = 1;
+  let nivelVista = $state(nivelPorZoom(untrack(() => lenguaje), 1));
+  setContext<NivelCompartido>(CONTEXTO_NIVEL, {
+    get valor() {
+      return nivelVista;
+    },
+  });
+  $effect(() => {
+    const l = lenguaje;
+    nivelVista = nivelPorZoom(l, untrack(() => zoomVista));
+  });
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);
 
@@ -58,6 +73,47 @@
     const [doc, n] = [escena.documentoId, total];
     untrack(() => carga.fijarTotal(doc, n));
   });
+
+  // 017 · Un modelo grande visto entero (un encuadre normal) tendría miles de
+  // elementos del DOM a la vez: por debajo de ZOOM_PANORAMICO se dibuja en un solo
+  // lienzo y los nodos reales vuelven al acercar.
+  const hayPanoramica = $derived(total > MIN_ELEMENTOS_PANORAMICA);
+  let panoramica = $state(untrack(() => !grande && total > MIN_ELEMENTOS_PANORAMICA));
+  /** Cada cambio pide encuadrar el modelo entero (InteriorGrafos). */
+  let encuadre = $state(0);
+  let clave = "";
+  $effect.pre(() => {
+    const k = `${escena.documentoId}|${hayPanoramica && !grande}`;
+    untrack(() => {
+      if (k === clave) return;
+      clave = k;
+      if (hayPanoramica && !grande) {
+        panoramica = true;
+        encuadre++;
+      }
+    });
+  });
+  const nodosPanoramica = $derived.by((): NodoPanoramico[] => {
+    if (!panoramica) return [];
+    const out: NodoPanoramico[] = [];
+    for (const e of estructura.nodos) {
+      const c = cajas.get(e.id);
+      if (c) out.push({ ...c, contenedor: Boolean(tipoNodo(lenguaje, e.tipo).contenedor) });
+    }
+    return out;
+  });
+  const segmentosPanoramica = $derived.by((): number[] => {
+    if (!panoramica) return [];
+    const pares: { origen: Caja; destino: Caja }[] = [];
+    for (const r of escena.relaciones) {
+      const [o, d] = [cajaDe(r.origen), cajaDe(r.destino)];
+      if (o && d) pares.push({ origen: o, destino: d });
+    }
+    return segmentosDe(pares);
+  });
+  const seleccionadosPanoramica = $derived(new Set(seleccion.ids));
+  let panoramicaRef: Panoramica | undefined = $state();
+  const limitesTodo = () => limitesDe([...cajas.values()]);
   $effect(() => {
     if (carga.completa || carga.detenida) return;
     void carga.cargados;
@@ -87,6 +143,10 @@
 
   // La escena y el complemento mandan: cada cambio reconstruye los nodos.
   $effect(() => {
+    if (panoramica) {
+      nodes = [];
+      return;
+    }
     const sel = new Set(seleccion.ids);
     nodes = [...zona, ...cargadosAhora.map((e) => {
       const c = cajas.get(e.id);
@@ -108,6 +168,10 @@
     })];
   });
   $effect(() => {
+    if (panoramica) {
+      edges = [];
+      return;
+    }
     const sel = new Set(seleccion.ids);
     const dibujados = carga.completa ? null : new Set(cargadosAhora.map((e) => e.id));
     edges = escena.relaciones
@@ -138,6 +202,10 @@
   const inicial = untrack(() => {
     const p = grande ? limitesDe(ordenados.slice(0, 1).map((e) => cajas.get(e.id) ?? { id: e.id, ...e.geometria })) : null;
     return p ? { x: 40 - p.x * 0.5, y: 40 - p.y * 0.5, zoom: 0.5 } : { x: 0, y: 0, zoom: 1 };
+  });
+  untrack(() => {
+    zoomVista = inicial.zoom;
+    nivelVista = nivelPorZoom(lenguaje, inicial.zoom);
   });
 
   const snap = $derived<[number, number] | undefined>(cuadricula ? [cuadricula, cuadricula] : undefined);
@@ -198,15 +266,20 @@
     bind:edges
     {nodeTypes}
     {...snap ? { snapGrid: snap } : {}}
-    minZoom={grande ? 0.2 : 0.05}
+    minZoom={0.02}
     maxZoom={4}
-    fitView={!grande}
+    fitView={!grande && !hayPanoramica}
     initialViewport={inicial}
     fitViewOptions={{ duration: movimientoReducido ? 0 : 200 }}
     nodesConnectable={false}
     connectionMode={ConnectionMode.Loose}
     nodesDraggable={editable}
-    onlyRenderVisibleElements={nodes.length > 150}
+    onlyRenderVisibleElements={total > MIN_ELEMENTOS_PANORAMICA}
+    onmove={(_, v) => {
+      zoomVista = v.zoom;
+      nivelVista = nivelPorZoom(lenguaje, v.zoom);
+      panoramica = usarPanoramica(v.zoom, total, panoramica);
+    }}
     deleteKey={null}
     selectionOnDrag
     panOnDrag={[1, 2]}
@@ -219,7 +292,11 @@
     }}
     onnodeclick={({ node, event }) => elegir(node.id, suma(event))}
     onedgeclick={({ edge, event }) => elegir(edge.id, suma(event))}
-    onpaneclick={() => seleccion.limpiar()}
+    onpaneclick={({ event }) => {
+      const id = panoramica ? panoramicaRef?.bajo(event.clientX, event.clientY) : undefined;
+      if (id) elegir(id, suma(event));
+      else seleccion.limpiar();
+    }}
     onnodedragstart={({ targetNode }) => {
       if (targetNode && !seleccion.tiene(targetNode.id)) seleccion.fijar([targetNode.id]);
     }}
@@ -227,7 +304,10 @@
     proOptions={{ hideAttribution: true }}
   >
     {#if cuadricula}<Background gap={cuadricula} />{/if}
-    <InteriorGrafos {seleccion} {cajaDe} {minimapa} {movimientoReducido} />
+    <InteriorGrafos {seleccion} {cajaDe} {minimapa} {movimientoReducido} {encuadre} {limitesTodo} />
+    {#if panoramica}
+      <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
+    {/if}
   </SvelteFlow>
   <AvisoCarga {carga} />
 </div>
