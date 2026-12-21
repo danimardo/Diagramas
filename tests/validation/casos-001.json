@@ -2,6 +2,10 @@
   "descripcion": "Casos compartidos de VAL-001 para 001 (T033). Los usan internal/preferences (Go) y frontend/src/shared/contratos (Zod). 'repetirClave' y 'repetirValor' sustituyen la clave o el valor por esa cantidad de letras 'a' (en el valor, 'a' ocupa un byte). 'codigo' vacío significa válido.",
   "cambioPreferencia": [
     {"nombre": "idioma admitido", "clave": "idioma", "valor": "en", "codigo": ""},
+    {"nombre": "modo de recálculo manual", "clave": "recalculoModo", "valor": "manual", "codigo": ""},
+    {"nombre": "modo de recálculo no admitido", "clave": "recalculoModo", "valor": "auto", "codigo": "PRF-VALOR-NO-ADMITIDO"},
+    {"nombre": "umbral de recálculo de 60 s", "clave": "recalculoUmbral", "valor": "60", "codigo": ""},
+    {"nombre": "umbral de recálculo no admitido", "clave": "recalculoUmbral", "valor": "20", "codigo": "PRF-VALOR-NO-ADMITIDO"},
     {"nombre": "idioma del sistema", "clave": "idioma", "valor": "sistema", "codigo": ""},
     {"nombre": "idioma no admitido", "clave": "idioma", "valor": "de", "codigo": "PRF-VALOR-NO-ADMITIDO"},
     {"nombre": "idioma en mayúsculas", "clave": "idioma", "valor": "EN", "codigo": "PRF-VALOR-NO-ADMITIDO"},

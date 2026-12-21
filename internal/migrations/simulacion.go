@@ -455,7 +455,6 @@ const (
 	FactorRelaciones  = "relaciones"
 	FactorOperaciones = "operaciones"
 	FactorProfundidad = "profundidad"
-	FactorDuracion    = "duracion"
 )
 
 // Decision es el modo de recálculo y el factor que lo hizo manual; vacío si
@@ -465,10 +464,10 @@ type Decision struct {
 	Factor string
 }
 
-// DecidirRecalculo aplica RF-063p. Igualar un límite no basta. La duración
-// previa (cero si no se conoce) deja de contar cuando la persona ha elegido
-// expresamente el modo automático (RF-063q).
-func DecidirRecalculo(t Tamano, l Limites, preferencia string, previa time.Duration, umbral int) Decision {
+// DecidirRecalculo aplica RF-063p. Igualar un límite no basta. La duración de
+// una simulación anterior no interviene: nunca cambia el modo sin aceptación
+// (RF-063q); para eso está OfrecerPasoAManual.
+func DecidirRecalculo(t Tamano, l Limites, preferencia string) Decision {
 	for _, x := range []struct {
 		supera bool
 		factor string
@@ -479,13 +478,21 @@ func DecidirRecalculo(t Tamano, l Limites, preferencia string, previa time.Durat
 		{t.Relaciones > l.Relaciones, FactorRelaciones},
 		{t.Operaciones > l.Operaciones, FactorOperaciones},
 		{t.Profundidad > l.Profundidad, FactorProfundidad},
-		{preferencia != PreferenciaAuto && SuperaUmbral(previa, umbral), FactorDuracion},
 	} {
 		if x.supera {
 			return Decision{ModoManual, x.factor}
 		}
 	}
 	return Decision{Modo: ModoAutomatico}
+}
+
+// OfrecerPasoAManual indica si la interfaz debe ofrecer pasar al modo manual
+// porque la simulación anterior superó el umbral (RF-063q). Es solo una oferta:
+// el recálculo sigue siendo automático hasta que la persona acepte. No se
+// repite si ya eligió expresamente el modo automático, y no tiene sentido si
+// el modo ya es manual.
+func OfrecerPasoAManual(d Decision, preferencia string, previa time.Duration, umbral int) bool {
+	return d.Modo == ModoAutomatico && preferencia != PreferenciaAuto && SuperaUmbral(previa, umbral)
 }
 
 // UmbralPorDefecto es el umbral de tiempo en segundos (RF-063q).

@@ -18,6 +18,7 @@ import (
 	"diagramas/internal/clock"
 	"diagramas/internal/credentials"
 	"diagramas/internal/migrations"
+	"diagramas/internal/preferences"
 	"diagramas/internal/schema/diff"
 	"diagramas/internal/storage"
 	"diagramas/services"
@@ -77,6 +78,8 @@ type equipo struct {
 	pid string
 	bd  *sql.DB
 	dir string
+	// prefs son las preferencias generales de esta persona en este equipo.
+	prefs *preferences.Servicio
 
 	mu     sync.Mutex
 	modelo diff.Instantanea
@@ -109,7 +112,13 @@ func (e *equipo) reabrir(t *testing.T, carpeta string) *equipo {
 func equipoCon(t *testing.T, bd *sql.DB, dir, carpeta string, modelo diff.Instantanea) *equipo {
 	t.Helper()
 	e := &equipo{ev: &eventosSim{c: make(chan struct{}, 256)}, modelo: modelo, bd: bd, dir: dir}
-	n := services.NuevoNucleo(services.OpcionesNucleo{Base: bd, Datos: dir, Reloj: clock.Sistema(), Credenciales: credentials.NuevaMemoria(), Emisor: e.ev,
+	prefs, err := preferences.Abrir(t.Context(), filepath.Join(dir, "preferencias.db"), clock.Sistema())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = prefs.Cerrar() })
+	e.prefs = prefs
+	n := services.NuevoNucleo(services.OpcionesNucleo{Base: bd, Datos: dir, Reloj: clock.Sistema(), Credenciales: credentials.NuevaMemoria(), Emisor: e.ev, Preferencias: prefs,
 		Parametros: backups.Parametros{MemoriaKiB: 8 * 1024, Pasadas: 1, Hilos: 1}})
 	e.dm = &services.DependenciasMigraciones{Emisor: e.ev, Origen: func(_ context.Context, _ string, o services.OrigenDTO) (services.OrigenLeido, error) {
 		if o.Tipo == "conexion" {
@@ -205,8 +214,8 @@ func TestRecalculoAAmbosLadosDeCadaLimite(t *testing.T) {
 		t.Fatalf("límites de RF-063p: %+v", l)
 	}
 	base := migrations.Tamano(l)
-	decidir := func(x migrations.Tamano, previa time.Duration) migrations.Decision {
-		return migrations.DecidirRecalculo(x, l, "", previa, migrations.UmbralPorDefecto)
+	decidir := func(x migrations.Tamano, _ time.Duration) migrations.Decision {
+		return migrations.DecidirRecalculo(x, l, "")
 	}
 	if d := decidir(base, 0); d.Modo != migrations.ModoAutomatico || d.Factor != "" {
 		t.Fatalf("en los límites y sin tiempos previos: %+v", d)
@@ -224,14 +233,14 @@ func TestRecalculoAAmbosLadosDeCadaLimite(t *testing.T) {
 			t.Errorf("%s: %+v", factor, d)
 		}
 	}
-	if d := decidir(base, 10*time.Second); d.Modo != migrations.ModoAutomatico {
-		t.Errorf("duración previa igual al umbral: %+v", d)
-	}
-	if d := decidir(base, 10*time.Second+time.Nanosecond); d.Factor != "duracion" {
-		t.Errorf("duración previa por encima: %+v", d)
+	// La duración previa nunca determina el modo (decisión del promotor).
+	for _, previa := range []time.Duration{10 * time.Second, 10*time.Second + time.Nanosecond, time.Hour} {
+		if d := decidir(base, previa); d.Modo != migrations.ModoAutomatico || d.Factor != "" {
+			t.Errorf("duración previa %v: %+v", previa, d)
+		}
 	}
 	// Cambiar el umbral de tamaño mueve el límite.
-	if d := migrations.DecidirRecalculo(migrations.Tamano{Tablas: 1001}, migrations.LimitesPara(1001), "", 0, 10); d.Modo != migrations.ModoAutomatico {
+	if d := migrations.DecidirRecalculo(migrations.Tamano{Tablas: 1001}, migrations.LimitesPara(1001), ""); d.Modo != migrations.ModoAutomatico {
 		t.Errorf("límite ampliado: %+v", d)
 	}
 }
@@ -385,13 +394,23 @@ func TestUmbralesDeDuracion(t *testing.T) {
 			if !m.Simulacion.Vigente {
 				t.Fatal("la duración no invalida un resultado vigente")
 			}
-			if m.ModoRecalculo != "manual" || m.FactorRecalculo != "duracion" || m.RecalculoManual {
-				t.Fatalf("duración previa: %s por %q", m.ModoRecalculo, m.FactorRecalculo)
+			// La duración previa superó el umbral: se ofrece pasar a manual, pero
+			// el modo sigue siendo automático hasta que la persona acepte.
+			if m.ModoRecalculo != "automatico" || m.FactorRecalculo != "" || m.RecalculoManual || !m.OfertaManual {
+				t.Fatalf("duración previa: %s por %q, oferta %v", m.ModoRecalculo, m.FactorRecalculo, m.OfertaManual)
 			}
-			// Rechazar el cambio mantiene el modo automático.
+			// No responder lo deja igual y el recálculo siguiente comienza solo.
+			e.dm.Pausa = nil
+			version = "16"
+			m = e.configurar(t, ref, func(x *services.ConfigurarDTO) { x.Version = &version })
+			if m.ModoRecalculo != "automatico" || m.TareaID == "" {
+				t.Fatalf("sin responder: %s, tarea %q", m.ModoRecalculo, m.TareaID)
+			}
+			e.ev.esperar(t, m.TareaID, "completada")
+			// Rechazar el cambio mantiene el modo automático y deja de ofrecerlo.
 			no := false
-			if m = e.configurar(t, ref, func(x *services.ConfigurarDTO) { x.RecalculoManual = &no }); m.ModoRecalculo != "automatico" {
-				t.Fatalf("tras rechazar: %s", m.ModoRecalculo)
+			if m = e.configurar(t, ref, func(x *services.ConfigurarDTO) { x.RecalculoManual = &no }); m.ModoRecalculo != "automatico" || m.OfertaManual {
+				t.Fatalf("tras rechazar: %s, oferta %v", m.ModoRecalculo, m.OfertaManual)
 			}
 		})
 	}

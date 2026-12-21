@@ -74,3 +74,62 @@ func TestPreferenciasDeRecalculoNoViajan(t *testing.T) {
 		t.Error("abrir y consultar no cambian el proyecto")
 	}
 }
+
+// RF-018a · 002 CA-038a: el ajuste general de recálculo (modo y umbral de
+// aviso) vale para todos los proyectos sin excepción; la excepción local
+// prevalece, se puede restablecer y la interfaz indica de dónde viene el valor.
+func TestAjusteGeneralDeRecalculoYExcepcionLocal(t *testing.T) {
+	carpeta, modelo := copiaVentas(t), modeloDe(2, 2)
+	ana := nuevoEquipo(t, carpeta, modelo)
+	ref := ana.preparar(t)
+	m := ana.obtener(t, ref)
+	if m.UmbralSegundos != 10 || m.OrigenUmbral != "predeterminado" || m.ModoRecalculo != "automatico" || m.OrigenModo != "predeterminado" {
+		t.Fatalf("sin ajustes: %+v", m)
+	}
+
+	// Modo general manual: vale mientras el proyecto no tenga excepción.
+	if _, err := ana.prefs.Actualizar("recalculoModo", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if m = ana.obtener(t, ref); m.ModoRecalculo != "manual" || m.FactorRecalculo != "preferencia" || m.OrigenModo != "general" || !m.RecalculoManual {
+		t.Fatalf("modo general manual: %+v", m)
+	}
+	// La excepción local prevalece.
+	no := false
+	if m = ana.configurar(t, ref, func(x *services.ConfigurarDTO) { x.RecalculoManual = &no }); m.ModoRecalculo != "automatico" || m.OrigenModo != "proyecto" {
+		t.Fatalf("excepción de modo: %+v", m)
+	}
+	// Restablecer devuelve el valor general.
+	if m = ana.configurar(t, ref, func(x *services.ConfigurarDTO) { x.RestablecerModo = true }); m.ModoRecalculo != "manual" || m.OrigenModo != "general" {
+		t.Fatalf("modo restablecido: %+v", m)
+	}
+
+	// Umbral: general 10, proyecto 30; el general pasa a 15 y el proyecto conserva 30.
+	treinta := 30
+	if m = ana.configurar(t, ref, func(x *services.ConfigurarDTO) { x.UmbralSegundos = &treinta }); m.UmbralSegundos != 30 || m.OrigenUmbral != "proyecto" {
+		t.Fatalf("excepción de umbral: %+v", m)
+	}
+	if _, err := ana.prefs.Actualizar("recalculoUmbral", "15"); err != nil {
+		t.Fatal(err)
+	}
+	if m = ana.obtener(t, ref); m.UmbralSegundos != 30 || m.OrigenUmbral != "proyecto" {
+		t.Fatalf("el proyecto conserva su excepción: %+v", m)
+	}
+	// Otra persona con el mismo general (15) y sin excepción usa el general.
+	bea := nuevoEquipo(t, carpeta, modelo)
+	if _, err := bea.prefs.Actualizar("recalculoUmbral", "15"); err != nil {
+		t.Fatal(err)
+	}
+	if m = bea.obtener(t, ref); m.UmbralSegundos != 15 || m.OrigenUmbral != "general" {
+		t.Fatalf("sin excepción usa el general: %+v", m)
+	}
+	// Quitar la excepción: también 15.
+	if m = ana.configurar(t, ref, func(x *services.ConfigurarDTO) { x.RestablecerUmbral = true }); m.UmbralSegundos != 15 || m.OrigenUmbral != "general" {
+		t.Fatalf("umbral restablecido: %+v", m)
+	}
+	// Un umbral no elegible no se acepta y no cambia nada.
+	siete := 7
+	if _, err := ana.mig.Configurar(services.ConfigurarDTO{ProyectoID: ana.pid, MigracionID: ref.MigracionID, UmbralSegundos: &siete}); err == nil {
+		t.Fatal("el umbral 7 no es elegible")
+	}
+}

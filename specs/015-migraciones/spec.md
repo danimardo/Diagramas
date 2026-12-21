@@ -236,15 +236,15 @@ Opción C aprobada en la revisión transversal. Complementa ACL-030 y ACL-032.
 
 Opción C aprobada en la revisión transversal. Concreta ACL-035.
 
-- **RF-063p**. En el modo predeterminado, pasar a recálculo manual cuando se supere cualquiera de los límites configurables. Los valores iniciales son 1.000 tablas, 10.000 columnas y 3.000 relaciones. Igualar un límite no basta para superarlo. Considerar también la complejidad de las operaciones, medida como número de operaciones seleccionadas y profundidad máxima de su árbol de dependencias (M-24), y la duración de simulaciones anteriores cuando esté disponible. Estos indicadores no requieren conservar resultados anteriores al de RF-063i.
+- **RF-063p**. En el modo predeterminado, pasar a recálculo manual cuando se supere cualquiera de los límites configurables. Los valores iniciales son 1.000 tablas, 10.000 columnas y 3.000 relaciones. Igualar un límite no basta para superarlo. Considerar también la complejidad de las operaciones, medida como número de operaciones seleccionadas y profundidad máxima de su árbol de dependencias (M-24). La duración de simulaciones anteriores no determina el modo: solo puede dar lugar a la oferta de RF-063q (decisión del promotor, 21-12-2026). Estos indicadores no requieren conservar resultados anteriores al de RF-063i.
 - **CA-036a**. Con operaciones sencillas y sin tiempos previos, comprobar que el modelo situado exactamente en los tres límites admite recálculo automático. Aumentar de forma aislada en una unidad cada magnitud respecto al caso inicial y comprobar que cada exceso activa el modo manual. Modificar un umbral y repetir el caso correspondiente.
 
 ### ACL-037 · Duración del recálculo automático
 
 Opción C aprobada en la revisión transversal. Concreta ACL-036.
 
-- **RF-063q**. Permitir elegir un umbral de 3, 5, 10, 15, 30 o 60 segundos, con 10 segundos por defecto. Cuando un recálculo automático supere el umbral, ofrecer pasar al modo manual para los siguientes recálculos. Recordar la elección como excepción local del proyecto según [RF-018a](../002-proyectos/spec.md). Superar el umbral no cancela el cálculo en curso ni cambia el modo sin aceptación.
-- **CA-037a**. Con el umbral predeterminado, comprobar que al cumplirse 10 segundos aún no se ofrece el cambio y que al superar ese tiempo se ofrece sin detener el cálculo. Rechazar el cambio y comprobar que se mantiene el modo automático si se siguen cumpliendo las demás condiciones de RF-063p.
+- **RF-063q**. Permitir elegir un umbral de 3, 5, 10, 15, 30 o 60 segundos, con 10 segundos por defecto. Cuando un recálculo automático supere el umbral, ofrecer pasar al modo manual para los siguientes recálculos. Recordar la elección como excepción local del proyecto según [RF-018a](../002-proyectos/spec.md). Superar el umbral no cancela el cálculo en curso ni cambia el modo sin aceptación. Lo mismo vale para la duración de la simulación anterior: si superó el umbral, la aplicación sigue recalculando sola y ofrece pasar a manual; el modo solo cambia si la persona acepta, y si rechaza o no responde sigue en automático.
+- **CA-037a**. Con el umbral predeterminado, comprobar que al cumplirse 10 segundos aún no se ofrece el cambio y que al superar ese tiempo se ofrece sin detener el cálculo. Rechazar el cambio y comprobar que se mantiene el modo automático si se siguen cumpliendo las demás condiciones de RF-063p. Repetir con una simulación anterior que superó el umbral: el siguiente recálculo comienza solo en modo automático y se ofrece pasar a manual; sin aceptar, el modo no cambia.
 
 ### ACL-066 · Coste de recálculo sin mediciones previas
 

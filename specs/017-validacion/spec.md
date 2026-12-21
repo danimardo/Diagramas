@@ -45,7 +45,7 @@ Recorrer el modelo de referencia por teclado en cada plataforma declarada; en la
 
 ### Evaluación del coste de simulación · ACL-036
 
-- **CA-036b**. Comparar modelos de idéntico tamaño por debajo de los límites de [RF-063p](../015-migraciones/spec.md). Variar por separado la complejidad de las operaciones y la duración previa disponible. Registrar qué factor determinó el modo de recálculo. Repetir sin tiempos previos. Cambiar los umbrales de recálculo no modifica los objetivos de RNF-071.
+- **CA-036b**. Comparar modelos de idéntico tamaño por debajo de los límites de [RF-063p](../015-migraciones/spec.md). Variar por separado la complejidad de las operaciones y la duración previa disponible. Registrar qué factor determinó el modo de recálculo: la complejidad puede hacerlo manual, la duración previa nunca (solo da lugar a la oferta de pasar a manual de RF-063q, sin cambiar el modo sin aceptación). Repetir sin tiempos previos. Cambiar los umbrales de recálculo no modifica los objetivos de RNF-071.
 
 ### Umbral de duración · ACL-037
 

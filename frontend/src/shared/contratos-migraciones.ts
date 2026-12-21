@@ -84,7 +84,12 @@ export const migracionDTO = z.object({
   motivoGenerar: z.string().optional(),
   instantaneaAnterior: z.boolean(),
   modoRecalculo: z.enum(["automatico", "manual"]),
-  factorRecalculo: z.enum(["preferencia", "tablas", "columnas", "relaciones", "operaciones", "profundidad", "duracion"]).optional(),
+  factorRecalculo: z.enum(["preferencia", "tablas", "columnas", "relaciones", "operaciones", "profundidad"]).optional(),
+  // RF-063q: la simulación anterior superó el umbral; solo se ofrece pasar a manual.
+  ofertaManual: z.boolean(),
+  // RF-018a: de dónde viene cada valor.
+  origenModo: z.enum(["proyecto", "general", "predeterminado"]),
+  origenUmbral: z.enum(["proyecto", "general", "predeterminado"]),
   umbralSegundos: z.number(),
   tareaId: z.string().optional(),
   causaObsoleta: z.string().optional(),
@@ -170,4 +175,6 @@ export type ConfigurarMig = Partial<{
   decidir: string[];
   recalculoManual: boolean;
   umbralSegundos: number;
+  restablecerModo: boolean;
+  restablecerUmbral: boolean;
 }>;

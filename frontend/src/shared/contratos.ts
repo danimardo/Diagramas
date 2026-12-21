@@ -14,6 +14,10 @@ export const ADMITIDOS = {
   // inactividad en segundos (30 por omisión).
   autoguardado: ["desactivado", "activado"],
   intervaloGuardado: ["5", "10", "30", "60", "120"],
+  // RF-018a: ajuste general de recálculo de las migraciones. Una excepción del
+  // proyecto prevalece. El umbral son segundos (RF-063q).
+  recalculoModo: ["predeterminado", "automatico", "manual"],
+  recalculoUmbral: ["3", "5", "10", "15", "30", "60"],
 } as const;
 
 export type ClavePreferencia = keyof typeof ADMITIDOS;
@@ -26,6 +30,8 @@ export const preferenciasDTO = z.strictObject({
   efectos: z.enum(ADMITIDOS.efectos),
   autoguardado: z.enum(ADMITIDOS.autoguardado),
   intervaloGuardado: z.enum(ADMITIDOS.intervaloGuardado),
+  recalculoModo: z.enum(ADMITIDOS.recalculoModo),
+  recalculoUmbral: z.enum(ADMITIDOS.recalculoUmbral),
 });
 export type Preferencias = z.infer<typeof preferenciasDTO>;
 

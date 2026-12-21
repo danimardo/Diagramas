@@ -142,3 +142,24 @@ test("RF-063q: un recálculo lento ofrece pasar a manual sin detenerse", async (
   await expect(page.getByText("Recálculo manual por tu elección en este equipo.")).toBeVisible();
   await expect(page.getByText("Simulando en segundo plano. Puedes seguir trabajando.")).toBeVisible();
 });
+
+test("RF-063q y RF-018a: la duración previa solo ofrece pasar a manual, y la interfaz dice de dónde viene el ajuste", async ({ page }) => {
+  await abrir(page, "migracion");
+  const dobles = (e: string) => page.evaluate((x) => (window as unknown as { __dobles: { migraciones: Record<string, (e?: string) => void> } }).__dobles.migraciones[x]!(), e);
+  await expect(page.getByText("Valor predeterminado")).toHaveCount(2);
+  // La simulación anterior superó el umbral: se ofrece, pero el modo sigue siendo automático.
+  await dobles("ofrecerManual");
+  await page.getByRole("button", { name: "Simular", exact: true }).click();
+  const oferta = page.getByRole("group", { name: "Cálculo lento" });
+  await expect(oferta).toContainText("La simulación anterior tardó más de 10 segundos");
+  await expect(page.getByLabel("Al perder vigencia")).toHaveValue("automatico");
+  // Rechazar: sigue en automático, es una excepción del proyecto y no se vuelve a ofrecer.
+  await oferta.getByRole("button", { name: "Seguir en automático" }).click();
+  await expect(oferta).toHaveCount(0);
+  await expect(page.getByLabel("Al perder vigencia")).toHaveValue("automatico");
+  await expect(page.getByText("Excepción de este proyecto")).toHaveCount(1);
+  // Volver al ajuste general quita la excepción.
+  await page.getByRole("button", { name: "Volver al ajuste general" }).click();
+  await expect(page.getByText("Excepción de este proyecto")).toHaveCount(0);
+  await expect(page.getByText("Valor predeterminado")).toHaveCount(2);
+});

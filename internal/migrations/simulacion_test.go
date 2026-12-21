@@ -188,7 +188,7 @@ func TestExigirSimulacion(t *testing.T) {
 func TestModoRecalculo(t *testing.T) {
 	l := LimitesPorDefecto()
 	en := Tamano{Tablas: 1000, Columnas: 10000, Relaciones: 3000}
-	if DecidirRecalculo(en, l, PreferenciaAuto, 0, UmbralPorDefecto).Modo != ModoAutomatico {
+	if DecidirRecalculo(en, l, PreferenciaAuto).Modo != ModoAutomatico {
 		t.Fatal("igualar los tres límites no basta para superarlos")
 	}
 	for nombre, t2 := range map[string]Tamano{
@@ -198,15 +198,49 @@ func TestModoRecalculo(t *testing.T) {
 		"operaciones": {Operaciones: l.Operaciones + 1},
 		"profundidad": {Profundidad: l.Profundidad + 1},
 	} {
-		if DecidirRecalculo(t2, l, PreferenciaAuto, 0, UmbralPorDefecto).Modo != ModoManual {
+		if DecidirRecalculo(t2, l, PreferenciaAuto).Modo != ModoManual {
 			t.Errorf("superar %s debe activar el modo manual", nombre)
 		}
 	}
-	if DecidirRecalculo(Tamano{}, l, PreferenciaManual, 0, UmbralPorDefecto).Modo != ModoManual {
+	if DecidirRecalculo(Tamano{}, l, PreferenciaManual).Modo != ModoManual {
 		t.Fatal("la preferencia manual manda en un modelo pequeño")
 	}
-	if DecidirRecalculo(en, l, PreferenciaAuto, 0, UmbralPorDefecto).Modo == ModoManual {
+	if DecidirRecalculo(en, l, PreferenciaAuto).Modo == ModoManual {
 		t.Fatal("regresión")
+	}
+}
+
+// RF-063p y RF-063q (decisión del promotor, 21-12-2026): la duración previa
+// nunca cambia el modo; solo da lugar a la oferta de pasar a manual.
+func TestDuracionPreviaNoCambiaElModo(t *testing.T) {
+	l := LimitesPorDefecto()
+	d := DecidirRecalculo(Tamano{Tablas: 1}, l, "")
+	if d.Modo != ModoAutomatico || d.Factor != "" {
+		t.Fatalf("decisión = %+v", d)
+	}
+	casos := []struct {
+		nombre      string
+		d           Decision
+		preferencia string
+		previa      time.Duration
+		oferta      bool
+	}{
+		{"sin tiempos previos", d, "", 0, false},
+		{"igual al umbral", d, "", 10 * time.Second, false},
+		{"por encima del umbral", d, "", 10*time.Second + time.Nanosecond, true},
+		{"ya eligió automático", d, PreferenciaAuto, time.Minute, false},
+		{"ya está en manual por elección", Decision{ModoManual, FactorPreferencia}, PreferenciaManual, time.Minute, false},
+		{"manual por tamaño", Decision{ModoManual, FactorTablas}, "", time.Minute, false},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			if g := OfrecerPasoAManual(c.d, c.preferencia, c.previa, UmbralPorDefecto); g != c.oferta {
+				t.Fatalf("oferta = %v, se esperaba %v", g, c.oferta)
+			}
+		})
+	}
+	if OfrecerPasoAManual(d, "", 31*time.Second, 30) != true || OfrecerPasoAManual(d, "", 30*time.Second, 30) {
+		t.Fatal("la oferta usa el umbral elegido")
 	}
 }
 
