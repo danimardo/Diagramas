@@ -13,7 +13,7 @@ var superficie = map[string][]string{
 	"PreferenciasService": {"Actualizar", "Obtener", "Restablecer"},
 	"RegistroService":     {"Registrar"},
 	// 002 · contracts/servicios.md
-	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "Rehacer", "ResolverConflicto"},
+	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "PasarAUTF8", "Rehacer", "ResolverConflicto"},
 	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "QuitarReciente", "Recientes", "Relocalizar"},
 	"HistorialService":    {"CrearPunto", "Entradas", "Previsualizar", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},

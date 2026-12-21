@@ -50,6 +50,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       abrir: (ref) => llamar(DocumentosService.Abrir(ref), c.documentoDTO),
       nuevo: (tipo) => llamar(DocumentosService.Nuevo({ tipo }), c.documentoDTO),
       aplicarCambios: (s) => llamar(DocumentosService.AplicarCambios(s), c.revisionDTO),
+      pasarAUTF8: (id) => llamar(DocumentosService.PasarAUTF8({ documentoId: id }), c.revisionDTO),
       deshacer: (id) => llamar(DocumentosService.Deshacer({ documentoId: id }), c.revisionDTO),
       rehacer: (id) => llamar(DocumentosService.Rehacer({ documentoId: id }), c.revisionDTO),
       guardar: (id) => llamar(DocumentosService.Guardar({ documentoId: id }), c.resultadoGuardadoDTO),

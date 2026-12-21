@@ -365,6 +365,13 @@ export function crearEspacio(p: PuertosEspacio) {
       const r = await intentar(() => (rehacer ? p.documentos.rehacer(id) : p.documentos.deshacer(id)));
       if (r) await refrescar(id);
     },
+    /** Tras DOC-CARACTER-NO-ADMITIDO: declara UTF-8 y vuelve a guardar. */
+    async pasarAUTF8(id: string): Promise<ResultadoGuardadoDTO | undefined> {
+      await vaciar(id);
+      if (!(await intentar(() => p.documentos.pasarAUTF8(id)))) return undefined;
+      await refrescar(id);
+      return this.guardar(id);
+    },
     async guardar(id: string): Promise<ResultadoGuardadoDTO | undefined> {
       await vaciar(id);
       actualizar(id, { error: undefined });

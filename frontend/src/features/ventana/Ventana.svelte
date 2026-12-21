@@ -457,6 +457,11 @@
     {/if}
     {#if docActivo?.estado === "en-conflicto"}
       <BandaConflicto {espacio} documento={docActivo} onGuardarComo={() => (pedirDestino = true)} />
+    {:else if docActivo?.error === "DOC-CARACTER-NO-ADMITIDO"}
+      <Alert tone="danger" title={t("guardado.caracter.titulo", { nombre: docActivo.nombre })}>
+        <p class="aviso__texto">{t("guardado.caracter.texto")}</p>
+        <Button variant="secondary" size="sm" onclick={() => docActivo && espacio.pasarAUTF8(docActivo.id)}>{t("guardado.caracter.utf8")}</Button>
+      </Alert>
     {:else if docActivo?.error}
       <Alert tone="danger" title={t("guardado.error", { nombre: docActivo.nombre, codigo: docActivo.error })}>
         <Button variant="secondary" size="sm" onclick={() => docActivo && espacio.guardar(docActivo.id)}>{t("guardado.reintentar")}</Button>

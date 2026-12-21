@@ -28,6 +28,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       nuevo: vi.fn(async () => doc({ id: "n1", nombre: "Sin título 1", texto: "" })),
       aplicarCambios: vi.fn(async (c) => ({ revision: c.revisionBase + 1 })),
       deshacer: vi.fn(async () => ({ revision: 2 })),
+      pasarAUTF8: vi.fn(async () => ({ revision: 2 })),
       rehacer: vi.fn(async () => ({ revision: 3 })),
       guardar: vi.fn(async (id) => ({ documentoId: id, revision: 1, estado: "limpio" as const })),
       guardarComo: vi.fn(async (id) => ({ documentoId: id, revision: 1, estado: "limpio" as const })),
@@ -133,6 +134,20 @@ describe("espacio de trabajo", () => {
     await e.guardar("d1");
     expect(e.documento("d1")?.error).toBeUndefined();
     expect(e.documento("d1")?.estado).toBe("limpio");
+  });
+
+  it("un carácter que no cabe en ISO-8859-1 se resuelve pasando a UTF-8 y guardando", async () => {
+    const { p } = puertos();
+    const e = crearEspacio(p);
+    await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+    vi.mocked(p.documentos.guardar).mockRejectedValueOnce(new FalloDominio({ codigo: "DOC-CARACTER-NO-ADMITIDO", parametros: { caracter: "€" } }));
+    const id = e.documentos[0]!.id;
+    await e.guardar(id);
+    expect(e.documentos[0]!.error).toBe("DOC-CARACTER-NO-ADMITIDO");
+    await e.pasarAUTF8(id);
+    expect(p.documentos.pasarAUTF8).toHaveBeenCalledWith(id);
+    expect(p.documentos.guardar).toHaveBeenCalledTimes(2);
+    expect(e.documentos[0]!.error).toBeUndefined();
   });
 
   it("los eventos actualizan estado y piden el texto de una revisión ajena", async () => {

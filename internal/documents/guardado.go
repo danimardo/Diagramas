@@ -155,9 +155,9 @@ func (a *Almacen) Guardar(ctx context.Context, id string) (ResultadoGuardado, er
 		d.mu.Unlock()
 		return ResultadoGuardado{}, validation.Nuevo(CodigoRutaNoValida, nil)
 	}
-	base, datos, rev := d.base, []byte(d.texto), d.revision
+	base, texto, rev := d.base, d.texto, d.revision
 	d.mu.Unlock()
-	return a.escribir(ctx, d, d.ruta, &base, datos, rev)
+	return a.escribir(ctx, d, d.ruta, &base, texto, rev)
 }
 
 // GuardarInstantanea escribe el texto de una revisión ya tomada, como hace el
@@ -184,7 +184,7 @@ func (a *Almacen) GuardarInstantanea(ctx context.Context, id, texto string, revi
 	}
 	base := d.base
 	d.mu.Unlock()
-	return a.escribir(ctx, d, d.ruta, &base, []byte(texto), revision)
+	return a.escribir(ctx, d, d.ruta, &base, texto, revision)
 }
 
 // GuardarComo escribe en destino y lo convierte en la ruta del documento.
@@ -205,9 +205,9 @@ func (a *Almacen) GuardarComo(ctx context.Context, id, destino string) (Resultad
 	}
 	a.mu.Unlock()
 	d.mu.Lock()
-	datos, rev := []byte(d.texto), d.revision
+	texto, rev := d.texto, d.revision
 	d.mu.Unlock()
-	res, err := a.escribir(ctx, d, destino, nil, datos, rev)
+	res, err := a.escribir(ctx, d, destino, nil, texto, rev)
 	if err != nil {
 		return res, err
 	}
@@ -226,7 +226,7 @@ func (a *Almacen) GuardarComo(ctx context.Context, id, destino string) (Resultad
 // escribir sigue R-005: comprueba el destino, escribe un temporal forzado a
 // disco, vuelve a comprobar y sustituye. Con esperada nil no compara (Guardar
 // como hacia un destino nuevo). Requiere d.guardar.
-func (a *Almacen) escribir(ctx context.Context, d *documento, ruta string, esperada *Huella, datos []byte, rev int64) (ResultadoGuardado, error) {
+func (a *Almacen) escribir(ctx context.Context, d *documento, ruta string, esperada *Huella, texto string, rev int64) (ResultadoGuardado, error) {
 	d.mu.Lock()
 	d.estado = Guardando
 	ev := d.eventoEstado()
@@ -257,6 +257,10 @@ func (a *Almacen) escribir(ctx context.Context, d *documento, ruta string, esper
 		if actual, cambio := a.cambiado(ruta, *esperada); cambio {
 			return conflicto(actual)
 		}
+	}
+	datos, err := BytesDeArchivo(d.tipo, texto)
+	if err != nil {
+		return fallo(err)
 	}
 	tmp, err := a.op.Sistema.EscribirTemporal(filepath.Dir(ruta), "."+filepath.Base(ruta)+"-*.tmp", datos)
 	if err != nil {
@@ -350,9 +354,9 @@ func (a *Almacen) ResolverConflicto(ctx context.Context, id string, accion Accio
 		ruta := d.ruta
 		d.mu.Unlock()
 		d.mu.Lock()
-		datos, rev := []byte(d.texto), d.revision
+		texto, rev := d.texto, d.revision
 		d.mu.Unlock()
-		if _, err := a.escribir(ctx, d, ruta, &esperada, datos, rev); err != nil {
+		if _, err := a.escribir(ctx, d, ruta, &esperada, texto, rev); err != nil {
 			return Instantanea{}, err
 		}
 		return a.Instantanea(id)
@@ -439,7 +443,7 @@ func (a *Almacen) GuardarVarios(ctx context.Context, ids []string) []ResultadoVa
 // documento. Un .bpmn pasa por xmlsafe.Decodificar para admitir ISO-8859-1
 // (008 T016). Si no se puede decodificar (otra codificación, UTF-8 no válido)
 // o solo hay un BOM de UTF-8, se conserva el texto tal cual: el motor lo
-// diagnostica y el guardado no altera el archivo. La escritura no recodifica.
+// diagnostica y el guardado no altera el archivo. BytesDeArchivo es la inversa.
 func textoDeArchivo(tipo string, datos []byte) string {
 	if tipo != "bpmn" {
 		return string(datos)

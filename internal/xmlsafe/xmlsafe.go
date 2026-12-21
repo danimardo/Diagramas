@@ -43,6 +43,8 @@ const (
 	// MotivoCodificacion: UTF-8 no válido o codificación declarada distinta
 	// de UTF-8 e ISO-8859-1.
 	MotivoCodificacion Motivo = "codificacion"
+	// MotivoCaracter: un carácter no cabe en la codificación declarada.
+	MotivoCaracter Motivo = "caracter"
 )
 
 // Topes de la revisión.
@@ -65,6 +67,8 @@ type Error struct {
 	Tope int
 	// Codificacion declarada, para MotivoCodificacion (acotada).
 	Codificacion string
+	// Caracter que no cabe, para MotivoCaracter.
+	Caracter string
 }
 
 func (e *Error) Error() string {
@@ -230,6 +234,34 @@ func Decodificar(datos []byte) (string, error) {
 		return b.String(), nil
 	}
 	return "", &Error{Motivo: MotivoCodificacion, Codificacion: acotar(c)}
+}
+
+// Codificar convierte el texto en los bytes del archivo según su declaración:
+// ISO-8859-1 si la declara y UTF-8 en los demás casos. Es la inversa de
+// Decodificar. Un carácter que no cabe se rechaza con MotivoCaracter.
+func Codificar(texto string) ([]byte, error) {
+	desde, hasta, ok := DeclaracionLatin1(texto)
+	if !ok {
+		return []byte(texto), nil
+	}
+	out := make([]byte, 0, len(texto))
+	for i, x := range texto {
+		if x > 0xFF {
+			return nil, &Error{Motivo: MotivoCaracter, Desde: i, Hasta: i + utf8.RuneLen(x), Codificacion: acotar(texto[desde:hasta]), Caracter: string(x)}
+		}
+		out = append(out, byte(x)) //nolint:gosec // x <= 0xFF, comprobado arriba
+	}
+	return out, nil
+}
+
+// DeclaracionLatin1 devuelve los bytes [desde, hasta) del nombre de la
+// codificación si la declaración XML dice ISO-8859-1.
+func DeclaracionLatin1(texto string) (desde, hasta int, ok bool) {
+	m := reCodificacion.FindStringSubmatchIndex(texto[:min(len(texto), 512)])
+	if m == nil || !latin1(texto[m[2]:m[3]]) {
+		return 0, 0, false
+	}
+	return m[2], m[3], true
 }
 
 var errCodificacion = errors.New("codificación no admitida")

@@ -75,6 +75,15 @@ export function Nuevo(n: $models.NuevoDTO): $CancellablePromise<$models.Document
 }
 
 /**
+ * PasarAUTF8 cambia la declaración de un .bpmn de ISO-8859-1 a UTF-8 cuando un
+ * carácter no cabe (DOC-CARACTER-NO-ADMITIDO). Es un paso de deshacer y no
+ * guarda. Si no hace falta, devuelve la revisión vigente.
+ */
+export function PasarAUTF8(ref: $models.RefDocumentoDTO): $CancellablePromise<$models.RevisionDTO> {
+    return $Call.ByID(3130777594, ref);
+}
+
+/**
  * Rehacer avanza al paso siguiente.
  */
 export function Rehacer(ref: $models.RefDocumentoDTO): $CancellablePromise<$models.RevisionDTO> {

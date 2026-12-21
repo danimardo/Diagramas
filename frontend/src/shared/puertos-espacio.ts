@@ -33,6 +33,8 @@ export interface PuertosEspacio {
     nuevo(tipo: string): Promise<DocumentoDTO>;
     aplicarCambios(s: SolicitudCambios): Promise<RevisionDTO>;
     deshacer(id: string): Promise<RevisionDTO>;
+    /** Pasa la declaración de un .bpmn de ISO-8859-1 a UTF-8; no guarda. */
+    pasarAUTF8(id: string): Promise<RevisionDTO>;
     rehacer(id: string): Promise<RevisionDTO>;
     guardar(id: string): Promise<ResultadoGuardadoDTO>;
     guardarComo(id: string, destino: string): Promise<ResultadoGuardadoDTO>;

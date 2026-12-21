@@ -33,6 +33,9 @@ const (
 	CodigoOrigenNoValido      = "DOC-ORIGEN-NO-VALIDO"
 	CodigoAccionNoValida      = "DOC-ACCION-NO-VALIDA"
 	CodigoRevisionDesconocida = "REN-REVISION-DESCONOCIDA"
+	// CodigoCaracterNoAdmitido: el texto tiene un carácter que no cabe en la
+	// codificación que declara el archivo.
+	CodigoCaracterNoAdmitido = "DOC-CARACTER-NO-ADMITIDO"
 )
 
 // Topes del contrato (D-002-2, a confirmar con la medición de T034).

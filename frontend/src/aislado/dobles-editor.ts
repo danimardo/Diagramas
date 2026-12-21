@@ -115,6 +115,7 @@ export function crearDoblesEditor(documentoId: string, texto: string, tipo = "db
       nuevo: noUsado,
       aplicarCambios,
       deshacer: () => mover(false),
+      pasarAUTF8: async () => ({ revision: 0 }),
       rehacer: () => mover(true),
       guardar: async (id: string) => {
         s.guardados.push(s.texto);

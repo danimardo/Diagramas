@@ -6,6 +6,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"diagramas/internal/documents"
@@ -291,6 +292,22 @@ func (s *DocumentosService) Rehacer(ref RefDocumentoDTO) (RevisionDTO, error) {
 	return s.mover(ref, true)
 }
 
+// PasarAUTF8 cambia la declaración de un .bpmn de ISO-8859-1 a UTF-8 cuando un
+// carácter no cabe (DOC-CARACTER-NO-ADMITIDO). Es un paso de deshacer y no
+// guarda. Si no hace falta, devuelve la revisión vigente.
+func (s *DocumentosService) PasarAUTF8(ref RefDocumentoDTO) (RevisionDTO, error) {
+	inst, err := s.n.docs.Instantanea(ref.DocumentoID)
+	if err != nil {
+		return RevisionDTO{}, err
+	}
+	c, ok := documents.CambioAUTF8(inst.Tipo, inst.Texto)
+	if !ok {
+		return RevisionDTO{Revision: inst.Revision}, nil
+	}
+	return s.AplicarCambios(CambiosDTO{DocumentoID: inst.ID, RevisionBase: inst.Revision, Grupo: "utf8-" + strconv.FormatInt(inst.Revision, 10),
+		Origen: string(documents.OrigenCodigo), Cambios: []CambioDTO{{Desde: c.Desde, Hasta: c.Hasta, Texto: c.Texto}}})
+}
+
 func resultadoDTO(id string, r documents.ResultadoGuardado, err error, estado documents.InfoEstado) ResultadoGuardadoDTO {
 	out := ResultadoGuardadoDTO{DocumentoID: id, Revision: r.Revision, Estado: string(estado.Estado)}
 	if e, ok := errors.AsType[*validation.Error](err); ok {
@@ -489,22 +506,40 @@ func (n *Nucleo) guardarConDiario(ctx context.Context, pid string, ids []string)
 	}
 	op := recovery.Operacion{ProyectoID: pid, Raiz: p.raiz, Tipo: "guardar"}
 	inst := map[string]instantanea{}
+	var noCaben []ResultadoGuardadoDTO
+	escritos := make([]string, 0, len(ids))
 	for _, id := range ids {
-		texto, rev := n.docs.Texto(id)
+		foto, errFoto := n.docs.Instantanea(id)
+		if errFoto != nil {
+			noCaben = append(noCaben, fallidos([]string{id}, errFoto, n)...)
+			continue
+		}
+		texto, rev := foto.Texto, foto.Revision
+		// El diario guarda los bytes del archivo: tras un corte los escribe tal cual.
+		datos, errDatos := documents.BytesDeArchivo(foto.Tipo, texto)
+		if errDatos != nil {
+			noCaben = append(noCaben, fallidos([]string{id}, errDatos, n)...)
+			continue
+		}
+		escritos = append(escritos, id)
 		var ruta string
 		for _, d := range p.m.Documentos {
 			if d.ID == id {
 				ruta = d.Ruta
 			}
 		}
-		op.Elementos = append(op.Elementos, recovery.Elemento{DocumentoID: id, Ruta: ruta, Datos: []byte(texto)})
+		op.Elementos = append(op.Elementos, recovery.Elemento{DocumentoID: id, Ruta: ruta, Datos: datos})
 		inst[claveDestino(filepath.Join(p.raiz, filepath.FromSlash(ruta)))] = instantanea{id: id, texto: texto, revision: rev}
 	}
+	if len(escritos) == 0 {
+		return noCaben
+	}
+	ids = escritos
 	opID, err := n.diario.Preparar(ctx, op)
 	if err != nil {
 		// Sin diario no hay garantía de recuperación: se guarda uno a uno.
 		n.degradado(err)
-		var res []ResultadoGuardadoDTO
+		res := noCaben
 		for _, r := range n.docs.GuardarVarios(ctx, ids) {
 			res = append(res, resultadoDTO(r.DocumentoID, r.Resultado, r.Error, n.docs.Estado(r.DocumentoID)))
 		}
@@ -526,9 +561,9 @@ func (n *Nucleo) guardarConDiario(ctx context.Context, pid string, ids []string)
 		if afectados := n.refrescarRecuperacion(ctx); len(afectados) > 0 {
 			n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: afectados})
 		}
-		return fallidos(ids, err, n)
+		return append(noCaben, fallidos(ids, err, n)...)
 	}
-	res := make([]ResultadoGuardadoDTO, 0, len(ids))
+	res := noCaben
 	for _, id := range ids {
 		_, rev := n.docs.Texto(id)
 		res = append(res, ResultadoGuardadoDTO{DocumentoID: id, Revision: rev, Estado: string(n.docs.Estado(id).Estado)})

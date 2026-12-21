@@ -11,6 +11,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `Abrir(ref)` | `{proyectoId?, documentoId?, rutaLocal?}` | `DocumentoDTO{id, nombre, tipo, revision, texto, estado, soloLectura?}` | `DOC-NO-ENCONTRADO`, `DOC-SIN-PERMISO`, `VAL-TOPE-SUPERADO` |
 | `Nuevo(tipo)` | `{tipo}` | `DocumentoDTO` («Sin título N») | `DOC-TIPO-NO-ADMITIDO` |
 | `AplicarCambios(cambio)` | `{documentoId, revisionBase, cambios[{desde, hasta, texto}], grupo, origen}` | `{revision}` | `DOC-REVISION-OBSOLETA`, `DOC-SOLO-LECTURA`, `VAL-TOPE-SUPERADO` |
+| `PasarAUTF8(id)` | `{documentoId}` | `{revision}` | `DOC-SOLO-LECTURA`. Cambia la declaración de un `.bpmn` de ISO-8859-1 a UTF-8 tras `DOC-CARACTER-NO-ADMITIDO` al guardar; no guarda (decisión del promotor del 21-12-2026) |
 | `Deshacer(id)` y `Rehacer(id)` | `{documentoId}` | `{revision}` | `DOC-SIN-HISTORIAL` |
 | `Guardar(id)` | `{documentoId}` | `ResultadoGuardadoDTO` | `DOC-CONFLICTO`, `DOC-SIN-PERMISO`, `DOC-SIN-ESPACIO` |
 | `GuardarComo(id, destino)` | `{documentoId, destino}` | `ResultadoGuardadoDTO` | Los de Guardar y `DOC-RUTA-NO-VALIDA` |
