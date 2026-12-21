@@ -24,15 +24,16 @@ const (
 
 // lenguajes con motor por extensión, como los tipos de documento de 002
 // (nucleo.tipoPorExtension) y el lenguaje que pide la vista: DBML (006),
-// secuencias en PlantUML (007), Mermaid (009; sequenceDiagram lo delega en
-// 007) y BPMN, en XML y en sintaxis textual (008). «.seq» no tiene tipo de
-// documento en 002 y no se incluye.
+// secuencias en PlantUML y en la sintaxis de Diagrams (007, tipo «diagrams»
+// de 002 para «.seq»), Mermaid (009; sequenceDiagram lo delega en 007) y BPMN,
+// en XML y en sintaxis textual (008).
 var lenguajes = map[string]diagrams.Lenguaje{
 	".dbml":     diagrams.LenguajeDBML,
 	".mmd":      diagrams.LenguajeMermaid,
 	".mermaid":  diagrams.LenguajeMermaid,
 	".puml":     diagrams.LenguajeSecuencias,
 	".plantuml": diagrams.LenguajeSecuencias,
+	".seq":      diagrams.LenguajeSecuencias,
 	".bpmn":     diagrams.LenguajeBPMN,
 }
 

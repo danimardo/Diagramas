@@ -30,7 +30,7 @@
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
-  import { textoErrorConversion } from "../conversion/textos";
+  import { destinosConversionDeTipo, textoErrorConversion } from "../conversion/textos";
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
@@ -135,9 +135,9 @@
   const idsPestanas = $derived([...pantallas.map((p) => `pestana-${p.replace(":", "-")}`), ...espacio.documentos.map((d) => `pestana-doc-${d.id}`)].join(" "));
 
   // 003 · Escena del documento activo. El lenguaje sale del tipo del documento
-  // (decidido por delegación: plantuml se dibuja como secuencias). Se pide una
+  // (decidido por delegación: plantuml y diagrams se dibujan como secuencias). Se pide una
   // escena tras una pausa en la edición; la nueva solicitud cancela la anterior.
-  const LENGUAJE_ESCENA: Record<string, SolicitudEscenaDTO["lenguaje"]> = { dbml: "dbml", mermaid: "mermaid", plantuml: "secuencias", bpmn: "bpmn" };
+  const LENGUAJE_ESCENA: Record<string, SolicitudEscenaDTO["lenguaje"]> = { dbml: "dbml", mermaid: "mermaid", plantuml: "secuencias", diagrams: "secuencias", bpmn: "bpmn" };
   const PAUSA_ESCENA_MS = 300;
   const lenguajeActivo = $derived(docActivo ? LENGUAJE_ESCENA[docActivo.tipo] : undefined);
   const vistaEscena = $derived(docActivo ? escena.de(docActivo.id) : undefined);
@@ -177,7 +177,7 @@
   const puertosConversion = usarPuertosConversion();
   const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
   let avisoConversion = $state("");
-  const destinosConversion = $derived(docActivo?.tipo === "plantuml" ? ["mermaid"] : docActivo?.tipo === "mermaid" ? ["plantuml"] : []);
+  const destinosConversion = $derived(destinosConversionDeTipo(docActivo?.tipo));
   const conErrores = $derived(Boolean(vistaEscena?.diagnosticos.some((d) => d.gravedad === "error")));
   const opcionesConversion = $derived(
     destinosConversion.map((d) => ({ id: d, texto: t(`conversion.destino.${d}` as ClaveTexto), deshabilitada: conErrores, motivo: t("conversion.motivo.errores") })),

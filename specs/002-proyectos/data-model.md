@@ -14,7 +14,7 @@ Contrato en [manifiesto](contracts/manifiesto.md). Campos: `formato`, `producto`
 |---|---|
 | id | UUID estable; no cambia al mover, renombrar ni convertir el proyecto. |
 | ruta | Relativa al proyecto. |
-| tipo | `dbml`, `mermaid`, `plantuml`, `bpmn` y los que añadan otras funcionalidades. |
+| tipo | `dbml`, `mermaid`, `plantuml`, `diagrams` (sintaxis de secuencias propia de Diagramas, extensión `.seq`), `bpmn` y los que añadan otras funcionalidades. Las extensiones reconocidas son `.dbml`, `.mmd` y `.mermaid`, `.puml` y `.plantuml`, `.seq` y `.bpmn`. |
 | vinculado | Booleano; la ruta del vínculo nunca va en el manifiesto (RF-098). |
 
 ### Complemento visual

@@ -9,6 +9,7 @@ import { FalloDominio } from "../../shared/puertos";
 import type { PuertosConversion } from "../../shared/puertos-conversion";
 import { EstadoConversion } from "./conversion.svelte";
 import RevisionConversion from "./RevisionConversion.svelte";
+import { destinosConversionDeTipo } from "./textos";
 
 const informe = (avisos: InformeConversionDTO["avisos"]): InformeConversionDTO => ({ origen: "plantuml", destino: "mermaid", avisos, textoResultado: "sequenceDiagram\n  A->>B: hola\n", huella: "h1" });
 const AVISOS: InformeConversionDTO["avisos"] = [
@@ -109,5 +110,18 @@ describe("RevisionConversion", () => {
     await fireEvent.click(await screen.findByRole("button", { name: "Crear documento convertido" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Las pérdidas no se confirmaron");
     expect(estado.revision).not.toBeNull();
+  });
+});
+
+describe("destinosConversionDeTipo (RF-108)", () => {
+  it("ofrece las otras dos sintaxis para cada tipo de secuencias, incluido diagrams (.seq)", () => {
+    expect(destinosConversionDeTipo("diagrams")).toEqual(["mermaid", "plantuml"]);
+    expect(destinosConversionDeTipo("plantuml")).toEqual(["mermaid", "diagrams"]);
+    expect(destinosConversionDeTipo("mermaid")).toEqual(["plantuml", "diagrams"]);
+  });
+  it("no ofrece nada para los demás tipos", () => {
+    expect(destinosConversionDeTipo("dbml")).toEqual([]);
+    expect(destinosConversionDeTipo("bpmn")).toEqual([]);
+    expect(destinosConversionDeTipo(undefined)).toEqual([]);
   });
 });

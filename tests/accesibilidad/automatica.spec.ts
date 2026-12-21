@@ -126,6 +126,30 @@ for (const tema of ["claro", "oscuro"] as const) {
       await revisar(page, "migración");
     });
 
+    test("Nuevo documento y documento .seq (tipo diagrams)", async ({ page }) => {
+      await page.getByRole("button", { name: "Nuevo documento…" }).click();
+      const dialogo = page.getByRole("dialog", { name: "Nuevo documento" });
+      await expect(dialogo.getByRole("radio", { name: "Diagrams (.seq)" })).toBeAttached();
+      await revisar(page, "nuevo documento");
+      await page.keyboard.press("Escape");
+      const nombre = `Seq${tema}`;
+      const p = copiaProyecto(nombre);
+      writeFileSync(join(p.carpeta, "modelos", "flujo.seq"), "participant A\nparticipant B\nA->>B: pedir\nB-->>A: responder\n");
+      const manifiesto = join(p.carpeta, "manifest.json");
+      const m = JSON.parse(readFileSync(manifiesto, "utf8"));
+      m.documentos.push({ ...m.documentos[0], id: randomUUID(), ruta: "modelos/flujo.seq", tipo: "diagrams" });
+      writeFileSync(manifiesto, JSON.stringify(m, null, 2));
+      await abrirCarpeta(page, p.carpeta);
+      await conceder(page, nombre, { escritura: true });
+      await proyectoEnArbol(page, nombre).getByRole("button", { name: /^flujo\.seq/ }).click();
+      await expect(editor(page)).toContainText("A->>B: pedir");
+      await expect(page.locator("[data-motor='konva'][data-listo='1']")).toBeVisible({ timeout: 20_000 });
+      await revisar(page, "documento .seq");
+      await page.getByRole("button", { name: "Convertir a…" }).click();
+      await expect(page.getByRole("menuitem", { name: "Mermaid" })).toBeVisible();
+      await revisar(page, "menú de conversión desde .seq");
+    });
+
     test("Revisión de una conversión", async ({ page }) => {
       const nombre = `Convierte${tema}`;
       const p = copiaProyecto(nombre);

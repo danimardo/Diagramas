@@ -325,7 +325,7 @@ func ejecutar() error {
 }
 
 // tiposAdmitidos de la segunda instancia (002 T039): documentos y paquetes.
-var tiposAdmitidos = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".bpmn", ".diagramas"}
+var tiposAdmitidos = []string{".dbml", ".mmd", ".mermaid", ".puml", ".plantuml", ".seq", ".bpmn", ".diagramas"}
 
 // recibirDeOtraInstancia valida los argumentos que reenvía otra instancia, los
 // registra y abre lo aceptado, lo que avisa a la ventana con aplicacion:abrir

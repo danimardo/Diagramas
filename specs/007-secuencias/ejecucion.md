@@ -64,3 +64,4 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 - **T021.** Hecha el 21-12-2026 (véase su fila). Con las herramientas de `.local/herramientas/plantuml/`, `TestMotorRealEnSandbox` se ejecuta con `DIAGRAMAS_PLANTUML_JAR` y `DIAGRAMAS_JAVA`; sin ellas se omite.
 - **T018.** Hecha el 21-12-2026 (véase la fila de T018). Sigue pendiente `wails3 task verify` y el recorrido con Narrador.
 - **T019.** Reserva humana.
+| 21-12-2026 | H-1 (tipo de documento `.seq`) | ver `specs/002-proyectos/ejecucion.md`, T043 | Cerrado: 002 admite el tipo `diagrams`; la conversión admite Diagrams como origen y destino, y `Crear` ya no devuelve `DOC-TIPO-NO-ADMITIDO` hacia Diagrams. | Decisión del promotor del 21-12-2026. `research.md` (H-1) y `contracts/servicios.md` actualizados. |

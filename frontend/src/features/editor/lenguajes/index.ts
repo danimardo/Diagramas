@@ -2,10 +2,11 @@
 import { xml } from "@codemirror/lang-xml";
 import type { Extension } from "@codemirror/state";
 import { dbml, plegadoDbml } from "./dbml";
+import { diagrams } from "./diagrams";
 import { mermaid } from "./mermaid";
 import { plantuml } from "./plantuml";
 
-export type TipoDocumento = "dbml" | "mermaid" | "plantuml" | "bpmn" | string;
+export type TipoDocumento = "dbml" | "mermaid" | "plantuml" | "diagrams" | "bpmn" | string;
 
 /** Lenguaje de resaltado y plegado propio de cada tipo; un tipo desconocido se edita como texto plano. */
 export function lenguajeDeTipo(tipo: TipoDocumento): Extension {
@@ -16,6 +17,8 @@ export function lenguajeDeTipo(tipo: TipoDocumento): Extension {
       return mermaid;
     case "plantuml":
       return plantuml;
+    case "diagrams":
+      return diagrams;
     case "bpmn":
       return xml();
     default:
@@ -23,4 +26,4 @@ export function lenguajeDeTipo(tipo: TipoDocumento): Extension {
   }
 }
 
-export { dbml, mermaid, plantuml };
+export { dbml, diagrams, mermaid, plantuml };

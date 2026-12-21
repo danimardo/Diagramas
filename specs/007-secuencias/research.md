@@ -125,7 +125,7 @@ Numeración automática, cajas, título, tipos de participante distintos de acto
 
 | # | Discrepancia | Tratamiento en 007 |
 |---|---|---|
-| H-1 | La sintaxis de Diagrams es un subconjunto de Mermaid sin la cabecera obligatoria, con comentarios `//` y `#`. El contenido no basta para distinguirla de Mermaid. | El analizador de Diagrams acepta la cabecera opcional. La sintaxis se decide por el tipo del documento. 002 no tiene aún un tipo para `.seq`: pendiente para el promotor (ver `ejecucion.md`). |
+| H-1 | La sintaxis de Diagrams es un subconjunto de Mermaid sin la cabecera obligatoria, con comentarios `//` y `#`. El contenido no basta para distinguirla de Mermaid. | El analizador de Diagrams acepta la cabecera opcional. La sintaxis se decide por el tipo del documento. 002 tiene desde el 21-12-2026 el tipo `diagrams` para `.seq` (decisión del promotor): `diagrams` y `plantuml` dibujan con el lenguaje «secuencias», que distingue una cabecera `@start…` de PlantUML; Mermaid sigue su propio lenguaje. |
 | H-2 | `->` es punta abierta en v0.0.4 y línea sin punta en Mermaid. | El modelo distingue la punta; la conversión clasifica según el destino. |
 | H-3 | `--x` pierde el trazo discontinuo al dibujar. | El modelo conserva el trazo de la fuente; la escena de 007 lo dibuja discontinuo. Diferencia de dibujo, no de fuente. |
 | H-4 | `par` y `critical` separan ramas con `else`, no con `and` ni `option`. | El modelo normaliza las ramas; cada emisor escribe su separador. |

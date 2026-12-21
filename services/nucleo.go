@@ -320,6 +320,8 @@ func tipoPorExtension(ruta string) string {
 		return "mermaid"
 	case ".puml", ".plantuml":
 		return "plantuml"
+	case ".seq":
+		return "diagrams"
 	case ".bpmn":
 		return "bpmn"
 	}

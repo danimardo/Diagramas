@@ -147,7 +147,7 @@ func (s *BusquedaService) Cancelar(x OperacionDTO) error {
 
 // lenguajeDeTipo traduce el tipo de documento de 002 al lenguaje de 003.
 func lenguajeDeTipo(tipo string) diagrams.Lenguaje {
-	if tipo == "plantuml" {
+	if tipo == "plantuml" || tipo == "diagrams" {
 		return diagrams.LenguajeSecuencias
 	}
 	return diagrams.Lenguaje(tipo)

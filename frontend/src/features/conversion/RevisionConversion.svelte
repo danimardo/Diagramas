@@ -27,7 +27,7 @@
   const degradadas = $derived(avisos.filter((a) => a.estado === "degradada"));
   const lineasOrigen = $derived(rev ? rev.origen.texto.split("\n") : []);
   const lineasResultado = $derived(rev ? rev.informe.textoResultado.replace(/\n$/, "").split("\n") : []);
-  const nombreSintaxis = (s: string) => (s === "mermaid" ? t("conversion.destino.mermaid") : s === "plantuml" ? t("conversion.destino.plantuml") : s);
+  const nombreSintaxis = (s: string) => (s === "mermaid" ? t("conversion.destino.mermaid") : s === "plantuml" ? t("conversion.destino.plantuml") : s === "diagrams" ? t("conversion.destino.diagrams") : s);
 
   let seleccionado = $state<AvisoConversionDTO | null>(null);
   let raiz = $state<HTMLElement | undefined>();
