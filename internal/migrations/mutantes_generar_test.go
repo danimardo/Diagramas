@@ -77,7 +77,7 @@ func TestCuerpoConBloquesSoloEnvuelveLoCompatibleYSeparaPorClase(t *testing.T) {
 	}
 	pt := strings.Index(s, "CREATE TABLE")
 	b1, b2 := strings.Index(s, "BEGIN;"), strings.LastIndex(s, "BEGIN;")
-	if !(b1 < pt && pt < b2) {
+	if b1 >= pt || pt >= b2 {
 		t.Fatalf("la tabla queda entre los dos bloques:\n%s", s)
 	}
 	if strings.Count(s[:pt], "CREATE INDEX") != 2 || strings.Count(s[pt:], "CREATE INDEX") != 1 {
@@ -98,10 +98,10 @@ func TestCuerpoIdentificaElBloqueDestructivoYNoMezclaDestructivasConLasDemas(t *
 		s := archivo(g, ArchivoPrincipal)[0].Contenido
 		i, f := strings.Index(s, ">>> BLOQUE DESTRUCTIVO"), strings.Index(s, "<<< FIN DEL BLOQUE DESTRUCTIVO")
 		d := strings.Index(s, "DROP TABLE")
-		if i < 0 || f < 0 || !(i < d && d < f) || !strings.Contains(s[i:f], "b") {
+		if i < 0 || f < 0 || i >= d || d >= f || !strings.Contains(s[i:f], "b") {
 			t.Fatalf("%s: el borrado va dentro del bloque destructivo:\n%s", est, s)
 		}
-		if a, b := strings.Index(s, "ix1"), strings.Index(s, "ix2"); !(a < i && f < b) {
+		if a, b := strings.Index(s, "ix1"), strings.Index(s, "ix2"); a >= i || f >= b {
 			t.Fatalf("%s: los índices quedan fuera del bloque:\n%s", est, s)
 		}
 		if est == EstrategiaNinguna && strings.Contains(s, "BEGIN") {
@@ -182,7 +182,8 @@ func TestRevisionManualExplicaMotivoDecisionDefinicionYPropuesta(t *testing.T) {
 	if !strings.Contains(s, "Propuesta (no se aplica sola):") || !strings.Contains(s, "-- CREATE INDEX") {
 		t.Errorf("la propuesta va comentada:\n%s", s)
 	}
-	if strings.Contains(s[strings.Index(s, "Operación x"):], "Definición original") || strings.Contains(s[strings.Index(s, "Operación x"):], "Exige") {
+	_, cola, _ := strings.Cut(s, "Operación x")
+	if strings.Contains(cola, "Definición original") || strings.Contains(cola, "Exige") {
 		t.Errorf("x no tiene decisión ni definición:\n%s", s)
 	}
 	if rm[0].Orden != 0 {

@@ -145,7 +145,7 @@ func TestClasificarCambioTipoCadaRama(t *testing.T) {
 }
 
 func TestSeleccionarRegistraCadaAccionConSuMotivo(t *testing.T) {
-	ev := func(o Operacion) Operacion { return Evaluar(o) }
+	ev := Evaluar
 	baja := ev(Operacion{ID: "baja", Tipo: OpCrearTabla})
 	destr := ev(Operacion{ID: "destr", Tipo: OpBorrarTabla})
 	indet := ev(Operacion{ID: "indet", Tipo: "desconocido"})

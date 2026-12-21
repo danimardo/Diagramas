@@ -69,7 +69,9 @@ func TestMismaBajaEnAmbosLadosNoEsConflicto(t *testing.T) {
 }
 
 func TestMismaAltaEnAmbosLadosSoloSiSonIguales(t *testing.T) {
-	nueva := func(tipo string) diff.Instantanea { return snap("int", "int", el("t1.c", "columna", "t1", "c", "tipo", tipo, "nula", "true")) }
+	nueva := func(tipo string) diff.Instantanea {
+		return snap("int", "int", el("t1.c", "columna", "t1", "c", "tipo", tipo, "nula", "true"))
+	}
 	c := TresBandas(snap("int", "int"), nueva("text"), nueva("text"), diff.Cobertura{})
 	if len(c.Conflictos) != 0 || len(c.Cambios) != 1 || c.Cambios[0].Origen != OrigenAmbos {
 		t.Fatalf("misma alta: %+v", c)
