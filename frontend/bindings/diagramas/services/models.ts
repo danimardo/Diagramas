@@ -318,6 +318,22 @@ export interface CoincidenciaDTO {
 }
 
 /**
+ * ColumnaDetalleDTO es el detalle de una columna para los niveles completo y
+ * detallado.
+ */
+export interface ColumnaDetalleDTO {
+    "id": string;
+    "nombre": string;
+    "tipo": string;
+    "nulable": boolean;
+    "pk": boolean;
+    "unica": boolean;
+    "incremento": boolean;
+    "predeterminado"?: string;
+    "nota"?: string;
+}
+
+/**
  * ComplementoDTO es el complemento visual de un documento (ComplementoVisual
  * de data-model.md).
  */
@@ -532,6 +548,14 @@ export interface DiferenciaDTO {
     "hasta": number;
     "antes": string;
     "despues": string;
+}
+
+/**
+ * DiferenciasVistaDTO son las altas y bajas que propone una vista dinámica.
+ */
+export interface DiferenciasVistaDTO {
+    "altas": string[] | null;
+    "bajas": string[] | null;
 }
 
 /**
@@ -766,6 +790,17 @@ export interface ExploracionPreviaDTO {
 }
 
 /**
+ * ExploracionVistaDTO son los parámetros de exploración de una vista.
+ */
+export interface ExploracionVistaDTO {
+    "origen": string;
+    "profundidad": number;
+    "direccion": string;
+    "tipos"?: string[] | null;
+    "esquemas"?: string[] | null;
+}
+
+/**
  * ExportarDDLDTO pide el SQL de un documento DBML.
  */
 export interface ExportarDDLDTO {
@@ -865,6 +900,16 @@ export interface IncidenciaImportacionDTO {
     "codigo": string;
     "linea"?: number;
     "parametros"?: { [_ in string]?: string } | null;
+}
+
+/**
+ * IndiceDetalleDTO es un índice de una tabla.
+ */
+export interface IndiceDetalleDTO {
+    "nombre": string;
+    "columnas": string[] | null;
+    "unico": boolean;
+    "pk": boolean;
 }
 
 /**
@@ -1087,6 +1132,15 @@ export interface PermisoDTO {
 }
 
 /**
+ * PersonalizacionVistaDTO de una tabla en la vista (RF-054, ACL-010).
+ */
+export interface PersonalizacionVistaDTO {
+    "nivel": string;
+    "fijada": boolean;
+    "camposOcultos"?: string[] | null;
+}
+
+/**
  * PestanaSesionDTO es una pestaña con su vista: un objeto JSON opaco que la
  * interfaz usa para reabrirla (referencia, selección, zoom…).
  */
@@ -1100,6 +1154,14 @@ export interface PestanaSesionDTO {
  * PosicionDTO es una esquina superior izquierda.
  */
 export interface PosicionDTO {
+    "x": number;
+    "y": number;
+}
+
+/**
+ * PosicionVistaDTO de una tabla en la vista.
+ */
+export interface PosicionVistaDTO {
     "x": number;
     "y": number;
 }
@@ -1331,6 +1393,15 @@ export interface RelacionDTO {
 }
 
 /**
+ * RelacionLogicaDTO es una relación lógica del documento (RF-055).
+ */
+export interface RelacionLogicaDTO {
+    "id": string;
+    "origen": ExtremoDTO;
+    "destino": ExtremoDTO;
+}
+
+/**
  * RelocalizarDTO da la ruta nueva de un documento que falta o está vinculado.
  */
 export interface RelocalizarDTO {
@@ -1545,6 +1616,16 @@ export interface SugerenciaDTO {
 }
 
 /**
+ * TablaDetalleDTO reúne lo que la escena no lleva de una tabla.
+ */
+export interface TablaDetalleDTO {
+    "id": string;
+    "nota"?: string;
+    "columnas": ColumnaDetalleDTO[] | null;
+    "indices": IndiceDetalleDTO[] | null;
+}
+
+/**
  * ValorResueltoDTO es el valor efectivo de una propiedad con su origen
  * (`vista`, `manual`, `regla`, `estilo`, `tipo` o `tema`).
  */
@@ -1553,4 +1634,51 @@ export interface ValorResueltoDTO {
     "valor": string;
     "origen": string;
     "referencia"?: string;
+}
+
+/**
+ * VistaGuardadaDTO es una vista guardada (RF-055c). Al guardar, ID vacío
+ * crea una vista nueva.
+ */
+export interface VistaGuardadaDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "id"?: string;
+    "nombre": string;
+    "modalidad": string;
+    "exploracion": ExploracionVistaDTO;
+    "tablas"?: string[] | null;
+    "distribucion"?: { [_ in string]?: PosicionVistaDTO } | null;
+    "personalizaciones"?: { [_ in string]?: PersonalizacionVistaDTO } | null;
+}
+
+/**
+ * VistaGuardadaIDDTO es el resultado de guardar.
+ */
+export interface VistaGuardadaIDDTO {
+    "vistaId": string;
+}
+
+/**
+ * VistaRefDTO identifica una vista de un documento en su revisión vigente.
+ */
+export interface VistaRefDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "vistaId": string;
+}
+
+/**
+ * VistaResumenDTO es una vista en el listado del documento.
+ */
+export interface VistaResumenDTO {
+    "id": string;
+    "nombre": string;
+    "modalidad": string;
+
+    /**
+     * Desactualizada: una vista dinámica cuya exploración ya no coincide con
+     * la composición aceptada (marca del explorador, UI-DEC-009).
+     */
+    "desactualizada": boolean;
 }

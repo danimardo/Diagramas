@@ -314,3 +314,40 @@ func TestModeloRelacionesIlegiblesNoSeSobrescriben(t *testing.T) {
 		t.Fatal("un archivo de formato posterior no se reescribe")
 	}
 }
+
+// RF-054: los niveles completo y detallado necesitan tipos, nulabilidad,
+// valores predeterminados, comentarios e índices, que la escena no lleva.
+func TestModeloDetalleDeTablas(t *testing.T) {
+	const fuente = `Table clientes {
+  id integer [pk, increment]
+  nombre varchar(80) [not null, note: 'Nombre legal']
+  pais char(2) [default: 'ES']
+  correo varchar [unique]
+  indexes {
+    (nombre, pais) [name: 'ix_nombre']
+  }
+}
+`
+	s, doc := documentoDBML(t, fuente)
+	got, err := s.DetalleTablas(DocumentoRevisionDTO{DocumentoID: doc.ID, Revision: revision(1)})
+	if err != nil || len(got) != 1 {
+		t.Fatalf("detalle = %+v %v", got, err)
+	}
+	c := got[0]
+	if c.ID != "tabla:public.clientes" || len(c.Columnas) != 4 || len(c.Indices) != 1 || c.Indices[0].Nombre != "ix_nombre" {
+		t.Fatalf("tabla = %+v", c)
+	}
+	id, nombre, pais, correo := c.Columnas[0], c.Columnas[1], c.Columnas[2], c.Columnas[3]
+	if !id.PK || id.Nulable || !id.Incremento || id.Tipo != "integer" {
+		t.Errorf("id = %+v", id)
+	}
+	if nombre.Nulable || nombre.Tipo != "varchar(80)" || nombre.Nota != "Nombre legal" {
+		t.Errorf("nombre = %+v", nombre)
+	}
+	if !pais.Nulable || pais.Predeterminado != "ES" || !correo.Unica {
+		t.Errorf("pais/correo = %+v %+v", pais, correo)
+	}
+	if _, err = s.DetalleTablas(DocumentoRevisionDTO{DocumentoID: doc.ID, Revision: revision(0)}); !validation.Es(err, documents.CodigoRevisionObsoleta) {
+		t.Fatalf("revisión obsoleta: %v", err)
+	}
+}

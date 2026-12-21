@@ -18,12 +18,44 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * AbrirVista devuelve la vista guardada tal como se aceptó.
+ */
+export function AbrirVista(x: $models.VistaRefDTO): $CancellablePromise<$models.VistaGuardadaDTO> {
+    return $Call.ByID(1751235215, x);
+}
+
+/**
+ * AceptarDiferenciasVista incorpora a una vista dinámica la composición
+ * actual de su exploración. La estática no tiene diferencias que aceptar.
+ */
+export function AceptarDiferenciasVista(x: $models.VistaRefDTO): $CancellablePromise<$models.VistaGuardadaDTO> {
+    return $Call.ByID(2345838214, x);
+}
+
+/**
  * DecidirSugerencia acepta, rechaza u oculta una sugerencia de la última
  * consulta. Aceptar crea una relación lógica, nunca una clave foránea ni una
  * migración, y no cambia la fuente (RF-055).
  */
 export function DecidirSugerencia(x: $models.DecisionSugerenciaDTO): $CancellablePromise<$models.SugerenciaDTO> {
     return $Call.ByID(1575001700, x);
+}
+
+/**
+ * DetalleTablas devuelve tipos, nulabilidad, claves, valores predeterminados,
+ * comentarios e índices de cada tabla de la revisión vigente. Una fuente que
+ * no compila no tiene detalle.
+ */
+export function DetalleTablas(x: $models.DocumentoRevisionDTO): $CancellablePromise<$models.TablaDetalleDTO[] | null> {
+    return $Call.ByID(3416557156, x);
+}
+
+/**
+ * DiferenciasVista propone las altas y bajas de una vista dinámica antes de
+ * incorporarlas. En una estática nunca hay diferencias (CA-055e).
+ */
+export function DiferenciasVista(x: $models.VistaRefDTO): $CancellablePromise<$models.DiferenciasVistaDTO> {
+    return $Call.ByID(2558213070, x);
 }
 
 /**
@@ -35,9 +67,33 @@ export function Explorar(x: $models.ExploracionDTO): $CancellablePromise<$models
 }
 
 /**
+ * GuardarVista guarda una exploración como vista estática o dinámica en
+ * vistas/<id>.json y la anota en el manifiesto. No toca la fuente (RF-055c).
+ */
+export function GuardarVista(x: $models.VistaGuardadaDTO): $CancellablePromise<$models.VistaGuardadaIDDTO> {
+    return $Call.ByID(3714097297, x);
+}
+
+/**
+ * RelacionesLogicas devuelve las relaciones lógicas aceptadas del documento,
+ * para dibujarlas con trazo discontinuo (RF-055).
+ */
+export function RelacionesLogicas(x: $models.DocumentoRevisionDTO): $CancellablePromise<$models.RelacionLogicaDTO[] | null> {
+    return $Call.ByID(3363624945, x);
+}
+
+/**
  * Sugerencias devuelve las sugerencias de la revisión vigente con el estado
  * decidido; las aceptadas ya son relaciones lógicas y no aparecen.
  */
 export function Sugerencias(x: $models.DocumentoRevisionDTO): $CancellablePromise<$models.SugerenciaDTO[] | null> {
     return $Call.ByID(473746171, x);
+}
+
+/**
+ * Vistas lista las vistas guardadas del documento. Las ilegibles no se
+ * listan ni se tocan.
+ */
+export function Vistas(x: $models.DocumentoRevisionDTO): $CancellablePromise<$models.VistaResumenDTO[] | null> {
+    return $Call.ByID(1946311776, x);
 }

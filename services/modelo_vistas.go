@@ -1,12 +1,14 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"sort"
 
+	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/ids"
 	"diagramas/internal/models"
@@ -571,4 +573,80 @@ func (s *ModeloService) AceptarDiferenciasVista(x VistaRefDTO) (VistaGuardadaDTO
 		return VistaGuardadaDTO{}, err
 	}
 	return deVista(v), nil
+}
+
+// ---- detalle de tablas (RF-054) ----
+
+// ColumnaDetalleDTO es el detalle de una columna para los niveles completo y
+// detallado.
+type ColumnaDetalleDTO struct {
+	ID             string `json:"id"`
+	Nombre         string `json:"nombre"`
+	Tipo           string `json:"tipo"`
+	Nulable        bool   `json:"nulable"`
+	PK             bool   `json:"pk"`
+	Unica          bool   `json:"unica"`
+	Incremento     bool   `json:"incremento"`
+	Predeterminado string `json:"predeterminado,omitempty"`
+	Nota           string `json:"nota,omitempty"`
+}
+
+// IndiceDetalleDTO es un índice de una tabla.
+type IndiceDetalleDTO struct {
+	Nombre   string   `json:"nombre"`
+	Columnas []string `json:"columnas"`
+	Unico    bool     `json:"unico"`
+	PK       bool     `json:"pk"`
+}
+
+// TablaDetalleDTO reúne lo que la escena no lleva de una tabla.
+type TablaDetalleDTO struct {
+	ID       string              `json:"id"`
+	Nota     string              `json:"nota,omitempty"`
+	Columnas []ColumnaDetalleDTO `json:"columnas"`
+	Indices  []IndiceDetalleDTO  `json:"indices"`
+}
+
+// DetalleTablas devuelve tipos, nulabilidad, claves, valores predeterminados,
+// comentarios e índices de cada tabla de la revisión vigente. Una fuente que
+// no compila no tiene detalle.
+func (s *ModeloService) DetalleTablas(x DocumentoRevisionDTO) ([]TablaDetalleDTO, error) {
+	if s.an == nil {
+		return nil, validation.Nuevo(diagrams.CodigoLenguajeNoAdmitido, map[string]string{"lenguaje": string(diagrams.LenguajeDBML)})
+	}
+	if err := s.revisionVigente(x.DocumentoID, x.Revision); err != nil {
+		return nil, err
+	}
+	texto, _ := s.n.docs.Texto(x.DocumentoID)
+	ctx, cancelar := context.WithTimeout(context.Background(), tiempoModelo)
+	defer cancelar()
+	m, _, err := s.an.Analizar(ctx, texto)
+	if err != nil {
+		return nil, err
+	}
+	out := []TablaDetalleDTO{}
+	if m == nil {
+		return out, nil
+	}
+	for _, t := range m.Tablas {
+		d := TablaDetalleDTO{ID: string(t.ID), Columnas: []ColumnaDetalleDTO{}, Indices: []IndiceDetalleDTO{}}
+		if t.Nota != nil {
+			d.Nota = *t.Nota
+		}
+		for _, c := range t.Columnas {
+			k := ColumnaDetalleDTO{ID: string(c.ID), Nombre: c.Nombre, Tipo: c.Tipo, Nulable: c.Nulable, PK: c.PK, Unica: c.Unica, Incremento: c.Incremento}
+			if c.Predeterminado != nil {
+				k.Predeterminado = c.Predeterminado.Valor
+			}
+			if c.Nota != nil {
+				k.Nota = *c.Nota
+			}
+			d.Columnas = append(d.Columnas, k)
+		}
+		for _, i := range t.Indices {
+			d.Indices = append(d.Indices, IndiceDetalleDTO{Nombre: i.Nombre, Columnas: slices.Clone(i.Columnas), Unico: i.Unico, PK: i.PK})
+		}
+		out = append(out, d)
+	}
+	return out, nil
 }
