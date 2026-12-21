@@ -33,6 +33,19 @@ type Operacion struct {
 	// DependenciasDesconocidas indica que no se pudieron determinar todas
 	// las dependencias (rutinas, desencadenantes, vistas opacas).
 	DependenciasDesconocidas bool
+
+	// Campos de riesgo y emisión (T006 a T010).
+	Riesgo         Riesgo
+	Reversibilidad Reversibilidad
+	Destructiva    bool
+	Detalle        Detalle
+	// Bloqueo no vacío indica que la operación no se puede aplicar sola
+	// (tipo sin verificar o sin correspondencia): va a revisión manual y la
+	// persona no puede autorizarla desde la aplicación.
+	Bloqueo string
+	// Decision no vacía indica que exige una decisión explícita de la
+	// persona (pérdida o ambigüedad); sin ella va a revisión manual.
+	Decision string
 }
 
 // MotivoRevision explica por qué una operación va al archivo de revisión manual.
