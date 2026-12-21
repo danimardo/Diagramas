@@ -100,6 +100,7 @@ Las 4 filas nuevas de pares y las 4 de `sin-correspondencia` salen de dividir la
 **Siguen `sin verificar` (la página no lo dice o no se pudo localizar)**
 
 - **SQL Server, DDL transaccional** salvo `CREATE/ALTER DATABASE` y `RESUMABLE`: la página «Transactions (Transact-SQL)» y la de sentencias no contienen una lista de sentencias excluidas de una transacción; la única lista localizada es de SQL Server 2005 a 2008 R2, que no cubre las versiones 2017 a 2025. Se mantiene el aviso y la recomendación de comprobarlo en una base desechable.
+  - **Actualización (21-12-2026):** en SQL Server 2022 (16.0.4335.5, RTM, Developer) se comprobó con el arnés `tests/bases` que las 16 operaciones DDL de tabla, columna, índice y restricciones que genera la aplicación admiten `BEGIN TRANSACTION … ROLLBACK` con el catálogo intacto. Es evidencia propia y de una sola versión: hay una fila nueva `SQL Server,2022` (`EV-MSSQL-2022`); vistas, procedimientos y desencadenantes y las versiones 2017 a 2025 siguen `sin verificar`.
 - **MariaDB**: `BINARY(M)` y `VARBINARY(M)` (la página no da el rango de M), `TINYBLOB`, `MEDIUMBLOB`, `LONGBLOB`, `ENUM`, `SET`, `SEQUENCE` y geométricos. `BLOB` consta en 65.535 bytes.
 - **SQLite**: «UUID y otros nombres declarados».
 - **PostgreSQL**: `bytea` (la página no da el máximo), los tipos específicos y las dos filas de DDL que citan la wiki.

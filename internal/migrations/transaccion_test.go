@@ -48,7 +48,9 @@ func TestCapacidadPorMotor(t *testing.T) {
 		{sql.PostgreSQL, "14", OpCrearIndice, "", false}, // fuera de las versiones de la tabla
 		{sql.MySQL, "8.4", OpCrearTabla, CapNo, true},
 		{sql.MariaDB, "11.4", OpAnadirColumna, CapNo, true},
-		{sql.SQLServer, "2022", OpAnadirColumna, CapSi, false},
+		{sql.SQLServer, "2022", OpAnadirColumna, CapSi, true},
+		{sql.SQLServer, "2019", OpAnadirColumna, CapSi, false},
+		{sql.SQLServer, "2022", OpCrearVista, CapParcial, false},
 		{sql.SQLite, "3.54.1", OpCrearTabla, CapSi, false},
 	}
 	for _, c := range casos {

@@ -100,6 +100,7 @@ FUENTES = [
     ("SL-VACUUM", SL + "lang_vacuum.html", V_SL),
     ("SL-PRAGMA", SL + "pragma.html", V_SL),
     ("SL-JSON", SL + "json1.html", "SQLite 3.38.0 en adelante (funciones JSON integradas); JSONB desde 3.45.0"),
+    ("EV-MSSQL-2022", "tests/bases/transaccion_sqlserver_test.go", "Evidencia propia: SQL Server 16.0.4335.5 (2022, RTM, Developer) en la base desechable del arnés, 21-12-2026; no es documentación del fabricante"),
 ]
 
 V, S = "verificado", "sin verificar"
