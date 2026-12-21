@@ -36,6 +36,7 @@ export function crearPuertosDistribucionWails(): PuertosDistribucion {
     actualizacion: {
       estado: () => llamar(ActualizacionService.Estado(), c.estadoActualizacionDTO),
       alCambiar: (cb) => oir(ActualizacionEstado, c.estadoActualizacionDTO, cb),
+      avisoRestauracion: () => llamar(ActualizacionService.AvisoRestauracion(), c.avisoRestauracionDTO),
       buscar: () => llamar(ActualizacionService.Buscar(), null),
       descargar: () => llamar(ActualizacionService.Descargar(), null),
       cancelar: () => llamar(ActualizacionService.Cancelar(), null),

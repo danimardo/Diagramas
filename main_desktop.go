@@ -147,6 +147,7 @@ func conectarActualizador(app *application.App, d *services.Dependencias) {
 	var rec *updates.Recuperador
 	if errExe == nil {
 		rec = verificarArranqueTrasActualizar(app, d.DatosInstalacion)
+		d.Recuperador = rec
 	}
 	clave, err := parsearClave(claveActualizador)
 	if err != nil || urlActualizaciones == "" || errExe != nil {

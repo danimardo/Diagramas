@@ -13,6 +13,7 @@ const (
 	EventoPolAceptada     = "POL-ACEPTADA"
 	EventoPolRechazada    = "POL-RECHAZADA"
 	EventoActEstado       = "ACT-ESTADO"
+	EventoActRestauracion = "ACT-RESTAURACION"
 	EventoDiaPaquete      = "DIA-PAQUETE-GENERADO"
 	EventoArrProcesoEnUso = "ARR-PROCESO-EN-USO-NO-REGISTRADO"
 )
@@ -23,6 +24,7 @@ func init() {
 		EventoPolAceptada:     {Nivel: slog.LevelInfo, Campos: []string{"origen", "modo"}},
 		EventoPolRechazada:    {Nivel: slog.LevelWarn, Campos: []string{"origen", "motivo"}},
 		EventoActEstado:       {Nivel: slog.LevelInfo, Campos: []string{"estado", "version", "motivo"}},
+		EventoActRestauracion: {Nivel: slog.LevelWarn, Campos: []string{"fallida", "restaurada"}},
 		EventoDiaPaquete:      {Nivel: slog.LevelInfo, Campos: []string{"archivos"}},
 		EventoArrProcesoEnUso: {Nivel: slog.LevelWarn, Campos: []string{"motivo"}},
 	}); err != nil {

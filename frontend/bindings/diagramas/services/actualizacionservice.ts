@@ -16,6 +16,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * AvisoRestauracion lo da UNA sola vez: tras leerlo se borra. La interfaz lo
+ * pide al arrancar y lo muestra sin bloquear nada.
+ */
+export function AvisoRestauracion(): $CancellablePromise<$models.AvisoRestauracionDTO> {
+    return $Call.ByID(3450612401);
+}
+
+/**
  * Buscar es «Buscar actualizaciones»: reinicia el contador de intentos.
  */
 export function Buscar(): $CancellablePromise<void> {

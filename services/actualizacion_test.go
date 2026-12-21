@@ -2,10 +2,12 @@ package services
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"diagramas/internal/inuse"
 	winplat "diagramas/internal/platform/windows"
@@ -117,5 +119,42 @@ func TestActualizacionPreferencias(t *testing.T) {
 	}
 	if _, err := s.FijarPreferencias(PreferenciasActualizacionDTO{Canal: "nocturno"}); err == nil {
 		t.Fatal("canal no admitido")
+	}
+}
+
+// T026: tras restaurar la versión anterior, la interfaz recibe un aviso una
+// sola vez y queda en el registro; sin restauración no hay aviso.
+func TestAvisoDeRestauracionSeDaUnaSolaVez(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "Diagramas.exe")
+	if err := os.WriteFile(exe, []byte("V1"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ahora := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	rec := &updates.Recuperador{Dir: filepath.Join(dir, "datos", "actualizacion"), Ahora: func() time.Time { return ahora }}
+	s := NuevoActualizacion(&Dependencias{Version: "1.0.0", Recuperador: rec})
+	if a := s.AvisoRestauracion(); a.Hay {
+		t.Fatalf("sin restauración no hay aviso: %+v", a)
+	}
+	if err := rec.Preparar(exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(exe, []byte("V2 ROTA"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ahora = ahora.Add(updates.PlazoArranque + time.Second)
+	if res, err := rec.Evaluar("1.1.0"); err != nil || res != updates.Restaurado {
+		t.Fatalf("%v %v", res, err)
+	}
+	a := s.AvisoRestauracion()
+	if !a.Hay || a.VersionFallida != "1.1.0" || a.VersionRestaurada != "1.0.0" {
+		t.Fatalf("aviso %+v", a)
+	}
+	if a = s.AvisoRestauracion(); a.Hay {
+		t.Fatalf("el aviso solo se da una vez: %+v", a)
+	}
+	// Sin recuperador (no se localizó el ejecutable) tampoco hay aviso.
+	if a = NuevoActualizacion(&Dependencias{}).AvisoRestauracion(); a.Hay {
+		t.Fatal("sin recuperador no hay aviso")
 	}
 }

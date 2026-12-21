@@ -43,8 +43,26 @@ tasks:
     cmds:
       - go run ./build/version set "{{.VERSION}}" {{if .PUBLICADA}}--publicada "{{.PUBLICADA}}"{{end}}
 
+  claves:generar:
+    summary: RESERVA HUMANA (016 T001 y T027). Lo ejecuta el promotor, no un agente. Genera los dos pares Ed25519 separados (política y actualizador) en CARPETA=<carpeta fuera de Git>; se niega a escribir en un repositorio o sobre claves existentes, restringe los archivos privados al usuario y muestra solo las claves públicas.
+    preconditions:
+      - sh: test -n "{{.CARPETA}}"
+        msg: Falta CARPETA=<carpeta fuera de cualquier repositorio Git>
+    cmds:
+      - go run ./cmd/diagramas-claves generar --carpeta "{{.CARPETA}}"
+
+  claves:firmar-politica:
+    summary: RESERVA HUMANA. Firma una política con la clave privada de la política. Variables, CLAVE=<politica.key>, POLITICA=<diagramas-policy.json>; escribe diagramas-policy.json.sig.
+    cmds:
+      - go run ./cmd/diagramas-claves firmar-politica --clave "{{.CLAVE}}" --politica "{{.POLITICA}}"
+
+  claves:comprobar:
+    summary: Comprueba que unas claves públicas pueden ir en un binario de producción (ninguna de prueba, ninguna repetida entre roles). Variables, CLAVES_POLITICA=<id:base64[,id:base64]>, CLAVE_ACTUALIZADOR=<base64>.
+    cmds:
+      - go run ./cmd/diagramas-claves comprobar-produccion --politica "{{.CLAVES_POLITICA}}" --actualizador "{{.CLAVE_ACTUALIZADOR}}"
+
   instalador:
-    summary: Compila el instalador NSIS por usuario (016 T012) con makensis; NO lo ejecuta ni lo publica. Variables, NSIS=<makensis.exe> (por defecto el de PATH), POLITICA=<carpeta con diagramas-policy.json y .sig>, NODE=<node.exe oficial que se incluye>, PUBLICADA=<archivo>.
+    summary: Compila el instalador NSIS por usuario (016 T012) con makensis; NO lo ejecuta ni lo publica. Variables, NSIS=<makensis.exe> (por defecto el de PATH), POLITICA=<carpeta con diagramas-policy.json y .sig>, NODE=<node.exe oficial que se incluye>, PUBLICADA=<archivo>, y para incrustar las claves públicas y direcciones, CLAVES_POLITICA=<id:base64[,id:base64]>, CLAVE_ACTUALIZADOR=<base64>, URL_POLITICA y URL_ACTUALIZACIONES (con @platform@, @arch@ y @channel@ para los marcadores de plataforma, arquitectura y canal). Las claves se comprueban antes; las de prueba se rechazan.
     deps: [motores:js, licencias, frontend:dist]
     vars:
       VERSION:
@@ -53,9 +71,11 @@ tasks:
       ORIGEN: '{{joinPath .ROOT_DIR ".task" "instalador"}}'
     cmds:
       - task: version:check
+      - task: claves:comprobar
+        vars: {CLAVES_POLITICA: '{{.CLAVES_POLITICA}}', CLAVE_ACTUALIZADOR: '{{.CLAVE_ACTUALIZADOR}}'}
       - cmd: mkdir -p "{{.ORIGEN}}" && mkdir -p bin && cp "{{.NODE}}" "{{.ORIGEN}}/node.exe"
-      - go build -tags production -ldflags "-H windowsgui" -o "{{.ORIGEN}}/Diagramas.exe" .
-      - go build -tags production -o "{{.ORIGEN}}/diagramas-cli.exe" ./cmd/diagramas-cli
+      - go build -tags production -ldflags "-H windowsgui -X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.claveActualizador={{.CLAVE_ACTUALIZADOR}} -X main.urlPolitica={{.URL_POLITICA}} -X main.urlActualizaciones={{.URL_ACTUALIZACIONES | replace "@platform@" "{{platform}}" | replace "@arch@" "{{arch}}" | replace "@channel@" "{{channel}}"}}" -o "{{.ORIGEN}}/Diagramas.exe" .
+      - go build -tags production -ldflags "-X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.urlPolitica={{.URL_POLITICA}}" -o "{{.ORIGEN}}/diagramas-cli.exe" ./cmd/diagramas-cli
       - cmd: >-
           "{{.NSIS}}" -V2 -WX -DVERSION={{.VERSION}} "-DORIGEN={{.ORIGEN}}"
           "-DSALIDA={{joinPath .ROOT_DIR "bin" (printf "diagramas-%s-instalador.exe" .VERSION)}}"
@@ -211,7 +231,7 @@ tasks:
     summary: Pruebas de Go fuera de internal/ y services/ que no necesitan la server build ni Docker (integración, CLI con el binario real, tokens, generador, versión e instalador).
     deps: [frontend:dist, motores:js, licencias]
     cmds:
-      - go test -count=1 -timeout 15m ./tests/integracion/... ./tests/cli/... ./tests/tokens/... ./tests/rendimiento/... ./build/... ./cmd/...
+      - go test -count=1 -timeout 15m ./tests/integracion/... ./tests/cli/... ./tests/tokens/... ./tests/rendimiento/... ./tests/instalador/... ./build/... ./cmd/...
 
   verify:paquete:
     summary: Comprueba que el binario de escritorio no contiene el modo servidor.

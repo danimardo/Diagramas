@@ -14,6 +14,9 @@ import (
 var version = "0.1.0"
 
 func main() {
+	if codigo, atendida := instaladorPathSiSePide(os.Args[1:], os.Stdout, os.Stderr); atendida {
+		os.Exit(codigo)
+	}
 	ctx, parar := signal.NotifyContext(context.Background(), os.Interrupt)
 	env, cerrar := entorno()
 	codigo := cli.Ejecutar(ctx, os.Args[1:], env)

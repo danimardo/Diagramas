@@ -145,3 +145,62 @@ describe("Actualización (UI-DEC-016, UI-TEST-060)", () => {
     expect(estadoActualizacionDTO.parse({ ...estadoActualizacion(), bloqueos: null }).bloqueos).toEqual([]);
   });
 });
+
+describe("Aviso de restauración (016 T026)", () => {
+  it("avisa una sola vez, sin bloquear, con las versiones y se puede cerrar", async () => {
+    const d = crearDoblesDistribucion();
+    d.restauracion = { hay: true, versionFallida: "0.3.0", versionRestaurada: "0.2.0" };
+    const est = new EstadoDistribucion(d.puertos);
+    const liberar = est.conectar();
+    render(Proveedor, { props: { componente: AvisosActualizacion, props: { estado: est } } });
+    expect(await screen.findByText(t["act.restaurado.titulo"])).toBeTruthy();
+    const texto = t["act.restaurado.texto"].replace("{fallida}", "0.3.0").replace("{restaurada}", "0.2.0");
+    expect(screen.getByText(texto)).toBeTruthy();
+    // No es modal: no hay diálogo ni se interrumpe la interfaz.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: t["act.restaurado.cerrar"] }));
+    expect(screen.queryByText(t["act.restaurado.titulo"])).toBeNull();
+    // Se pidió una vez; un segundo arranque no lo repite.
+    expect(d.peticionesRestauracion).toBe(1);
+    liberar();
+    const est2 = new EstadoDistribucion(d.puertos);
+    const liberar2 = est2.conectar();
+    render(Proveedor, { props: { componente: AvisosActualizacion, props: { estado: est2 } } });
+    await waitFor(() => expect(d.peticionesRestauracion).toBe(2));
+    expect(screen.queryByText(t["act.restaurado.titulo"])).toBeNull();
+    liberar2();
+  });
+
+  it("sin restauración no muestra nada", async () => {
+    const d = crearDoblesDistribucion();
+    const est = new EstadoDistribucion(d.puertos);
+    const liberar = est.conectar();
+    render(Proveedor, { props: { componente: AvisosActualizacion, props: { estado: est } } });
+    await waitFor(() => expect(d.peticionesRestauracion).toBe(1));
+    expect(screen.queryByText(t["act.restaurado.titulo"])).toBeNull();
+    liberar();
+  });
+
+  it("un fallo al pedir el aviso no rompe la interfaz", async () => {
+    const d = crearDoblesDistribucion();
+    d.puertos.actualizacion.avisoRestauracion = () => Promise.reject(new Error("sin servicio"));
+    const est = new EstadoDistribucion(d.puertos);
+    const liberar = est.conectar();
+    render(Proveedor, { props: { componente: AvisosActualizacion, props: { estado: est } } });
+    d.emitirActualizacion(estadoActualizacion({ estado: "fallo", error: "ACT-RED" }));
+    expect(await screen.findByText(t["act.red"])).toBeTruthy();
+    liberar();
+  });
+
+  it("los cuatro idiomas tienen el aviso con sus marcadores", () => {
+    for (const idioma of ["es", "en", "fr", "pt"] as const) {
+      const c = CATALOGOS[idioma];
+      expect(c["act.restaurado.titulo"].length).toBeGreaterThan(5);
+      expect(c["act.restaurado.texto"]).toContain("{fallida}");
+      expect(c["act.restaurado.texto"]).toContain("{restaurada}");
+      expect(c["act.restaurado.cerrar"].length).toBeGreaterThan(2);
+    }
+    expect(CATALOGOS.en["act.restaurado.titulo"]).not.toBe(CATALOGOS.es["act.restaurado.titulo"]);
+  });
+});

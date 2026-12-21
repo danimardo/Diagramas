@@ -82,3 +82,11 @@ export const estadoActualizacionDTO = z.strictObject({
   automatica: z.boolean(),
 });
 export type EstadoActualizacion = z.infer<typeof estadoActualizacionDTO>;
+
+/** Aviso de que se volvió a la versión anterior (T026); Go lo da una sola vez. */
+export const avisoRestauracionDTO = z.strictObject({
+  hay: z.boolean(),
+  versionFallida: texto(64).optional(),
+  versionRestaurada: texto(64).optional(),
+});
+export type AvisoRestauracion = z.infer<typeof avisoRestauracionDTO>;

@@ -278,6 +278,16 @@ export interface AvisoPoliticaDTO {
 }
 
 /**
+ * AvisoRestauracionDTO es el aviso de que se volvió a la versión anterior
+ * porque la nueva no llegó a arrancar bien (T026). No lleva nada del usuario.
+ */
+export interface AvisoRestauracionDTO {
+    "hay": boolean;
+    "versionFallida"?: string;
+    "versionRestaurada"?: string;
+}
+
+/**
  * BloqueadaSimDTO es una operación bloqueada por depender de una con error.
  */
 export interface BloqueadaSimDTO {
