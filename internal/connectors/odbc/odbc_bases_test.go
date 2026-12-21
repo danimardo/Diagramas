@@ -43,6 +43,12 @@ func probar(t *testing.T, b *bases.Base, controlador string, filtro string, sent
 		Filtro:   connectors.Filtro{Esquemas: []string{filtro}},
 		Esperado: []string{filtro + ".cliente", filtro + ".pedido", filtro + ".v_pedidos"},
 	})
+	for _, parte := range []string{connectors.ParteRutinas, connectors.ParteTriggers, connectors.ParteSecuencias,
+		connectors.ParteMaterializadas, connectors.ParteDependencias, connectors.ParteDefiniciones} {
+		if !slices.Contains(cat.PartesNoLeidas, connectors.ParteNoLeida{Parte: parte, Motivo: connectors.MotivoNoSoportado}) {
+			t.Errorf("%s debería ser no soportada en ODBC: %v", parte, cat.PartesNoLeidas)
+		}
+	}
 	var pedido *connectors.Objeto
 	for i := range cat.Objetos {
 		if cat.Objetos[i].Nombre == "pedido" {

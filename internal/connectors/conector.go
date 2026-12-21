@@ -280,14 +280,64 @@ type Indice struct {
 	Columnas []string
 }
 
-// Objeto del catálogo.
+// Objeto del catálogo. Materializada marca una vista materializada.
+// Definicion es el texto de la vista: solo vive en memoria durante la
+// lectura (RF-058) y vacío si el motor no la entregó.
 type Objeto struct {
 	Esquema       string
 	Nombre        string
 	Tipo          TipoObjeto
+	Materializada bool
+	Definicion    string
 	Columnas      []Columna
 	Restricciones []Restriccion
 	Indices       []Indice
+}
+
+// Rutina es un procedimiento o una función almacenados (014, D-EJ-04).
+type Rutina struct {
+	Esquema    string
+	Nombre     string
+	Funcion    bool
+	Definicion string
+}
+
+// Trigger de una tabla o vista.
+type Trigger struct {
+	Esquema    string
+	Nombre     string
+	Tabla      string
+	Definicion string
+}
+
+// Secuencia independiente de una tabla.
+type Secuencia struct {
+	Esquema string
+	Nombre  string
+}
+
+// Categorías de Referencia. RefObjeto es una tabla o vista sin precisar
+// (la dependencia no distingue), RefVista una vista, RefRutina una rutina
+// y RefTrigger un trigger.
+const (
+	RefObjeto  = "objeto"
+	RefVista   = "vista"
+	RefRutina  = "rutina"
+	RefTrigger = "trigger"
+)
+
+// Referencia identifica un objeto del catálogo por categoría, esquema y
+// nombre.
+type Referencia struct {
+	Categoria string
+	Esquema   string
+	Nombre    string
+}
+
+// Dependencia declarada por el catálogo: Origen depende de Destino.
+type Dependencia struct {
+	Origen  Referencia
+	Destino Referencia
 }
 
 // ParteNoLeida describe una parte del catálogo que no se pudo leer. Un
@@ -301,12 +351,38 @@ type ParteNoLeida struct {
 // MotivoTope indica que se alcanzó un tope de VAL-003.
 const MotivoTope = "tope"
 
+// MotivoNoSoportado indica que el motor no ofrece esa parte: no es un
+// permiso ni un fallo y nunca produce bajas (RF-056, «según soporte»).
+const MotivoNoSoportado = "no-soportado"
+
+// Partes del catálogo de la ampliación de 013 (contracts/consultas.md, D-EJ-04).
+const (
+	ParteRutinas        = "rutinas"
+	ParteTriggers       = "triggers"
+	ParteSecuencias     = "secuencias"
+	ParteMaterializadas = "vistas-materializadas"
+	ParteDependencias   = "dependencias"
+	ParteDefiniciones   = "definiciones"
+)
+
+// MaxDefinicionBytes es el tope de una definición (VAL-003): una mayor se
+// omite y la parte «definiciones» queda no leída por tope.
+const MaxDefinicionBytes = 1 << 20
+
 // Catalogo es el modelo común entregado a 014.
 type Catalogo struct {
 	Motor          Motor
 	Version        string
 	Objetos        []Objeto
+	Rutinas        []Rutina
+	Triggers       []Trigger
+	Secuencias     []Secuencia
+	Dependencias   []Dependencia
 	PartesNoLeidas []ParteNoLeida
+	// Ampliado indica que el conector aplica la ampliación de consultas
+	// (contracts/consultas.md v3): las partes que no ofrece figuran como
+	// `no-soportado` y el resto se lee. Sin él, solo hay tablas y vistas.
+	Ampliado bool
 }
 
 // Topes del catálogo leído (VAL-003): los de 006 para tablas.
@@ -326,11 +402,13 @@ type Armador struct {
 	elementos  int
 	topeObjeto bool
 	topeTotal  bool
+	topeAmpl   map[string]bool
+	sinDef     bool
 }
 
 // NuevoArmador crea un armador.
 func NuevoArmador(m Motor, version string, f Filtro) *Armador {
-	return &Armador{cat: Catalogo{Motor: m, Version: version}, filtro: f, objetos: map[string]*Objeto{}}
+	return &Armador{cat: Catalogo{Motor: m, Version: version}, filtro: f, objetos: map[string]*Objeto{}, topeAmpl: map[string]bool{}}
 }
 
 func clave(esquema, nombre string) string { return esquema + "\x00" + nombre }
@@ -444,9 +522,102 @@ func (a *Armador) NoLeida(parte string, motivo Clase) {
 	a.cat.PartesNoLeidas = append(a.cat.PartesNoLeidas, ParteNoLeida{Parte: parte, Motivo: string(motivo)})
 }
 
+// Motor devuelve el motor del catálogo que se arma.
+func (a *Armador) Motor() Motor { return a.cat.Motor }
+
+// definicion devuelve el texto si cabe en el tope; si no, lo omite y lo anota.
+func (a *Armador) definicion(texto string) string {
+	if len(texto) > MaxDefinicionBytes {
+		a.topeAmpl[ParteDefiniciones] = true
+		return ""
+	}
+	return texto
+}
+
+// Definicion guarda en memoria el texto de una vista ya registrada. Un
+// texto vacío indica que el motor no lo entregó (falta de permiso).
+func (a *Armador) Definicion(esquema, nombre, texto string, valido bool) {
+	o := a.objeto(esquema, nombre)
+	if o == nil {
+		return
+	}
+	if !valido || texto == "" {
+		a.sinDef = true
+		return
+	}
+	o.Definicion = a.definicion(texto)
+}
+
+// Materializada marca una vista como materializada.
+func (a *Armador) Materializada(esquema, nombre string) {
+	if o := a.objeto(esquema, nombre); o != nil {
+		o.Materializada = true
+	}
+}
+
+func (a *Armador) admitir(parte string, n int) bool {
+	if parte != ParteDependencias && n >= MaxObjetos {
+		a.topeAmpl[parte] = true
+		return false
+	}
+	return a.contar()
+}
+
+// Rutina registra un procedimiento o una función.
+func (a *Armador) Rutina(r Rutina, definicionValida bool) {
+	if !a.filtro.Incluye(r.Esquema) || !a.admitir(ParteRutinas, len(a.cat.Rutinas)) {
+		return
+	}
+	if definicionValida && r.Definicion != "" {
+		r.Definicion = a.definicion(r.Definicion)
+	} else {
+		r.Definicion = ""
+		a.sinDef = true
+	}
+	a.cat.Rutinas = append(a.cat.Rutinas, r)
+}
+
+// Trigger registra un trigger.
+func (a *Armador) Trigger(t Trigger, definicionValida bool) {
+	if !a.filtro.Incluye(t.Esquema) || !a.admitir(ParteTriggers, len(a.cat.Triggers)) {
+		return
+	}
+	if definicionValida && t.Definicion != "" {
+		t.Definicion = a.definicion(t.Definicion)
+	} else {
+		t.Definicion = ""
+		a.sinDef = true
+	}
+	a.cat.Triggers = append(a.cat.Triggers, t)
+}
+
+// Secuencia registra una secuencia.
+func (a *Armador) Secuencia(s Secuencia) {
+	if !a.filtro.Incluye(s.Esquema) || !a.admitir(ParteSecuencias, len(a.cat.Secuencias)) {
+		return
+	}
+	a.cat.Secuencias = append(a.cat.Secuencias, s)
+}
+
+// Dependencia registra una dependencia declarada. Se ignora si alguno de
+// sus extremos está fuera del filtro.
+func (a *Armador) Dependencia(d Dependencia) {
+	if !a.filtro.Incluye(d.Origen.Esquema) || !a.filtro.Incluye(d.Destino.Esquema) ||
+		!a.admitir(ParteDependencias, len(a.cat.Dependencias)) {
+		return
+	}
+	a.cat.Dependencias = append(a.cat.Dependencias, d)
+}
+
+// NoSoportada anota una parte que el motor no ofrece.
+func (a *Armador) NoSoportada(parte string) {
+	a.cat.PartesNoLeidas = append(a.cat.PartesNoLeidas, ParteNoLeida{Parte: parte, Motivo: MotivoNoSoportado})
+}
+
 // Catalogo devuelve el resultado ordenado por esquema y nombre.
 func (a *Armador) Catalogo() Catalogo {
 	cat := a.cat
+	cat.Ampliado = true
 	claves := append([]string(nil), a.orden...)
 	sort.Strings(claves)
 	cat.Objetos = make([]Objeto, 0, len(claves))
@@ -456,6 +627,24 @@ func (a *Armador) Catalogo() Catalogo {
 		sort.SliceStable(o.Restricciones, func(i, j int) bool { return o.Restricciones[i].Nombre < o.Restricciones[j].Nombre })
 		sort.SliceStable(o.Indices, func(i, j int) bool { return o.Indices[i].Nombre < o.Indices[j].Nombre })
 		cat.Objetos = append(cat.Objetos, o)
+	}
+	sort.SliceStable(cat.Rutinas, func(i, j int) bool {
+		return clave(cat.Rutinas[i].Esquema, cat.Rutinas[i].Nombre) < clave(cat.Rutinas[j].Esquema, cat.Rutinas[j].Nombre)
+	})
+	sort.SliceStable(cat.Triggers, func(i, j int) bool {
+		x, y := cat.Triggers[i], cat.Triggers[j]
+		return clave(x.Esquema, x.Tabla+"\x00"+x.Nombre) < clave(y.Esquema, y.Tabla+"\x00"+y.Nombre)
+	})
+	sort.SliceStable(cat.Secuencias, func(i, j int) bool {
+		return clave(cat.Secuencias[i].Esquema, cat.Secuencias[i].Nombre) < clave(cat.Secuencias[j].Esquema, cat.Secuencias[j].Nombre)
+	})
+	for _, p := range []string{ParteRutinas, ParteTriggers, ParteSecuencias, ParteDependencias, ParteDefiniciones} {
+		if a.topeAmpl[p] {
+			cat.PartesNoLeidas = append(cat.PartesNoLeidas, ParteNoLeida{Parte: p, Motivo: MotivoTope})
+		}
+	}
+	if a.sinDef {
+		cat.PartesNoLeidas = append(cat.PartesNoLeidas, ParteNoLeida{Parte: ParteDefiniciones, Motivo: string(ClasePermisos)})
 	}
 	if a.topeObjeto {
 		cat.PartesNoLeidas = append(cat.PartesNoLeidas, ParteNoLeida{Parte: "objetos", Motivo: MotivoTope})

@@ -235,6 +235,12 @@ func Postgres(t *testing.T) *Base {
 			`CREATE TABLE ventas.pedido(id int NOT NULL, linea int NOT NULL, cliente_id int REFERENCES ventas.cliente(id) ON DELETE CASCADE, total numeric(10,2), PRIMARY KEY (id, linea))`,
 			`CREATE INDEX ix_pedido_cliente ON ventas.pedido(cliente_id, total)`,
 			`CREATE VIEW ventas.v_pedidos AS SELECT p.id, c.nombre FROM ventas.pedido p JOIN ventas.cliente c ON c.id = p.cliente_id`,
+			`CREATE MATERIALIZED VIEW ventas.mv_totales AS SELECT cliente_id, sum(total) AS total FROM ventas.pedido GROUP BY cliente_id`,
+			`CREATE FUNCTION ventas.doble(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x * 2'`,
+			`CREATE PROCEDURE ventas.limpiar() LANGUAGE sql AS 'SELECT 1'`,
+			`CREATE FUNCTION ventas.tg_auditar() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'`,
+			`CREATE TRIGGER tg_pedido BEFORE INSERT ON ventas.pedido FOR EACH ROW EXECUTE FUNCTION ventas.tg_auditar()`,
+			`CREATE SEQUENCE ventas.sec_pedido`,
 			`INSERT INTO ventas.cliente(id, nombre) VALUES (1, 'Ana')`,
 			`REVOKE CONNECT ON DATABASE prueba FROM PUBLIC`,
 			`CREATE ROLE escritor LOGIN PASSWORD '`+b.Escritor.Contrasena+`'`,
@@ -331,11 +337,17 @@ func mysqlComun(t *testing.T, motor, imagen string) *Base {
 		testcontainers.WithCmdArgs("--general-log=1", "--general-log-file=/tmp/general.log"))
 	b.esperar(t, "mysql", fmt.Sprintf("root:%s@tcp(%s:%d)/%s", b.admin.Contrasena, b.Host, b.Puerto, b.NombreBase))
 	bloquear := `ALTER USER 'bloqueado'@'%' ACCOUNT LOCK`
+	if motor == "mariadb" {
+		b.Ejecutar(t, `CREATE SEQUENCE prueba.sec_pedido`)
+	}
 	b.Ejecutar(t,
 		`CREATE TABLE prueba.cliente(id int PRIMARY KEY, nombre varchar(80) NOT NULL DEFAULT 'sin nombre', correo varchar(120) UNIQUE)`,
 		`CREATE TABLE prueba.pedido(id int NOT NULL, linea int NOT NULL, cliente_id int, total decimal(10,2), PRIMARY KEY (id, linea), CONSTRAINT fk_cliente FOREIGN KEY (cliente_id) REFERENCES prueba.cliente(id) ON DELETE CASCADE)`,
 		`CREATE INDEX ix_pedido_cliente ON prueba.pedido(cliente_id, total)`,
 		`CREATE VIEW prueba.v_pedidos AS SELECT p.id, c.nombre FROM prueba.pedido p JOIN prueba.cliente c ON c.id = p.cliente_id`,
+		`CREATE FUNCTION prueba.doble(x INT) RETURNS INT DETERMINISTIC RETURN x * 2`,
+		`CREATE PROCEDURE prueba.limpiar() SELECT 1`,
+		`CREATE TRIGGER prueba.tg_pedido BEFORE INSERT ON prueba.pedido FOR EACH ROW SET NEW.total = IFNULL(NEW.total, 0)`,
 		`INSERT INTO prueba.cliente(id, nombre) VALUES (1, 'Ana')`,
 		`CREATE USER 'escritor'@'%' IDENTIFIED BY '`+b.Escritor.Contrasena+`'`,
 		`GRANT ALL ON prueba.* TO 'escritor'@'%'`,
@@ -345,6 +357,10 @@ func mysqlComun(t *testing.T, motor, imagen string) *Base {
 		`CREATE USER 'bloqueado'@'%' IDENTIFIED BY '`+b.Bloqueado.Contrasena+`'`,
 		bloquear,
 	)
+	if motor == "mysql" {
+		// MySQL oculta el texto de las rutinas ajenas sin SHOW_ROUTINE.
+		b.Ejecutar(t, `GRANT SHOW_ROUTINE ON *.* TO 'escritor'@'%'`)
+	}
 	return b
 }
 
@@ -428,6 +444,10 @@ func SQLServer(t *testing.T) *Base {
 			`CREATE TABLE ventas.pedido(id int NOT NULL, linea int NOT NULL, cliente_id int, total decimal(10,2), CONSTRAINT pk_pedido PRIMARY KEY (id, linea), CONSTRAINT fk_cliente FOREIGN KEY (cliente_id) REFERENCES ventas.cliente(id) ON DELETE CASCADE)`,
 			`CREATE INDEX ix_pedido_cliente ON ventas.pedido(cliente_id, total)`,
 			`CREATE VIEW ventas.v_pedidos AS SELECT p.id, c.nombre FROM ventas.pedido p JOIN ventas.cliente c ON c.id = p.cliente_id`,
+			`CREATE FUNCTION ventas.doble(@x int) RETURNS int AS BEGIN RETURN @x * 2; END`,
+			`CREATE PROCEDURE ventas.limpiar AS SELECT 1 AS uno`,
+			`CREATE TRIGGER ventas.tg_pedido ON ventas.pedido AFTER INSERT AS BEGIN SET NOCOUNT ON; END`,
+			`CREATE SEQUENCE ventas.sec_pedido AS int START WITH 1`,
 			`INSERT INTO ventas.cliente(id, nombre) VALUES (1, N'Ana')`,
 			`CREATE USER escritor FOR LOGIN escritor`,
 			`ALTER ROLE db_owner ADD MEMBER escritor`,

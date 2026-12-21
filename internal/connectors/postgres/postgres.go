@@ -176,6 +176,9 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 			t = connectors.TipoVista
 		}
 		a.Objeto(esquema, nombre, t)
+		if tipo == "m" {
+			a.Materializada(esquema, nombre)
+		}
 		return nil
 	}); err != nil {
 		return err
@@ -217,7 +220,7 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 	}); err != nil {
 		return err
 	}
-	return connectors.Recorrer(ctx, c, connectors.PostgresIndices, func(f *sql.Rows) error {
+	if err := connectors.Recorrer(ctx, c, connectors.PostgresIndices, func(f *sql.Rows) error {
 		var esquema, tabla, indice, columna string
 		var unico bool
 		var pos int
@@ -225,6 +228,67 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 			return err
 		}
 		a.Indice(esquema, tabla, indice, unico, pos, columna)
+		return nil
+	}); err != nil {
+		return err
+	}
+	return leerAmpliacion(ctx, c, a)
+}
+
+// leerAmpliacion lee definiciones, rutinas, triggers, secuencias y
+// dependencias (contracts/consultas.md, ampliación de 013).
+func leerAmpliacion(ctx context.Context, c connectors.Consultor, a *connectors.Armador) error {
+	if err := connectors.Recorrer(ctx, c, connectors.PostgresVistas, func(f *sql.Rows) error {
+		var esquema, nombre string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &def); err != nil {
+			return err
+		}
+		a.Definicion(esquema, nombre, def.String, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.PostgresRutinas, func(f *sql.Rows) error {
+		var esquema, nombre, tipo string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &tipo, &def); err != nil {
+			return err
+		}
+		a.Rutina(connectors.Rutina{Esquema: esquema, Nombre: nombre, Funcion: tipo == "f", Definicion: def.String}, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.PostgresTriggers, func(f *sql.Rows) error {
+		var esquema, nombre, tabla string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &tabla, &def); err != nil {
+			return err
+		}
+		a.Trigger(connectors.Trigger{Esquema: esquema, Nombre: nombre, Tabla: tabla, Definicion: def.String}, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.PostgresSecuencias, func(f *sql.Rows) error {
+		var esquema, nombre, tipo, inicio, paso string
+		if err := f.Scan(&esquema, &nombre, &tipo, &inicio, &paso); err != nil {
+			return err
+		}
+		a.Secuencia(connectors.Secuencia{Esquema: esquema, Nombre: nombre})
+		return nil
+	}); err != nil {
+		return err
+	}
+	return connectors.Recorrer(ctx, c, connectors.PostgresDependencias, func(f *sql.Rows) error {
+		var oe, on, de, dn string
+		if err := f.Scan(&oe, &on, &de, &dn); err != nil {
+			return err
+		}
+		a.Dependencia(connectors.Dependencia{
+			Origen:  connectors.Referencia{Categoria: connectors.RefVista, Esquema: oe, Nombre: on},
+			Destino: connectors.Referencia{Categoria: connectors.RefObjeto, Esquema: de, Nombre: dn}})
 		return nil
 	})
 }

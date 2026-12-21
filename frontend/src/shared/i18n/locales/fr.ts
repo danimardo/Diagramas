@@ -3,6 +3,7 @@ import { espacio } from "./espacio";
 import { editor } from "./editor";
 import { escena } from "./escena";
 import { lienzo } from "./lienzo";
+import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
 import { distribucion } from "./distribucion";
@@ -11,6 +12,7 @@ export const fr = {
   ...espacio.fr,
   ...escena.fr,
   ...lienzo.fr,
+  ...ingenieria.fr,
   ...menu.fr,
   ...distribucion.fr,
   ...editor.fr,

@@ -229,6 +229,24 @@ func (c *Conector) LeerCatalogo(ctx context.Context, cx connectors.Conexion, _ *
 				esquema, ref, hacia, alAct, alBor)
 			return nil
 		}},
+		{connectors.SQLiteVistas, func(f *sql.Rows) error {
+			var nombre string
+			var def sql.NullString
+			if err := f.Scan(&nombre, &def); err != nil {
+				return err
+			}
+			a.Definicion(esquema, nombre, def.String, def.Valid)
+			return nil
+		}},
+		{connectors.SQLiteTriggers, func(f *sql.Rows) error {
+			var nombre, tabla string
+			var def sql.NullString
+			if err := f.Scan(&nombre, &tabla, &def); err != nil {
+				return err
+			}
+			a.Trigger(connectors.Trigger{Esquema: esquema, Nombre: nombre, Tabla: tabla, Definicion: def.String}, def.Valid)
+			return nil
+		}},
 		{connectors.SQLiteIndices, func(f *sql.Rows) error {
 			var tabla, indice, origen, columna string
 			var unico, seq int
@@ -249,6 +267,12 @@ func (c *Conector) LeerCatalogo(ctx context.Context, cx connectors.Conexion, _ *
 		if f := recorrer(ctx, tx, p.id, p.leer); f != nil {
 			return connectors.Catalogo{}, f
 		}
+	}
+	// SQLite no tiene rutinas, secuencias independientes, vistas
+	// materializadas ni catálogo de dependencias (contracts/consultas.md).
+	for _, parte := range []string{connectors.ParteRutinas, connectors.ParteSecuencias,
+		connectors.ParteMaterializadas, connectors.ParteDependencias} {
+		a.NoSoportada(parte)
 	}
 	return a.Catalogo(), nil
 }

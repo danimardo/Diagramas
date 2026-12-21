@@ -93,6 +93,10 @@ type Comparacion struct {
 	// leyeron, categorías sin soporte y esquemas desaparecidos por completo.
 	NoLeidas    []string
 	Conservados []string
+	// Pendientes son los objetos de la importación anterior que siguen sin
+	// leerse (permisos, esquema desaparecido, categoría sin soporte): la
+	// persona puede confirmar su baja a mano (D-EJ-03), nunca se infiere.
+	Pendientes []string
 	// Seleccion es lo que el perfil de la importación elige en la lectura.
 	Seleccion Propuesta
 	actual    Importacion
@@ -136,7 +140,15 @@ func Comparar(anterior Importacion, f Fuente) (Comparacion, error) {
 	actual := Importar(f, sel, OpcionesImportacion{})
 	cob := Cobertura(anterior, f)
 	r := diff.Comparar(Instantanea(anterior.Objetos), Instantanea(actual.Objetos), diff.Cobertura{NoLeidas: cob})
-	return Comparacion{Diferencias: r.Diferencias, NoLeidas: cob, Conservados: r.Conservados, Seleccion: sel, actual: actual}, nil
+	var pendientes []string
+	for _, o := range anterior.Objetos {
+		if slices.Contains(r.Conservados, o.ID) {
+			pendientes = append(pendientes, o.ID)
+		}
+	}
+	slices.Sort(pendientes)
+	return Comparacion{Diferencias: r.Diferencias, NoLeidas: cob, Conservados: r.Conservados, Pendientes: pendientes,
+		Seleccion: sel, actual: actual}, nil
 }
 
 // Afectadas devuelve los objetos y columnas cuyas personalizaciones
@@ -156,6 +168,19 @@ func Afectadas(c Comparacion, seleccion, renombrados []string) []string {
 			if esObjeto(d.ElementoTipo) || d.ElementoTipo == ParteColumna {
 				r = append(r, d.Objeto)
 			}
+		}
+	}
+	slices.Sort(r)
+	return slices.Compact(r)
+}
+
+// AfectadasPorBajas devuelve los objetos cuyas personalizaciones se pierden
+// al confirmar a mano la baja de objetos no leídos (D-EJ-03).
+func AfectadasPorBajas(c Comparacion, confirmadas []string) []string {
+	var r []string
+	for _, id := range confirmadas {
+		if slices.Contains(c.Pendientes, id) {
+			r = append(r, id)
 		}
 	}
 	slices.Sort(r)
@@ -187,6 +212,11 @@ func Aplicar(anterior Importacion, f Fuente, c Comparacion, seleccion, renombrad
 			return Importacion{}, validation.Nuevo(CodigoDiferenciaDesconocida, nil)
 		}
 	}
+	for _, id := range o.BajasConfirmadas {
+		if !slices.Contains(c.Pendientes, id) {
+			return Importacion{}, validation.Nuevo(CodigoDiferenciaDesconocida, map[string]string{"campo": "bajasConfirmadas"})
+		}
+	}
 	nuevos := map[string]Objeto{}
 	for _, x := range c.actual.Objetos {
 		nuevos[x.ID] = x
@@ -196,6 +226,9 @@ func Aplicar(anterior Importacion, f Fuente, c Comparacion, seleccion, renombrad
 	for _, x := range anterior.Objetos {
 		objs[x.ID] = clonarObjeto(x)
 		orden = append(orden, x.ID)
+	}
+	for _, id := range o.BajasConfirmadas {
+		delete(objs, id)
 	}
 	// Primero los objetos (renombrados, altas y bajas), después las partes.
 	slices.SortStableFunc(elegidas, func(a, b diff.Diferencia) int {

@@ -1,8 +1,33 @@
 # Contrato · Consultas de catálogo admitidas
 
-Versión 2 · 013 · RF-121 · D-013-2. Este documento es el contrato de las consultas que pueden ejecutar los conectores. Ningún cambio se acepta sin revisión.
+Versión 3 · 013 · RF-121 · D-013-2 · ampliación del 21-12-2026. Este documento es el contrato de las consultas que pueden ejecutar los conectores. Ningún cambio se acepta sin revisión.
 
 **Estado.** Aprobado por delegación del promotor (19-12-2026); pendiente de revisión independiente. Completado en T004 y aprobado en T005 el 20-12-2026.
+
+**Ampliación (versión 3).** El promotor decidió el 21-12-2026 («Ampliar», D-EJ-04 de [014](../../014-ingenieria-inversa/ejecucion.md)) añadir consultas fijas de solo lectura para rutinas, triggers, secuencias, vistas materializadas, dependencias y definiciones, que 014 necesita para importar esas categorías y calcular el linaje. Mantiene las garantías de la versión 2: conjunto fijo incrustado, sin parámetros, único punto de ejecución, prueba estática, monitor de sentencias, topes de VAL-003 y partes no leídas con su motivo. Las definiciones solo viven en memoria durante la lectura (RF-058).
+
+## Partes no leídas de la ampliación
+
+`Catalogo.PartesNoLeidas` informa cada parte con su motivo:
+
+| Parte | Motivo `no-soportado` | Motivo `permisos` | Motivo `tope` |
+|---|---|---|---|
+| `rutinas`, `triggers`, `secuencias`, `dependencias` | El motor no las ofrece (tabla siguiente). | — | Más de 5.000 por categoría (dependencias: el tope de 250.000 elementos). |
+| `vistas-materializadas` | El motor no tiene vistas materializadas. | — | — |
+| `definiciones` | Solo ODBC: sus funciones de catálogo no devuelven texto. | El motor devolvió un texto nulo (`VIEW DEFINITION` o `SHOW VIEW` ausentes, objeto cifrado). | Una definición supera 1 MiB (`MaxDefinicionBytes`) y se omite. |
+
+Un `no-soportado` o un `permisos` nunca producen bajas en la comparación de 014 (RF-ACL-064). `information_schema` y los catálogos de SQL Server solo muestran lo que el usuario puede ver: lo que no ve no se interpreta como borrado.
+
+| Motor | Rutinas | Triggers | Secuencias | Vistas materializadas | Dependencias | Definiciones |
+|---|---|---|---|---|---|---|
+| PostgreSQL | sí | sí | sí | sí (`m` de `postgres/objetos`) | sí (vistas) | sí |
+| SQL Server | sí | sí (de tabla o vista) | sí | no (las vistas indexadas son vistas) | sí (`sys.sql_expression_dependencies`) | sí |
+| MySQL | sí | sí | no | no | sí (vistas, `VIEW_TABLE_USAGE`) | sí |
+| MariaDB | sí | sí | sí | no | no (sin `VIEW_TABLE_USAGE`) | sí |
+| SQLite | no | sí | no | no | no | sí (vistas y triggers) |
+| ODBC | no | no | no | no | no | no |
+
+Cuando una dependencia no se puede leer del catálogo (MariaDB, SQLite, ODBC, o el cuerpo de rutinas con SQL dinámico), 014 la calcula analizando el `SELECT` de la vista si hay definición, y deja las demás como desconocidas (CA-056). ODBC queda sin ampliación: `SQLProceduresW` solo da nombres y no se usa por ahora.
 
 ## Reglas
 
@@ -32,6 +57,11 @@ Las versiones son las admitidas en [versiones](../../../docs/versiones.md#versio
 | `postgres/columnas` | `pg_attribute`, `pg_class`, `pg_namespace`, `pg_attrdef`; `format_type`, `pg_get_expr` | Columnas con tipo, nulabilidad y valor por defecto. |
 | `postgres/restricciones` | `pg_constraint`, `pg_class`, `pg_namespace`, `pg_attribute` | Claves primarias, únicas y foráneas, una fila por columna. |
 | `postgres/indices` | `pg_index`, `pg_class`, `pg_namespace`, `pg_attribute` | Índices y columnas clave; vacío para expresiones. |
+| `postgres/vistas` | `pg_class`, `pg_namespace`; `pg_get_viewdef` | Definición de vistas y vistas materializadas. |
+| `postgres/rutinas` | `pg_proc`, `pg_namespace`, `pg_depend`; `pg_get_functiondef`, `pg_get_function_identity_arguments` | Procedimientos y funciones de usuario (no agregadas ni de extensiones), con sus argumentos en el nombre y su definición. |
+| `postgres/triggers` | `pg_trigger`, `pg_class`, `pg_namespace`; `pg_get_triggerdef` | Triggers no internos, con tabla y definición. |
+| `postgres/secuencias` | `pg_class`, `pg_namespace`, `pg_sequence`, `pg_depend`; `format_type` | Secuencias independientes (sin las de identidad), con tipo, inicio y paso. |
+| `postgres/dependencias` | `pg_rewrite`, `pg_depend`, `pg_class`, `pg_namespace` | Tablas y vistas de las que dependen las vistas. |
 
 ### SQL Server (2017 a 2025)
 
@@ -43,6 +73,11 @@ Las versiones son las admitidas en [versiones](../../../docs/versiones.md#versio
 | `sqlserver/restricciones` | `sys.key_constraints`, `sys.index_columns`, `sys.columns`, `sys.objects`, `sys.schemas` | Claves primarias (`PK`) y únicas (`UQ`). |
 | `sqlserver/foraneas` | `sys.foreign_keys`, `sys.foreign_key_columns`, `sys.columns`, `sys.objects`, `sys.schemas` | Claves foráneas y acciones referenciales. |
 | `sqlserver/indices` | `sys.indexes`, `sys.index_columns`, `sys.columns`, `sys.objects`, `sys.schemas` | Índices no hipotéticos y columnas clave. |
+| `sqlserver/vistas` | `sys.objects`, `sys.schemas`, `sys.sql_modules` | Definición de las vistas; nula sin `VIEW DEFINITION`. |
+| `sqlserver/rutinas` | `sys.objects`, `sys.schemas`, `sys.sql_modules` | Procedimientos (`P`) y funciones (`FN`, `IF`, `TF`) de usuario con su definición. |
+| `sqlserver/triggers` | `sys.triggers`, `sys.objects`, `sys.schemas`, `sys.sql_modules` | Triggers de tabla o vista con su definición. |
+| `sqlserver/secuencias` | `sys.sequences`, `sys.schemas`; `TYPE_NAME` | Secuencias de usuario con tipo, inicio y paso. |
+| `sqlserver/dependencias` | `sys.sql_expression_dependencies`, `sys.objects`, `sys.schemas` | Dependencias declaradas entre objetos de la base actual (vistas, rutinas y triggers sobre tablas y vistas). |
 
 ### MySQL (8.4 y 9.7) y MariaDB (10.11 a 13.2)
 
@@ -53,6 +88,11 @@ Las versiones son las admitidas en [versiones](../../../docs/versiones.md#versio
 | `mysql/columnas` | `information_schema.COLUMNS` | Columnas con tipo, nulabilidad y valor por defecto. |
 | `mysql/restricciones` | `information_schema.KEY_COLUMN_USAGE`, `TABLE_CONSTRAINTS`, `REFERENTIAL_CONSTRAINTS` | Claves primarias, únicas y foráneas con acciones. |
 | `mysql/indices` | `information_schema.STATISTICS` | Índices y columnas. |
+| `mysql/vistas` | `information_schema.VIEWS` | Definición de las vistas; vacía sin `SHOW VIEW`. |
+| `mysql/rutinas` | `information_schema.ROUTINES` | Procedimientos y funciones con su definición. |
+| `mysql/triggers` | `information_schema.TRIGGERS` | Triggers con tabla y sentencia. |
+| `mysql/secuencias` | `information_schema.TABLES` | Secuencias (`TABLE_TYPE = 'SEQUENCE'`, solo MariaDB). `mysql/objetos` las excluye de las tablas. |
+| `mysql/dependencias` | `information_schema.VIEW_TABLE_USAGE` | Tablas y vistas que usa cada vista (solo MySQL; MariaDB no lo ofrece y no se ejecuta). |
 
 `information_schema` solo muestra los objetos sobre los que el usuario tiene algún privilegio; lo que no ve no se interpreta como borrado (spec, casos límite).
 
@@ -65,12 +105,14 @@ Las versiones son las admitidas en [versiones](../../../docs/versiones.md#versio
 | `sqlite/columnas` | `sqlite_schema`, `pragma_table_xinfo` | Columnas, tipo declarado, nulabilidad, valor por defecto y posición en la clave primaria. |
 | `sqlite/foraneas` | `sqlite_schema`, `pragma_foreign_key_list` | Claves foráneas. |
 | `sqlite/indices` | `sqlite_schema`, `pragma_index_list`, `pragma_index_info` | Índices, unicidad, origen y columnas. |
+| `sqlite/vistas` | `sqlite_schema` | Definición de las vistas. |
+| `sqlite/triggers` | `sqlite_schema` | Triggers con tabla y definición. |
 
 Los pragmas se usan como funciones de tabla dentro de `SELECT`; ninguno cambia el estado.
 
 ### ODBC
 
-Sin SQL propio. Solo estas funciones de catálogo de la API ODBC, cargadas de `odbc32.dll`:
+Sin SQL propio y sin ampliación (D-EJ-04): rutinas, triggers, secuencias, dependencias y definiciones quedan `no-soportado`. Solo estas funciones de catálogo de la API ODBC, cargadas de `odbc32.dll`:
 
 | Identificador | Función | Devuelve |
 |---|---|---|

@@ -32,8 +32,10 @@ import (
 	"diagramas/internal/layout"
 	"diagramas/internal/licenses"
 	"diagramas/internal/logging"
+	"diagramas/internal/notices"
 	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
+	"diagramas/internal/reverse"
 	"diagramas/internal/storage"
 	"diagramas/internal/updates"
 	"diagramas/services"
@@ -66,6 +68,8 @@ func init() {
 	application.RegisterEvent[services.ConexionAvisoEventoDTO](services.EventoConexionAviso)
 	application.RegisterEvent[services.EstadoPoliticaDTO](services.EventoPolitica)
 	application.RegisterEvent[services.EstadoActualizacionDTO](services.EventoActualizacion)
+	application.RegisterEvent[services.ContadoresAvisosDTO](services.EventoAvisosCambio)
+	application.RegisterEvent[services.ComprobacionEstadoDTO](services.EventoComprobacionEstado)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.
@@ -196,6 +200,26 @@ func ejecutar() error {
 		reg.Registrar(services.RegistroBibliotecaIlegible, "", logging.Campos{"motivo": "base-ilegible"})
 	}
 
+	// 014: importaciones, avisos y programación de comprobaciones. Si sus
+	// bases no se pueden abrir, la aplicación sigue sin ingeniería inversa.
+	if d.Conexiones != nil {
+		if alm, errA := reverse.AbrirAlmacen(context.Background(), filepath.Join(ent.rutas.Datos, "ingenieria.db")); errA == nil {
+			if av, errV := notices.Abrir(context.Background(), filepath.Join(ent.rutas.Datos, "avisos.db"), notices.Opciones{Reloj: reloj}); errV == nil {
+				defer func() {
+					_ = av.Cerrar()
+					_ = alm.Cerrar()
+				}()
+				d.Ingenieria = &services.DependenciasIngenieria{Almacen: alm, Avisos: av, Emisor: em, Leer: services.LeerFuenteConexiones(d)}
+				_ = d.Ingenieria.Restaurar()
+				cicloCtx, parar := context.WithCancel(context.Background())
+				defer parar()
+				go d.Ingenieria.Ciclo(cicloCtx, 30*time.Second, d.Nucleo.ProyectosAbiertos)
+			} else {
+				_ = alm.Cerrar()
+			}
+		}
+	}
+
 	// 016: política firmada y GuardaPolitica (RF-074, RF-130, RF-131).
 	politica, err := abrirPolitica(ent, reg)
 	if err != nil {
@@ -243,6 +267,8 @@ func ejecutar() error {
 		application.NewService(c.Importacion),
 		application.NewService(c.Complemento),
 		application.NewService(c.Distribucion),
+		application.NewService(c.IngenieriaInversa),
+		application.NewService(c.Avisos),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

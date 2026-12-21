@@ -7,7 +7,9 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +34,7 @@ CREATE TABLE pedido(
 CREATE INDEX ix_pedido_cliente ON pedido(cliente_id, total);
 CREATE INDEX ix_expresion ON pedido(total * 2);
 CREATE VIEW v_pedidos AS SELECT p.id, c.nombre FROM pedido p JOIN cliente c ON c.id = p.cliente_id;
+CREATE TRIGGER tg_pedido AFTER INSERT ON pedido BEGIN SELECT 1; END;
 INSERT INTO cliente(id, nombre) VALUES (1, 'Ana');
 `
 
@@ -249,5 +252,44 @@ func TestFiltroDeEsquemas(t *testing.T) {
 	cat, fallo := Nuevo().LeerCatalogo(t.Context(), conexion(ruta), nil, connectors.Filtro{Esquemas: []string{"otro"}})
 	if fallo != nil || len(cat.Objetos) != 0 {
 		t.Fatalf("filtro: %v %+v", fallo, cat.Objetos)
+	}
+}
+
+// 013 ampliación (D-EJ-04): definiciones de vistas y triggers, y partes que
+// SQLite no ofrece anotadas como no soportadas, sin tocar el archivo.
+func TestCatalogoAmpliado(t *testing.T) {
+	ruta := crear(t, "delete")
+	antes := foto(t, filepath.Dir(ruta))
+	cat, fallo := Nuevo().LeerCatalogo(t.Context(), conexion(ruta), nil, connectors.Filtro{})
+	if fallo != nil {
+		t.Fatal(fallo)
+	}
+	var vista *connectors.Objeto
+	for i := range cat.Objetos {
+		if cat.Objetos[i].Nombre == "v_pedidos" {
+			vista = &cat.Objetos[i]
+		}
+	}
+	if vista == nil || !strings.Contains(vista.Definicion, "JOIN cliente") || vista.Materializada {
+		t.Fatalf("vista sin definición: %+v", vista)
+	}
+	if len(cat.Triggers) != 1 || cat.Triggers[0].Nombre != "tg_pedido" || cat.Triggers[0].Tabla != "pedido" ||
+		!strings.Contains(cat.Triggers[0].Definicion, "AFTER INSERT") {
+		t.Fatalf("triggers: %+v", cat.Triggers)
+	}
+	no := map[string]string{}
+	for _, p := range cat.PartesNoLeidas {
+		no[p.Parte] = p.Motivo
+	}
+	for _, parte := range []string{connectors.ParteRutinas, connectors.ParteSecuencias, connectors.ParteDependencias, connectors.ParteMaterializadas} {
+		if no[parte] != connectors.MotivoNoSoportado {
+			t.Errorf("%s debería ser no soportada: %v", parte, no)
+		}
+	}
+	if _, ok := no[connectors.ParteTriggers]; ok {
+		t.Errorf("los triggers sí se leen: %v", no)
+	}
+	if !slices.Equal(antes, foto(t, filepath.Dir(ruta))) {
+		t.Fatal("la lectura modificó el directorio")
 	}
 }

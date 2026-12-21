@@ -29,6 +29,28 @@ type Motor struct {
 	Prefijo string
 	// Clases esperadas para el usuario bloqueado y el sin permisos.
 	Bloqueado, SinPermisos connectors.Clase
+	// Ampliado es lo que debe aparecer de la ampliación de 013 (D-EJ-04).
+	Ampliado Ampliado
+}
+
+// Ampliado describe lo esperado de rutinas, triggers, secuencias,
+// vistas materializadas, dependencias y definiciones del esquema sintético.
+type Ampliado struct {
+	// Rutinas son los nombres que deben empezar por estos prefijos.
+	Rutinas []string
+	// Triggers son los nombres esperados sobre la tabla pedido.
+	Triggers []string
+	// Secuencias son los nombres esperados.
+	Secuencias []string
+	// Materializada es la vista materializada esperada, si el motor la tiene.
+	Materializada string
+	// DepVista indica que v_pedidos debe depender de pedido y cliente.
+	DepVista bool
+	// NoSoportadas son las partes que el motor no ofrece.
+	NoSoportadas []string
+	// SinDefinicionLector indica que un lector sin permiso de definición
+	// recibe la parte «definiciones» como no leída por permisos.
+	SinDefinicionLector bool
 }
 
 var escritura = regexp.MustCompile(`(?i)\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|into)\b`)
@@ -74,6 +96,7 @@ func ProbarMotor(t *testing.T, m Motor) {
 			Esperado: []string{m.Esquema + ".cliente", m.Esquema + ".pedido", m.Esquema + ".v_pedidos"},
 		})
 		ComprobarEsquemaSintetico(t, cat, m.Esquema)
+		ComprobarAmpliado(t, cat, m.Esquema, m.Ampliado)
 
 		permitidas := map[string]bool{}
 		for _, id := range connectors.Consultas() {
@@ -114,6 +137,19 @@ func ProbarMotor(t *testing.T, m Motor) {
 			t.Fatalf("lector: %v", f)
 		}
 	})
+	if m.Ampliado.SinDefinicionLector {
+		t.Run("lector sin permiso de definición", func(t *testing.T) {
+			t.Helper()
+			cat, f := m.Conector.LeerCatalogo(t.Context(), m.Conexion(m.Base.Lector), connectors.NuevoSecreto(m.Base.Lector.Contrasena),
+				connectors.Filtro{Esquemas: []string{m.Esquema}})
+			if f != nil {
+				t.Fatalf("lector: %v", f)
+			}
+			if !slices.Contains(cat.PartesNoLeidas, connectors.ParteNoLeida{Parte: connectors.ParteDefiniciones, Motivo: string(connectors.ClasePermisos)}) {
+				t.Errorf("sin la parte «definiciones» no leída por permisos: %v", cat.PartesNoLeidas)
+			}
+		})
+	}
 
 	t.Run("credencial errónea y recuperación", func(t *testing.T) {
 		t.Helper()
@@ -186,5 +222,84 @@ func ComprobarEsquemaSintetico(t *testing.T, cat connectors.Catalogo, esquema st
 	})
 	if !ix {
 		t.Errorf("índices: %+v", pedido.Indices)
+	}
+}
+
+// ComprobarAmpliado revisa la ampliación de 013 sobre el esquema sintético.
+func ComprobarAmpliado(t *testing.T, cat connectors.Catalogo, esquema string, a Ampliado) {
+	t.Helper()
+	nombres := func(n int, f func(i int) (string, string)) []string {
+		var r []string
+		for i := range n {
+			if e, nombre := f(i); e == esquema {
+				r = append(r, nombre)
+			}
+		}
+		return r
+	}
+	rut := nombres(len(cat.Rutinas), func(i int) (string, string) { return cat.Rutinas[i].Esquema, cat.Rutinas[i].Nombre })
+	for _, p := range a.Rutinas {
+		if !slices.ContainsFunc(rut, func(n string) bool { return strings.HasPrefix(n, p) }) {
+			t.Errorf("falta la rutina %s en %v", p, rut)
+		}
+	}
+	for _, r := range cat.Rutinas {
+		if r.Esquema == esquema && r.Definicion == "" && !slices.Contains(a.NoSoportadas, "definiciones") && !a.SinDefinicionLector {
+			t.Errorf("rutina %s sin definición", r.Nombre)
+		}
+	}
+	tr := nombres(len(cat.Triggers), func(i int) (string, string) { return cat.Triggers[i].Esquema, cat.Triggers[i].Nombre })
+	for _, n := range a.Triggers {
+		if !slices.Contains(tr, n) {
+			t.Errorf("falta el trigger %s en %v", n, tr)
+		}
+	}
+	for _, g := range cat.Triggers {
+		if g.Esquema == esquema && g.Tabla != "pedido" {
+			t.Errorf("trigger sobre %s", g.Tabla)
+		}
+	}
+	sec := nombres(len(cat.Secuencias), func(i int) (string, string) { return cat.Secuencias[i].Esquema, cat.Secuencias[i].Nombre })
+	if !slices.Equal(sec, a.Secuencias) {
+		t.Errorf("secuencias %v, esperadas %v", sec, a.Secuencias)
+	}
+	for _, o := range cat.Objetos {
+		if o.Esquema != esquema {
+			continue
+		}
+		if o.Nombre == "v_pedidos" && (o.Definicion == "" || !strings.Contains(strings.ToLower(o.Definicion), "select")) && !a.SinDefinicionLector {
+			t.Errorf("vista sin definición: %q", o.Definicion)
+		}
+		if o.Materializada != (o.Nombre == a.Materializada && a.Materializada != "") {
+			t.Errorf("%s: materializada=%v", o.Nombre, o.Materializada)
+		}
+	}
+	if a.DepVista {
+		var destinos []string
+		for _, d := range cat.Dependencias {
+			if d.Origen.Esquema == esquema && d.Origen.Nombre == "v_pedidos" {
+				destinos = append(destinos, d.Destino.Nombre)
+			}
+		}
+		slices.Sort(destinos)
+		if !slices.Equal(destinos, []string{"cliente", "pedido"}) {
+			t.Errorf("dependencias de v_pedidos: %v", destinos)
+		}
+	} else if len(cat.Dependencias) != 0 {
+		t.Errorf("dependencias inesperadas: %v", cat.Dependencias)
+	}
+	no := map[string]string{}
+	for _, p := range cat.PartesNoLeidas {
+		no[p.Parte] = p.Motivo
+	}
+	for _, p := range a.NoSoportadas {
+		if no[p] != connectors.MotivoNoSoportado {
+			t.Errorf("%s debería ser no soportada: %v", p, no)
+		}
+	}
+	for p, m := range no {
+		if m == connectors.MotivoNoSoportado && !slices.Contains(a.NoSoportadas, p) {
+			t.Errorf("%s no soportada sin esperarlo", p)
+		}
 	}
 }

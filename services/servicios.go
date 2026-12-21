@@ -104,6 +104,8 @@ type Dependencias struct {
 
 	// Conexiones de 013: biblioteca, credenciales de sesión y conectores.
 	Conexiones *DependenciasConexiones
+	// Ingenieria de 014: importaciones, avisos y programación.
+	Ingenieria *DependenciasIngenieria
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -139,18 +141,21 @@ type Conjunto struct {
 	// 005: complemento visual, estilos y distribución.
 	Complemento  *ComplementoService
 	Distribucion *DistribucionService
+	// 014 · contracts/servicios.md
+	IngenieriaInversa *IngenieriaInversaService
+	Avisos            *AvisosService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

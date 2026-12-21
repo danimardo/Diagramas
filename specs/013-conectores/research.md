@@ -46,7 +46,7 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
 
 ## R-004 · Tiempos de espera (RF-122)
 
-- **Pendiente del promotor (D-013-1).** Confirmar 15 s para conectar y 120 s para leer el catálogo, configurables por conexión, tras medirlos en el piloto con un catálogo de 1.000 tablas. Al agotarse, se cierra la conexión y se liberan los secretos.
+- **Decisión del promotor (D-013-1, 21-12-2026).** 15 s para conectar y 120 s para leer el catálogo, configurables por conexión, confirmados «si la medida cabe»: la medida de T014 (abajo) deja margen, así que quedan confirmados. Al agotarse, se cierra la conexión y se liberan los secretos.
 - **Medida de T014 (20-12-2026).** `go test -tags bases -count=1 -v -timeout 40m ./tests/bases/` (`escala_test.go`), en Windows 11 con Docker Desktop 28.4.0 y bases locales en 127.0.0.1. Esquema `masivo` con 1.000 tablas de 8 columnas, clave primaria y una clave foránea encadenada:
 
   | Motor (imagen) | Conexión y versión | Lectura del catálogo | Objetos y columnas |
@@ -55,7 +55,16 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes:
   | SQL Server (`mssql/server:2022-latest`) | 30 ms | 1,217 s | 1.000 y 7.999 |
   | MySQL (`mysql:8.4`) | 14 ms | 424 ms | 1.000 y 7.999 |
 
-  Con estas cifras, 15 s y 120 s dejan un margen de dos órdenes de magnitud en local; la prueba exige que ambas queden por debajo de un tercio del plazo. Límite: no incluye latencia de red real, VPN ni servidores cargados, que son el motivo del margen. **La confirmación de D-013-1 sigue reservada al promotor**: este registro aporta la evidencia, pero no la sustituye.
+  Con estas cifras, 15 s y 120 s dejan un margen de dos órdenes de magnitud en local; la prueba exige que ambas queden por debajo de un tercio del plazo. Límite: no incluye latencia de red real, VPN ni servidores cargados, que son el motivo del margen. La confirmación de D-013-1 la dio el promotor el 21-12-2026 condicionada a que la medida cupiera con margen; ver la segunda medida.
+- **Segunda medida de T014 (21-12-2026), con la ampliación de 013** (rutinas, triggers, secuencias, dependencias y definiciones leídas además de lo anterior). Mismo comando y mismo esquema, `wails3` sin cambios, Docker Desktop 28.4.0 y los mismos contenedores desechables (retirados al terminar). **Carga del equipo:** CPU al 34 % antes de la prueba y al 88 % justo después, con otros procesos ajenos activos, y 20 GB libres; la medida es por tanto pesimista.
+
+  | Motor | Conexión y versión | Lectura del catálogo | Objetos y columnas | Margen frente a 15 s / 120 s |
+  |---|---|---|---|---|
+  | PostgreSQL 18 | 22 ms | 149 ms | 1.000 y 7.999 | ×680 / ×800 |
+  | SQL Server 2022 | 16 ms | 830 ms | 1.000 y 7.999 | ×940 / ×145 |
+  | MySQL 8.4 | 11 ms | 294 ms | 1.000 y 7.999 | ×1.360 / ×410 |
+
+  MariaDB comparte conector y consultas con MySQL y SQLite es local: no se midieron aparte. ODBC no se mide en escala (depende del controlador instalado). La latencia de red real no está incluida. **Resultado: la medida cabe con margen de dos a tres órdenes de magnitud; D-013-1 queda confirmada en 15 s y 120 s.**
 
 ## R-005 · Credenciales (ADR-004 y RF-CRED-06)
 

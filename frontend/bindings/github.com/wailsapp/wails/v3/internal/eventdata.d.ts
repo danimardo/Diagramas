@@ -15,7 +15,9 @@ declare module "@wailsio/runtime" {
             "actualizacion:estado": services$0.EstadoActualizacionDTO;
             "almacen:estado": services$0.AlmacenEstadoEventoDTO;
             "aplicacion:abrir": services$0.AbrirEventoDTO;
+            "avisos:cambio": services$0.ContadoresAvisosDTO;
             "busqueda:progreso": services$0.BusquedaProgresoEventoDTO;
+            "comprobacion:estado": services$0.ComprobacionEstadoDTO;
             "conexion:aviso": services$0.ConexionAvisoEventoDTO;
             "conexion:estado": services$0.ConexionEstadoEventoDTO;
             "documento:estado": services$0.DocumentoEstadoEventoDTO;

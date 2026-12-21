@@ -3,6 +3,7 @@ import { espacio } from "./espacio";
 import { editor } from "./editor";
 import { escena } from "./escena";
 import { lienzo } from "./lienzo";
+import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
 import { distribucion } from "./distribucion";
 // Catálogo de referencia. Las demás lenguas deben tener exactamente estas claves.
@@ -10,6 +11,7 @@ export const es = {
   ...espacio.es,
   ...escena.es,
   ...lienzo.es,
+  ...ingenieria.es,
   ...menu.es,
   ...distribucion.es,
   ...editor.es,

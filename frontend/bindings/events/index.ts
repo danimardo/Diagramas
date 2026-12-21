@@ -24,9 +24,19 @@ export const AlmacenEstado = "almacen:estado";
 export const AplicacionAbrir = "aplicacion:abrir";
 
 /**
+ * Name of the custom event "avisos:cambio".
+ */
+export const AvisosCambio = "avisos:cambio";
+
+/**
  * Name of the custom event "busqueda:progreso".
  */
 export const BusquedaProgreso = "busqueda:progreso";
+
+/**
+ * Name of the custom event "comprobacion:estado".
+ */
+export const ComprobacionEstado = "comprobacion:estado";
 
 /**
  * Name of the custom event "conexion:aviso".

@@ -85,4 +85,7 @@ Autor: Claude Code. Revisor: pendiente. Base: `main` sobre 0c0c731.
 
 ## Seguimiento de complejidad
 
-Sin infracciones.
+| Complejidad añadida | Motivo | Alternativa más simple descartada |
+|---|---|---|
+| Analizador propio de `SELECT` por dialecto (PostgreSQL, SQL Server, MySQL/MariaDB y SQLite) en `internal/reverse/linaje.go`, para el linaje de columnas de vistas, vistas materializadas y dependencias que el catálogo no da (MariaDB, SQLite). | RF-057 pide linaje de columnas con transformación (directa, agregación, unión, conversión y filtro) y RF-058 prohíbe conservar el texto de expresiones por defecto: hace falta interpretar la definición una vez y guardar solo referencias. Sin dependencia nueva (CON-001). | Usar el árbol de dependencias de objeto que entregan los catálogos (`pg_depend`, `sys.sql_expression_dependencies`, `VIEW_TABLE_USAGE`): solo da objetos, no columnas ni transformaciones, y no existe en SQLite ni en MariaDB. Se conserva como fuente preferente: el analizador solo completa lo que falta y marca `indeterminado` lo que no puede atribuir. |
+| Programador propio con reloj de pared y monótono (`internal/scheduling/programacion.go`). | Los intervalos se miden en tiempo transcurrido y deben sobrevivir a suspensiones, cambios de hora y saltos del reloj (RF-ACL-062). | Un ticker fijo con la hora de pared: repite o pierde ejecuciones al cambiar la hora o suspender el equipo. |

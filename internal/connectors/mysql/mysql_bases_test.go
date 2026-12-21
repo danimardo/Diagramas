@@ -40,6 +40,17 @@ var sesion = []*regexp.Regexp{
 
 func probar(t *testing.T, b *bases.Base, c *Conector, motor connectors.Motor) {
 	t.Helper()
+	amp := bases.Ampliado{
+		Rutinas: []string{"doble", "limpiar"}, Triggers: []string{"tg_pedido"},
+		NoSoportadas: []string{connectors.ParteMaterializadas},
+	}
+	if motor == connectors.MotorMariaDB {
+		amp.Secuencias = []string{"sec_pedido"}
+		amp.NoSoportadas = append(amp.NoSoportadas, connectors.ParteDependencias)
+	} else {
+		amp.DepVista = true
+		amp.NoSoportadas = append(amp.NoSoportadas, connectors.ParteSecuencias)
+	}
 	bases.ProbarMotor(t, bases.Motor{
 		Base: b, Conector: c, Conexion: conexionDe(b, motor), Esquema: "prueba", Prefijo: "mysql",
 		Sentencias: func(t *testing.T) []string {
@@ -47,7 +58,7 @@ func probar(t *testing.T, b *bases.Base, c *Conector, motor connectors.Motor) {
 			return b.SentenciasMySQL(t, "escritor")
 		},
 		Sesion:    sesion,
-		Bloqueado: connectors.ClaseCuentaBloqueada, SinPermisos: connectors.ClasePermisos,
+		Bloqueado: connectors.ClaseCuentaBloqueada, SinPermisos: connectors.ClasePermisos, Ampliado: amp,
 	})
 	t.Run("la transacción rechaza escrituras", func(t *testing.T) {
 		t.Helper()
