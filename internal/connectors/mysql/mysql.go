@@ -175,6 +175,9 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 		if err := f.Scan(&esquema, &nombre, &tipo); err != nil {
 			return err
 		}
+		if tipo == "SEQUENCE" { // MariaDB: se lee como secuencia, no como tabla
+			return nil
+		}
 		t := connectors.TipoTabla
 		if strings.Contains(tipo, "VIEW") {
 			t = connectors.TipoVista
@@ -219,7 +222,7 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 	}); err != nil {
 		return err
 	}
-	return connectors.Recorrer(ctx, c, connectors.MySQLIndices, func(f *sql.Rows) error {
+	if err := connectors.Recorrer(ctx, c, connectors.MySQLIndices, func(f *sql.Rows) error {
 		var esquema, tabla, indice, columna string
 		var noUnico, pos int
 		if err := f.Scan(&esquema, &tabla, &indice, &noUnico, &pos, &columna); err != nil {
@@ -227,5 +230,79 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 		}
 		a.Indice(esquema, tabla, indice, noUnico == 0, pos, columna)
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	return leerAmpliacion(ctx, c, a)
+}
+
+// leerAmpliacion lee definiciones, rutinas, triggers, secuencias y
+// dependencias (contracts/consultas.md, ampliación de 013).
+// information_schema solo muestra lo que el usuario puede ver; una
+// definición vacía indica falta de permiso. MariaDB no ofrece dependencias
+// de vistas y MySQL no tiene secuencias ni vistas materializadas.
+func leerAmpliacion(ctx context.Context, c connectors.Consultor, a *connectors.Armador) error {
+	mariadb := a.Motor() == connectors.MotorMariaDB
+	if err := connectors.Recorrer(ctx, c, connectors.MySQLVistas, func(f *sql.Rows) error {
+		var esquema, nombre string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &def); err != nil {
+			return err
+		}
+		a.Definicion(esquema, nombre, def.String, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.MySQLRutinas, func(f *sql.Rows) error {
+		var esquema, nombre, tipo string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &tipo, &def); err != nil {
+			return err
+		}
+		a.Rutina(connectors.Rutina{Esquema: esquema, Nombre: nombre, Funcion: tipo == "FUNCTION", Definicion: def.String}, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.MySQLTriggers, func(f *sql.Rows) error {
+		var esquema, nombre, esquemaTabla, tabla string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &esquemaTabla, &tabla, &def); err != nil {
+			return err
+		}
+		a.Trigger(connectors.Trigger{Esquema: esquemaTabla, Nombre: nombre, Tabla: tabla, Definicion: def.String}, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if mariadb {
+		if err := connectors.Recorrer(ctx, c, connectors.MySQLSecuencias, func(f *sql.Rows) error {
+			var esquema, nombre string
+			if err := f.Scan(&esquema, &nombre); err != nil {
+				return err
+			}
+			a.Secuencia(connectors.Secuencia{Esquema: esquema, Nombre: nombre})
+			return nil
+		}); err != nil {
+			return err
+		}
+		a.NoSoportada(connectors.ParteDependencias)
+	} else {
+		if err := connectors.Recorrer(ctx, c, connectors.MySQLDependencias, func(f *sql.Rows) error {
+			var oe, on, de, dn string
+			if err := f.Scan(&oe, &on, &de, &dn); err != nil {
+				return err
+			}
+			a.Dependencia(connectors.Dependencia{
+				Origen:  connectors.Referencia{Categoria: connectors.RefVista, Esquema: oe, Nombre: on},
+				Destino: connectors.Referencia{Categoria: connectors.RefObjeto, Esquema: de, Nombre: dn}})
+			return nil
+		}); err != nil {
+			return err
+		}
+		a.NoSoportada(connectors.ParteSecuencias)
+	}
+	a.NoSoportada(connectors.ParteMaterializadas)
+	return nil
 }

@@ -57,7 +57,7 @@ description: "Tareas de 013 Conectores"
 - [x] T011 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector SQL Server en `internal/connectors/sqlserver/` con lo mismo que T010.
 - [x] T012 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector MySQL y MariaDB en `internal/connectors/mysql/` con lo mismo que T010.
 - [x] T013 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector ODBC en `internal/connectors/odbc/`: solo funciones de catálogo y controlador ausente informado sin afectar a las demás conexiones.
-- [ ] T014 [US1] Medir los tiempos de conexión y lectura con un catálogo de 1.000 tablas y registrar la confirmación de 15 s y 120 s (D-013-1) en `specs/013-conectores/research.md`.
+- [x] T014 [US1] Medir los tiempos de conexión y lectura con un catálogo de 1.000 tablas y registrar la confirmación de 15 s y 120 s (D-013-1) en `specs/013-conectores/research.md`.
 
 ### Conexiones y producción (RF-124, RF-CONEX-01 a RF-CONEX-05)
 

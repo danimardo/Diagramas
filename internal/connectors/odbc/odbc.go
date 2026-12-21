@@ -150,6 +150,12 @@ func (*Conector) LeerCatalogo(ctx context.Context, cx connectors.Conexion, s *co
 		if f := c.leer(a); f != nil {
 			return f
 		}
+		// Las funciones de catálogo de ODBC no devuelven definiciones ni
+		// dependencias (contracts/consultas.md, ampliación de 013).
+		for _, parte := range []string{connectors.ParteRutinas, connectors.ParteTriggers, connectors.ParteSecuencias,
+			connectors.ParteMaterializadas, connectors.ParteDependencias, connectors.ParteDefiniciones} {
+			a.NoSoportada(parte)
+		}
 		cat = a.Catalogo()
 		return nil
 	})

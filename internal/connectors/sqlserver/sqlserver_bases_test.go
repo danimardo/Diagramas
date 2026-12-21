@@ -40,5 +40,9 @@ func TestSQLServerReal(t *testing.T) {
 			regexp.MustCompile(`(?i)^select 1$`), // Ping de go-mssqldb
 		},
 		Bloqueado: connectors.ClaseCuentaBloqueada, SinPermisos: connectors.ClasePermisos,
+		Ampliado: bases.Ampliado{
+			Rutinas: []string{"doble", "limpiar"}, Triggers: []string{"tg_pedido"}, Secuencias: []string{"sec_pedido"},
+			DepVista: true, NoSoportadas: []string{connectors.ParteMaterializadas}, SinDefinicionLector: true,
+		},
 	})
 }

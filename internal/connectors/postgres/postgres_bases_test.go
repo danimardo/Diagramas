@@ -48,6 +48,10 @@ func TestPostgresReal(t *testing.T) {
 			regexp.MustCompile(`(?i)^;?$`),       // Ping de pgx: consulta vacía
 		},
 		Bloqueado: connectors.ClaseCuentaBloqueada, SinPermisos: connectors.ClasePermisos,
+		Ampliado: bases.Ampliado{
+			Rutinas: []string{"doble(", "limpiar(", "tg_auditar("}, Triggers: []string{"tg_pedido"},
+			Secuencias: []string{"sec_pedido"}, Materializada: "mv_totales", DepVista: true,
+		},
 	})
 }
 

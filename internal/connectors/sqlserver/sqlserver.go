@@ -252,7 +252,7 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 	}); err != nil {
 		return err
 	}
-	return connectors.Recorrer(ctx, c, connectors.SQLServerIndices, func(f *sql.Rows) error {
+	if err := connectors.Recorrer(ctx, c, connectors.SQLServerIndices, func(f *sql.Rows) error {
 		var esquema, tabla, indice, columna string
 		var unico bool
 		var pos int
@@ -261,5 +261,92 @@ func leer(ctx context.Context, c connectors.Consultor, a *connectors.Armador) er
 		}
 		a.Indice(esquema, tabla, indice, unico, pos, columna)
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	return leerAmpliacion(ctx, c, a)
+}
+
+// referencia traduce el tipo de sys.objects a la categoría de la referencia.
+func referencia(tipo, esquema, nombre string) (connectors.Referencia, bool) {
+	r := connectors.Referencia{Esquema: esquema, Nombre: nombre}
+	switch tipo {
+	case "U":
+		r.Categoria = connectors.RefObjeto
+	case "V":
+		r.Categoria = connectors.RefVista
+	case "P", "FN", "IF", "TF":
+		r.Categoria = connectors.RefRutina
+	case "TR":
+		r.Categoria = connectors.RefTrigger
+	default:
+		return r, false
+	}
+	return r, true
+}
+
+// leerAmpliacion lee definiciones, rutinas, triggers, secuencias y
+// dependencias (contracts/consultas.md, ampliación de 013). Un texto nulo
+// indica falta de permiso VIEW DEFINITION o un objeto cifrado.
+func leerAmpliacion(ctx context.Context, c connectors.Consultor, a *connectors.Armador) error {
+	if err := connectors.Recorrer(ctx, c, connectors.SQLServerVistas, func(f *sql.Rows) error {
+		var esquema, nombre string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &def); err != nil {
+			return err
+		}
+		a.Definicion(esquema, nombre, def.String, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.SQLServerRutinas, func(f *sql.Rows) error {
+		var esquema, nombre, tipo string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &tipo, &def); err != nil {
+			return err
+		}
+		a.Rutina(connectors.Rutina{Esquema: esquema, Nombre: nombre, Funcion: tipo != "P", Definicion: def.String}, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.SQLServerTriggers, func(f *sql.Rows) error {
+		var esquema, nombre, tabla string
+		var def sql.NullString
+		if err := f.Scan(&esquema, &nombre, &tabla, &def); err != nil {
+			return err
+		}
+		a.Trigger(connectors.Trigger{Esquema: esquema, Nombre: nombre, Tabla: tabla, Definicion: def.String}, def.Valid)
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.SQLServerSecuencias, func(f *sql.Rows) error {
+		var esquema, nombre, tipo, inicio, paso string
+		if err := f.Scan(&esquema, &nombre, &tipo, &inicio, &paso); err != nil {
+			return err
+		}
+		a.Secuencia(connectors.Secuencia{Esquema: esquema, Nombre: nombre})
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := connectors.Recorrer(ctx, c, connectors.SQLServerDependencias, func(f *sql.Rows) error {
+		var oe, on, ot, de, dn, dt string
+		if err := f.Scan(&oe, &on, &ot, &de, &dn, &dt); err != nil {
+			return err
+		}
+		origen, ok1 := referencia(ot, oe, on)
+		destino, ok2 := referencia(dt, de, dn)
+		if ok1 && ok2 {
+			a.Dependencia(connectors.Dependencia{Origen: origen, Destino: destino})
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	// Las vistas indexadas de SQL Server son vistas normales.
+	a.NoSoportada(connectors.ParteMaterializadas)
+	return nil
 }
