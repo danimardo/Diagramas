@@ -187,3 +187,10 @@ func TestEnvolverPorMotor(t *testing.T) {
 		t.Fatal("no modifica la entrada")
 	}
 }
+
+func TestIdentificadorConEspacioSeCitaYNoSeRechaza(t *testing.T) {
+	r, err := Sentencias(sql.PostgreSQL, Op{Tipo: BorrarTabla, Tabla: "a b"})
+	if err != nil || r.Sentencias[0] != `DROP TABLE "a b";` {
+		t.Fatalf("%v %v", r, err)
+	}
+}
