@@ -4,11 +4,13 @@
 import * as ActualizacionService from "./actualizacionservice.js";
 import * as AplicacionService from "./aplicacionservice.js";
 import * as BusquedaService from "./busquedaservice.js";
+import * as ComplementoService from "./complementoservice.js";
 import * as ConexionesService from "./conexionesservice.js";
 import * as ConversionService from "./conversionservice.js";
 import * as CopiasService from "./copiasservice.js";
 import * as CorreccionesService from "./correccionesservice.js";
 import * as DiagnosticoService from "./diagnosticoservice.js";
+import * as DistribucionService from "./distribucionservice.js";
 import * as DocumentosService from "./documentosservice.js";
 import * as EdicionService from "./edicionservice.js";
 import * as HistorialService from "./historialservice.js";
@@ -27,11 +29,13 @@ export {
     ActualizacionService,
     AplicacionService,
     BusquedaService,
+    ComplementoService,
     ConexionesService,
     ConversionService,
     CopiasService,
     CorreccionesService,
     DiagnosticoService,
+    DistribucionService,
     DocumentosService,
     EdicionService,
     HistorialService,
@@ -59,6 +63,7 @@ export type {
     AnalizarImportacionDTO,
     AparienciaEventoDTO,
     AplicacionDTO,
+    AplicarCambiosVisualesDTO,
     AplicarCorreccionesDTO,
     AplicarEdicionDTO,
     ArchivoPaqueteDTO,
@@ -71,6 +76,7 @@ export type {
     BusquedaProgresoEventoDTO,
     CambioDTO,
     CambioPreferenciaDTO,
+    CambioVisualDTO,
     CambiosDTO,
     CambiosPropuestosDTO,
     CapacidadDTO,
@@ -79,7 +85,9 @@ export type {
     CerrarVentanaEventoDTO,
     ClaveDTO,
     CoincidenciaDTO,
+    ComplementoDTO,
     ConcederDTO,
+    CondicionDTO,
     ConexionAvisoEventoDTO,
     ConexionDTO,
     ConexionEstadoEventoDTO,
@@ -104,12 +112,14 @@ export type {
     DocumentoRevisionEventoDTO,
     ElementoDTO,
     ElementoRecuperacionDTO,
+    ElementoVisualDTO,
     EntradaRegistroDTO,
     EscenaDTO,
     EscenaListaEventoDTO,
     EstadoActualizacionDTO,
     EstadoAplicacionDTO,
     EstadoPoliticaDTO,
+    EstiloDTO,
     EventoFrontendDTO,
     ExploracionDTO,
     ExploracionPreviaDTO,
@@ -146,6 +156,7 @@ export type {
     PendienteDTO,
     PermisoDTO,
     PestanaSesionDTO,
+    PosicionDTO,
     PreferenciasActualizacionDTO,
     PreferenciasDTO,
     PrevisualizacionDTO,
@@ -157,30 +168,38 @@ export type {
     PuntoDTO,
     PuntoEscenaDTO,
     PuntoRefDTO,
+    QuitarAjusteDTO,
     RangoDTO,
     RecienteDTO,
     RectDTO,
     RecuperacionPendienteEventoDTO,
+    RefComplementoDTO,
     RefDocumentoDTO,
     RegistroEventoDTO,
     RegistrosDTO,
     ReglaCalidadDTO,
+    ReglaDTO,
     RelacionDTO,
     RelocalizarDTO,
     RenombrarDTO,
     ResolverDTO,
+    ResolverEstiloDTO,
     ResolverRecuperacionDTO,
     RestauracionDTO,
     RestaurarCopiaDTO,
     ResultadoBusquedaDTO,
     ResultadoCierreDTO,
+    ResultadoDistribucionDTO,
     ResultadoEscenaDTO,
     ResultadoGrupoDTO,
     ResultadoGuardadoDTO,
     RevisionDTO,
+    RevisionVisualDTO,
     RutaDTO,
     SentenciaNoInterpretadaDTO,
     SesionDTO,
+    SolicitudDistribucionDTO,
     SolicitudEscenaDTO,
-    SugerenciaDTO
+    SugerenciaDTO,
+    ValorResueltoDTO
 } from "./models.js";

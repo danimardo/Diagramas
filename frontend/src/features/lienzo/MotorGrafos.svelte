@@ -1,0 +1,152 @@
+<script lang="ts">
+  // 005 · Motor de dibujo de grafos (DBML, Mermaid, BPMN) sobre @xyflow/svelte.
+  // Decisión provisional R-010: se mide en `tests/rendimiento/fps/` y se puede
+  // sustituir sin tocar el resto (ver motor.ts).
+  import { Background, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
+  import "@xyflow/svelte/dist/style.css";
+  import { untrack } from "svelte";
+  import { describir, seDibujaDentro, tipoNodo } from "./extensiones";
+  import { ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
+  import InteriorGrafos from "./InteriorGrafos.svelte";
+  import type { ElementoEscena, PropsMotor } from "./motor";
+  import NodoElemento from "./NodoElemento.svelte";
+
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, onMover }: PropsMotor = $props();
+
+  const nodeTypes = { elemento: NodoElemento };
+  let nodes = $state.raw<Node[]>([]);
+  let edges = $state.raw<Edge[]>([]);
+
+  // Estructura de la escena: qué elementos son nodos y a cuál pertenece cada uno.
+  const estructura = $derived.by(() => {
+    /* eslint-disable svelte/prefer-svelte-reactivity -- estructuras locales de un cálculo puro dentro de $derived */
+    const porId = new Map(escena.elementos.map((e) => [e.id, e]));
+    const hijos = new Map<string, ElementoEscena[]>();
+    const nodo = new Map<string, string>(); // id → id del nodo que lo dibuja
+    for (const e of escena.elementos) {
+      const p = e.padre ? porId.get(e.padre) : undefined;
+      if (p && seDibujaDentro(lenguaje, p)) {
+        const l = hijos.get(p.id) ?? [];
+        l.push(e);
+        hijos.set(p.id, l);
+      }
+    }
+    for (const e of escena.elementos) {
+      let actual = e;
+      for (let i = 0; i < 16; i++) {
+        const p = actual.padre ? porId.get(actual.padre) : undefined;
+        if (!p || !seDibujaDentro(lenguaje, p)) break;
+        actual = p;
+      }
+      nodo.set(e.id, actual.id);
+    }
+    /* eslint-enable svelte/prefer-svelte-reactivity */
+    return { hijos, nodo, nodos: escena.elementos.filter((e) => nodo.get(e.id) === e.id) };
+  });
+
+  // La escena y el complemento mandan: cada cambio reconstruye los nodos.
+  $effect(() => {
+    const sel = new Set(seleccion.ids);
+    nodes = estructura.nodos.map((e) => {
+      const c = cajas.get(e.id);
+      const tipo = tipoNodo(lenguaje, e.tipo);
+      const desc = describir(lenguaje, e, estructura.hijos.get(e.id) ?? []);
+      const n: Node = {
+        id: e.id,
+        type: "elemento",
+        position: { x: c?.x ?? e.geometria.x, y: c?.y ?? e.geometria.y },
+        width: c?.ancho ?? e.geometria.ancho,
+        height: c?.alto ?? e.geometria.alto,
+        selected: sel.has(e.id),
+        draggable: editable && !fijados.has(e.id),
+        zIndex: tipo.contenedor ? 0 : 1,
+        ariaLabel: desc.titulo,
+        data: { descripcion: desc, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), lenguaje },
+      };
+      return n;
+    });
+  });
+  $effect(() => {
+    const sel = new Set(seleccion.ids);
+    edges = escena.relaciones
+      .map((r) => ({ r, o: estructura.nodo.get(r.origen), d: estructura.nodo.get(r.destino) }))
+      .filter((x): x is { r: typeof x.r; o: string; d: string } => Boolean(x.o && x.d))
+      .map(({ r, o, d }) => ({
+        id: r.id,
+        source: o,
+        target: d,
+        type: "smoothstep",
+        selected: sel.has(r.id),
+        ...(r.cardinalidad ? { label: r.cardinalidad } : {}),
+        ariaLabel: r.cardinalidad ? `${r.tipo} ${r.cardinalidad}` : r.tipo,
+        animated: false,
+      }));
+  });
+
+  const snap = $derived<[number, number] | undefined>(cuadricula ? [cuadricula, cuadricula] : undefined);
+
+  function alSeleccionar({ nodes: ns, edges: es }: { nodes: Node[]; edges: Edge[] }) {
+    seleccion.fijar([...ns.map((n) => n.id), ...es.map((e) => e.id)]);
+  }
+
+  function alSoltar({ nodes: movidos }: { nodes: Node[] }) {
+    const movs = movidos
+      .map((n) => ({ id: n.id, x: cuadricula ? ajustarACuadricula(n.position.x, cuadricula) : n.position.x, y: cuadricula ? ajustarACuadricula(n.position.y, cuadricula) : n.position.y }))
+      .filter((m) => {
+        const c = untrack(() => cajas.get(m.id));
+        return !c || c.x !== m.x || c.y !== m.y;
+      });
+    if (movs.length > 0) onMover(movs);
+  }
+
+  // Flechas: 1 paso de cuadrícula; Mayús, 10 (UI-SPEC T1). Se captura antes de
+  // que @xyflow mueva el nodo por su cuenta para que Go tenga una sola fuente.
+  function alTeclear(e: KeyboardEvent) {
+    if (!editable || !e.key.startsWith("Arrow") || e.ctrlKey || e.altKey) return;
+    const objetivo = e.target as HTMLElement;
+    if (objetivo.closest(".minimapa, input, textarea, select")) return;
+    const dx = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    const dy = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (!dx && !dy) return;
+    const cs = seleccion.ids.map((id) => cajas.get(id)).filter((c): c is Caja => Boolean(c) && !fijados.has(c!.id));
+    if (cs.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const paso = (cuadricula ?? PASO_CUADRICULA) * (e.shiftKey ? 10 : 1);
+    onMover(desplazar(cs, dx * paso, dy * paso, cuadricula));
+  }
+</script>
+
+<div class="grafos" role="presentation" onkeydowncapture={alTeclear} data-motor="xyflow" data-nodos={nodes.length}>
+  <SvelteFlow
+    bind:nodes
+    bind:edges
+    {nodeTypes}
+    {...snap ? { snapGrid: snap } : {}}
+    minZoom={0.05}
+    maxZoom={4}
+    fitView
+    fitViewOptions={{ duration: movimientoReducido ? 0 : 200 }}
+    nodesConnectable={false}
+    nodesDraggable={editable}
+    onlyRenderVisibleElements={nodes.length > 150}
+    deleteKey={null}
+    selectionOnDrag
+    panOnDrag={[1, 2]}
+    multiSelectionKey={["Control", "Shift"]}
+    onselectionchange={alSeleccionar}
+    onnodedragstop={alSoltar}
+    proOptions={{ hideAttribution: true }}
+  >
+    {#if cuadricula}<Background gap={cuadricula} />{/if}
+    <InteriorGrafos {seleccion} {minimapa} {movimientoReducido} />
+  </SvelteFlow>
+</div>
+
+<style>
+  .grafos {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+</style>

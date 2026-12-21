@@ -92,6 +92,18 @@ export interface AplicacionDTO {
 }
 
 /**
+ * AplicarCambiosVisualesDTO es la entrada de AplicarCambiosVisuales. Con
+ * VistaID, los cambios `ajuste` y `quitar-ajuste` van a la capa de la vista.
+ */
+export interface AplicarCambiosVisualesDTO {
+    "documentoId": string;
+    "vistaId"?: string;
+    "revisionVisualBase": number;
+    "cambios": CambioVisualDTO[] | null;
+    "grupo": string;
+}
+
+/**
  * AplicarCorreccionesDTO es la entrada de Aplicar: identificadores de Proponer.
  */
 export interface AplicarCorreccionesDTO {
@@ -205,6 +217,30 @@ export interface CambioPreferenciaDTO {
 }
 
 /**
+ * CambioVisualDTO es un cambio del complemento. Tipos: `posicion` (x, y),
+ * `tamano` (ancho, alto), `fijado`, `ajuste` (propiedad, valor),
+ * `quitar-ajuste` (propiedad), `restablecer` (quita todos los ajustes
+ * manuales del elemento), `asignar-estilo` (estiloId; vacío lo quita),
+ * `definir-estilo` (estilo), `quitar-estilo` (estiloId), `definir-regla`
+ * (regla) y `quitar-regla` (orden).
+ */
+export interface CambioVisualDTO {
+    "tipo": string;
+    "elementoId"?: string;
+    "x"?: number | null;
+    "y"?: number | null;
+    "ancho"?: number | null;
+    "alto"?: number | null;
+    "fijado"?: boolean | null;
+    "propiedad"?: string;
+    "valor"?: string;
+    "estiloId"?: string;
+    "estilo"?: EstiloDTO | null;
+    "regla"?: ReglaDTO | null;
+    "orden"?: number | null;
+}
+
+/**
  * CambiosDTO es la entrada de AplicarCambios.
  */
 export interface CambiosDTO {
@@ -282,6 +318,19 @@ export interface CoincidenciaDTO {
 }
 
 /**
+ * ComplementoDTO es el complemento visual de un documento (ComplementoVisual
+ * de data-model.md).
+ */
+export interface ComplementoDTO {
+    "documentoId": string;
+    "vistaId"?: string;
+    "revisionVisual": number;
+    "elementos": ElementoVisualDTO[] | null;
+    "reglas": ReglaDTO[] | null;
+    "estilos": EstiloDTO[] | null;
+}
+
+/**
  * ConcederDTO fija los permisos de un recurso; sin ninguno, revoca.
  */
 export interface ConcederDTO {
@@ -289,6 +338,15 @@ export interface ConcederDTO {
     "recurso": string;
     "lectura": boolean;
     "escritura": boolean;
+}
+
+/**
+ * CondicionDTO es el criterio de una regla condicional.
+ */
+export interface CondicionDTO {
+    "campo": string;
+    "nombre"?: string;
+    "valor": string;
 }
 
 /**
@@ -556,6 +614,20 @@ export interface ElementoRecuperacionDTO {
 }
 
 /**
+ * ElementoVisualDTO es lo que el complemento guarda de un elemento.
+ */
+export interface ElementoVisualDTO {
+    "id": string;
+    "x"?: number | null;
+    "y"?: number | null;
+    "ancho"?: number | null;
+    "alto"?: number | null;
+    "fijado": boolean;
+    "estilo"?: string;
+    "ajustes"?: { [_ in string]?: string } | null;
+}
+
+/**
  * EntradaRegistroDTO es una fila del visor, ya sanitizada.
  */
 export interface EntradaRegistroDTO {
@@ -634,6 +706,15 @@ export interface EstadoPoliticaDTO {
     "enCurso": number;
     "bloqueadas": OperacionBloqueadaDTO[] | null;
     "avisos": AvisoPoliticaDTO[] | null;
+}
+
+/**
+ * EstiloDTO es un estilo reutilizable.
+ */
+export interface EstiloDTO {
+    "id": string;
+    "nombre": string;
+    "propiedades": { [_ in string]?: string } | null;
 }
 
 /**
@@ -991,6 +1072,14 @@ export interface PestanaSesionDTO {
 }
 
 /**
+ * PosicionDTO es una esquina superior izquierda.
+ */
+export interface PosicionDTO {
+    "x": number;
+    "y": number;
+}
+
+/**
  * PreferenciasActualizacionDTO cambia canal e instalación automática.
  */
 export interface PreferenciasActualizacionDTO {
@@ -1103,6 +1192,16 @@ export interface PuntoRefDTO {
 }
 
 /**
+ * QuitarAjusteDTO quita el ajuste manual de una propiedad.
+ */
+export interface QuitarAjusteDTO {
+    "documentoId": string;
+    "vistaId"?: string;
+    "elementoId": string;
+    "propiedad": string;
+}
+
+/**
  * RangoDTO en unidades UTF-16 de la revisión.
  */
 export interface RangoDTO {
@@ -1141,6 +1240,15 @@ export interface RecuperacionPendienteEventoDTO {
 }
 
 /**
+ * RefComplementoDTO identifica el complemento de un documento y, con VistaID,
+ * la capa de una vista guardada.
+ */
+export interface RefComplementoDTO {
+    "documentoId": string;
+    "vistaId"?: string;
+}
+
+/**
  * RefDocumentoDTO identifica un documento abierto.
  */
 export interface RefDocumentoDTO {
@@ -1171,6 +1279,15 @@ export interface ReglaCalidadDTO {
     "gravedadPorDefecto": string;
     "desactivable": boolean;
     "activa": boolean;
+}
+
+/**
+ * ReglaDTO es una regla condicional: gana la de menor orden que coincide.
+ */
+export interface ReglaDTO {
+    "orden": number;
+    "condicion": CondicionDTO;
+    "estilo": string;
 }
 
 /**
@@ -1212,6 +1329,15 @@ export interface ResolverDTO {
     "documentoId": string;
     "accion": string;
     "destino"?: string;
+}
+
+/**
+ * ResolverEstiloDTO pide el estilo resuelto de un elemento.
+ */
+export interface ResolverEstiloDTO {
+    "documentoId": string;
+    "vistaId"?: string;
+    "elementoId": string;
 }
 
 /**
@@ -1259,6 +1385,30 @@ export interface ResultadoCierreDTO {
 }
 
 /**
+ * ResultadoDistribucionDTO es el estado de una operación: aceptada no es
+ * terminada. Posiciones solo lleva los elementos del alcance que no están
+ * fijados.
+ */
+export interface ResultadoDistribucionDTO {
+    "operacionId": string;
+    "terminada": boolean;
+
+    /**
+     * terminada, cancelada o fallida
+     */
+    "estado"?: string;
+
+    /**
+     * del error si fallida
+     */
+    "codigo"?: string;
+    "posiciones": { [_ in string]?: PosicionDTO } | null;
+    "desplazamientoMedio": number;
+    "cruces": number;
+    "crucesAntes": number;
+}
+
+/**
  * ResultadoEscenaDTO es el estado de una operación: aceptada no es terminada.
  */
 export interface ResultadoEscenaDTO {
@@ -1298,6 +1448,13 @@ export interface RevisionDTO {
 }
 
 /**
+ * RevisionVisualDTO es la revisión visual resultante.
+ */
+export interface RevisionVisualDTO {
+    "revisionVisual": number;
+}
+
+/**
  * RutaDTO lleva una ruta absoluta elegida por el usuario.
  */
 export interface RutaDTO {
@@ -1326,6 +1483,20 @@ export interface SesionDTO {
 }
 
 /**
+ * SolicitudDistribucionDTO es la entrada de Distribuir (SolicitudDistribucion
+ * de data-model.md). La revisión es obligatoria (CA-099).
+ */
+export interface SolicitudDistribucionDTO {
+    "documentoId": string;
+    "revision": number | null;
+    "vistaId"?: string;
+    "modo": string;
+    "alcance": string;
+    "seleccion"?: string[] | null;
+    "fijados"?: string[] | null;
+}
+
+/**
  * SolicitudEscenaDTO pide una escena sin la fuente: Go toma el texto de la
  * revisión indicada en 002. Una revisión ausente se rechaza (CA-099).
  */
@@ -1345,4 +1516,15 @@ export interface SugerenciaDTO {
     "destino": ExtremoDTO;
     "motivo": string;
     "estado": string;
+}
+
+/**
+ * ValorResueltoDTO es el valor efectivo de una propiedad con su origen
+ * (`vista`, `manual`, `regla`, `estilo`, `tipo` o `tema`).
+ */
+export interface ValorResueltoDTO {
+    "propiedad": string;
+    "valor": string;
+    "origen": string;
+    "referencia"?: string;
 }

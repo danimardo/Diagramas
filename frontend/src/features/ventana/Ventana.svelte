@@ -27,6 +27,14 @@
   import { marcaDe } from "../guardado/marca";
   import Recuperacion from "../recuperacion/Recuperacion.svelte";
   import Lienzo from "../escena/Lienzo.svelte";
+  import LienzoVisual from "../lienzo/LienzoVisual.svelte";
+  import { GestorLienzo } from "../lienzo/gestor.svelte";
+  import Inspector from "../inspector/Inspector.svelte";
+  import Estructura from "../estructura/Estructura.svelte";
+  import AreaDividida from "../paneles/AreaDividida.svelte";
+  import BarraPaneles from "../paneles/BarraPaneles.svelte";
+  import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
+  import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import PanelEscena from "../escena/PanelEscena.svelte";
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
@@ -90,6 +98,21 @@
   });
   const hayLienzo = $derived(Boolean(vistaEscena && (vistaEscena.escena || vistaEscena.progreso || vistaEscena.demasiadoGrande)));
   const hayPanelEscena = $derived(Boolean(vistaEscena && (vistaEscena.actividad !== "inactiva" || vistaEscena.diagnosticos.length > 0 || vistaEscena.fallo)));
+
+  // 005 · Lienzo visual (complemento, reorganización, inspector, estructura y
+  // paneles). Sin puertos de 005 (arnés aislado) se conserva el listado de 003.
+  const puertosLienzo = usarPuertosLienzo();
+  const gestorLienzo = puertosLienzo ? new GestorLienzo(puertosLienzo) : null;
+  const estadoLienzo = $derived(docActivo && gestorLienzo ? gestorLienzo.de(docActivo.id) : undefined);
+  const CLAVE_PANELES = "diagramas.paneles.v1";
+  const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
+  function guardarPaneles() {
+    try {
+      localStorage.setItem(CLAVE_PANELES, disposicion.serializar());
+    } catch {
+      /* sin almacenamiento local: las distribuciones duran la sesión */
+    }
+  }
 
   // 004 · Editor del documento activo, reglas desactivadas y revisión de la que
   // salen los diagnósticos que se muestran (para trasladarlos al texto actual).
@@ -222,6 +245,7 @@
   const i18n = usarTraductor();
   const t = i18n.t;
   const foco = usarGestorFoco();
+  const NOMBRES_VISTAS = $derived({ codigo: t("paneles.vista.codigo"), lienzo: t("paneles.vista.lienzo") });
 
   type Actividad = "explorador" | "buscar" | "estructura" | "conexiones" | "cambios";
   const ACTIVIDADES: ReadonlyArray<{ id: Actividad; icono: NombreIcono; texto: ClaveTexto }> = [
@@ -243,7 +267,7 @@
   // En 001 no hay selección: el inspector existe plegado hasta que una vista lo use.
   let inspectorAbierto = $state(false);
   const lateralVisible = $derived(lateralAbierto);
-  const inspectorVisible = $derived(inspectorAbierto && !estrecha);
+  const inspectorVisible = $derived((inspectorAbierto || (estadoLienzo?.seleccion.tamano ?? 0) > 0) && !estrecha);
 
   function elegirActividad(id: Actividad) {
     if (actividad === id && lateralVisible) {
@@ -428,6 +452,8 @@
         />
       {:else if actividad === "buscar"}
         <Buscar bind:this={buscar} {busqueda} documentoId={docActivo?.id} nombreDe={nombreDeGrupo} onIr={irAResultado} />
+      {:else if actividad === "estructura" && estadoLienzo}
+        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} />
       {:else}
         <p class="panel__texto">{t("panel.noDisponible")}</p>
       {/if}
@@ -562,23 +588,51 @@
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
       <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
     {:else if docActivo}
-      <div class="doc" class:doc--con-lienzo={hayLienzo}>
-        {#key docActivo.id}
+      {#snippet vistaCodigo()}
+        {#key docActivo!.id}
           <Editor
             bind:this={editor}
             {espacio}
-            documento={docActivo}
+            documento={docActivo!}
             diagnosticos={vistaEscena?.diagnosticos ?? []}
-            revisionDiagnosticos={pedidas[docActivo.id] ?? null}
+            revisionDiagnosticos={pedidas[docActivo!.id] ?? null}
             {inactivas}
           />
         {/key}
-        {#if hayLienzo && vistaEscena}
-          <div class="doc__lienzo" data-region="UI-REG-006-lienzo">
-            <Lienzo vista={vistaEscena} onIrAlError={irARango} />
-          </div>
+      {/snippet}
+      {#snippet vistaLienzo()}
+        {#if vistaEscena}
+          <Lienzo vista={vistaEscena} onIrAlError={irARango}>
+            {#snippet escena(e)}
+              {#if estadoLienzo}
+                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} />
+              {/if}
+            {/snippet}
+          </Lienzo>
         {/if}
-      </div>
+      {/snippet}
+      {#if estadoLienzo && hayLienzo}
+        <div class="doc doc--paneles">
+          <BarraPaneles {disposicion} onGuardado={guardarPaneles} />
+          <div class="doc__area">
+            {#if disposicion.maximizado}
+              {@const maximo = disposicion.paneles.find((p) => p.id === disposicion.maximizado)}
+              {#if maximo}<AreaDividida {disposicion} nodo={maximo} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} />{/if}
+            {:else}
+              <AreaDividida {disposicion} nodo={disposicion.raiz} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} />
+            {/if}
+          </div>
+        </div>
+      {:else}
+        <div class="doc" class:doc--con-lienzo={hayLienzo}>
+          {@render vistaCodigo()}
+          {#if hayLienzo && vistaEscena}
+            <div class="doc__lienzo" data-region="UI-REG-006-lienzo">
+              <Lienzo vista={vistaEscena} onIrAlError={irARango} />
+            </div>
+          {/if}
+        </div>
+      {/if}
     {:else}
       <div class="ds-vacio" data-estado="UI-EST-002">
         <h1 class="vacio__titulo">{t("vacio.titulo")}</h1>
@@ -594,7 +648,11 @@
   </main>
 
   <aside class="ds-workbench__inspector ds-glass-inline" aria-label={t("region.inspector")} hidden={!inspectorVisible} data-region="UI-REG-008">
-    <p class="panel__texto">{t("inspector.vacio")}</p>
+    {#if estadoLienzo && vistaEscena?.escena}
+      <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
+    {:else}
+      <p class="panel__texto">{t("inspector.vacio")}</p>
+    {/if}
   </aside>
 
   <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden={!hayPanelEscena} data-region="UI-REG-009">
@@ -689,6 +747,12 @@
   }
   .doc--con-lienzo {
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .doc--paneles {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .doc__area {
+    min-height: 0;
   }
   .doc__lienzo {
     min-height: 0;

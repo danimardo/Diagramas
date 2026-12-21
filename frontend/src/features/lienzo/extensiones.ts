@@ -1,0 +1,97 @@
+// 005 · Puntos de extensión del lienzo para 006 a 010 y 017. Son pequeños y
+// no implementan ninguna funcionalidad:
+//
+//  - Tipos de nodo por lenguaje (006 tablas, 007 participantes, 008 carriles
+//    y tareas, 009 formas de Mermaid): cómo se describe y se dimensiona un
+//    elemento de la escena.
+//  - Niveles de detalle por zoom (RF-054 de 006, RNF-072 de 017).
+//  - Selección: ver `seleccion.svelte.ts` (`Seleccion.suscribir`), que 009 y
+//    010 usan para convertir la selección en operaciones de edición.
+import type { ElementoEscena } from "./motor";
+
+export type Lenguaje = "dbml" | "mermaid" | "secuencias" | "bpmn";
+
+/** Lo que el motor de dibujo muestra de un nodo. */
+export interface Descripcion {
+  titulo: string;
+  subtitulo?: string;
+  /** Líneas de detalle (por ejemplo, los campos de una tabla). */
+  lineas?: readonly string[];
+}
+
+export interface TipoNodo {
+  /** Valor de `Elemento.tipo` de la escena. */
+  tipo: string;
+  /** Un contenedor se dibuja detrás de sus hijos (carriles de 008). */
+  contenedor?: boolean;
+  /** Tamaño si la escena no lo trae. */
+  ancho?: number;
+  alto?: number;
+  /** `hijos`: elementos de la escena cuyo padre es este y que se dibujan dentro (por ejemplo, las columnas de una tabla). */
+  describir?(el: ElementoEscena, hijos: readonly ElementoEscena[]): Descripcion;
+}
+
+const GENERICO: TipoNodo = { tipo: "*", ancho: 160, alto: 72 };
+
+const tipos = new Map<string, TipoNodo>();
+const clave = (l: Lenguaje | "*", tipo: string) => `${l}/${tipo}`;
+
+/** Registra (o sustituye) el tipo de nodo de un lenguaje. Devuelve cómo retirarlo. */
+export function registrarTipoNodo(lenguaje: Lenguaje | "*", def: TipoNodo): () => void {
+  const k = clave(lenguaje, def.tipo);
+  tipos.set(k, def);
+  return () => {
+    if (tipos.get(k) === def) tipos.delete(k);
+  };
+}
+
+export function tipoNodo(lenguaje: Lenguaje | undefined, tipo: string): TipoNodo {
+  return (lenguaje && tipos.get(clave(lenguaje, tipo))) || tipos.get(clave("*", tipo)) || GENERICO;
+}
+
+export function describir(lenguaje: Lenguaje | undefined, el: ElementoEscena, hijos: readonly ElementoEscena[] = []): Descripcion {
+  const personalizada = tipoNodo(lenguaje, el.tipo).describir?.(el, hijos);
+  if (personalizada) return personalizada;
+  const lineas = hijos.map((h) => h.etiqueta ?? h.id);
+  return lineas.length > 0 ? { titulo: el.etiqueta ?? el.id, lineas } : { titulo: el.etiqueta ?? el.id };
+}
+
+/** Un elemento con padre se dibuja dentro de este salvo que el padre sea un contenedor. */
+export function seDibujaDentro(lenguaje: Lenguaje | undefined, padre: ElementoEscena | undefined): boolean {
+  return Boolean(padre) && !tipoNodo(lenguaje, padre!.tipo).contenedor;
+}
+
+// ---- Niveles de detalle ----
+
+/** De menos a más detalle. 006 puede ampliar la lista con los cinco de RF-054. */
+export type NivelDetalle = string;
+
+export interface Niveles {
+  /** Del menos al más detallado; `desde` es el zoom mínimo en el que se aplica. */
+  niveles: ReadonlyArray<{ nivel: NivelDetalle; desde: number }>;
+}
+
+export const NIVELES_POR_OMISION: Niveles = {
+  niveles: [
+    { nivel: "esquematico", desde: 0 },
+    { nivel: "resumen", desde: 0.3 },
+    { nivel: "completo", desde: 0.6 },
+  ],
+};
+
+const nivelesDe = new Map<Lenguaje, Niveles>();
+
+export function registrarNiveles(lenguaje: Lenguaje, n: Niveles): () => void {
+  nivelesDe.set(lenguaje, n);
+  return () => {
+    if (nivelesDe.get(lenguaje) === n) nivelesDe.delete(lenguaje);
+  };
+}
+
+/** El nivel de detalle que corresponde al zoom. */
+export function nivelPorZoom(lenguaje: Lenguaje | undefined, zoom: number): NivelDetalle {
+  const { niveles } = (lenguaje && nivelesDe.get(lenguaje)) || NIVELES_POR_OMISION;
+  let elegido = niveles[0]?.nivel ?? "completo";
+  for (const n of niveles) if (zoom >= n.desde) elegido = n.nivel;
+  return elegido;
+}

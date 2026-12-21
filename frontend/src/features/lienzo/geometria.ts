@@ -1,0 +1,121 @@
+// 005 · Geometría pura del lienzo: cuadrícula magnética, alineación y
+// distribución uniforme (CA-LIENZO-01). Sin Svelte ni motor de dibujo.
+
+export interface Caja {
+  id: string;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+export interface Movimiento {
+  id: string;
+  x: number;
+  y: number;
+}
+
+export type ModoAlineacion = "izquierda" | "centro-h" | "derecha" | "arriba" | "centro-v" | "abajo";
+export type EjeDistribucion = "horizontal" | "vertical";
+
+/** Paso de la cuadrícula magnética en unidades de la escena. */
+export const PASO_CUADRICULA = 8;
+
+export function ajustarACuadricula(v: number, paso: number = PASO_CUADRICULA): number {
+  return paso > 0 ? Math.round(v / paso) * paso : v;
+}
+
+/** Los movimientos que realmente cambian algo. */
+function cambian(cajas: readonly Caja[], destino: Map<string, Movimiento>): Movimiento[] {
+  const out: Movimiento[] = [];
+  for (const c of cajas) {
+    const m = destino.get(c.id);
+    if (m && (m.x !== c.x || m.y !== c.y)) out.push(m);
+  }
+  return out;
+}
+
+/** Alinea las cajas con la primera de la selección como referencia de extremo. */
+export function alinear(cajas: readonly Caja[], modo: ModoAlineacion): Movimiento[] {
+  if (cajas.length < 2) return [];
+  const izq = Math.min(...cajas.map((c) => c.x));
+  const der = Math.max(...cajas.map((c) => c.x + c.ancho));
+  const arr = Math.min(...cajas.map((c) => c.y));
+  const aba = Math.max(...cajas.map((c) => c.y + c.alto));
+  const destino = new Map<string, Movimiento>();
+  for (const c of cajas) {
+    let { x, y } = c;
+    switch (modo) {
+      case "izquierda":
+        x = izq;
+        break;
+      case "derecha":
+        x = der - c.ancho;
+        break;
+      case "centro-h":
+        x = (izq + der) / 2 - c.ancho / 2;
+        break;
+      case "arriba":
+        y = arr;
+        break;
+      case "abajo":
+        y = aba - c.alto;
+        break;
+      case "centro-v":
+        y = (arr + aba) / 2 - c.alto / 2;
+        break;
+    }
+    destino.set(c.id, { id: c.id, x, y });
+  }
+  return cambian(cajas, destino);
+}
+
+/** Reparte las cajas con huecos iguales entre la primera y la última del eje. */
+export function distribuirUniforme(cajas: readonly Caja[], eje: EjeDistribucion): Movimiento[] {
+  if (cajas.length < 3) return [];
+  const h = eje === "horizontal";
+  const orden = [...cajas].sort((a, b) => (h ? a.x - b.x : a.y - b.y) || a.id.localeCompare(b.id));
+  const primera = orden[0];
+  const ultima = orden[orden.length - 1];
+  if (!primera || !ultima) return [];
+  const tam = (c: Caja) => (h ? c.ancho : c.alto);
+  const pos = (c: Caja) => (h ? c.x : c.y);
+  const total = pos(ultima) + tam(ultima) - pos(primera);
+  const ocupado = orden.reduce((s, c) => s + tam(c), 0);
+  const hueco = (total - ocupado) / (orden.length - 1);
+  const destino = new Map<string, Movimiento>();
+  let cursor = pos(primera);
+  for (const c of orden) {
+    destino.set(c.id, { id: c.id, x: h ? cursor : c.x, y: h ? c.y : cursor });
+    cursor += tam(c) + hueco;
+  }
+  return cambian(cajas, destino);
+}
+
+/** Desplaza las cajas, ajustando a la cuadrícula si se pide. */
+export function desplazar(cajas: readonly Caja[], dx: number, dy: number, cuadricula: number | null): Movimiento[] {
+  return cajas.map((c) => ({
+    id: c.id,
+    x: cuadricula ? ajustarACuadricula(c.x + dx, cuadricula) : c.x + dx,
+    y: cuadricula ? ajustarACuadricula(c.y + dy, cuadricula) : c.y + dy,
+  }));
+}
+
+export interface Limites {
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+export function limitesDe(cajas: readonly Caja[]): Limites {
+  if (cajas.length === 0) return { x: 0, y: 0, ancho: 0, alto: 0 };
+  const x = Math.min(...cajas.map((c) => c.x));
+  const y = Math.min(...cajas.map((c) => c.y));
+  return {
+    x,
+    y,
+    ancho: Math.max(...cajas.map((c) => c.x + c.ancho)) - x,
+    alto: Math.max(...cajas.map((c) => c.y + c.alto)) - y,
+  };
+}
