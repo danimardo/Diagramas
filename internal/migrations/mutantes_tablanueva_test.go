@@ -111,3 +111,43 @@ func TestSQLiteNuncaEmiteUnaRestriccionNoValidaDeUnaTablaNueva(t *testing.T) {
 		t.Fatalf("la tabla y el índice sí van en el principal: %+v", p)
 	}
 }
+
+func TestBorrarColumnaSoloEsperaARestriccionesDeSuMismaTablaYEsquema(t *testing.T) {
+	antes := diff.Instantanea{Elementos: []diff.Elemento{
+		el("tabla:p.t", "tabla", "", "p", "t"), el("pa", "columna", "tabla:p.t", "p", "a", "tipo", "integer"), el("pi", "indice", "tabla:p.t", "p", "ixp", "columnas", "a"),
+		el("tabla:q.t", "tabla", "", "q", "t"), el("qa", "columna", "tabla:q.t", "q", "a", "tipo", "integer"), el("qi", "indice", "tabla:q.t", "q", "ixq", "columnas", "a"),
+		el("tabla:p.u", "tabla", "", "p", "u"), el("ua", "columna", "tabla:p.u", "p", "a", "tipo", "integer"), el("ui", "indice", "tabla:p.u", "p", "ixu", "columnas", "a"),
+	}}
+	despues := diff.Instantanea{Elementos: []diff.Elemento{
+		el("tabla:p.t", "tabla", "", "p", "t"),
+		el("tabla:q.t", "tabla", "", "q", "t"), el("qa", "columna", "tabla:q.t", "q", "a", "tipo", "integer"),
+		el("tabla:p.u", "tabla", "", "p", "u"), el("ua", "columna", "tabla:p.u", "p", "a", "tipo", "integer"),
+	}}
+	c := construirPg(antes, despues, nil)
+	bc, ok := buscar(c, "borrar-columna:pa")
+	if !ok || len(bc.Dependencias) != 1 || !tieneDep(bc, "borrar-indice:pi") {
+		t.Fatalf("la columna de p.t espera solo a su índice: %+v (%v)", bc.Dependencias, idsDeConstruccion(c))
+	}
+}
+
+func TestBorrarTablaSoloEsperaALasClavesForaneasQueApuntanAEsaTabla(t *testing.T) {
+	antes := diff.Instantanea{Elementos: []diff.Elemento{
+		el("tabla:p.padre", "tabla", "", "p", "padre"), el("pc", "columna", "tabla:p.padre", "p", "id", "tipo", "integer"),
+		el("tabla:q.padre", "tabla", "", "q", "padre"), el("qc", "columna", "tabla:q.padre", "q", "id", "tipo", "integer"),
+		el("tabla:p.otra", "tabla", "", "p", "otra"), el("oc", "columna", "tabla:p.otra", "p", "id", "tipo", "integer"),
+		el("tabla:p.hija", "tabla", "", "p", "hija"), el("hc", "columna", "tabla:p.hija", "p", "h", "tipo", "integer"),
+		el("f1", "foranea", "tabla:p.hija", "p", "f1", "columnas", "h", "referencia", "tabla:p.padre(id)"),
+		el("f2", "foranea", "tabla:p.hija", "p", "f2", "columnas", "h", "referencia", "tabla:q.padre(id)"),
+		el("f3", "foranea", "tabla:p.hija", "p", "f3", "columnas", "h", "referencia", "tabla:p.otra(id)"),
+	}}
+	despues := diff.Instantanea{Elementos: []diff.Elemento{
+		el("tabla:q.padre", "tabla", "", "q", "padre"), el("qc", "columna", "tabla:q.padre", "q", "id", "tipo", "integer"),
+		el("tabla:p.otra", "tabla", "", "p", "otra"), el("oc", "columna", "tabla:p.otra", "p", "id", "tipo", "integer"),
+		el("tabla:p.hija", "tabla", "", "p", "hija"), el("hc", "columna", "tabla:p.hija", "p", "h", "tipo", "integer"),
+	}}
+	c := construirPg(antes, despues, nil)
+	bp, ok := buscar(c, "borrar-tabla:tabla:p.padre")
+	if !ok || len(bp.Dependencias) != 1 || !tieneDep(bp, "borrar-clave-foranea:f1") {
+		t.Fatalf("borrar p.padre espera solo a f1: %+v (%v)", bp.Dependencias, idsDeConstruccion(c))
+	}
+}
