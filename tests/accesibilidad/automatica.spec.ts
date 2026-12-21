@@ -169,8 +169,7 @@ for (const tema of ["claro", "oscuro"] as const) {
       await arbol.getByRole("treeitem", { level: 2 }).first().focus();
       await page.keyboard.press("ArrowRight");
       await expect(arbol.getByRole("treeitem", { level: 3 }).first()).toBeVisible();
-      // Solo el panel: el desplazamiento del editor de un BPMN largo (`.cm-scroller` sin contenido enfocable) es de 004.
-      await revisar(page, "estructura BPMN en árbol", '[data-testid="estructura"]');
+      await revisar(page, "estructura BPMN en árbol");
     });
 
     test("Explorador con las vistas guardadas de un modelo", async ({ page }) => {
