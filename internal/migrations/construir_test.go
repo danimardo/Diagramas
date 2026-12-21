@@ -99,7 +99,7 @@ func TestConstruirTraduccionEntreMotores(t *testing.T) {
 		el("tabla:d.a", "tabla", "", "d", "a"),
 		el("col:a.id", "columna", "tabla:d.a", "d", "id", "tipo", "bigint", "nula", "false", "posicion", "1"),
 		el("tabla:d.b", "tabla", "", "d", "b"),
-		el("col:b.x", "columna", "tabla:d.b", "d", "x", "tipo", "tinyint", "nula", "false", "posicion", "1"),
+		el("col:b.x", "columna", "tabla:d.b", "d", "x", "tipo", "json", "nula", "false", "posicion", "1"),
 		el("tabla:d.c", "tabla", "", "d", "c"),
 		el("col:c.x", "columna", "tabla:d.c", "d", "x", "tipo", "datetimeoffset(7)", "nula", "false", "posicion", "1"),
 	}}

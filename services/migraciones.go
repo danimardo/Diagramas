@@ -57,14 +57,18 @@ func (x *RefMigracionDTO) UnmarshalJSON(d []byte) error {
 // puntero solo cambian si vienen; las listas son por operación: nada se
 // autoriza en bloque.
 type ConfigurarDTO struct {
-	ProyectoID        string   `json:"proyectoId"`
-	MigracionID       string   `json:"migracionId"`
-	Motor             *string  `json:"motor,omitempty"`
-	Version           *string  `json:"version,omitempty"`
-	Estrategia        *string  `json:"estrategia,omitempty"` // global, bloques o ninguna; vacía vuelve a la recomendada
-	Modalidad         *string  `json:"modalidad,omitempty"`
-	RecalculoManual   *bool    `json:"recalculoManual,omitempty"`
-	UmbralSegundos    *int     `json:"umbralSegundos,omitempty"` // 3, 5, 10, 15, 30 o 60
+	ProyectoID      string  `json:"proyectoId"`
+	MigracionID     string  `json:"migracionId"`
+	Motor           *string `json:"motor,omitempty"`
+	Version         *string `json:"version,omitempty"`
+	Estrategia      *string `json:"estrategia,omitempty"` // global, bloques o ninguna; vacía vuelve a la recomendada
+	Modalidad       *string `json:"modalidad,omitempty"`
+	RecalculoManual *bool   `json:"recalculoManual,omitempty"`
+	UmbralSegundos  *int    `json:"umbralSegundos,omitempty"` // 3, 5, 10, 15, 30 o 60
+	// RestablecerModo y RestablecerUmbral quitan la excepción del proyecto y
+	// vuelven al ajuste general (RF-018a).
+	RestablecerModo   bool     `json:"restablecerModo,omitempty"`
+	RestablecerUmbral bool     `json:"restablecerUmbral,omitempty"`
 	Excluir           []string `json:"excluir,omitempty"`
 	Incluir           []string `json:"incluir,omitempty"`
 	Autorizar         []string `json:"autorizar,omitempty"`
@@ -197,8 +201,15 @@ type MigracionDTO struct {
 	CausaObsoleta        string              `json:"causaObsoleta,omitempty"`
 	ModoRecalculo        string              `json:"modoRecalculo"`
 	// FactorRecalculo explica un modo manual: preferencia, tablas, columnas,
-	// relaciones, operaciones, profundidad o duracion.
+	// relaciones, operaciones o profundidad. La duración previa nunca lo cambia.
 	FactorRecalculo string `json:"factorRecalculo,omitempty"`
+	// OfertaManual: la simulación anterior superó el umbral; se ofrece pasar a
+	// manual sin cambiar el modo (RF-063q).
+	OfertaManual bool `json:"ofertaManual"`
+	// OrigenModo y OrigenUmbral dicen de dónde viene cada valor: proyecto,
+	// general o predeterminado (RF-018a).
+	OrigenModo   string `json:"origenModo"`
+	OrigenUmbral string `json:"origenUmbral"`
 	// TareaID de la simulación en curso.
 	TareaID             string       `json:"tareaId,omitempty"`
 	RecalculoManual     bool         `json:"recalculoManual"`
@@ -358,7 +369,8 @@ func (s *MigracionesService) dto(dm *DependenciasMigraciones, m *migracionViva) 
 		Recomendacion: RecomendacionDTO{Estrategia: string(rec.Estrategia), Motivo: rec.Motivo, Compatibles: nz(rec.Compatibles), Incompatibles: nz(rec.Incompatibles), Inciertas: nz(rec.Inciertas)},
 		Avisos:        []AvisoMigDTO{}, Operaciones: []OperacionMigDTO{}, Arboles: map[string]ArbolDTO{}, SimulacionDescartada: m.SimulacionDescartada,
 		ModoRecalculo: string(dec.Modo), FactorRecalculo: dec.Factor, TareaID: m.tarea,
-		RecalculoManual: aj.Preferencia == migrations.PreferenciaManual, UmbralSegundos: aj.Umbral, InstantaneaAnterior: m.InstantaneaAnterior, UltimoConjunto: m.UltimoConjunto,
+		RecalculoManual: aj.Preferencia == migrations.PreferenciaManual, UmbralSegundos: aj.Umbral,
+		OfertaManual: migrations.OfrecerPasoAManual(dec, aj.Preferencia, m.previa, aj.Umbral), OrigenModo: aj.OrigenModo, OrigenUmbral: aj.OrigenUmbral, InstantaneaAnterior: m.InstantaneaAnterior, UltimoConjunto: m.UltimoConjunto,
 		Pendientes: nz(m.Pendientes)}
 	if !m.Instantanea.IsZero() {
 		r.Instantanea = m.Instantanea.UTC().Format(time.RFC3339)
@@ -614,6 +626,9 @@ func (s *MigracionesService) Configurar(x ConfigurarDTO) (MigracionDTO, error) {
 		}
 		m.Modalidad = *x.Modalidad
 	}
+	if (x.RestablecerModo && x.RecalculoManual != nil) || (x.RestablecerUmbral && x.UmbralSegundos != nil) {
+		return MigracionDTO{}, validation.Nuevo(CodigoMigConfiguracion, map[string]string{"campo": "restablecer"})
+	}
 	if x.UmbralSegundos != nil {
 		if !migrations.UmbralValido(*x.UmbralSegundos) {
 			return MigracionDTO{}, validation.Nuevo(CodigoMigConfiguracion, map[string]string{"campo": "umbralSegundos"})
@@ -629,6 +644,16 @@ func (s *MigracionesService) Configurar(x ConfigurarDTO) (MigracionDTO, error) {
 		}
 		if err = s.fijarAjuste(m.ProyectoID, trust.ClaveModoRecalculo, modo); err != nil {
 			return MigracionDTO{}, err
+		}
+	}
+	for _, q := range []struct {
+		quitar bool
+		clave  string
+	}{{x.RestablecerModo, trust.ClaveModoRecalculo}, {x.RestablecerUmbral, trust.ClaveUmbralDuracion}} {
+		if q.quitar {
+			if err = s.quitarAjuste(m.ProyectoID, q.clave); err != nil {
+				return MigracionDTO{}, err
+			}
 		}
 	}
 	if x.soloLocal() {

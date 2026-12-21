@@ -1,6 +1,6 @@
 # Equivalencias de tipos y capacidades transaccionales (015 T001)
 
-Datos de [contracts/equivalencias.md](../../specs/015-migraciones/contracts/equivalencias.md). **Pendientes de revisión humana (T002, D-015-1).** Hasta que el promotor las apruebe ninguna implementación debe leerlas (T006, T007, T010, T018).
+Datos de [contracts/equivalencias.md](../../specs/015-migraciones/contracts/equivalencias.md). **Aprobadas por el promotor el 21-12-2026 (T002, D-015-1)**, con la verificación posterior contra la documentación oficial descrita en [revision-equivalencias.md](../../specs/015-migraciones/revision-equivalencias.md). Las filas `sin verificar` siguen bloqueando la operación.
 
 Fecha de consulta de las fuentes: 21-12-2026. Versiones de servidor: las de [docs/versiones.md](../../docs/versiones.md) (D-013-3).
 
@@ -23,7 +23,7 @@ Fecha de consulta de las fuentes: 21-12-2026. Versiones de servidor: las de [doc
 
 - Enteros: el entero del destino más estrecho que cubra todo el rango del origen. `BIGINT UNSIGNED` pasa a `numeric(20,0)` o `DECIMAL(20,0)`, o a `con-perdida` en SQLite.
 - Decimales: comparar los topes de precisión y escala de ambos motores. Si el origen puede superar al destino hay una fila condicional.
-- Fechas y horas: comparar rango y dígitos fraccionarios. SQLite no tiene tipos de fecha: destino `TEXT` (ISO 8601), ambigua.
+- Fechas y horas: comparar rango y dígitos fraccionarios. Si el rango del destino no cubre el del origen (por ejemplo `DATE` de MariaDB o de SQL Server hacia MySQL, desde 1000), hay una fila «equivalente» con la condición del rango y otra «con pérdida» para lo que queda fuera; la prueba `TestRangoMenorDelDestinoNuncaEsEquivalenteSinCondicionNiPerdida` lo exige. SQLite no tiene tipos de fecha: destino `TEXT` (ISO 8601), ambigua.
 - Instantes: `timestamptz` y `TIMESTAMP` guardan UTC y no el desplazamiento; `datetimeoffset` lo conserva.
 - Texto y binarios: se usa el tipo que cubre la longitud declarada; SQL Server se tiene por Unicode (`nchar`, `nvarchar`).
 

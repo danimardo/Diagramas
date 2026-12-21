@@ -10,6 +10,8 @@ export interface Dobles {
   generaciones: string[];
   /** Emite un estado de la simulación «t1» como haría el servicio. */
   progreso(estado: string): void;
+  /** Simula que la simulación anterior superó el umbral (RF-063q): solo ofrece pasar a manual. */
+  ofrecerManual(): void;
   /** Con todo bloqueado, Generar devuelve solo informe y revisión. */
   bloquearTodo(): void;
 }
@@ -41,7 +43,7 @@ export function crearDobles(): Dobles {
   let motor = "postgres";
   let todoBloqueado = false;
   let escuchas: ((p: ProgresoSimulacion) => void)[] = [];
-  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bloquearTodo: () => (todoBloqueado = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
+  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bloquearTodo: () => (todoBloqueado = true), ofrecerManual: () => (ofertaManual = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
 
   const estado = (): Migracion => {
     const ops: OperacionMig[] = [
@@ -66,11 +68,16 @@ export function crearDobles(): Dobles {
       generarHabilitado: (habilitado && !motorCambiado) || todoBloqueado,
       motivoGenerar: (habilitado && !motorCambiado) || todoBloqueado ? undefined : motorCambiado ? "MIG-SIMULACION-OBSOLETA" : "MIG-SIMULACION-REQUERIDA",
       instantaneaAnterior: false, pendientes: [], modoRecalculo: manual ? "manual" : "automatico", factorRecalculo: manual ? "preferencia" : undefined, umbralSegundos: umbral,
+      ofertaManual: ofertaManual && !manual, origenModo: modoLocal ? "proyecto" : "predeterminado", origenUmbral: umbralLocal ? "proyecto" : "predeterminado",
     };
   };
   let motorCambiado = false;
   let manual = false;
   let umbral = 10;
+  // Excepciones del proyecto y oferta por duración previa (RF-018a, RF-063q).
+  let modoLocal = false;
+  let umbralLocal = false;
+  let ofertaManual = false;
   // Como el servicio: vincular convierte la baja y el alta en un renombrado.
   const vinculos = new Map<string, string>();
   let conjuntos: Conjunto[] = [];
@@ -138,8 +145,23 @@ export function crearDobles(): Dobles {
     migraciones: {
       preparar: async () => estado(),
       configurar: async (_p, _m, c: ConfigurarMig) => {
-        if (c.recalculoManual !== undefined) manual = c.recalculoManual;
-        if (c.umbralSegundos !== undefined) umbral = c.umbralSegundos;
+        if (c.recalculoManual !== undefined) {
+          manual = c.recalculoManual;
+          modoLocal = true;
+          ofertaManual = false;
+        }
+        if (c.umbralSegundos !== undefined) {
+          umbral = c.umbralSegundos;
+          umbralLocal = true;
+        }
+        if (c.restablecerModo) {
+          manual = false;
+          modoLocal = false;
+        }
+        if (c.restablecerUmbral) {
+          umbral = 10;
+          umbralLocal = false;
+        }
         c.excluir?.forEach((i) => excluidas.add(i));
         c.incluir?.forEach((i) => excluidas.delete(i));
         c.autorizar?.forEach((i) => autorizadas.add(i));

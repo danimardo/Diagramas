@@ -1,6 +1,6 @@
 # Revisión de equivalencias · 015 T002 (reserva humana, D-015-1)
 
-Preparada el 21-12-2026 para el promotor. Nada de lo que usa estas tablas (T006, T007, T010, T018) está implementado ni lo estará hasta que las apruebes. T002 sigue sin marcar.
+Preparada el 21-12-2026 para el promotor. **Aprobada por el promotor el 21-12-2026** (ver «Decisión del promotor» al final). Los recuentos de abajo son los de la preparación; los vigentes tras la verificación contra la documentación oficial constan en «Verificación posterior».
 
 ## Qué se aprueba
 
@@ -64,3 +64,46 @@ El promotor autorizó implementar ya sobre estas tablas, antes de su revisión. 
 - Las filas ambiguas o con pérdida exigen una decisión explícita de la persona; nunca se eligen solas.
 - Las tablas se leen como datos embebidos, de modo que una corrección del promotor no exige cambiar código.
 - Sin ninguna comprobación contra servidores reales de las tablas de tipos. La sintaxis del DDL generado sí se ha validado en bases desechables (T011).
+
+## Decisión del promotor (21-12-2026)
+
+El promotor respondió «Aprobar mis propuestas» a la pregunta sobre esta revisión: **los 10 puntos de arriba quedan aprobados tal como están propuestos**, con sus recomendaciones (puntos 1, 2, 3, 7 y 10 incluidas) y la estrategia transaccional recomendada para MySQL, MariaDB y SQL Server. T002 se marca. La regla no cambia: una fila con pérdida o ambigua exige una decisión explícita de la persona; una fila `sin verificar` bloquea la operación.
+
+## Verificación posterior contra la documentación oficial (21-12-2026)
+
+Se contrastó con las páginas oficiales lo que la sección «Qué falta para cerrar sin reservas» pedía. Solo se pasó a `verificado` lo que la página dice expresamente; cada página consta en `fuentes.csv` con URL, versión y fecha. Regenerado con `derivar_pares.py`.
+
+| Recuento | Antes | Después |
+|---|---|---|
+| Fuentes | 60 | 75 |
+| Tipos (filas / `sin verificar`) | 103 / 31 | 104 / 11 |
+| Pares (filas) | 480 | 484 |
+| Pares `equivalente` / `con-perdida` / `sin-correspondencia` | 371 / 75 / 34 | 371 / 75 / 38 |
+| Pares con algún dato `sin verificar` | 211 | 79 |
+| DDL transaccional (filas / `sin verificar`) | 23 / 6 | 23 / 5 |
+
+Las 4 filas nuevas de pares y las 4 de `sin-correspondencia` salen de dividir la fila de SQLite «UUID, JSON y otros nombres declarados» en «JSON declarado» (verificada) y «UUID y otros nombres declarados» (sigue sin verificar). No cambia ninguna clase de las demás filas.
+
+**Pasan a verificado**
+
+- **MariaDB** (páginas de cada tipo; no indican versión, como ya ocurría con `MA-IMPLICIT`): `TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT` y `BIGINT`, con y sin signo; `FLOAT` (4 bytes) y `DOUBLE` (8 bytes); `DATE`; `TIME` (−838:59:59.999999 a 838:59:59.999999, precisión 0 a 6); `CHAR` (M de 0 a 255); `TINYTEXT`, `TEXT`, `MEDIUMTEXT` y `LONGTEXT` (255, 65.535, 16.777.215 y 4.294.967.295 caracteres).
+- **SQL Server**: rangos de `tinyint`, `smallint` e `int`; `real` (4 bytes); `varbinary(max)` (2^31−1 bytes). Aplican a los monikers 2017 a 17.x de la página.
+- **PostgreSQL 15 a 19**: `ALTER TYPE … ADD VALUE`. Las páginas de 15, 16, 17, 18 y 19 dicen lo mismo: se admite en un bloque de transacción, pero el valor nuevo no puede usarse hasta confirmar.
+- **SQLite**: el JSON es texto corriente; «no es posible añadir un tipo JSON» (JSONB, como BLOB, desde 3.45.0; funciones integradas desde 3.38.0).
+- **SQL Server**: `CREATE DATABASE` y `ALTER DATABASE` ya constaban verificadas.
+
+**Contradicciones con lo propuesto (para el promotor; no se han cambiado en silencio)**
+
+1. **`json` de SQL Server 2025** sigue `sin verificar` y bloqueado. La página dice que lo guarda en binario, que al convertirlo a texto devuelve el JSON «sin espacios no significativos», que con claves duplicadas conserva la primera y que solo admite objeto o matriz (no escalares); para conservar el texto recomienda un tipo de cadena. La propuesta lo tenía como «conserva el texto» (`json-texto`). Parece más cercano a `json-normal`. **Decisión pendiente.**
+2. **`DATE` de MariaDB**: se había supuesto igual que el de MySQL (desde 1000); la página dice 0001-01-01 a 9999-12-31. Se corrigió el dato de partida (era una hipótesis `sin verificar`, no una fila aprobada). **Corrección conservadora (a petición del coordinador, 21-12-2026):** `MariaDB DATE → MySQL DATE` y `SQL Server date → MySQL DATE` dejan de ser «equivalente» sin condición: ahora son dos filas, «fechas dentro de 1000–9999» (equivalente) y «fechas fuera de 1000–9999» (con pérdida), de modo que la decide la persona, igual que `DATETIME(p)` y `PostgreSQL date → MariaDB`. Se cambió la regla del generador (`fechas()` en `derivar_pares.py`: rango del destino que no cubre el del origen), no el CSV a mano. La prueba `TestRangoMenorDelDestinoNuncaEsEquivalenteSinCondicionNiPerdida` falla si algún par con `lo`/`hi` de destino menor no tiene fila con pérdida; la misma omisión no afectaba a ningún otro par (enteros, fechas y horas con `lo`/`hi`); decimales y longitudes ya tenían filas condicionadas. El promotor lo verá aquí.
+
+**Siguen `sin verificar` (la página no lo dice o no se pudo localizar)**
+
+- **SQL Server, DDL transaccional** salvo `CREATE/ALTER DATABASE` y `RESUMABLE`: la página «Transactions (Transact-SQL)» y la de sentencias no contienen una lista de sentencias excluidas de una transacción; la única lista localizada es de SQL Server 2005 a 2008 R2, que no cubre las versiones 2017 a 2025. Se mantiene el aviso y la recomendación de comprobarlo en una base desechable.
+  - **Actualización (21-12-2026):** en SQL Server 2022 (16.0.4335.5, RTM, Developer) se comprobó con el arnés `tests/bases` que las 16 operaciones DDL de tabla, columna, índice y restricciones que genera la aplicación admiten `BEGIN TRANSACTION … ROLLBACK` con el catálogo intacto. Es evidencia propia y de una sola versión: hay una fila nueva `SQL Server,2022` (`EV-MSSQL-2022`); vistas, procedimientos y desencadenantes y las versiones 2017 a 2025 siguen `sin verificar`.
+- **MariaDB**: `BINARY(M)` y `VARBINARY(M)` (la página no da el rango de M), `TINYBLOB`, `MEDIUMBLOB`, `LONGBLOB`, `ENUM`, `SET`, `SEQUENCE` y geométricos. `BLOB` consta en 65.535 bytes.
+- **SQLite**: «UUID y otros nombres declarados».
+- **PostgreSQL**: `bytea` (la página no da el máximo), los tipos específicos y las dos filas de DDL que citan la wiki.
+- **SQL Server**: los tipos específicos y `json` (arriba). **MySQL**: `TEXT`/`BLOB`/`BINARY` y los tipos específicos.
+- PostgreSQL: DDL de catálogo basado solo en la wiki.
+- Sigue sin haber comprobación contra servidores reales de las tablas de tipos.

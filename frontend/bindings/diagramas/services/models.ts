@@ -659,6 +659,13 @@ export interface ConfigurarDTO {
      * 3, 5, 10, 15, 30 o 60
      */
     "umbralSegundos"?: number | null;
+
+    /**
+     * RestablecerModo y RestablecerUmbral quitan la excepción del proyecto y
+     * vuelven al ajuste general (RF-018a).
+     */
+    "restablecerModo"?: boolean;
+    "restablecerUmbral"?: boolean;
     "excluir"?: string[] | null;
     "incluir"?: string[] | null;
     "autorizar"?: string[] | null;
@@ -1646,9 +1653,22 @@ export interface MigracionDTO {
 
     /**
      * FactorRecalculo explica un modo manual: preferencia, tablas, columnas,
-     * relaciones, operaciones, profundidad o duracion.
+     * relaciones, operaciones o profundidad. La duración previa nunca lo cambia.
      */
     "factorRecalculo"?: string;
+
+    /**
+     * OfertaManual: la simulación anterior superó el umbral; se ofrece pasar a
+     * manual sin cambiar el modo (RF-063q).
+     */
+    "ofertaManual": boolean;
+
+    /**
+     * OrigenModo y OrigenUmbral dicen de dónde viene cada valor: proyecto,
+     * general o predeterminado (RF-018a).
+     */
+    "origenModo": string;
+    "origenUmbral": string;
 
     /**
      * TareaID de la simulación en curso.
@@ -2054,6 +2074,14 @@ export interface PreferenciasDTO {
      */
     "autoguardado": string;
     "intervaloGuardado": string;
+
+    /**
+     * Ajuste general de recálculo de las migraciones (RF-018a): modo
+     * `predeterminado`, `automatico` o `manual` y umbral de aviso en segundos
+     * (3, 5, 10, 15, 30 o 60).
+     */
+    "recalculoModo": string;
+    "recalculoUmbral": string;
 }
 
 /**

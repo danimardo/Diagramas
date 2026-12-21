@@ -43,6 +43,11 @@ type Preferencias struct {
 	// segundos de inactividad.
 	Autoguardado      string
 	IntervaloGuardado string
+	// RecalculoModo y RecalculoUmbral: ajuste general de recálculo de las
+	// simulaciones de migración (RF-018a). Una excepción local del proyecto
+	// prevalece sobre ellos.
+	RecalculoModo   string
+	RecalculoUmbral string
 }
 
 // Admitidos: valores de cada clave conocida. Los iniciales los fija Iniciales.
@@ -52,7 +57,16 @@ var Admitidos = map[string][]string{
 	"efectos":           {"automatico", "reducidos", "sin-efectos"},
 	"autoguardado":      {"desactivado", "activado"},
 	"intervaloGuardado": {"5", "10", "30", "60", "120"},
+	"recalculoModo":     {RecalculoPredeterminado, "automatico", "manual"},
+	"recalculoUmbral":   {"3", "5", "10", "15", "30", "60"},
 }
+
+// RecalculoPredeterminado deja el modo en manos de los límites de tamaño de
+// RF-063p; RecalculoUmbralInicial son los segundos de RF-063q.
+const (
+	RecalculoPredeterminado = "predeterminado"
+	RecalculoUmbralInicial  = "10"
+)
 
 // IntervaloInicialGuardado son los segundos de inactividad iniciales (RF-004).
 const IntervaloInicialGuardado = "30"
@@ -60,7 +74,8 @@ const IntervaloInicialGuardado = "30"
 // Iniciales devuelve los valores iniciales.
 func Iniciales() Preferencias {
 	return Preferencias{Idioma: "sistema", Apariencia: "sistema", Efectos: "automatico",
-		Autoguardado: "desactivado", IntervaloGuardado: IntervaloInicialGuardado}
+		Autoguardado: "desactivado", IntervaloGuardado: IntervaloInicialGuardado,
+		RecalculoModo: RecalculoPredeterminado, RecalculoUmbral: RecalculoUmbralInicial}
 }
 
 var migraciones = []storage.Migracion{
@@ -154,6 +169,10 @@ func (s *Servicio) leer() (Preferencias, error) {
 			p.Autoguardado = valor
 		case "intervaloGuardado":
 			p.IntervaloGuardado = valor
+		case "recalculoModo":
+			p.RecalculoModo = valor
+		case "recalculoUmbral":
+			p.RecalculoUmbral = valor
 		}
 	}
 	return p, filas.Err()
@@ -243,7 +262,7 @@ func (s *Servicio) Restablecer() (Preferencias, error) {
 	if s.base == nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado')`); err != nil {
+	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado', 'recalculoModo', 'recalculoUmbral')`); err != nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
 	return s.leer()

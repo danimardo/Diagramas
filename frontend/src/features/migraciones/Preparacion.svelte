@@ -187,17 +187,25 @@
           <option value="manual">{t("mig.recalculo.manual")}</option>
         </select>
       </label>
+      <span class="origen" data-origen={mig.origenModo}>{t(`mig.recalculo.origen.${mig.origenModo}`)}</span>
+      {#if mig.origenModo === "proyecto"}
+        <Button variant="secondary" onclick={() => configurar({ restablecerModo: true })}>{t("mig.recalculo.restablecer")}</Button>
+      {/if}
       <label>{t("mig.recalculo.umbral")}
         <select value={mig.umbralSegundos} onchange={(e) => configurar({ umbralSegundos: Number(e.currentTarget.value) })}>
           {#each UMBRALES as u (u)}<option value={u}>{t("mig.recalculo.segundos", { n: String(u) })}</option>{/each}
         </select>
       </label>
+      <span class="origen" data-origen={mig.origenUmbral}>{t(`mig.recalculo.origen.${mig.origenUmbral}`)}</span>
+      {#if mig.origenUmbral === "proyecto"}
+        <Button variant="secondary" onclick={() => configurar({ restablecerUmbral: true })}>{t("mig.recalculo.restablecer")}</Button>
+      {/if}
     </div>
     {#if mig.modoRecalculo === "manual" && mig.factorRecalculo}<p>{t(`mig.recalculo.factor.${mig.factorRecalculo}`)}</p>{/if}
     {#if tarea}<p role="status">{t("mig.simulando")}</p>{/if}
-    {#if tarea && lenta}
+    {#if (tarea && lenta) || mig.ofertaManual}
       <div role="group" aria-label={t("mig.lenta.titulo")} class="lenta">
-        <p role="alert">{t("mig.lenta", { n: String(mig.umbralSegundos) })}</p>
+        <p role="alert">{t(tarea && lenta ? "mig.lenta" : "mig.oferta", { n: String(mig.umbralSegundos) })}</p>
         <Button variant="secondary" onclick={() => configurar({ recalculoManual: true }).then(() => (lenta = false))}>{t("mig.lenta.manual")}</Button>
         <Button variant="secondary" onclick={() => configurar({ recalculoManual: false }).then(() => (lenta = false))}>{t("mig.lenta.automatico")}</Button>
       </div>
@@ -237,6 +245,7 @@
   .marca { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0 var(--space-1); margin-left: var(--space-2); font-size: var(--text-body-sm-size); }
   .acciones { display: flex; gap: var(--space-2); }
   .ajustes { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+  .origen { color: var(--text-secondary); font-size: var(--text-body-sm-size); }
   .lenta { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
   .ruta { width: 100%; box-sizing: border-box; }
   pre { overflow: auto; max-height: 50vh; padding: var(--space-2); background: var(--surface-sunken); font-family: var(--font-mono); font-size: var(--text-body-sm-size); }

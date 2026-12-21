@@ -12,7 +12,7 @@ PG-DROPINDEX,https://www.postgresql.org/docs/18/sql-dropindex.html,PostgreSQL 18
 PG-REINDEX,https://www.postgresql.org/docs/18/sql-reindex.html,PostgreSQL 18,2026-12-21
 PG-CREATEDB,https://www.postgresql.org/docs/18/sql-createdatabase.html,PostgreSQL 18,2026-12-21
 PG-VACUUM,https://www.postgresql.org/docs/18/sql-vacuum.html,PostgreSQL 18,2026-12-21
-PG-ALTERTYPE,https://www.postgresql.org/docs/18/sql-altertype.html,PostgreSQL 18,2026-12-21
+PG-ALTERTYPE,https://www.postgresql.org/docs/18/sql-altertype.html,"PostgreSQL 18; la misma frase de Notas figura en las páginas de 15, 16, 17 y 19 (consultadas por separado)",2026-12-21
 PG-WIKI-DDL,https://wiki.postgresql.org/wiki/Transactional_DDL_in_PostgreSQL:_A_Competitive_Analysis,"Wiki oficial de PostgreSQL, no el manual (ejemplo con la 8.3)",2026-12-21
 MS-TIPOS,https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-types-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
 MS-INT,https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
@@ -29,7 +29,7 @@ MS-DTO,https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetimeoffset-tra
 MS-DT,https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetime-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
 MS-GUID,https://learn.microsoft.com/en-us/sql/t-sql/data-types/uniqueidentifier-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
 MS-MONEY,https://learn.microsoft.com/en-us/sql/t-sql/data-types/money-and-smallmoney-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
-MS-JSON,https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type,La página sitúa el tipo json en SQL Server 2025 (17.x),2026-12-21
+MS-JSON,https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type,La página sitúa el tipo json en SQL Server 2025 (17.x) y dice que lo guarda en binario,2026-12-21
 MS-CREATEDB,https://learn.microsoft.com/en-us/sql/t-sql/statements/create-database-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
 MS-ALTERDB,https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql,SQL Server 2017 a 2025 (monikers de la página),2026-12-21
 MS-ALTERTABLE,https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql,SQL Server 2017 a 2025 (monikers de la página); ejemplo oficial de ALTER TABLE dentro de una transacción,2026-12-21
@@ -54,8 +54,24 @@ MA-DATETIME,https://mariadb.com/kb/en/datetime/,MariaDB,2026-12-21
 MA-BOOL,https://mariadb.com/kb/en/boolean/,MariaDB,2026-12-21
 MA-VARCHAR,https://mariadb.com/kb/en/varchar/,MariaDB,2026-12-21
 MA-TIPOS,https://mariadb.com/kb/en/data-types/,"MariaDB (lista de categorías, sin versiones)",2026-12-21
+MA-TINYINT,https://mariadb.com/kb/en/tinyint/,MariaDB (la página no indica versión),2026-12-21
+MA-SMALLINT,https://mariadb.com/kb/en/smallint/,MariaDB (la página no indica versión),2026-12-21
+MA-MEDIUMINT,https://mariadb.com/kb/en/mediumint/,MariaDB (la página no indica versión),2026-12-21
+MA-INT,https://mariadb.com/kb/en/int/,MariaDB (la página no indica versión),2026-12-21
+MA-BIGINT,https://mariadb.com/kb/en/bigint/,MariaDB (la página no indica versión),2026-12-21
+MA-FLOAT,https://mariadb.com/kb/en/float/,MariaDB (la página no indica versión),2026-12-21
+MA-DOUBLE,https://mariadb.com/kb/en/double/,MariaDB (la página no indica versión),2026-12-21
+MA-DATE,https://mariadb.com/kb/en/date/,MariaDB (la página no indica versión),2026-12-21
+MA-TIME,https://mariadb.com/kb/en/time/,MariaDB (la página no indica versión; solo menciona el formato temporal de MySQL 5.6),2026-12-21
+MA-CHAR,https://mariadb.com/kb/en/char/,MariaDB (la página no indica versión),2026-12-21
+MA-TINYTEXT,https://mariadb.com/kb/en/tinytext/,MariaDB (la página no indica versión),2026-12-21
+MA-TEXT,https://mariadb.com/kb/en/text/,MariaDB (la página no indica versión para la longitud máxima),2026-12-21
+MA-MEDIUMTEXT,https://mariadb.com/kb/en/mediumtext/,MariaDB (la página no indica versión),2026-12-21
+MA-LONGTEXT,https://mariadb.com/kb/en/longtext/,MariaDB (la página no indica versión),2026-12-21
 SL-DT3,https://www.sqlite.org/datatype3.html,"SQLite, documentación vigente el 21-12-2026",2026-12-21
 SL-ALTER,https://www.sqlite.org/lang_altertable.html,"SQLite, documentación vigente el 21-12-2026",2026-12-21
 SL-TX,https://www.sqlite.org/lang_transaction.html,"SQLite, documentación vigente el 21-12-2026",2026-12-21
 SL-VACUUM,https://www.sqlite.org/lang_vacuum.html,"SQLite, documentación vigente el 21-12-2026",2026-12-21
 SL-PRAGMA,https://www.sqlite.org/pragma.html,"SQLite, documentación vigente el 21-12-2026",2026-12-21
+SL-JSON,https://www.sqlite.org/json1.html,SQLite 3.38.0 en adelante (funciones JSON integradas); JSONB desde 3.45.0,2026-12-21
+EV-MSSQL-2022,tests/bases/transaccion_sqlserver_test.go,"Evidencia propia: SQL Server 16.0.4335.5 (2022, RTM, Developer) en la base desechable del arnés, 21-12-2026; no es documentación del fabricante",2026-12-21

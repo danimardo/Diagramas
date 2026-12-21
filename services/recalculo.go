@@ -25,17 +25,41 @@ const (
 	simCancelada  = "cancelada"
 )
 
-// ajustesRecalculo son las preferencias locales efectivas de un proyecto.
+// Origen de un ajuste de recálculo (RF-018a): la excepción del proyecto, el
+// ajuste general de la persona en el equipo o el valor del producto.
+const (
+	OrigenAjusteProyecto       = "proyecto"
+	OrigenAjusteGeneral        = "general"
+	OrigenAjustePredeterminado = "predeterminado"
+)
+
+// ajustesRecalculo son las preferencias efectivas de un proyecto: la excepción
+// local prevalece sobre el ajuste general y este sobre el valor del producto.
 type ajustesRecalculo struct {
-	Preferencia string // "", automatico o manual
-	Umbral      int
-	Limites     migrations.Limites
+	Preferencia  string // "", automatico o manual
+	Umbral       int
+	Limites      migrations.Limites
+	OrigenModo   string
+	OrigenUmbral string
 }
 
-// ajustes lee las excepciones locales del proyecto (RF-018a). No viajan con
-// él: viven en la base interna de la persona y del equipo.
+// ajustes combina el ajuste general (RF-018a) con las excepciones locales del
+// proyecto. Ninguno viaja con el proyecto: viven en la base interna de la
+// persona y del equipo.
 func (s *MigracionesService) ajustes(proyectoID string) ajustesRecalculo {
-	r := ajustesRecalculo{Umbral: migrations.UmbralPorDefecto, Limites: migrations.LimitesPorDefecto()}
+	r := ajustesRecalculo{Umbral: migrations.UmbralPorDefecto, Limites: migrations.LimitesPorDefecto(),
+		OrigenModo: OrigenAjustePredeterminado, OrigenUmbral: OrigenAjustePredeterminado}
+	if s.n != nil && s.n.op.Preferencias != nil {
+		if g, err := s.n.op.Preferencias.Obtener(); err == nil {
+			switch g.RecalculoModo {
+			case migrations.PreferenciaAuto, migrations.PreferenciaManual:
+				r.Preferencia, r.OrigenModo = g.RecalculoModo, OrigenAjusteGeneral
+			}
+			if n, errN := strconv.Atoi(g.RecalculoUmbral); errN == nil && migrations.UmbralValido(n) && n != migrations.UmbralPorDefecto {
+				r.Umbral, r.OrigenUmbral = n, OrigenAjusteGeneral
+			}
+		}
+	}
 	if s.n == nil || s.n.op.Base == nil {
 		return r
 	}
@@ -43,14 +67,20 @@ func (s *MigracionesService) ajustes(proyectoID string) ajustesRecalculo {
 	if err != nil {
 		return r
 	}
-	r.Preferencia = ex[trust.ClaveModoRecalculo]
+	if m := ex[trust.ClaveModoRecalculo]; m != "" {
+		r.Preferencia, r.OrigenModo = m, OrigenAjusteProyecto
+	}
 	if ms, errN := strconv.Atoi(ex[trust.ClaveUmbralDuracion]); errN == nil && migrations.UmbralValido(ms/1000) {
-		r.Umbral = ms / 1000
+		r.Umbral, r.OrigenUmbral = ms/1000, OrigenAjusteProyecto
 	}
 	if tablas, errN := strconv.Atoi(ex[trust.ClaveUmbralTamano]); errN == nil {
 		r.Limites = migrations.LimitesPara(tablas)
 	}
 	return r
+}
+
+func (s *MigracionesService) quitarAjuste(proyectoID, clave string) error {
+	return trust.NuevasPreferencias(s.n.op.Base).Quitar(context.Background(), proyectoID, clave)
 }
 
 func (s *MigracionesService) fijarAjuste(proyectoID, clave, valor string) error {
@@ -61,7 +91,7 @@ func (m *migracionViva) decision(a ajustesRecalculo) migrations.Decision {
 	res := m.Inicial.Resumir()
 	tam := migrations.Tamano{Tablas: res.Tablas, Columnas: res.Columnas, Relaciones: res.Relaciones,
 		Operaciones: len(migrations.Seleccionar(m.Operaciones, m.Autorizacion).Incluidas()), Profundidad: migrations.Profundidad(m.Operaciones)}
-	return migrations.DecidirRecalculo(tam, a.Limites, a.Preferencia, m.previa, a.Umbral)
+	return migrations.DecidirRecalculo(tam, a.Limites, a.Preferencia)
 }
 
 // desfasada indica que las operaciones no corresponden a los orígenes: ni una

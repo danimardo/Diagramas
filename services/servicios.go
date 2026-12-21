@@ -304,6 +304,11 @@ type PreferenciasDTO struct {
 	// segundos de inactividad (5, 10, 30, 60 o 120).
 	Autoguardado      string `json:"autoguardado"`
 	IntervaloGuardado string `json:"intervaloGuardado"`
+	// Ajuste general de recálculo de las migraciones (RF-018a): modo
+	// `predeterminado`, `automatico` o `manual` y umbral de aviso en segundos
+	// (3, 5, 10, 15, 30 o 60).
+	RecalculoModo   string `json:"recalculoModo"`
+	RecalculoUmbral string `json:"recalculoUmbral"`
 }
 
 // CambioPreferenciaDTO es una actualización de una preferencia.
@@ -325,7 +330,8 @@ func (c *CambioPreferenciaDTO) UnmarshalJSON(datos []byte) error {
 
 func dto(p preferences.Preferencias) PreferenciasDTO {
 	return PreferenciasDTO{Idioma: p.Idioma, Apariencia: p.Apariencia, Efectos: p.Efectos,
-		Autoguardado: p.Autoguardado, IntervaloGuardado: p.IntervaloGuardado}
+		Autoguardado: p.Autoguardado, IntervaloGuardado: p.IntervaloGuardado,
+		RecalculoModo: p.RecalculoModo, RecalculoUmbral: p.RecalculoUmbral}
 }
 
 // PreferenciasService lee y cambia las preferencias.

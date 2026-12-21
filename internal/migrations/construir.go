@@ -38,6 +38,7 @@ type constructor struct {
 	// columnas añadidas: tabla ID + "\x00" + columna → operación
 	anadidas  map[string]string
 	bajasCons map[string][]int // tabla ID → índices en ops de borrados de restricciones
+	res       diff.Resultado
 }
 
 // Construir convierte las diferencias en operaciones con dependencias,
@@ -45,7 +46,7 @@ type constructor struct {
 // motor cambia: lo no verificado queda bloqueado y lo ambiguo o con pérdida
 // exige una decisión explícita.
 func Construir(res diff.Resultado, c Contexto) Construccion {
-	b := &constructor{c: c, porID: map[string]diff.Elemento{}, hijos: map[string][]diff.Elemento{},
+	b := &constructor{c: c, res: res, porID: map[string]diff.Elemento{}, hijos: map[string][]diff.Elemento{},
 		creada: map[string]string{}, borrada: map[string]bool{}, anadidas: map[string]string{}, bajasCons: map[string][]int{}}
 	for _, i := range []diff.Instantanea{c.Antes, c.Despues} {
 		for _, e := range i.Elementos {
@@ -79,11 +80,35 @@ func Construir(res diff.Resultado, c Contexto) Construccion {
 			}
 		}
 	}
+	b.restriccionesDeTablasNuevas()
 	b.dependenciasDeBaja()
 	for i := range b.ops {
 		b.ops[i] = Evaluar(b.ops[i])
 	}
 	return Construccion{Operaciones: b.ops, Pendientes: b.pend}
+}
+
+// restriccionesDeTablasNuevas añade las operaciones de los índices, únicas y
+// claves foráneas de las tablas nuevas. La comparación solo informa de la
+// tabla, no de sus partes, y la clave primaria ya va dentro de CREATE TABLE.
+func (b *constructor) restriccionesDeTablasNuevas() {
+	informado := map[string]bool{} // elementos que la comparación ya informó por su cuenta
+	for _, d := range b.res.Diferencias {
+		informado[elementoDe(d).ID] = true
+	}
+	for _, t := range b.c.Despues.Elementos {
+		if t.Padre != "" || t.Tipo != "tabla" {
+			continue
+		}
+		if _, nueva := b.creada[t.ID]; !nueva {
+			continue
+		}
+		for _, h := range b.hijos[t.ID] {
+			if esRestriccion(h.Tipo) && h.Tipo != "clave" && !informado[h.ID] {
+				b.diferencia(diff.Diferencia{Tipo: diff.Alta, Objeto: h.ID, Despues: &h})
+			}
+		}
+	}
 }
 
 func elementoDe(d diff.Diferencia) diff.Elemento {

@@ -1,0 +1,120 @@
+crear-tabla|postgres|["CREATE TABLE \"s\".\"t\" (\n  \"a\" integer NOT NULL,\n  \"b\" text DEFAULT 'x',\n  PRIMARY KEY (\"a\")\n);"]|""|<nil>
+crear-tabla|mssql|["CREATE TABLE [s].[t] (\n  [a] integer NOT NULL,\n  [b] text DEFAULT 'x',\n  PRIMARY KEY ([a])\n);"]|""|<nil>
+crear-tabla|mysql|["CREATE TABLE `s`.`t` (\n  `a` integer NOT NULL,\n  `b` text DEFAULT 'x',\n  PRIMARY KEY (`a`)\n);"]|""|<nil>
+crear-tabla|mariadb|["CREATE TABLE `s`.`t` (\n  `a` integer NOT NULL,\n  `b` text DEFAULT 'x',\n  PRIMARY KEY (`a`)\n);"]|""|<nil>
+crear-tabla|sqlite|["CREATE TABLE \"s\".\"t\" (\n  \"a\" integer NOT NULL,\n  \"b\" text DEFAULT 'x',\n  PRIMARY KEY (\"a\")\n);"]|""|<nil>
+crear-tabla|postgres|["CREATE TABLE \"t\" (\n  \"a\" integer\n);"]|""|<nil>
+crear-tabla|mssql|["CREATE TABLE [t] (\n  [a] integer\n);"]|""|<nil>
+crear-tabla|mysql|["CREATE TABLE `t` (\n  `a` integer\n);"]|""|<nil>
+crear-tabla|mariadb|["CREATE TABLE `t` (\n  `a` integer\n);"]|""|<nil>
+crear-tabla|sqlite|["CREATE TABLE \"t\" (\n  \"a\" integer\n);"]|""|<nil>
+renombrar-tabla|postgres|["ALTER TABLE \"s\".\"t\" RENAME TO \"u\";"]|""|<nil>
+renombrar-tabla|mssql|["EXEC sp_rename N'[s].[t]', N'u', N'OBJECT';"]|""|<nil>
+renombrar-tabla|mysql|["RENAME TABLE `s`.`t` TO `s`.`u`;"]|""|<nil>
+renombrar-tabla|mariadb|["RENAME TABLE `s`.`t` TO `s`.`u`;"]|""|<nil>
+renombrar-tabla|sqlite|["ALTER TABLE \"s\".\"t\" RENAME TO \"u\";"]|""|<nil>
+anadir-columna|postgres|["ALTER TABLE \"s\".\"t\" ADD COLUMN \"c\" integer;"]|""|<nil>
+anadir-columna|mssql|["ALTER TABLE [s].[t] ADD [c] integer;"]|""|<nil>
+anadir-columna|mysql|["ALTER TABLE `s`.`t` ADD COLUMN `c` integer;"]|""|<nil>
+anadir-columna|mariadb|["ALTER TABLE `s`.`t` ADD COLUMN `c` integer;"]|""|<nil>
+anadir-columna|sqlite|["ALTER TABLE \"s\".\"t\" ADD COLUMN \"c\" integer;"]|""|<nil>
+renombrar-columna|postgres|["ALTER TABLE \"s\".\"t\" RENAME COLUMN \"c\" TO \"d\";"]|""|<nil>
+renombrar-columna|mssql|["EXEC sp_rename N'[s].[t].[c]', N'd', N'COLUMN';"]|""|<nil>
+renombrar-columna|mysql|["ALTER TABLE `s`.`t` RENAME COLUMN `c` TO `d`;"]|""|<nil>
+renombrar-columna|mariadb|["ALTER TABLE `s`.`t` RENAME COLUMN `c` TO `d`;"]|""|<nil>
+renombrar-columna|sqlite|["ALTER TABLE \"s\".\"t\" RENAME COLUMN \"c\" TO \"d\";"]|""|<nil>
+cambiar-tipo|postgres|["ALTER TABLE \"s\".\"t\" ALTER COLUMN \"c\" TYPE bigint;"]|""|<nil>
+cambiar-tipo|mssql|["ALTER TABLE [s].[t] ALTER COLUMN [c] bigint NULL;"]|""|<nil>
+cambiar-tipo|mysql|["ALTER TABLE `s`.`t` MODIFY COLUMN `c` bigint NULL;"]|""|<nil>
+cambiar-tipo|mariadb|["ALTER TABLE `s`.`t` MODIFY COLUMN `c` bigint NULL;"]|""|<nil>
+cambiar-tipo|sqlite|[]|"sin-equivalente-directo"|<nil>
+cambiar-nulidad|postgres|["ALTER TABLE \"s\".\"t\" ALTER COLUMN \"c\" SET NOT NULL;"]|""|<nil>
+cambiar-nulidad|mssql|["ALTER TABLE [s].[t] ALTER COLUMN [c] bigint NOT NULL;"]|""|<nil>
+cambiar-nulidad|mysql|["ALTER TABLE `s`.`t` MODIFY COLUMN `c` bigint NOT NULL;"]|""|<nil>
+cambiar-nulidad|mariadb|["ALTER TABLE `s`.`t` MODIFY COLUMN `c` bigint NOT NULL;"]|""|<nil>
+cambiar-nulidad|sqlite|[]|"sin-equivalente-directo"|<nil>
+cambiar-nulidad|postgres|["ALTER TABLE \"s\".\"t\" ALTER COLUMN \"c\" DROP NOT NULL;"]|""|<nil>
+cambiar-nulidad|mssql|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-nulidad|mysql|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-nulidad|mariadb|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-nulidad|sqlite|[]|"sin-equivalente-directo"|<nil>
+cambiar-nulidad|postgres|["ALTER TABLE \"s\".\"t\" ALTER COLUMN \"c\" SET NOT NULL;"]|""|<nil>
+cambiar-nulidad|mssql|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-nulidad|mysql|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-nulidad|mariadb|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-nulidad|sqlite|[]|"sin-equivalente-directo"|<nil>
+cambiar-tipo|postgres|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-tipo|mssql|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-tipo|mysql|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-tipo|mariadb|[]|"falta-el-tipo-de-la-columna"|<nil>
+cambiar-tipo|sqlite|[]|"sin-equivalente-directo"|<nil>
+cambiar-predeterminado|postgres|["ALTER TABLE \"s\".\"t\" ALTER COLUMN \"c\" SET DEFAULT 0;"]|""|<nil>
+cambiar-predeterminado|mssql|[]|"sin-equivalente-directo"|<nil>
+cambiar-predeterminado|mysql|["ALTER TABLE `s`.`t` ALTER COLUMN `c` SET DEFAULT 0;"]|""|<nil>
+cambiar-predeterminado|mariadb|["ALTER TABLE `s`.`t` ALTER COLUMN `c` SET DEFAULT 0;"]|""|<nil>
+cambiar-predeterminado|sqlite|[]|"sin-equivalente-directo"|<nil>
+cambiar-predeterminado|postgres|["ALTER TABLE \"s\".\"t\" ALTER COLUMN \"c\" DROP DEFAULT;"]|""|<nil>
+cambiar-predeterminado|mssql|[]|"sin-equivalente-directo"|<nil>
+cambiar-predeterminado|mysql|["ALTER TABLE `s`.`t` ALTER COLUMN `c` DROP DEFAULT;"]|""|<nil>
+cambiar-predeterminado|mariadb|["ALTER TABLE `s`.`t` ALTER COLUMN `c` DROP DEFAULT;"]|""|<nil>
+cambiar-predeterminado|sqlite|[]|"sin-equivalente-directo"|<nil>
+crear-indice|postgres|["CREATE UNIQUE INDEX \"ix\" ON \"s\".\"t\" (\"a\", \"b\");"]|""|<nil>
+crear-indice|mssql|["CREATE UNIQUE INDEX [ix] ON [s].[t] ([a], [b]);"]|""|<nil>
+crear-indice|mysql|["CREATE UNIQUE INDEX `ix` ON `s`.`t` (`a`, `b`);"]|""|<nil>
+crear-indice|mariadb|["CREATE UNIQUE INDEX `ix` ON `s`.`t` (`a`, `b`);"]|""|<nil>
+crear-indice|sqlite|["CREATE UNIQUE INDEX \"s\".\"ix\" ON \"t\" (\"a\", \"b\");"]|""|<nil>
+crear-indice|postgres|["CREATE INDEX \"ix\" ON \"t\" (\"a\");"]|""|<nil>
+crear-indice|mssql|["CREATE INDEX [ix] ON [t] ([a]);"]|""|<nil>
+crear-indice|mysql|["CREATE INDEX `ix` ON `t` (`a`);"]|""|<nil>
+crear-indice|mariadb|["CREATE INDEX `ix` ON `t` (`a`);"]|""|<nil>
+crear-indice|sqlite|["CREATE INDEX \"ix\" ON \"t\" (\"a\");"]|""|<nil>
+borrar-indice|postgres|["DROP INDEX \"s\".\"ix\";"]|""|<nil>
+borrar-indice|mssql|["DROP INDEX [ix] ON [s].[t];"]|""|<nil>
+borrar-indice|mysql|["DROP INDEX `ix` ON `s`.`t`;"]|""|<nil>
+borrar-indice|mariadb|["DROP INDEX `ix` ON `s`.`t`;"]|""|<nil>
+borrar-indice|sqlite|["DROP INDEX \"s\".\"ix\";"]|""|<nil>
+crear-unica|postgres|["ALTER TABLE \"s\".\"t\" ADD CONSTRAINT \"uq\" UNIQUE (\"a\");"]|""|<nil>
+crear-unica|mssql|["ALTER TABLE [s].[t] ADD CONSTRAINT [uq] UNIQUE ([a]);"]|""|<nil>
+crear-unica|mysql|["ALTER TABLE `s`.`t` ADD CONSTRAINT `uq` UNIQUE (`a`);"]|""|<nil>
+crear-unica|mariadb|["ALTER TABLE `s`.`t` ADD CONSTRAINT `uq` UNIQUE (`a`);"]|""|<nil>
+crear-unica|sqlite|[]|"sin-equivalente-directo"|<nil>
+borrar-unica|postgres|["ALTER TABLE \"s\".\"t\" DROP CONSTRAINT \"uq\";"]|""|<nil>
+borrar-unica|mssql|["ALTER TABLE [s].[t] DROP CONSTRAINT [uq];"]|""|<nil>
+borrar-unica|mysql|["ALTER TABLE `s`.`t` DROP INDEX `uq`;"]|""|<nil>
+borrar-unica|mariadb|["ALTER TABLE `s`.`t` DROP INDEX `uq`;"]|""|<nil>
+borrar-unica|sqlite|[]|"sin-equivalente-directo"|<nil>
+crear-clave-foranea|postgres|["ALTER TABLE \"s\".\"t\" ADD CONSTRAINT \"fk\" FOREIGN KEY (\"a\") REFERENCES \"s\".\"r\" (\"id\") ON DELETE CASCADE ON UPDATE SET NULL;"]|""|<nil>
+crear-clave-foranea|mssql|["ALTER TABLE [s].[t] ADD CONSTRAINT [fk] FOREIGN KEY ([a]) REFERENCES [s].[r] ([id]) ON DELETE CASCADE ON UPDATE SET NULL;"]|""|<nil>
+crear-clave-foranea|mysql|["ALTER TABLE `s`.`t` ADD CONSTRAINT `fk` FOREIGN KEY (`a`) REFERENCES `s`.`r` (`id`) ON DELETE CASCADE ON UPDATE SET NULL;"]|""|<nil>
+crear-clave-foranea|mariadb|["ALTER TABLE `s`.`t` ADD CONSTRAINT `fk` FOREIGN KEY (`a`) REFERENCES `s`.`r` (`id`) ON DELETE CASCADE ON UPDATE SET NULL;"]|""|<nil>
+crear-clave-foranea|sqlite|[]|"sin-equivalente-directo"|<nil>
+borrar-clave-foranea|postgres|["ALTER TABLE \"s\".\"t\" DROP CONSTRAINT \"fk\";"]|""|<nil>
+borrar-clave-foranea|mssql|["ALTER TABLE [s].[t] DROP CONSTRAINT [fk];"]|""|<nil>
+borrar-clave-foranea|mysql|["ALTER TABLE `s`.`t` DROP FOREIGN KEY `fk`;"]|""|<nil>
+borrar-clave-foranea|mariadb|["ALTER TABLE `s`.`t` DROP FOREIGN KEY `fk`;"]|""|<nil>
+borrar-clave-foranea|sqlite|[]|"sin-equivalente-directo"|<nil>
+crear-clave-primaria|postgres|["ALTER TABLE \"s\".\"t\" ADD PRIMARY KEY (\"a\");"]|""|<nil>
+crear-clave-primaria|mssql|["ALTER TABLE [s].[t] ADD PRIMARY KEY ([a]);"]|""|<nil>
+crear-clave-primaria|mysql|["ALTER TABLE `s`.`t` ADD PRIMARY KEY (`a`);"]|""|<nil>
+crear-clave-primaria|mariadb|["ALTER TABLE `s`.`t` ADD PRIMARY KEY (`a`);"]|""|<nil>
+crear-clave-primaria|sqlite|[]|"sin-equivalente-directo"|<nil>
+borrar-clave-primaria|postgres|["ALTER TABLE \"s\".\"t\" DROP CONSTRAINT \"pk\";"]|""|<nil>
+borrar-clave-primaria|mssql|["ALTER TABLE [s].[t] DROP CONSTRAINT [pk];"]|""|<nil>
+borrar-clave-primaria|mysql|["ALTER TABLE `s`.`t` DROP PRIMARY KEY;"]|""|<nil>
+borrar-clave-primaria|mariadb|["ALTER TABLE `s`.`t` DROP PRIMARY KEY;"]|""|<nil>
+borrar-clave-primaria|sqlite|[]|"sin-equivalente-directo"|<nil>
+borrar-clave-primaria|postgres|[]|"falta-nombre-de-restriccion"|<nil>
+borrar-clave-primaria|mssql|[]|"falta-nombre-de-restriccion"|<nil>
+borrar-clave-primaria|mysql|["ALTER TABLE `s`.`t` DROP PRIMARY KEY;"]|""|<nil>
+borrar-clave-primaria|mariadb|["ALTER TABLE `s`.`t` DROP PRIMARY KEY;"]|""|<nil>
+borrar-clave-primaria|sqlite|[]|"sin-equivalente-directo"|<nil>
+borrar-columna|postgres|["ALTER TABLE \"s\".\"t\" DROP COLUMN \"c\";"]|""|<nil>
+borrar-columna|mssql|["ALTER TABLE [s].[t] DROP COLUMN [c];"]|""|<nil>
+borrar-columna|mysql|["ALTER TABLE `s`.`t` DROP COLUMN `c`;"]|""|<nil>
+borrar-columna|mariadb|["ALTER TABLE `s`.`t` DROP COLUMN `c`;"]|""|<nil>
+borrar-columna|sqlite|["ALTER TABLE \"s\".\"t\" DROP COLUMN \"c\";"]|""|<nil>
+borrar-tabla|postgres|["DROP TABLE \"s\".\"t\";"]|""|<nil>
+borrar-tabla|mssql|["DROP TABLE [s].[t];"]|""|<nil>
+borrar-tabla|mysql|["DROP TABLE `s`.`t`;"]|""|<nil>
+borrar-tabla|mariadb|["DROP TABLE `s`.`t`;"]|""|<nil>
+borrar-tabla|sqlite|["DROP TABLE \"s\".\"t\";"]|""|<nil>

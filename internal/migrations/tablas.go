@@ -270,7 +270,8 @@ func InstanciarTipo(origen, plantilla string) (string, bool) {
 		return "", false
 	}
 	base, params := plantilla[:i], plantilla[i+1:len(plantilla)-1]
-	if !reLetrasParam.MatchString(params) {
+	// «max» es un literal del destino (varchar(max)), no un parámetro.
+	if !reLetrasParam.MatchString(params) || strings.EqualFold(strings.TrimSpace(params), "max") {
 		return plantilla, ddlTipoSeguro(plantilla)
 	}
 	j := strings.Index(origen, "(")

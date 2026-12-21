@@ -65,7 +65,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 
 - [x] T013 [P] [US1] Escribir y pasar en `tests/integracion/recalculo_test.go` las pruebas de recálculo de 015:
   - ambos lados del límite;
-  - variación por separado de la complejidad y de la duración previa;
+  - variación por separado de la complejidad y de la duración previa (esta última solo ofrece pasar a manual, nunca cambia el modo);
   - cada valor de RF-063q justo antes, en y por encima del umbral;
   - posibilidad de seguir trabajando y cancelar.
 - [x] T014 [P] [US1] Escribir y pasar en `tests/integracion/preferencias_rendimiento_test.go` la prueba de aislamiento con dos equipos y dos usuarios (RF-018a). La simulación sigue vigente y el archivo portable no cambia.

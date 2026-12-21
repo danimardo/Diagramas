@@ -3,7 +3,7 @@
 import { ADMITIDOS, IDIOMAS, type ClavePreferencia } from "../../shared/contratos";
 import type { ClaveTexto } from "../../shared/i18n/index.svelte";
 
-export type Categoria = "general" | "apariencia" | "guardado" | "editor";
+export type Categoria = "general" | "apariencia" | "guardado" | "editor" | "rendimiento";
 
 export interface Ajuste {
   clave: ClavePreferencia;
@@ -19,6 +19,7 @@ export const CATEGORIAS: ReadonlyArray<{ id: Categoria; texto: ClaveTexto }> = [
   { id: "apariencia", texto: "pref.cat.apariencia" },
   { id: "guardado", texto: "pref.cat.guardado" },
   { id: "editor", texto: "pref.cat.editor" },
+  { id: "rendimiento", texto: "pref.cat.rendimiento" },
 ];
 
 export const AJUSTES: readonly Ajuste[] = [
@@ -65,6 +66,24 @@ export const AJUSTES: readonly Ajuste[] = [
     ayuda: "pref.intervaloGuardado.ayuda",
     control: "selector",
     opciones: ADMITIDOS.intervaloGuardado.map((v) => ({ valor: v, texto: `pref.intervaloGuardado.${v}` as ClaveTexto })),
+  },
+  // 015 (RF-018a, RF-063o a RF-063q): ajuste general de recálculo; el proyecto
+  // puede tener una excepción local que prevalece y se restablece desde la migración.
+  {
+    clave: "recalculoModo",
+    categoria: "rendimiento",
+    etiqueta: "pref.recalculoModo",
+    ayuda: "pref.recalculoModo.ayuda",
+    control: "opciones",
+    opciones: ADMITIDOS.recalculoModo.map((v) => ({ valor: v, texto: `pref.recalculoModo.${v}` as ClaveTexto })),
+  },
+  {
+    clave: "recalculoUmbral",
+    categoria: "rendimiento",
+    etiqueta: "pref.recalculoUmbral",
+    ayuda: "pref.recalculoUmbral.ayuda",
+    control: "selector",
+    opciones: ADMITIDOS.recalculoUmbral.map((v) => ({ valor: v, texto: `pref.recalculoUmbral.${v}` as ClaveTexto })),
   },
 ];
 

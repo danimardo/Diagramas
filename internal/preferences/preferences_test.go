@@ -233,3 +233,45 @@ func TestGuardadoAutomaticoIlegibleUsaIniciales(t *testing.T) {
 		t.Fatalf("ilegible: %v %v", activo, intervalo)
 	}
 }
+
+// RF-018a: ajuste general de recálculo, por usuario y equipo.
+func TestRecalculoGeneralInicialYValidacion(t *testing.T) {
+	s := abrir(t, filepath.Join(t.TempDir(), "preferencias.db"))
+	p, err := s.Obtener()
+	if err != nil || p.RecalculoModo != "predeterminado" || p.RecalculoUmbral != "10" {
+		t.Fatalf("iniciales: %+v %v", p, err)
+	}
+	for _, m := range []string{"predeterminado", "automatico", "manual"} {
+		if err := Validar("recalculoModo", m); err != nil {
+			t.Errorf("modo %q: %v", m, err)
+		}
+	}
+	for _, u := range []string{"3", "5", "10", "15", "30", "60"} {
+		if err := Validar("recalculoUmbral", u); err != nil {
+			t.Errorf("umbral %q: %v", u, err)
+		}
+	}
+	for _, c := range [][2]string{{"recalculoModo", ""}, {"recalculoModo", "auto"}, {"recalculoModo", "Manual"},
+		{"recalculoUmbral", "0"}, {"recalculoUmbral", "4"}, {"recalculoUmbral", "61"}, {"recalculoUmbral", "10s"}, {"recalculoUmbral", ""}} {
+		if err := Validar(c[0], c[1]); !validation.Es(err, CodigoValorNoAdmitido) {
+			t.Errorf("%v: %v", c, err)
+		}
+	}
+}
+
+func TestRecalculoGeneralPersisteYSeRestablece(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	s := abrir(t, ruta)
+	_, _ = s.Actualizar("recalculoModo", "manual")
+	if _, err := s.Actualizar("recalculoUmbral", "60"); err != nil {
+		t.Fatal(err)
+	}
+	s.Cerrar()
+	s2 := abrir(t, ruta)
+	if p, _ := s2.Obtener(); p.RecalculoModo != "manual" || p.RecalculoUmbral != "60" {
+		t.Fatalf("no persistido: %+v", p)
+	}
+	if p, err := s2.Restablecer(); err != nil || p.RecalculoModo != "predeterminado" || p.RecalculoUmbral != "10" {
+		t.Fatalf("restablecido: %+v %v", p, err)
+	}
+}

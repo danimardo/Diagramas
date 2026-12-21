@@ -21,7 +21,7 @@ description: "Tareas de 015 Comparación y migraciones"
 ## Fase 1: Preparación
 
 - [x] T001 Completar [equivalencias.md](contracts/equivalencias.md) y `data/equivalencias/` con los tipos por par de motores y la capacidad de DDL transaccional por motor y versión. Cada fila cita su fuente oficial; las versiones son las de D-013-3.
-- [ ] T002 Reserva humana (D-015-1): el promotor revisa y aprueba las tablas de T001 antes de implementar.
+- [x] T002 Reserva humana (D-015-1): el promotor revisa y aprueba las tablas de T001 antes de implementar. Aprobada el 21-12-2026 («Aprobar mis propuestas»); ver [revision-equivalencias.md](revision-equivalencias.md).
 
 ---
 
