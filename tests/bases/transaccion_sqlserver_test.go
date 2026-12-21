@@ -30,9 +30,9 @@ UNION ALL SELECT 'FK|' + fk.name + '|' + OBJECT_NAME(fk.parent_object_id) + '|' 
 FROM sys.foreign_keys fk JOIN sys.schemas s ON s.schema_id = fk.schema_id WHERE s.name = 'tx'
 ORDER BY fila`
 
-func catalogoTx(t *testing.T, c *sql.Conn) string {
+func catalogoTx(ctx context.Context, t *testing.T, c *sql.Conn) string {
 	t.Helper()
-	filas, err := c.QueryContext(context.Background(), catalogoSQLServer)
+	filas, err := c.QueryContext(ctx, catalogoSQLServer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestDDLTransaccionalEnSQLServer(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer c.Close()
-			antes := catalogoTx(t, c)
+			antes := catalogoTx(ctx, t, c)
 			if _, err := c.ExecContext(ctx, "BEGIN TRANSACTION"); err != nil {
 				t.Fatal(err)
 			}
@@ -113,11 +113,11 @@ func TestDDLTransaccionalEnSQLServer(t *testing.T) {
 					fallo = true
 				}
 			}
-			dentro := catalogoTx(t, c)
+			dentro := catalogoTx(ctx, t, c)
 			if _, err := c.ExecContext(ctx, "IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION"); err != nil {
 				t.Fatal(err)
 			}
-			despues := catalogoTx(t, c)
+			despues := catalogoTx(ctx, t, c)
 			if fallo {
 				return
 			}

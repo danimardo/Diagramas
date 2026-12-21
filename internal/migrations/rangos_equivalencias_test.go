@@ -29,7 +29,7 @@ func leerTodo(t *testing.T, nombre string) [][]string {
 
 func rangoDe(atributos string) (lo, hi float64, ok bool) {
 	var l, h string
-	for _, kv := range strings.Split(atributos, ";") {
+	for kv := range strings.SplitSeq(atributos, ";") {
 		k, v, _ := strings.Cut(strings.TrimSpace(kv), "=")
 		switch k {
 		case "lo":

@@ -60,13 +60,13 @@ func tablaNuevaInstantanea(esq string) diff.Instantanea {
 // sentenciasDe separa el SQL del archivo principal en sentencias.
 func sentenciasDe(contenido string) []string {
 	var limpio []string
-	for _, l := range strings.Split(contenido, "\n") {
+	for l := range strings.SplitSeq(contenido, "\n") {
 		if !strings.HasPrefix(strings.TrimSpace(l), "--") {
 			limpio = append(limpio, l)
 		}
 	}
 	var r []string
-	for _, s := range strings.Split(strings.Join(limpio, "\n"), ";") {
+	for s := range strings.SplitSeq(strings.Join(limpio, "\n"), ";") {
 		if s = strings.TrimSpace(s); s != "" {
 			r = append(r, s)
 		}
