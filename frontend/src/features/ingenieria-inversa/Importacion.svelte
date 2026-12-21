@@ -168,7 +168,7 @@
   }
   fieldset {
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md, 6px);
+    border-radius: var(--radius-md);
     padding: var(--space-2) var(--space-3);
   }
   .objetos {

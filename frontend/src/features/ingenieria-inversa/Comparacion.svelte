@@ -128,7 +128,7 @@
   }
   .marca {
     border: 1px solid var(--border-subtle);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 0 var(--space-1);
     margin-right: var(--space-2);
     font-size: var(--text-body-sm-size);

@@ -203,7 +203,7 @@
     border: 1px solid var(--border-subtle);
     background: transparent;
     color: inherit;
-    border-radius: 6px 6px 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
   .pestanas .activa {
     font-weight: 600;
@@ -219,14 +219,14 @@
   }
   .aviso {
     border: 1px solid var(--border-subtle);
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     padding: var(--space-2) var(--space-3);
     display: grid;
     gap: var(--space-1);
   }
   .insignia {
     border: 1px solid currentcolor;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 0 var(--space-1);
     margin-right: var(--space-2);
     font-weight: 600;
@@ -258,8 +258,8 @@
     display: grid;
     background: var(--surface-raised, canvas);
     border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    min-width: 12rem;
+    border-radius: var(--radius-md);
+    min-inline-size: 100%;
   }
   .opciones button {
     text-align: left;
