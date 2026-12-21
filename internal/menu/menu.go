@@ -4,6 +4,7 @@
 package menu
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -13,6 +14,10 @@ import (
 
 // CodigoEtiquetasInvalidas rechaza un juego de etiquetas incompleto o hostil.
 const CodigoEtiquetasInvalidas = "MEN-ETIQUETAS-INVALIDAS"
+
+// CodigoAccionInvalida rechaza un conjunto de acciones habilitadas con una
+// acción desconocida, no condicional o repetida.
+const CodigoAccionInvalida = "MEN-ACCION-INVALIDA"
 
 // maxEtiqueta acota cada etiqueta, en caracteres.
 const maxEtiqueta = 64
@@ -28,7 +33,43 @@ const (
 	AccionSalir        Accion = "salir"
 	AccionPreferencias Accion = "preferencias"
 	AccionAcercaDe     Accion = "acerca-de"
+	// 001 T054: entradas que solo se habilitan cuando proceden.
+	AccionRenombrar   Accion = "renombrar"
+	AccionHistorial   Accion = "historial"
+	AccionComparar    Accion = "comparar"
+	AccionDiagnostico Accion = "diagnostico"
 )
+
+// Habilitadas es el conjunto de acciones condicionales que proceden ahora.
+// Las entradas no condicionales siempre están habilitadas.
+type Habilitadas map[Accion]bool
+
+// condicionales son las acciones que la interfaz habilita y deshabilita.
+var condicionales = []Accion{AccionRenombrar, AccionHistorial, AccionComparar}
+
+// ValidarHabilitadas convierte la lista que envía la interfaz: solo acciones
+// condicionales conocidas y sin repetir.
+func ValidarHabilitadas(acciones []string) (Habilitadas, error) {
+	if len(acciones) > len(condicionales) {
+		return nil, validation.Nuevo(CodigoAccionInvalida, map[string]string{"motivo": "demasiadas"})
+	}
+	out := make(Habilitadas, len(acciones))
+	for _, a := range acciones {
+		x := Accion(a)
+		if !slices.Contains(condicionales, x) {
+			return nil, validation.Nuevo(CodigoAccionInvalida, map[string]string{"motivo": "desconocida"})
+		}
+		if out[x] {
+			return nil, validation.Nuevo(CodigoAccionInvalida, map[string]string{"motivo": "repetida"})
+		}
+		out[x] = true
+	}
+	return out, nil
+}
+
+func (h Habilitadas) permite(e Entrada) bool {
+	return !slices.Contains(condicionales, e.Accion) || h[e.Accion]
+}
 
 // Entrada es una línea de un menú; Accion vacía indica un separador. Atajo es
 // solo un texto informativo: lo registra la interfaz, no el menú, para que una
@@ -45,7 +86,7 @@ type Menu struct {
 	Entradas []Entrada
 }
 
-// Estructura devuelve la barra: Archivo y Ayuda. Las funcionalidades
+// Estructura devuelve la barra: Archivo, Editar, Ver y Ayuda. Las funcionalidades
 // posteriores añaden aquí sus entradas.
 func Estructura() []Menu {
 	return []Menu{
@@ -56,8 +97,16 @@ func Estructura() []Menu {
 			{},
 			{AccionSalir, "menu.archivo.salir", ""},
 		}},
+		{Etiqueta: "menu.editar", Entradas: []Entrada{
+			{AccionRenombrar, "menu.editar.renombrar", "F2"},
+		}},
+		{Etiqueta: "menu.ver", Entradas: []Entrada{
+			{AccionHistorial, "menu.ver.historial", ""},
+			{AccionComparar, "menu.ver.comparar", ""},
+		}},
 		{Etiqueta: "menu.ayuda", Entradas: []Entrada{
 			{AccionPreferencias, "menu.ayuda.preferencias", "Ctrl+,"},
+			{AccionDiagnostico, "menu.ayuda.diagnostico", ""},
 			{AccionAcercaDe, "menu.ayuda.acercaDe", ""},
 		}},
 	}
@@ -105,7 +154,9 @@ func Validar(crudas map[string]string) (Etiquetas, error) {
 
 // Cuerpo es un menú desplegable en construcción.
 type Cuerpo interface {
-	AnadirEntrada(etiqueta string, pulsar func())
+	// AnadirEntrada añade una entrada; deshabilitada no se puede pulsar. Nunca
+	// registra un acelerador: el atajo solo es texto de la etiqueta.
+	AnadirEntrada(etiqueta string, habilitada bool, pulsar func())
 	AnadirSeparador()
 }
 
@@ -115,9 +166,10 @@ type Constructor interface {
 }
 
 // Construir levanta la barra sobre c con las etiquetas dadas. Cada entrada
-// llama a pulsar con su acción. Se vuelve a llamar con un constructor nuevo al
-// cambiar el idioma.
-func Construir(c Constructor, et Etiquetas, pulsar func(Accion)) {
+// llama a pulsar con su acción. Las condicionales se habilitan según
+// habilitadas (nil: ninguna). Se vuelve a llamar con un constructor nuevo al
+// cambiar el idioma o el estado.
+func Construir(c Constructor, et Etiquetas, habilitadas Habilitadas, pulsar func(Accion)) {
 	for _, m := range Estructura() {
 		cuerpo := c.AnadirMenu(et[m.Etiqueta])
 		for _, e := range m.Entradas {
@@ -129,7 +181,7 @@ func Construir(c Constructor, et Etiquetas, pulsar func(Accion)) {
 			if e.Atajo != "" {
 				texto += "\t" + e.Atajo
 			}
-			cuerpo.AnadirEntrada(texto, func() { pulsar(e.Accion) })
+			cuerpo.AnadirEntrada(texto, habilitadas.permite(e), func() { pulsar(e.Accion) })
 		}
 	}
 }

@@ -175,3 +175,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
   - Las entradas se traducen a los cuatro idiomas y llaman a las mismas acciones que los atajos.
   - Las funcionalidades posteriores añaden sus propias entradas.
   - La comprobación en la ventana real forma parte del recorrido manual (T041).
+- [x] T054 Decidido por el promotor el 21-12-2026. Prueba primero (TST-002). Completar la barra de menú nativa de T053:
+  - Editar › Renombrar (F2), Ver › Historial, Ver › Comparar y migrar y Ayuda › Diagnóstico, traducidos a es, en, fr y pt.
+  - Renombrar, Historial y Comparar y migrar se habilitan solo cuando procede (`FijarMenuHabilitado`): elemento único seleccionado, documento activo y proyecto con modelos DBML.
+  - Los atajos del menú son solo texto: la entrada no registra aceleradores, así que F2 no se ejecuta dos veces (menú y ventana), y la ventana no atiende F2 dentro de un campo de texto.
+  - La comprobación en la ventana nativa forma parte del recorrido humano (T041): la server build no tiene menú nativo y se prueba en Go y en Vitest.

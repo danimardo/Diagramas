@@ -9,7 +9,9 @@ Servicios registrados en `application.Options.Services`. Cada método valida en 
 | Método | Entrada | Salida | Errores | Notas |
 |---|---|---|---|---|
 | `Estado()` | — | `EstadoAplicacionDTO` | — | Versión exacta, depuración activa, idioma de Windows resuelto, tema y transparencia del sistema, `preferenciasIlegibles`. |
-| `FijarMenu(etiquetas)` | `map[string]string` con exactamente las claves de `internal/menu` (`menu.archivo`, `menu.archivo.nuevo`, `menu.archivo.abrir`, `menu.archivo.guardar`, `menu.archivo.salir`, `menu.ayuda`, `menu.ayuda.preferencias`, `menu.ayuda.acercaDe`) | — | `MEN-ETIQUETAS-INVALIDAS` | T053. La interfaz envía las etiquetas traducidas al arrancar y al cambiar de idioma; Go reconstruye la barra de menú nativa de la ventana. Cada etiqueta tiene de 1 a 64 caracteres sin caracteres de control. Sin menú nativo (server build) valida y no hace nada. |
+| `FijarMenu(etiquetas)` | `map[string]string` con exactamente las claves de `internal/menu` (`menu.archivo`, `menu.archivo.nuevo`, `menu.archivo.abrir`, `menu.archivo.guardar`, `menu.archivo.salir`, `menu.editar`, `menu.editar.renombrar`, `menu.ver`, `menu.ver.historial`, `menu.ver.comparar`, `menu.ayuda`, `menu.ayuda.preferencias`, `menu.ayuda.diagnostico`, `menu.ayuda.acercaDe`) | — | `MEN-ETIQUETAS-INVALIDAS` | T053. La interfaz envía las etiquetas traducidas al arrancar y al cambiar de idioma; Go reconstruye la barra de menú nativa de la ventana. Cada etiqueta tiene de 1 a 64 caracteres sin caracteres de control. Sin menú nativo (server build) valida y no hace nada. |
+
+| `FijarMenuHabilitado(acciones)` | `[]string` con las acciones condicionales que proceden ahora: `renombrar`, `historial` y `comparar`, sin repetir | — | `MEN-ACCION-INVALIDA` | T054. La interfaz envía el conjunto completo cada vez que cambia (documento activo, selección única, proyecto con modelos). Go lo conserva y reconstruye la barra con las últimas etiquetas: las entradas condicionales que no figuran quedan deshabilitadas; las demás siempre están habilitadas. Sin menú nativo valida y no hace nada. |
 
 ## PreferenciasService
 
@@ -38,7 +40,7 @@ Servicios registrados en `application.Options.Services`. Cada método valida en 
 |---|---|---|---|
 | `sistema:apariencia` | `{tema, transparencia, movimientoReducido}` | Adaptador de Windows (R-009) | `frontend/src/adapters/sistema.ts` |
 | `registro:estado` | `{estado: activo, suspendido o recuperado}` | `internal/logging` | Banda de avisos y barra de estado |
-| `menu:accion` | `{accion: nuevo, abrir, guardar, preferencias o acerca-de}` | Barra de menú nativa (T053) | Ventana: ejecuta la misma acción que el atajo. «Salir» no viaja: Go cierra la ventana por su camino normal (RF-007). |
+| `menu:accion` | `{accion: nuevo, abrir, guardar, renombrar, historial, comparar, preferencias, diagnostico o acerca-de}` | Barra de menú nativa (T053) | Ventana: ejecuta la misma acción que el atajo. «Salir» no viaja: Go cierra la ventana por su camino normal (RF-007). |
 
 Los eventos son avisos: el frontend vuelve a pedir `Estado()` al recibirlos y no confía en su orden. Los listeners se liberan al desmontar.
 

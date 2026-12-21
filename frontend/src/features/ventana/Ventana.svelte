@@ -59,7 +59,7 @@
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
   import type { PuertosMenu } from "../../shared/puertos-menu";
-  import { conectarMenu, ejecutarAccionMenu, type MenuConectado } from "./menu";
+  import { accionesHabilitadas, conectarMenu, ejecutarAccionMenu, esCampoDeTexto, type MenuConectado } from "./menu";
   import AcercaDe from "./AcercaDe.svelte";
   import type { PuertosDistribucion } from "../../shared/puertos-distribucion";
   import Diagnostico from "../acerca/Diagnostico.svelte";
@@ -503,15 +503,31 @@
     guardar: () => {
       if (docActivo) void espacio.guardar(docActivo.id);
     },
+    renombrar: () => {
+      if (puedeRenombrar) edicion?.pedirRenombrar();
+    },
+    historial: () => {
+      if (!historialAbierto) alternarHistorial();
+    },
+    comparar: () => {
+      if (puertosMigraciones && proyectoConexiones) void abrirMigracion();
+    },
     preferencias: () => abrirPreferencias(),
+    diagnostico: () => {
+      if (puertosDistribucion) pedirDiagnostico = true;
+    },
     acercaDe: () => (pedirAcerca = true),
   };
+  // 001 T054 · Renombrar necesita un único elemento seleccionado (como F2), Historial un documento
+  // y Comparar y migrar un proyecto con modelos.
+  const puedeRenombrar = $derived(Boolean(edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1));
 
   function alTeclear(e: KeyboardEvent) {
     // F2 sobre el elemento seleccionado del lienzo abre el renombrado en línea (UI-SCR-008, T2).
-    if (e.key === "F2" && !e.ctrlKey && !e.altKey && !e.shiftKey && edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1) {
+    // Dentro de un campo de texto la tecla no se toma (001 T054). El menú nativo no registra F2: solo la atiende esta ventana.
+    if (e.key === "F2" && !e.ctrlKey && !e.altKey && !e.shiftKey && puedeRenombrar && !esCampoDeTexto(e.target)) {
       e.preventDefault();
-      edicion.pedirRenombrar();
+      edicion?.pedirRenombrar();
       return;
     }
     if (!e.ctrlKey || e.altKey) return;
@@ -595,6 +611,15 @@
   $effect(() => {
     void i18n.idioma;
     void menu?.sincronizar();
+  });
+  const habilitadasMenu = $derived(
+    accionesHabilitadas({ renombrar: puedeRenombrar, historial: Boolean(historial && docActivo), comparar: Boolean(puertosMigraciones && proyectoConexiones) }),
+  );
+  $effect(() => {
+    const m = menu;
+    const acciones = habilitadasMenu;
+    // Tras (re)conectar, y cada vez que cambia lo que procede, Go recibe el conjunto completo.
+    void m?.fijarHabilitadas(acciones);
   });
 
   onMount(() => {
