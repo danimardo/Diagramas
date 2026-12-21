@@ -46,7 +46,7 @@ func normal(e string) string {
 // barra final ni variables).
 func Contiene(actual, carpeta string) bool {
 	buscada := normal(carpeta)
-	for _, p := range strings.Split(actual, ";") {
+	for p := range strings.SplitSeq(actual, ";") {
 		if p != "" && normal(p) == buscada {
 			return true
 		}

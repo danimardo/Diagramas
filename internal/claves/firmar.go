@@ -45,7 +45,7 @@ func FirmarPolitica(rutaClave, rutaPolitica string) (string, error) {
 	if !ok {
 		return "", ErrClavePrivada
 	}
-	pub := priv.Public().(ed25519.PublicKey)
+	pub, _ := priv.Public().(ed25519.PublicKey) // siempre lo es
 	firma := ed25519.Sign(priv, datos)
 	sig := []byte(base64.StdEncoding.EncodeToString(firma) + "\n")
 	if _, err = policy.NuevoVerificador(policy.ClavePublica{ID: "firma", Clave: pub}).Verificar(datos, sig); err != nil {

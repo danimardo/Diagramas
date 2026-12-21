@@ -245,8 +245,8 @@ func TestFirmarPolitica(t *testing.T) {
 	datos, _ := os.ReadFile(pol)
 	firma, _ := os.ReadFile(sig)
 	v := policy.NuevoVerificador(policy.ClavePublica{ID: r.Politica.ID, Clave: pub})
-	if p, err := v.Verificar(datos, firma); err != nil || p.MinVersion != "1.0.0" || p.ClaveUsada != r.Politica.ID {
-		t.Fatalf("no verifica: %+v %v", p, err)
+	if p, errV := v.Verificar(datos, firma); errV != nil || p.MinVersion != "1.0.0" || p.ClaveUsada != r.Politica.ID {
+		t.Fatalf("no verifica: %+v %v", p, errV)
 	}
 	// Con la clave del actualizador la firma no verifica con la de la política.
 	pubAct, _ := base64.StdEncoding.DecodeString(r.Actualizador.Base64)

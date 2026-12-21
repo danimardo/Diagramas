@@ -167,7 +167,7 @@ func (d Destino) Quitar() (Resultado, error) {
 	}
 	if ek, errAbrir := registry.OpenKey(registry.CURRENT_USER, d.estado, registry.SET_VALUE); errAbrir == nil {
 		_ = ek.DeleteValue(valorAnadido)
-		ek.Close()
+		_ = ek.Close()
 	}
 	return Resultado{Cambio: quitada, Entrada: entrada}, nil
 }
@@ -199,5 +199,5 @@ func (d Destino) avisarCambio() {
 	}
 	proc := windows.NewLazySystemDLL("user32.dll").NewProc("SendMessageTimeoutW")
 	var res uintptr
-	_, _, _ = proc.Call(hwndBroadcast, wmSettingChange, 0, uintptr(unsafe.Pointer(p)), smtoAbortIfHung, 5000, uintptr(unsafe.Pointer(&res)))
+	_, _, _ = proc.Call(hwndBroadcast, wmSettingChange, 0, uintptr(unsafe.Pointer(p)), smtoAbortIfHung, 5000, uintptr(unsafe.Pointer(&res))) //nolint:gosec // llamada a la API de Windows
 }

@@ -27,7 +27,11 @@ func instaladorPathSiSePide(args []string, stdout, stderr io.Writer) (int, bool)
 // Códigos: 0 hecho (también si no había nada que hacer), 1 no se pudo
 // escribir, 2 uso o carpeta no válidos.
 func instaladorPath(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 || (args[0] != "anadir" && args[0] != "quitar") {
+	orden, resto := "", []string(nil)
+	if len(args) > 0 {
+		orden, resto = args[0], args[1:]
+	}
+	if orden != "anadir" && orden != "quitar" {
 		fmt.Fprintln(stderr, "uso: --instalador-path anadir --carpeta <ruta> | quitar")
 		return 2
 	}
@@ -35,7 +39,7 @@ func instaladorPath(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	carpeta := fs.String("carpeta", "", "carpeta de la CLI")
 	pruebas := fs.String("clave-pruebas", "", "subclave de pruebas bajo HKCU\\Software\\DiagramasPruebas")
-	if err := fs.Parse(args[1:]); err != nil || fs.NArg() != 0 {
+	if err := fs.Parse(resto); err != nil || fs.NArg() != 0 {
 		return 2
 	}
 	destino := pathusuario.Real()
@@ -51,7 +55,7 @@ func instaladorPath(args []string, stdout, stderr io.Writer) int {
 		r   pathusuario.Resultado
 		err error
 	)
-	if args[0] == "anadir" {
+	if orden == "anadir" {
 		r, err = destino.Anadir(*carpeta)
 	} else {
 		r, err = destino.Quitar()
@@ -65,7 +69,7 @@ func instaladorPath(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	if r.Cambio {
-		fmt.Fprintln(stdout, "PATH del usuario actualizado:", args[0], r.Entrada)
+		fmt.Fprintln(stdout, "PATH del usuario actualizado:", orden, r.Entrada)
 	} else {
 		fmt.Fprintln(stdout, "PATH del usuario sin cambios")
 	}

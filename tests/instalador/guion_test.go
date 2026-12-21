@@ -3,6 +3,8 @@
 package instalador
 
 import (
+	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,7 +27,7 @@ func powershell(t *testing.T) string {
 func TestGuionesSinErroresDeSintaxis(t *testing.T) {
 	ps := powershell(t)
 	cmd := `$m=0;foreach($f in 'Comun.ps1','Construir-Instaladores.ps1','Probar-Instalador.ps1'){$e=$null;[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path,[ref]$null,[ref]$e)|Out-Null;$m+=$e.Count;$e|%{Write-Output ($f+': '+$_.Message)}};exit $m`
-	out, err := exec.Command(ps, "-NoProfile", "-Command", cmd).CombinedOutput()
+	out, err := exec.CommandContext(context.Background(), ps, "-NoProfile", "-Command", cmd).CombinedOutput()
 	if err != nil {
 		t.Fatalf("errores de sintaxis:\n%s", out)
 	}
@@ -35,11 +37,11 @@ func ejecutarPlan(t *testing.T, appdata, local string, extra ...string) (string,
 	t.Helper()
 	ps := powershell(t)
 	args := append([]string{"-NoProfile", "-File", "Probar-Instalador.ps1"}, extra...)
-	cmd := exec.Command(ps, args...)
+	cmd := exec.CommandContext(context.Background(), ps, args...)
 	cmd.Env = append(os.Environ(), "APPDATA="+appdata, "LOCALAPPDATA="+local)
 	out, err := cmd.CombinedOutput()
 	code := 0
-	if ee, ok := err.(*exec.ExitError); ok {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		code = ee.ExitCode()
 	} else if err != nil {
 		t.Fatal(err)
@@ -84,7 +86,7 @@ func TestAbortaSiHayDatosReales(t *testing.T) {
 func TestInformeSinNombres(t *testing.T) {
 	ps := powershell(t)
 	cmd := `. .\Comun.ps1; $s = Limpiar-Texto ("C:\Users\" + $env:USERNAME + "\x en " + $env:COMPUTERNAME); Write-Output $s`
-	out, err := exec.Command(ps, "-NoProfile", "-Command", cmd).CombinedOutput()
+	out, err := exec.CommandContext(context.Background(), ps, "-NoProfile", "-Command", cmd).CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

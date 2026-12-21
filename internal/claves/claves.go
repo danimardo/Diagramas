@@ -84,7 +84,8 @@ type Resultado struct {
 func ParDePrueba(rol string) (ed25519.PublicKey, ed25519.PrivateKey) {
 	semilla := sha256.Sum256([]byte("diagramas/claves-de-prueba/" + rol))
 	priv := ed25519.NewKeyFromSeed(semilla[:])
-	return priv.Public().(ed25519.PublicKey), priv
+	pub, _ := priv.Public().(ed25519.PublicKey) // siempre lo es
+	return pub, priv
 }
 
 // Generar crea los dos pares en o.Carpeta. Se niega, sin escribir nada, si la

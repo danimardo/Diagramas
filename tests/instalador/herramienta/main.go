@@ -68,14 +68,14 @@ type Cuenta struct {
 // sembrar crea un proyecto original y un historial con dos borradores y un
 // punto manual, todo sintético.
 func sembrar(ctx context.Context, datos, proyecto string) error {
-	if err := os.MkdirAll(proyecto, 0o750); err != nil {
+	if err := os.MkdirAll(proyecto, 0o750); err != nil { //nolint:gosec // ruta absoluta validada en main
 		return err
 	}
 	original := filepath.Join(proyecto, "modelo.dbml")
-	if err := os.WriteFile(original, []byte("Table clientes_de_prueba { id int }\n"), 0o600); err != nil {
+	if err := os.WriteFile(original, []byte("Table clientes_de_prueba { id int }\n"), 0o600); err != nil { //nolint:gosec // ruta absoluta validada en main
 		return err
 	}
-	if err := os.MkdirAll(datos, 0o750); err != nil {
+	if err := os.MkdirAll(datos, 0o750); err != nil { //nolint:gosec // ruta absoluta validada en main
 		return err
 	}
 	b, err := storage.Abrir(ctx, filepath.Join(datos, "historial.db"), storage.MigracionesHistorial)
@@ -97,7 +97,7 @@ func sembrar(ctx context.Context, datos, proyecto string) error {
 
 func contar(ctx context.Context, datos string) (Cuenta, error) {
 	ruta := filepath.Join(datos, "historial.db")
-	if st, err := os.Stat(ruta); err != nil || !st.Mode().IsRegular() {
+	if st, err := os.Stat(ruta); err != nil || !st.Mode().IsRegular() { //nolint:gosec // ruta absoluta validada en main
 		return Cuenta{}, nil
 	}
 	b, err := storage.Abrir(ctx, ruta, storage.MigracionesHistorial)
