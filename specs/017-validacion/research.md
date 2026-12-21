@@ -63,4 +63,4 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 ## R-006 · Cierre de la paridad (RF-133)
 
-- **Decisión.** Al cerrar 017 se revisan las 31 filas de 001. Cada fila «Verificada» enlaza su ejecución y cada «Excluida» tiene aprobación. HALL-001 está resuelto. Una fila «Contrastada» sin ejecución impide declarar la paridad.
+- **Decisión.** Al cerrar 017 se revisan las 38 filas de 001. Cada fila «Verificada» enlaza su ejecución y cada «Excluida» tiene aprobación. HALL-001 está resuelto. Una fila «Contrastada» sin ejecución impide declarar la paridad.

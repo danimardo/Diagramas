@@ -4,9 +4,11 @@
 // (T017) siguen siendo necesarios (criterios.md).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { abrir, abrirPreferencias, fijarSistema } from "../e2e/ayuda";
-import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor } from "../e2e/proyectos/ayuda";
+import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "../e2e/proyectos/ayuda";
 
 test.setTimeout(90_000);
 
@@ -67,6 +69,80 @@ for (const tema of ["claro", "oscuro"] as const) {
       await expect(page.getByRole("dialog")).toBeVisible();
       await revisar(page, "exportar");
       await page.keyboard.press("Escape");
+    });
+
+    test("Conexiones y nueva conexión", async ({ page }) => {
+      await page.getByRole("button", { name: "Conexiones", exact: true }).click();
+      await page.getByRole("button", { name: "Nueva conexión" }).click();
+      const dialogo = page.getByRole("dialog");
+      await expect(dialogo).toBeVisible();
+      for (const pestana of await dialogo.getByRole("tab").all()) {
+        await pestana.click();
+        await revisar(page, `conexión, ${await pestana.innerText()}`);
+      }
+      await page.keyboard.press("Escape");
+      await revisar(page, "conexiones");
+    });
+
+    test("Historial, avisos, comparación, correspondencias y migración", async ({ page }) => {
+      const nombre = `Migra${tema}`;
+      const p = copiaProyecto(nombre);
+      writeFileSync(p.documento, "Table cliente {\n  id integer [pk]\n  apodo varchar(80)\n}\n");
+      writeFileSync(join(p.carpeta, "modelos", "anterior.dbml"), "Table persona {\n  codigo bigint [pk]\n}\n");
+      const manifiesto = join(p.carpeta, "manifest.json");
+      const m = JSON.parse(readFileSync(manifiesto, "utf8"));
+      m.documentos.push({ ...m.documentos[0], id: randomUUID(), ruta: "modelos/anterior.dbml" });
+      writeFileSync(manifiesto, JSON.stringify(m, null, 2));
+      await abrirCarpeta(page, p.carpeta);
+      await conceder(page, nombre, { escritura: true });
+      await abrirDocumento(page, nombre);
+      await expect(editor(page)).toBeVisible();
+      await page.getByRole("button", { name: "Historial", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Historial del documento" })).toBeVisible();
+      await revisar(page, "historial");
+
+      await page.getByRole("button", { name: "Cambios del catálogo" }).click();
+      await revisar(page, "avisos");
+      await page.getByRole("button", { name: "Comparar y migrar" }).click();
+      const pantalla = page.locator('[data-pantalla="migracion"]');
+      await pantalla.getByLabel(/^Modelo/).selectOption({ label: "modelos/ventas.dbml" });
+      await pantalla.getByLabel("Estado actual (a actualizar)").selectOption({ label: "modelos/anterior.dbml" });
+      await pantalla.getByRole("button", { name: "Comparar", exact: true }).click();
+      await pantalla.getByLabel("Elemento actual").selectOption({ label: "persona" });
+      await pantalla.getByLabel("Elemento del modelo").selectOption({ label: "cliente" });
+      await pantalla.getByRole("button", { name: "Vincular", exact: true }).click();
+      await expect(pantalla.getByRole("list", { name: "Correspondencias" })).toContainText("Confirmada");
+      await revisar(page, "comparación");
+      await pantalla.getByRole("navigation", { name: "Pasos" }).getByRole("button", { name: "Correspondencias" }).click();
+      await pantalla.getByLabel("Nombre del conjunto").fill("Clientes");
+      await pantalla.getByRole("button", { name: "Guardar las confirmadas (1)" }).click();
+      await pantalla.getByRole("button", { name: "Aplicar…" }).click();
+      await expect(pantalla.getByRole("group", { name: "Efecto de aplicar el conjunto" })).toBeVisible();
+      await revisar(page, "correspondencias");
+      await pantalla.getByRole("navigation", { name: "Pasos" }).getByRole("button", { name: "Diferencias" }).click();
+      await pantalla.getByRole("button", { name: "Preparar migración" }).click();
+      await pantalla.getByRole("button", { name: "Simular" }).click();
+      await expect(pantalla.getByText(/^Correctas: \d+/)).toBeVisible();
+      await revisar(page, "migración");
+    });
+
+    test("Revisión de una conversión", async ({ page }) => {
+      const nombre = `Convierte${tema}`;
+      const p = copiaProyecto(nombre);
+      writeFileSync(join(p.carpeta, "modelos", "pedido.puml"), "@startuml\nparticipant A\nparticipant B\n== Inicio ==\nA -> B : pedir\n@enduml\n");
+      const manifiesto = join(p.carpeta, "manifest.json");
+      const m = JSON.parse(readFileSync(manifiesto, "utf8"));
+      m.documentos.push({ ...m.documentos[0], id: randomUUID(), ruta: "modelos/pedido.puml", tipo: "plantuml" });
+      writeFileSync(manifiesto, JSON.stringify(m, null, 2));
+      await abrirCarpeta(page, p.carpeta);
+      await conceder(page, nombre, { escritura: true });
+      await proyectoEnArbol(page, nombre).getByRole("button", { name: /^pedido\.puml/ }).click();
+      await expect(editor(page)).toBeVisible();
+      await page.getByRole("button", { name: "Convertir a…" }).click();
+      await revisar(page, "menú de conversión");
+      await page.getByRole("menuitem", { name: "Mermaid" }).click();
+      await expect(page.getByRole("region", { name: /^Conversión: / })).toBeVisible();
+      await revisar(page, "conversión");
     });
   });
 }
