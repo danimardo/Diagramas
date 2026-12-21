@@ -80,6 +80,11 @@ export const vistaResumenDTO = z.object({
 export type VistaResumenDTO = z.infer<typeof vistaResumenDTO>;
 export const vistasResumenDTO = lista(vistaResumenDTO);
 
+/** Vista guardada tal como la lista el explorador (002 T044). */
+export const vistaNombreDTO = z.object({ id: z.string(), nombre: z.string(), modalidad: z.enum(["estatica", "dinamica"]) });
+export type VistaNombreDTO = z.infer<typeof vistaNombreDTO>;
+export const vistasNombreDTO = lista(vistaNombreDTO);
+
 export const diferenciasVistaDTO = z.object({ altas: lista(z.string()), bajas: lista(z.string()) });
 export type DiferenciasVistaDTO = z.infer<typeof diferenciasVistaDTO>;
 

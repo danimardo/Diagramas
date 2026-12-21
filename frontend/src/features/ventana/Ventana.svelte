@@ -13,6 +13,7 @@
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
   import AvisoDuplicado from "../proyectos/AvisoDuplicado.svelte";
   import Explorador from "../proyectos/Explorador.svelte";
+  import { EstadoVistasExplorador } from "../proyectos/vistas-explorador.svelte";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
@@ -30,7 +31,7 @@
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
-  import { textoErrorConversion } from "../conversion/textos";
+  import { destinosConversionDeTipo, textoErrorConversion } from "../conversion/textos";
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
@@ -59,7 +60,7 @@
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
   import type { PuertosMenu } from "../../shared/puertos-menu";
-  import { conectarMenu, ejecutarAccionMenu, type MenuConectado } from "./menu";
+  import { accionesHabilitadas, conectarMenu, ejecutarAccionMenu, esCampoDeTexto, type MenuConectado } from "./menu";
   import AcercaDe from "./AcercaDe.svelte";
   import type { PuertosDistribucion } from "../../shared/puertos-distribucion";
   import Diagnostico from "../acerca/Diagnostico.svelte";
@@ -135,9 +136,9 @@
   const idsPestanas = $derived([...pantallas.map((p) => `pestana-${p.replace(":", "-")}`), ...espacio.documentos.map((d) => `pestana-doc-${d.id}`)].join(" "));
 
   // 003 · Escena del documento activo. El lenguaje sale del tipo del documento
-  // (decidido por delegación: plantuml se dibuja como secuencias). Se pide una
+  // (decidido por delegación: plantuml y diagrams se dibujan como secuencias). Se pide una
   // escena tras una pausa en la edición; la nueva solicitud cancela la anterior.
-  const LENGUAJE_ESCENA: Record<string, SolicitudEscenaDTO["lenguaje"]> = { dbml: "dbml", mermaid: "mermaid", plantuml: "secuencias", bpmn: "bpmn" };
+  const LENGUAJE_ESCENA: Record<string, SolicitudEscenaDTO["lenguaje"]> = { dbml: "dbml", mermaid: "mermaid", plantuml: "secuencias", diagrams: "secuencias", bpmn: "bpmn" };
   const PAUSA_ESCENA_MS = 300;
   const lenguajeActivo = $derived(docActivo ? LENGUAJE_ESCENA[docActivo.tipo] : undefined);
   const vistaEscena = $derived(docActivo ? escena.de(docActivo.id) : undefined);
@@ -170,14 +171,46 @@
   });
   $effect(() => alCambiarRendimiento?.(modoActivo.activo));
   // 006 · Vista ER de los documentos DBML (niveles, exploración y vistas guardadas).
-  const puertosModelo = usarPuertosModelo();
+  const puertosModeloBase = usarPuertosModelo();
+  // 002 T044 · Las vistas guardadas se muestran bajo su modelo en el explorador: se leen al expandir
+  // y se actualizan cuando se crea una.
+  const vistasExplorador = puertosModeloBase ? new EstadoVistasExplorador((id) => puertosModeloBase.vistasGuardadas(id)) : undefined;
+  const puertosModelo = puertosModeloBase
+    ? {
+        ...puertosModeloBase,
+        guardarVista: async (v: Parameters<typeof puertosModeloBase.guardarVista>[0]) => {
+          const r = await puertosModeloBase.guardarVista(v);
+          void vistasExplorador?.cambio(v.documentoId);
+          return r;
+        },
+      }
+    : undefined;
+  let vistaPendiente = $state<{ documentoId: string; vistaId: string } | null>(null);
+  async function abrirVistaGuardada(proyectoId: string, documentoId: string, vistaId: string) {
+    vistaPendiente = { documentoId, vistaId };
+    await espacio.abrirDocumento({ proyectoId, documentoId });
+  }
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // La vista elegida en el explorador se aplica cuando el modelo ya cargó sus vistas.
+  $effect(() => {
+    const p = vistaPendiente;
+    if (!p) return;
+    if (docActivo && docActivo.id !== p.documentoId) {
+      vistaPendiente = null;
+      return;
+    }
+    const e = estadoDbml;
+    if (e && e.documentoId === p.documentoId && e.vistas.some((v) => v.id === p.vistaId)) {
+      vistaPendiente = null;
+      untrack(() => void e.abrirVista(p.vistaId));
+    }
+  });
   // 007 · Conversión de secuencias entre sintaxis (UI-SCR-019).
   const puertosConversion = usarPuertosConversion();
   const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
   let avisoConversion = $state("");
-  const destinosConversion = $derived(docActivo?.tipo === "plantuml" ? ["mermaid"] : docActivo?.tipo === "mermaid" ? ["plantuml"] : []);
+  const destinosConversion = $derived(destinosConversionDeTipo(docActivo?.tipo));
   const conErrores = $derived(Boolean(vistaEscena?.diagnosticos.some((d) => d.gravedad === "error")));
   const opcionesConversion = $derived(
     destinosConversion.map((d) => ({ id: d, texto: t(`conversion.destino.${d}` as ClaveTexto), deshabilitada: conErrores, motivo: t("conversion.motivo.errores") })),
@@ -503,15 +536,31 @@
     guardar: () => {
       if (docActivo) void espacio.guardar(docActivo.id);
     },
+    renombrar: () => {
+      if (puedeRenombrar) edicion?.pedirRenombrar();
+    },
+    historial: () => {
+      if (!historialAbierto) alternarHistorial();
+    },
+    comparar: () => {
+      if (puertosMigraciones && proyectoConexiones) void abrirMigracion();
+    },
     preferencias: () => abrirPreferencias(),
+    diagnostico: () => {
+      if (puertosDistribucion) pedirDiagnostico = true;
+    },
     acercaDe: () => (pedirAcerca = true),
   };
+  // 001 T054 · Renombrar necesita un único elemento seleccionado (como F2), Historial un documento
+  // y Comparar y migrar un proyecto con modelos.
+  const puedeRenombrar = $derived(Boolean(edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1));
 
   function alTeclear(e: KeyboardEvent) {
     // F2 sobre el elemento seleccionado del lienzo abre el renombrado en línea (UI-SCR-008, T2).
-    if (e.key === "F2" && !e.ctrlKey && !e.altKey && !e.shiftKey && edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1) {
+    // Dentro de un campo de texto la tecla no se toma (001 T054). El menú nativo no registra F2: solo la atiende esta ventana.
+    if (e.key === "F2" && !e.ctrlKey && !e.altKey && !e.shiftKey && puedeRenombrar && !esCampoDeTexto(e.target)) {
       e.preventDefault();
-      edicion.pedirRenombrar();
+      edicion?.pedirRenombrar();
       return;
     }
     if (!e.ctrlKey || e.altKey) return;
@@ -595,6 +644,15 @@
   $effect(() => {
     void i18n.idioma;
     void menu?.sincronizar();
+  });
+  const habilitadasMenu = $derived(
+    accionesHabilitadas({ renombrar: puedeRenombrar, historial: Boolean(historial && docActivo), comparar: Boolean(puertosMigraciones && proyectoConexiones) }),
+  );
+  $effect(() => {
+    const m = menu;
+    const acciones = habilitadasMenu;
+    // Tras (re)conectar, y cada vez que cambia lo que procede, Go recibe el conjunto completo.
+    void m?.fijarHabilitadas(acciones);
   });
 
   onMount(() => {
@@ -680,6 +738,8 @@
       {#if actividad === "explorador"}
         <Explorador
           {espacio}
+          vistas={vistasExplorador}
+          onAbrirVista={(proyectoId, documentoId, vistaId) => void abrirVistaGuardada(proyectoId, documentoId, vistaId)}
           onAbrir={(proyectoId, documentoId) => espacio.abrirDocumento({ proyectoId, documentoId })}
           onAcceso={(p) => {
             accesoDe = p;
@@ -694,7 +754,7 @@
       {:else if actividad === "buscar"}
         <Buscar bind:this={buscar} {busqueda} documentoId={docActivo?.id} nombreDe={nombreDeGrupo} onIr={irAResultado} />
       {:else if actividad === "estructura" && estadoLienzo}
-        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} />
+        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} lenguaje={lenguajeActivo} />
       {:else if actividad === "conexiones" && conexiones && puertosConexiones}
         <PanelConexiones
           estado={conexiones}

@@ -259,3 +259,15 @@ func TestRecuperarSinTitulo(t *testing.T) {
 		t.Fatalf("tipo: %v", err)
 	}
 }
+
+// 002 (T-diagrams): `.seq` es el tipo `diagrams`; un tipo desconocido sigue rechazado.
+func TestNuevoAdmiteElTipoDiagrams(t *testing.T) {
+	a, _ := nuevoAlmacen(t, nil)
+	i, err := a.Nuevo("diagrams")
+	if err != nil || i.Tipo != "diagrams" {
+		t.Fatalf("%+v %v", i, err)
+	}
+	if _, err := a.Nuevo("seq"); !validation.Es(err, CodigoTipoNoAdmitido) {
+		t.Fatalf("tipo desconocido: %v", err)
+	}
+}

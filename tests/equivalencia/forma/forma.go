@@ -24,15 +24,16 @@ const (
 
 // lenguajes con motor por extensión, como los tipos de documento de 002
 // (nucleo.tipoPorExtension) y el lenguaje que pide la vista: DBML (006),
-// secuencias en PlantUML (007), Mermaid (009; sequenceDiagram lo delega en
-// 007) y BPMN, en XML y en sintaxis textual (008). «.seq» no tiene tipo de
-// documento en 002 y no se incluye.
+// secuencias en PlantUML y en la sintaxis de Diagrams (007, tipo «diagrams»
+// de 002 para «.seq»), Mermaid (009; sequenceDiagram lo delega en 007) y BPMN,
+// en XML y en sintaxis textual (008).
 var lenguajes = map[string]diagrams.Lenguaje{
 	".dbml":     diagrams.LenguajeDBML,
 	".mmd":      diagrams.LenguajeMermaid,
 	".mermaid":  diagrams.LenguajeMermaid,
 	".puml":     diagrams.LenguajeSecuencias,
 	".plantuml": diagrams.LenguajeSecuencias,
+	".seq":      diagrams.LenguajeSecuencias,
 	".bpmn":     diagrams.LenguajeBPMN,
 }
 
@@ -56,6 +57,19 @@ func Texto(ruta string, datos []byte) string {
 func Lenguaje(ruta string) (diagrams.Lenguaje, bool) {
 	l, ok := lenguajes[strings.ToLower(filepath.Ext(ruta))]
 	return l, ok
+}
+
+// Sintaxis es la que fija el tipo del documento de un archivo de secuencias
+// (007 H-1): «plantuml» para .puml y .plantuml, «diagrams» para .seq; vacía en
+// el resto de lenguajes.
+func Sintaxis(ruta string) string {
+	switch strings.ToLower(filepath.Ext(ruta)) {
+	case ".puml", ".plantuml":
+		return "plantuml"
+	case ".seq":
+		return "diagrams"
+	}
+	return ""
 }
 
 // Resultado es lo que se compara de un archivo del corpus.

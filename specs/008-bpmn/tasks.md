@@ -84,3 +84,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T015 Con T004 y T005: los rangos salen de la pasada de tokens de Go (`encoding/xml`, `InputOffset`), que vive en `internal/xmlsafe` para que 011 la reutilice; bpmn-moddle solo valida y modela. T005 mide también la pérdida de comentarios y formato (R1-09, R2-36).
 - [x] T016 Con T006: ampliar el modelo con colaboración, participantes, flujos de mensaje y subprocesos anidados. Aceptar UTF-8 e ISO-8859-1 (conversión propia) y rechazar otras codificaciones con diagnóstico; corpus en T002 (R1-36).
+- [x] T017 Prueba primero (TST-002). Vista estructurada de BPMN como árbol anidado por `padre` (UI-SPEC, UI-TEST-045): `features/estructura` con jerarquía, teclado completo, nivel, posición y estado anunciados, selección sincronizada con el lienzo y ventana de filas para miles de elementos. Pruebas Vitest, e2e en `tests/e2e/bpmn.spec.ts` y axe-core.

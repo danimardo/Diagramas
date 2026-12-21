@@ -4,6 +4,7 @@
 package services
 
 import (
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -63,7 +64,7 @@ type Dependencias struct {
 	Lenguajes *languages.Registro
 	// AplicarMenu reconstruye la barra de menú nativa con las etiquetas de la
 	// interfaz (001 T053). Nil en la server build, que no tiene menú nativo.
-	AplicarMenu func(menu.Etiquetas)
+	AplicarMenu func(menu.Etiquetas, menu.Habilitadas)
 	// CerrarVentana cierra la ventana principal por el mismo camino que su
 	// botón de cierre, de modo que RF-007 sigue protegiendo los cambios.
 	CerrarVentana func()
@@ -215,6 +216,10 @@ type EstadoAplicacionDTO struct {
 type AplicacionService struct {
 	d         *Dependencias
 	ventanaUt sync.Once
+	// Última barra de menú pedida por la interfaz (001 T053 y T054).
+	menuMu      sync.Mutex
+	etiquetas   menu.Etiquetas
+	habilitadas menu.Habilitadas
 }
 
 // NuevoAplicacion crea el servicio.
@@ -253,10 +258,39 @@ func (s *AplicacionService) FijarMenu(etiquetas map[string]string) error {
 	if err != nil {
 		return err
 	}
-	if s.d.AplicarMenu != nil {
-		s.d.AplicarMenu(et)
+	s.menuMu.Lock()
+	defer s.menuMu.Unlock()
+	s.etiquetas = et
+	s.reconstruirMenu()
+	return nil
+}
+
+// FijarMenuHabilitado recibe de la interfaz el conjunto de entradas
+// condicionales que proceden ahora (renombrar, historial y comparar) y
+// reconstruye la barra con las últimas etiquetas (001 T054). Sin etiquetas
+// aún, solo conserva el estado. Un estado igual al vigente no reconstruye.
+func (s *AplicacionService) FijarMenuHabilitado(acciones []string) error {
+	h, err := menu.ValidarHabilitadas(acciones)
+	if err != nil {
+		return err
+	}
+	s.menuMu.Lock()
+	defer s.menuMu.Unlock()
+	if maps.Equal(h, s.habilitadas) || (len(h) == 0 && len(s.habilitadas) == 0) {
+		return nil
+	}
+	s.habilitadas = h
+	if s.etiquetas != nil {
+		s.reconstruirMenu()
 	}
 	return nil
+}
+
+// reconstruirMenu aplica etiquetas y estado vigentes; el llamador tiene menuMu.
+func (s *AplicacionService) reconstruirMenu() {
+	if s.d.AplicarMenu != nil {
+		s.d.AplicarMenu(s.etiquetas, maps.Clone(s.habilitadas))
+	}
 }
 
 // ---- PreferenciasService ----

@@ -18,7 +18,7 @@ import (
 // 009): la escena de una fuente y el modelo DBML. Lo implementa
 // internal/composicion; las pruebas usan dobles o la composición real.
 type Motores interface {
-	Escena(ctx context.Context, l diagrams.Lenguaje, fuente string) (diagrams.ResultadoEscena, error)
+	Escena(ctx context.Context, l diagrams.Lenguaje, sintaxis, fuente string) (diagrams.ResultadoEscena, error)
 	DBML(ctx context.Context, fuente string) (*dbml.Modelo, []diagrams.Diagnostico, error)
 }
 
@@ -111,7 +111,7 @@ func (b ExportadorBase) Generar(ctx context.Context, s Solicitud, w io.Writer) (
 		if !ok {
 			return exporting.Informe{}, validation.Nuevo(diagrams.CodigoLenguajeNoAdmitido, map[string]string{"lenguaje": s.Documento.Tipo})
 		}
-		r, err := b.Motores.Escena(ctx, l, textoFuente(s.Documento))
+		r, err := b.Motores.Escena(ctx, l, diagrams.SintaxisDeTipo(s.Documento.Tipo), textoFuente(s.Documento))
 		if err != nil {
 			return exporting.Informe{}, err
 		}

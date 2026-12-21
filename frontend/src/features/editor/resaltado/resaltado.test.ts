@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { xml } from "@codemirror/lang-xml";
 import { dbml } from "../lenguajes/dbml";
+import { diagrams } from "../lenguajes/diagrams";
+import { lenguajeDeTipo } from "../lenguajes";
 import { mermaid } from "../lenguajes/mermaid";
 import { plantuml } from "../lenguajes/plantuml";
 import { ESTILOS } from "./estilo";
@@ -73,6 +75,23 @@ describe("PlantUML", () => {
     const s = tokens(plantuml, "/' uno\ndos '/\nactor A");
     expect(s.filter((x) => x.startsWith("comentario:")).length).toBe(2);
     expect(s).toContain("clave:actor");
+  });
+});
+
+describe("Diagrams (.seq)", () => {
+  const salida = tokens(diagrams, "# nota\nsequenceDiagram\n// otra\nparticipant A as Cliente\nA->>+B: \"hola\" 42\nalt éxito\n  B-->>-A: ok\nend");
+  it("distingue comentarios con # y //, palabras clave, operadores y literales", () => {
+    expect(salida).toContain("comentario:# nota");
+    expect(salida).toContain("comentario:// otra");
+    expect(salida).toContain("clave:sequenceDiagram");
+    expect(salida).toContain("clave:participant");
+    expect(salida).toContain("clave:alt");
+    expect(salida).toContain("clave:end");
+    expect(salida).toContain("texto:\"hola\"");
+    expect(salida.some((x) => x.startsWith("operador:->>"))).toBe(true);
+  });
+  it("el tipo diagrams del documento usa este lenguaje", () => {
+    expect(lenguajeDeTipo("diagrams")).toBe(diagrams);
   });
 });
 

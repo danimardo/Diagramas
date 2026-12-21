@@ -67,11 +67,11 @@ type ConversionService struct{ n *Nucleo }
 // NuevoConversion crea el servicio.
 func NuevoConversion(d *Dependencias) *ConversionService { return &ConversionService{n: nucleo(d)} }
 
-// sintaxisDeTipo: tipo de documento de 002 → sintaxis. La sintaxis de
-// Diagrams aún no tiene tipo de documento en 002 (R-007, H-1).
-var sintaxisDeTipo = map[string]modelo.Sintaxis{"plantuml": modelo.SintaxisPlantUML, "mermaid": modelo.SintaxisMermaid}
+// sintaxisDeTipo: tipo de documento de 002 → sintaxis. «diagrams» es el tipo
+// de los archivos .seq (R-007, H-1).
+var sintaxisDeTipo = map[string]modelo.Sintaxis{"plantuml": modelo.SintaxisPlantUML, "mermaid": modelo.SintaxisMermaid, "diagrams": modelo.SintaxisDiagrams}
 
-var tipoDeSintaxis = map[modelo.Sintaxis]string{modelo.SintaxisPlantUML: "plantuml", modelo.SintaxisMermaid: "mermaid"}
+var tipoDeSintaxis = map[modelo.Sintaxis]string{modelo.SintaxisPlantUML: "plantuml", modelo.SintaxisMermaid: "mermaid", modelo.SintaxisDiagrams: "diagrams"}
 
 func (s *ConversionService) informe(id string, revision *int64, destino string) (sequence.InformeConversion, error) {
 	i, err := s.n.docs.Instantanea(id)

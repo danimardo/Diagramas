@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { menuAccionEventoDTO } from "../../shared/contratos-menu";
 import { CATALOGOS, crearTraductor } from "../../shared/i18n/index.svelte";
 import { IDIOMAS } from "../../shared/contratos";
-import { CLAVES_MENU, conectarMenu, ejecutarAccionMenu, etiquetasMenu } from "./menu";
+import { CLAVES_MENU, accionesHabilitadas, conectarMenu, ejecutarAccionMenu, esCampoDeTexto, etiquetasMenu } from "./menu";
 import type { PuertosMenu } from "../../shared/puertos-menu";
 
 // Debe coincidir con menu.Claves() de internal/menu (la prueba de Go fija la misma lista).
@@ -14,8 +14,14 @@ const CLAVES_GO = [
   "menu.archivo.abrir",
   "menu.archivo.guardar",
   "menu.archivo.salir",
+  "menu.editar",
+  "menu.editar.renombrar",
+  "menu.ver",
+  "menu.ver.historial",
+  "menu.ver.comparar",
   "menu.ayuda",
   "menu.ayuda.preferencias",
+  "menu.ayuda.diagnostico",
   "menu.ayuda.acercaDe",
 ];
 
@@ -42,16 +48,17 @@ describe("etiquetas del menú", () => {
 });
 
 describe("acciones del menú", () => {
-  const acciones = () => ({ nuevo: vi.fn(), abrir: vi.fn(), guardar: vi.fn(), preferencias: vi.fn(), acercaDe: vi.fn() });
+  const acciones = () => ({ nuevo: vi.fn(), abrir: vi.fn(), guardar: vi.fn(), renombrar: vi.fn(), historial: vi.fn(), comparar: vi.fn(), preferencias: vi.fn(), diagnostico: vi.fn(), acercaDe: vi.fn() });
 
   it("cada acción llama a la misma función que su atajo", () => {
     const a = acciones();
-    for (const x of ["nuevo", "abrir", "guardar", "preferencias", "acerca-de"] as const) ejecutarAccionMenu(x, a);
+    for (const x of ["nuevo", "abrir", "guardar", "renombrar", "historial", "comparar", "preferencias", "diagnostico", "acerca-de"] as const) ejecutarAccionMenu(x, a);
     expect(a.nuevo).toHaveBeenCalledTimes(1);
     expect(a.abrir).toHaveBeenCalledTimes(1);
     expect(a.guardar).toHaveBeenCalledTimes(1);
     expect(a.preferencias).toHaveBeenCalledTimes(1);
     expect(a.acercaDe).toHaveBeenCalledTimes(1);
+    for (const f of [a.renombrar, a.historial, a.comparar, a.diagnostico]) expect(f).toHaveBeenCalledTimes(1);
   });
 
   it("«salir» lo atiende Go y una acción desconocida se ignora", () => {
@@ -63,6 +70,7 @@ describe("acciones del menú", () => {
 
   it("el evento de Go solo admite acciones conocidas y sin campos extra", () => {
     expect(menuAccionEventoDTO.safeParse({ accion: "guardar" }).success).toBe(true);
+    for (const x of ["renombrar", "historial", "comparar", "diagnostico"]) expect(menuAccionEventoDTO.safeParse({ accion: x }).success).toBe(true);
     expect(menuAccionEventoDTO.safeParse({ accion: "formatear" }).success).toBe(false);
     expect(menuAccionEventoDTO.safeParse({ accion: "guardar", x: 1 }).success).toBe(false);
   });
@@ -73,6 +81,7 @@ describe("conectarMenu", () => {
     let oyente: ((a: string) => void) | undefined;
     const p: PuertosMenu = {
       fijarEtiquetas: vi.fn().mockResolvedValue(undefined),
+      fijarHabilitadas: vi.fn().mockResolvedValue(undefined),
       alAccion: (cb) => ((oyente = cb), () => (oyente = undefined)),
     };
     return { p, emitir: (a: string) => oyente?.(a), oyendo: () => oyente !== undefined };
@@ -107,5 +116,38 @@ describe("conectarMenu", () => {
     expect(recibidas).toEqual(["preferencias"]);
     c.liberar();
     expect(oyendo()).toBe(false);
+  });
+});
+
+describe("entradas condicionales (001 T054)", () => {
+  it("accionesHabilitadas devuelve solo lo que procede, en orden estable", () => {
+    expect(accionesHabilitadas({ renombrar: false, historial: false, comparar: false })).toEqual([]);
+    expect(accionesHabilitadas({ renombrar: true, historial: true, comparar: true })).toEqual(["renombrar", "historial", "comparar"]);
+    expect(accionesHabilitadas({ renombrar: false, historial: true, comparar: true })).toEqual(["historial", "comparar"]);
+  });
+
+  it("envía el estado a Go y un rechazo no rompe", async () => {
+    const p: PuertosMenu = { fijarEtiquetas: vi.fn(), fijarHabilitadas: vi.fn().mockRejectedValueOnce(new Error("MEN-ACCION-INVALIDA")).mockResolvedValue(undefined), alAccion: () => () => {} };
+    const c = conectarMenu(p, crearTraductor("es"), () => {});
+    await expect(c.fijarHabilitadas(["renombrar"])).resolves.toBeUndefined();
+    await c.fijarHabilitadas([]);
+    expect(p.fijarHabilitadas).toHaveBeenNthCalledWith(1, ["renombrar"]);
+    expect(p.fijarHabilitadas).toHaveBeenNthCalledWith(2, []);
+  });
+
+  it("F2 no se atiende dentro de un campo de texto", () => {
+    const campo = (html: string) => {
+      const d = document.createElement("div");
+      d.innerHTML = html;
+      document.body.append(d);
+      return d.firstElementChild as HTMLElement;
+    };
+    expect(esCampoDeTexto(campo("<input type='text'>"))).toBe(true);
+    expect(esCampoDeTexto(campo("<textarea></textarea>"))).toBe(true);
+    expect(esCampoDeTexto(campo("<select></select>"))).toBe(true);
+    expect(esCampoDeTexto(campo("<div contenteditable='true'></div>"))).toBe(true);
+    expect(esCampoDeTexto(campo("<input type='checkbox'>"))).toBe(false);
+    expect(esCampoDeTexto(campo("<button>x</button>"))).toBe(false);
+    expect(esCampoDeTexto(null)).toBe(false);
   });
 });

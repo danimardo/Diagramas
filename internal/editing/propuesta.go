@@ -23,10 +23,12 @@ const (
 
 // Documento es lo que 010 necesita de un documento abierto de 002.
 type Documento struct {
-	ID          string
-	Lenguaje    diagrams.Lenguaje
-	Revision    int64
-	Texto       string
+	ID       string
+	Lenguaje diagrams.Lenguaje
+	Revision int64
+	Texto    string
+	// Sintaxis es el dialecto que fija el tipo del documento (secuencias).
+	Sintaxis    string
 	SoloLectura bool
 	EnConflicto bool
 }
@@ -159,7 +161,7 @@ func (s *Servicio) Capacidades(documentoID string) ([]Capacidad, error) {
 }
 
 func fuenteDe(d Documento) languages.Fuente {
-	return languages.Fuente{DocumentoID: d.ID, Revision: d.Revision, Texto: d.Texto}
+	return languages.Fuente{DocumentoID: d.ID, Revision: d.Revision, Texto: d.Texto, Sintaxis: d.Sintaxis}
 }
 
 // diferencias calcula lo que cambia en cada tramo.

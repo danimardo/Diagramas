@@ -37,6 +37,17 @@ describe("Editor enlazado a Go (T009)", () => {
     expect(r.container.querySelector(".cm-content")?.getAttribute("aria-label")).toContain("doc.dbml");
   });
 
+  it("el texto es la única parada de tabulación y declara su foco (axe scrollable-region-focusable)", async () => {
+    const { r } = montar();
+    await editorListo(r.container);
+    const contenido = r.container.querySelector(".cm-content");
+    // El área que se desplaza contiene un elemento enfocable de forma explícita, sin añadir otra parada ni otro nombre.
+    expect(contenido?.getAttribute("tabindex")).toBe("0");
+    const paradas = [...r.container.querySelectorAll<HTMLElement>("[tabindex]")].filter((e) => e.tabIndex >= 0);
+    expect(paradas).toEqual([contenido]);
+    expect(r.container.querySelector(".cm-scroller")?.hasAttribute("aria-label")).toBe(false);
+  });
+
   it("una edición viaja a AplicarCambios con la revisión base y el texto de Go converge", async () => {
     const { r, dobles } = montar();
     const v = await editorListo(r.container);

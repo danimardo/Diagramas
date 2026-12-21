@@ -55,11 +55,13 @@ func (e *EditorSecuencias) Capacidades() []Capacidad {
 	return out
 }
 
-func (e *EditorSecuencias) sintaxisDe(fuente string) sequence.Sintaxis {
+// sintaxisDe: la del editor (Mermaid); si no, la que fija el tipo del documento y,
+// solo sin tipo, la que se detecta por el contenido (007 H-1).
+func (e *EditorSecuencias) sintaxisDe(f languages.Fuente) sequence.Sintaxis {
 	if e.sintaxis != "" {
 		return e.sintaxis
 	}
-	return adaptador.Detectar(fuente)
+	return adaptador.SintaxisDe(f.Sintaxis, f.Texto)
 }
 
 func participantePorID(s *sequence.Secuencia, id diagrams.ID) *sequence.Participante {
@@ -79,7 +81,7 @@ func (e *EditorSecuencias) Proponer(_ context.Context, f languages.Fuente, _ *di
 	if _, err := Validar(e.Capacidades(), op.Tipo); err != nil {
 		return CambiosDocumento{}, err
 	}
-	s := e.sintaxisDe(f.Texto)
+	s := e.sintaxisDe(f)
 	switch sequence.OperacionEdicion(op.Tipo) {
 	case sequence.OpMover, sequence.OpEstilos:
 		return CambiosDocumento{SoloComplemento: true}, nil
@@ -119,7 +121,7 @@ func (e *EditorSecuencias) Proponer(_ context.Context, f languages.Fuente, _ *di
 // errores. Con errores 007 no edita (SEQ-EDICION-FUENTE-CON-ERRORES), así
 // que no hay fragmentos aislables.
 func (e *EditorSecuencias) Fragmentos(_ context.Context, f languages.Fuente) ([]Fragmento, error) {
-	r := adaptador.Analizar(f.Texto, e.sintaxisDe(f.Texto))
+	r := adaptador.Analizar(f.Texto, e.sintaxisDe(f))
 	if r.Secuencia == nil || r.TieneErrores() {
 		return nil, nil
 	}

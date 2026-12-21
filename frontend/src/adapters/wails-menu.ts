@@ -8,6 +8,7 @@ import { llamar, oir } from "./wails-espacio";
 export function crearPuertosMenuWails(): PuertosMenu {
   return {
     fijarEtiquetas: (etiquetas) => llamar(AplicacionService.FijarMenu(etiquetas), null).then(() => undefined),
+    fijarHabilitadas: (acciones) => llamar(AplicacionService.FijarMenuHabilitado(acciones), null).then(() => undefined),
     alAccion: (cb) => oir(MenuAccion, menuAccionEventoDTO, (e) => cb(e.accion)),
   };
 }

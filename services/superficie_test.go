@@ -9,7 +9,7 @@ import (
 // superficie es la lista de contracts/servicios.md de 001 y de 002. Un método nuevo
 // que no figure aquí hace fallar la prueba (principio IV: superficie mínima).
 var superficie = map[string][]string{
-	"AplicacionService":   {"Estado", "FijarMenu"},
+	"AplicacionService":   {"Estado", "FijarMenu", "FijarMenuHabilitado"},
 	"PreferenciasService": {"Actualizar", "Obtener", "Restablecer"},
 	"RegistroService":     {"Registrar"},
 	// 002 · contracts/servicios.md
@@ -25,7 +25,7 @@ var superficie = map[string][]string{
 	"BusquedaService": {"Buscar", "Cancelar", "Resultado"},
 	// 006 · contracts/servicios.md (T009; GuardarVista, DiferenciasVista y
 	// NivelDetalle llegan con T010 a T012)
-	"ModeloService":       {"AbrirVista", "AceptarDiferenciasVista", "DecidirSugerencia", "DetalleTablas", "DiferenciasVista", "Explorar", "GuardarVista", "RelacionesLogicas", "Sugerencias", "Vistas"},
+	"ModeloService":       {"AbrirVista", "AceptarDiferenciasVista", "DecidirSugerencia", "DetalleTablas", "DiferenciasVista", "Explorar", "GuardarVista", "RelacionesLogicas", "Sugerencias", "Vistas", "VistasGuardadas"},
 	"ReglasService":       {"Activar", "Listar"},
 	"CorreccionesService": {"Aplicar", "Proponer"},
 	// 007 · contracts/servicios.md

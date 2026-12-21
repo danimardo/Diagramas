@@ -120,6 +120,8 @@ type Documento struct {
 	Proyecto string
 	ID       string
 	Lenguaje diagrams.Lenguaje
+	// Sintaxis es el dialecto que fija el tipo del documento (secuencias).
+	Sintaxis string
 	Revision int64
 	Cargar   func(ctx context.Context) (string, error)
 }
@@ -149,6 +151,7 @@ type operacion struct {
 
 type claveIndice struct {
 	lenguaje diagrams.Lenguaje
+	sintaxis string
 	doc      string
 	revision int64
 }
@@ -486,7 +489,7 @@ func recorrerTexto(ctx context.Context, m *emparejador, texto string, anadir fun
 }
 
 func (b *Buscador) simbolos(d Documento, texto string, l languages.Lenguaje) []languages.Simbolo {
-	k := claveIndice{d.Lenguaje, d.ID, d.Revision}
+	k := claveIndice{d.Lenguaje, d.Sintaxis, d.ID, d.Revision}
 	if d.Revision >= 0 && d.ID != "" {
 		b.imu.Lock()
 		s, ok := b.indices[k]
@@ -495,7 +498,7 @@ func (b *Buscador) simbolos(d Documento, texto string, l languages.Lenguaje) []l
 			return s
 		}
 	}
-	s := slices.Clone(l.Simbolos(languages.Fuente{DocumentoID: d.ID, Revision: d.Revision, Texto: texto}))
+	s := slices.Clone(l.Simbolos(languages.Fuente{DocumentoID: d.ID, Revision: d.Revision, Texto: texto, Sintaxis: d.Sintaxis}))
 	slices.SortStableFunc(s, func(a, c languages.Simbolo) int { return a.Rango.Desde - c.Rango.Desde })
 	if d.Revision >= 0 && d.ID != "" {
 		b.imu.Lock()

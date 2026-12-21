@@ -64,6 +64,17 @@ func Detectar(fuente string) sequence.Sintaxis {
 	return sequence.SintaxisDiagrams
 }
 
+// SintaxisDe devuelve la sintaxis que fija el tipo del documento («diagrams»
+// o «plantuml»); sin tipo, la detecta por el contenido. Así un .puml sin
+// @startuml sigue siendo PlantUML (con su diagnóstico) y un .seq que empieza
+// por @start sigue siendo Diagrams.
+func SintaxisDe(declarada, fuente string) sequence.Sintaxis {
+	if d := sequence.Sintaxis(declarada); d == sequence.SintaxisDiagrams || d == sequence.SintaxisPlantUML {
+		return d
+	}
+	return Detectar(fuente)
+}
+
 // Motor implementa diagrams.Motor para el lenguaje «secuencias».
 type Motor struct{}
 
@@ -77,7 +88,7 @@ func (*Motor) Capacidades() diagrams.Capacidades {
 
 // Renderizar analiza la fuente y calcula la escena.
 func (*Motor) Renderizar(ctx context.Context, s diagrams.SolicitudEscena) (diagrams.ResultadoEscena, error) {
-	return RenderizarSintaxis(ctx, s, Detectar(s.Fuente))
+	return RenderizarSintaxis(ctx, s, SintaxisDe(s.Sintaxis, s.Fuente))
 }
 
 // RenderizarSintaxis calcula la escena en una sintaxis concreta. Con un
@@ -123,7 +134,7 @@ var _ languages.Lenguaje = Lenguaje{}
 // primer uso) y cada mensaje, nota o activación que lo cita como
 // referencia. El rango es el de la línea.
 func (Lenguaje) Simbolos(f languages.Fuente) []languages.Simbolo {
-	r := Analizar(f.Texto, Detectar(f.Texto))
+	r := Analizar(f.Texto, SintaxisDe(f.Sintaxis, f.Texto))
 	if r.Secuencia == nil {
 		return nil
 	}

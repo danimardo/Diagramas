@@ -199,6 +199,7 @@ function puertos(sobre: Partial<PuertosModelo> = {}) {
       return { tablas: Array.from({ length: n }, (_, k) => ({ id: orden[(i + k) % 3]!, nivel: k })), relaciones: [] };
     }),
     vistas: vi.fn(async (): Promise<VistaResumenDTO[]> => guardadas.map((v, i) => ({ id: `v${i}`, nombre: v.nombre, modalidad: v.modalidad, desactualizada: false, tablas: v.tablas }))),
+    vistasGuardadas: vi.fn(async () => guardadas.map((v, i) => ({ id: `v${i}`, nombre: v.nombre, modalidad: v.modalidad }))),
     guardarVista: vi.fn(async (v) => {
       guardadas.push({ documentoId: v.documentoId, nombre: v.nombre, modalidad: v.modalidad, exploracion: v.exploracion, tablas: v.tablas, distribucion: v.distribucion, personalizaciones: v.personalizaciones });
       return { vistaId: `v${guardadas.length - 1}` };

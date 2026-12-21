@@ -59,7 +59,7 @@ El motor de exportación de 011 (`internal/export`: pintor y consolidados) lo es
 - **D-11 · El manifiesto se mantiene en toda exportación** que escribe algo (no solo con `--update`), para que la siguiente tenga procedencia. Un manifiesto ilegible se conserva como `.diagramas-export.json.invalido` antes de escribir el nuevo; si no se escribe nada, no se toca.
 - **D-12 · Conflicto de nombres (`--collision=error`)** se informa como estado `conflicto` (RF-118 lo asigna a RF-031).
 - **D-13 · `--dry-run`** devuelve cada par como `omitido` con motivo `CLI-SIMULACION`, sin crear carpetas ni manifiesto.
-- **D-14 · `.seq`** se admite como entrada (sintaxis Diagrams del corpus de 007), aunque 002 no le da tipo de documento.
+- **D-14 · `.seq`** se admite como entrada (sintaxis Diagrams del corpus de 007). Desde el 21-12-2026 002 le da el tipo de documento `diagrams`, el mismo que usa la CLI.
 - **D-15 · Topes:** 10 MiB por fuente y 64 MiB por recurso vinculado (M-17 no fija cifras); 64 KB para `cli.json`; 8 MiB para el manifiesto.
 - **D-16 · Estado «requiere decisión» en JSON** se escribe `requiere-decision`; `duracion` va en milisegundos.
 - **D-17 · Marca de proceso.** La CLI registra `en-uso/cli-<pid>` en la carpeta de datos del usuario al arrancar (016 T008) y comparte con el escritorio la carpeta de política `Datos\Politica`.

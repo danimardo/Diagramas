@@ -32,7 +32,7 @@ La huella es un SHA-256 en hexadecimal de origen, destino, fuente, texto resulta
 
 ### Origen y destino
 
-El origen sale del tipo del documento de 002: `plantuml` o `mermaid`. Otro tipo devuelve `SEQ-ORIGEN-NO-SECUENCIA`. La sintaxis de Diagrams aún no tiene tipo de documento en 002 (pendiente en [ejecución](../ejecucion.md)): no puede ser origen y, como destino, `Crear` devuelve `DOC-TIPO-NO-ADMITIDO` aunque `Previsualizar` sí produce el informe.
+El origen sale del tipo del documento de 002: `plantuml`, `mermaid` o `diagrams`. Otro tipo devuelve `SEQ-ORIGEN-NO-SECUENCIA`. La sintaxis de Diagrams tiene tipo de documento `diagrams` en 002 (extensión `.seq`, decisión del promotor del 21-12-2026): puede ser origen y destino, y `Crear` produce un documento `diagrams` sin ruta. El destino sigue siendo distinto del origen.
 
 ### Códigos
 

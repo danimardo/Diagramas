@@ -76,8 +76,8 @@ func nuevoEntorno() (entorno, error) {
 			// 001 T053: la barra de menú nativa se levanta cuando la interfaz
 			// aporta las etiquetas traducidas y se rehace al cambiar de idioma.
 			d.CerrarVentana = func() { v.Close() }
-			d.AplicarMenu = func(et menu.Etiquetas) {
-				v.SetMenu(construirMenuNativo(et, func(a menu.Accion) { services.PulsarMenu(d, a) }))
+			d.AplicarMenu = func(et menu.Etiquetas, hab menu.Habilitadas) {
+				v.SetMenu(construirMenuNativo(et, hab, func(a menu.Accion) { services.PulsarMenu(d, a) }))
 			}
 			conectarVentanaLienzo(app, d)
 			// RF-007: con cambios sin guardar, el cierre se cancela y la interfaz

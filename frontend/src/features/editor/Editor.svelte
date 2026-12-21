@@ -340,6 +340,10 @@
           // Solo lectura sin quitar `editable`: el texto sigue enfocable, con cursor y selección por teclado (accesibilidad).
           solo.of(soloLectura(documento.soloLectura)),
           etiqueta.of(EditorView.contentAttributes.of({ "aria-label": t("documento.texto", { nombre: documento.nombre }) })),
+          // El texto ya es el único elemento enfocable del editor (contenteditable). Declarar su tabindex=0 deja a la herramienta de
+          // accesibilidad ver el contenido enfocable del área desplazable `.cm-scroller` (que CodeMirror deja en tabindex=-1),
+          // sin añadir una parada de tabulación ni un segundo nombre.
+          EditorView.contentAttributes.of({ tabindex: "0" }),
           frases.of(EditorState.phrases.of(FRASES[i18n.idioma] ?? {})),
           tema,
           EditorView.updateListener.of((u) => {

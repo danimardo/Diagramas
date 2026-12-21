@@ -169,3 +169,85 @@ func TestLenguajeCumpleElContrato(t *testing.T) {
 		t.Fatal("sin reglas")
 	}
 }
+
+// 007 H-1: la sintaxis la fija el tipo del documento; Detectar solo decide
+// cuando no hay tipo.
+func TestSintaxisFijadaPorElTipoDelDocumento(t *testing.T) {
+	t.Parallel()
+	m := NuevoMotor()
+	conTipo := func(fuente, sintaxis string) diagrams.SolicitudEscena {
+		s := solicitud(fuente)
+		s.Sintaxis = sintaxis
+		return s
+	}
+	// Un .puml sin @startuml es PlantUML: diagnóstico y sin escena, sin inventar.
+	sinInicio := "A -> B : pedir\n"
+	if r, err := m.Renderizar(t.Context(), conTipo(sinInicio, "plantuml")); err != nil || r.Escena != nil || len(r.Diagnosticos) == 0 {
+		t.Fatalf(".puml sin @startuml: %+v %v", r, err)
+	}
+	// Sin tipo (sin pista), la misma fuente se detecta como Diagrams y se dibuja.
+	if r, err := m.Renderizar(t.Context(), conTipo(sinInicio, "")); err != nil || r.Escena == nil {
+		t.Fatalf("sin tipo: %+v %v", r, err)
+	}
+	// Un .seq que empieza por @startuml se trata como Diagrams, no como PlantUML.
+	plantuml := "@startuml\nA -> B : pedir\n@enduml\n"
+	esperado, err := RenderizarSintaxis(t.Context(), solicitud(plantuml), sequence.SintaxisDiagrams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := m.Renderizar(t.Context(), conTipo(plantuml, "diagrams"))
+	if err != nil || (r.Escena == nil) != (esperado.Escena == nil) || len(r.Diagnosticos) != len(esperado.Diagnosticos) {
+		t.Fatalf(".seq con @startuml: %+v / %+v %v", r, esperado, err)
+	}
+	if r2, _ := m.Renderizar(t.Context(), conTipo(plantuml, "plantuml")); r2.Escena == nil {
+		t.Fatal("el mismo texto como plantuml sí se dibuja")
+	}
+	if r.Escena != nil {
+		t.Fatal("el mismo texto como diagrams no debe dibujarse como PlantUML")
+	}
+}
+
+func TestLenguajeUsaLaSintaxisDeLaFuente(t *testing.T) {
+	t.Parallel()
+	l := Lenguaje{}
+	texto := "participant A\nparticipant B\nA -> B : pedir\n"
+	conTipo := func(s string) languages.Fuente {
+		return languages.Fuente{DocumentoID: "doc", Revision: 1, Texto: texto, Sintaxis: s}
+	}
+	// Con el tipo plantuml se aplica el analizador de PlantUML, sea cual sea el contenido.
+	r := Analizar(texto, sequence.SintaxisPlantUML)
+	quiere := 0
+	if r.Secuencia != nil {
+		quiere = len(r.Secuencia.Participantes)
+	}
+	definiciones := 0
+	for _, x := range l.Simbolos(conTipo("plantuml")) {
+		if x.Definicion {
+			definiciones++
+		}
+	}
+	if definiciones != quiere {
+		t.Fatalf("símbolos con tipo plantuml: %d definiciones, el analizador de PlantUML da %d", definiciones, quiere)
+	}
+	if len(l.Simbolos(conTipo("diagrams"))) == 0 || len(l.Simbolos(conTipo(""))) == 0 {
+		t.Fatal("con sintaxis Diagrams o sin tipo se publican los símbolos")
+	}
+}
+
+func TestSolicitudRechazaUnaSintaxisDesconocida(t *testing.T) {
+	t.Parallel()
+	s := solicitud("A -> B")
+	s.Sintaxis = "otra"
+	if err := s.Validar([]diagrams.Lenguaje{diagrams.LenguajeSecuencias}); err == nil {
+		t.Fatal("sintaxis desconocida sin error")
+	}
+	for _, ok := range []string{"", "diagrams", "plantuml"} {
+		s.Sintaxis = ok
+		if err := s.Validar([]diagrams.Lenguaje{diagrams.LenguajeSecuencias}); err != nil {
+			t.Fatalf("%q: %v", ok, err)
+		}
+	}
+	if diagrams.SintaxisDeTipo("plantuml") != "plantuml" || diagrams.SintaxisDeTipo("diagrams") != "diagrams" || diagrams.SintaxisDeTipo("dbml") != "" || diagrams.SintaxisDeTipo("mermaid") != "" {
+		t.Fatal("SintaxisDeTipo")
+	}
+}

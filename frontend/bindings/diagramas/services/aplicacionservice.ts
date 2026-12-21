@@ -30,3 +30,13 @@ export function Estado(): $CancellablePromise<$models.EstadoAplicacionDTO> {
 export function FijarMenu(etiquetas: { [_ in string]?: string } | null): $CancellablePromise<void> {
     return $Call.ByID(4079255576, etiquetas);
 }
+
+/**
+ * FijarMenuHabilitado recibe de la interfaz el conjunto de entradas
+ * condicionales que proceden ahora (renombrar, historial y comparar) y
+ * reconstruye la barra con las últimas etiquetas (001 T054). Sin etiquetas
+ * aún, solo conserva el estado. Un estado igual al vigente no reconstruye.
+ */
+export function FijarMenuHabilitado(acciones: string[] | null): $CancellablePromise<void> {
+    return $Call.ByID(3542390771, acciones);
+}

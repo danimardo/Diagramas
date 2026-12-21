@@ -87,6 +87,7 @@ Las pestañas que no caben se desplazan con flechas y un menú de pestañas abie
 | UI-TEST-011 | RF-095 | Abrir desde recientes un proyecto movido y otro sin permiso: cada uno muestra su motivo con Quitar y Relocalizar. |
 | UI-TEST-012 | RF-022 | Abrir un proyecto ajeno: no se ejecuta nada, los recursos externos aparecen bloqueados y conceder lectura no concede escritura. |
 | UI-TEST-013 | RF-020 | Ctrl+N, elegir DBML y escribir sin guardar; reiniciar: «Sin título 1» se recupera. |
+| UI-TEST-046 | RF-055c | Bajo un modelo DBML del explorador, flecha derecha muestra sus vistas guardadas (o «Sin vistas guardadas»); crear una la añade sin volver a expandir; flecha abajo y izquierda recorren el árbol y Enter abre la vista como vista de trabajo. |
 
 ## Reglas UXEF aplicadas
 

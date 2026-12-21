@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,4 +51,13 @@ func TestHistorialIlegibleArrancaDegradado(t *testing.T) {
 		t.Fatalf("sano: %q %v", temporal, err)
 	}
 	_ = b2.Cerrar()
+}
+
+// 002: la segunda instancia admite los archivos .seq (tipo «diagrams»).
+func TestTiposAdmitidosIncluyeSeq(t *testing.T) {
+	for _, ext := range []string{".seq", ".puml", ".bpmn", ".diagramas"} {
+		if !slices.Contains(tiposAdmitidos, ext) {
+			t.Errorf("tiposAdmitidos no incluye %s", ext)
+		}
+	}
 }

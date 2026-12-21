@@ -300,7 +300,7 @@ func (p *proveedor011) Contenido(ctx context.Context, d export.Documento) (expor
 		l, ok := lenguajeDe(doc.Tipo)
 		if !ok {
 			c.Codigo = diagrams.CodigoLenguajeNoAdmitido
-		} else if r, err := p.m.Escena(ctx, l, c.Fuente); err != nil {
+		} else if r, err := p.m.Escena(ctx, l, diagrams.SintaxisDeTipo(doc.Tipo), c.Fuente); err != nil {
 			if ctx.Err() != nil {
 				return c, err
 			}

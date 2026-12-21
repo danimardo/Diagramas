@@ -79,15 +79,16 @@ func (m *Motores) Cerrar() {
 }
 
 // Escena calcula la escena de una fuente con un identificador de documento
-// nuevo.
-func (m *Motores) Escena(ctx context.Context, l diagrams.Lenguaje, fuente string) (diagrams.ResultadoEscena, error) {
-	return m.EscenaDe(ctx, fmt.Sprintf("doc-%d", m.n.Add(1)-1), 0, l, fuente)
+// nuevo. sintaxis es la que fija el tipo del documento (secuencias: «diagrams»
+// o «plantuml»); vacía solo si no hay tipo y se detecta por el contenido.
+func (m *Motores) Escena(ctx context.Context, l diagrams.Lenguaje, sintaxis, fuente string) (diagrams.ResultadoEscena, error) {
+	return m.EscenaDe(ctx, fmt.Sprintf("doc-%d", m.n.Add(1)-1), 0, l, sintaxis, fuente)
 }
 
 // EscenaDe es Escena con el documento y la revisión que fija quien llama.
-func (m *Motores) EscenaDe(ctx context.Context, doc string, revision int64, l diagrams.Lenguaje, fuente string) (diagrams.ResultadoEscena, error) {
+func (m *Motores) EscenaDe(ctx context.Context, doc string, revision int64, l diagrams.Lenguaje, sintaxis, fuente string) (diagrams.ResultadoEscena, error) {
 	m.plan.FijarRevision(doc, revision)
-	id, err := m.plan.Solicitar(diagrams.SolicitudEscena{DocumentoID: doc, Revision: revision, Lenguaje: l, Fuente: fuente}) //nolint:contextcheck // el planificador no recibe contexto: la cancelación va por Cancelar en esperar
+	id, err := m.plan.Solicitar(diagrams.SolicitudEscena{DocumentoID: doc, Revision: revision, Lenguaje: l, Sintaxis: sintaxis, Fuente: fuente}) //nolint:contextcheck // el planificador no recibe contexto: la cancelación va por Cancelar en esperar
 	if err != nil {
 		return diagrams.ResultadoEscena{}, err
 	}

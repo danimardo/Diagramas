@@ -2,7 +2,7 @@
 // internal/menu; Go emite menu:accion al pulsar una entrada (salvo «salir»).
 import { z } from "zod";
 
-export const ACCIONES_MENU = ["nuevo", "abrir", "guardar", "salir", "preferencias", "acerca-de"] as const;
+export const ACCIONES_MENU = ["nuevo", "abrir", "guardar", "salir", "renombrar", "historial", "comparar", "preferencias", "diagnostico", "acerca-de"] as const;
 export type AccionMenu = (typeof ACCIONES_MENU)[number];
 
 export const menuAccionEventoDTO = z.strictObject({ accion: z.enum(ACCIONES_MENU) });

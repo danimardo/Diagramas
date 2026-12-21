@@ -265,3 +265,28 @@ func TestManifiestoSeMantieneSinUpdate(t *testing.T) {
 		t.Fatal("--dry-run escribió el manifiesto")
 	}
 }
+
+// 007 H-1: el mismo texto como .puml o como .seq produce otra salida, así que
+// su huella de configuración difiere y no se reutiliza la salida anterior.
+func TestHuellaDistingueLaSintaxisDeSecuencias(t *testing.T) {
+	d := nuevoDoble()
+	env := entornoExport(d)
+	huella := func(tipo string) huellasSalida {
+		p := par{doc: Documento{Tipo: tipo, Fuente: []byte("A -> B : x\n")}, formato: "svg"}
+		h, ok := calcularHuellas(t.Context(), env, p)
+		if !ok {
+			t.Fatal("sin huellas")
+		}
+		return h
+	}
+	pu, se, db := huella("plantuml"), huella("diagrams"), huella("dbml")
+	if pu.Configuracion == se.Configuracion {
+		t.Fatal("plantuml y diagrams comparten huella de configuración")
+	}
+	if pu.Fuente != se.Fuente {
+		t.Fatal("la huella de la fuente solo depende del contenido")
+	}
+	if db.Configuracion != huella("mermaid").Configuracion {
+		t.Fatal("los tipos que no son de secuencias no cambian su huella")
+	}
+}

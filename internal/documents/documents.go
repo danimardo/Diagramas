@@ -46,8 +46,9 @@ const (
 )
 
 // TiposAdmitidos son los tipos de documento de 002; otras funcionalidades
-// añaden los suyos.
-var TiposAdmitidos = map[string]bool{"dbml": true, "mermaid": true, "plantuml": true, "bpmn": true}
+// añaden los suyos. «diagrams» es la sintaxis de secuencias propia de Diagramas
+// (extensión .seq; 007, H-1).
+var TiposAdmitidos = map[string]bool{"dbml": true, "mermaid": true, "plantuml": true, "diagrams": true, "bpmn": true}
 
 // Origen de un cambio (deshacer.origen, T030).
 type Origen string

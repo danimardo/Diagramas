@@ -74,8 +74,21 @@ type SolicitudEscena struct {
 	Revision    int64
 	Lenguaje    Lenguaje
 	Fuente      string
+	// Sintaxis es el dialecto de «secuencias» que fija el tipo del documento
+	// (007 H-1): «diagrams» para un .seq y «plantuml» para un .puml. Vacía solo
+	// cuando no hay tipo; entonces el motor la detecta por el contenido.
+	Sintaxis    string
 	Opciones    Opciones
 	OperacionID string
+}
+
+// SintaxisDeTipo devuelve la sintaxis de secuencias que impone un tipo de
+// documento, o «» si el tipo no es de secuencias propias.
+func SintaxisDeTipo(tipo string) string {
+	if tipo == "plantuml" || tipo == "diagrams" {
+		return tipo
+	}
+	return ""
 }
 
 var (
@@ -99,6 +112,9 @@ func (s SolicitudEscena) Validar(admitidos []Lenguaje) error {
 	}
 	if !slices.Contains(lenguajes, s.Lenguaje) || !slices.Contains(admitidos, s.Lenguaje) {
 		return validation.Nuevo(CodigoLenguajeNoAdmitido, map[string]string{"lenguaje": recortar(string(s.Lenguaje))})
+	}
+	if s.Sintaxis != "" && s.Sintaxis != "diagrams" && s.Sintaxis != "plantuml" {
+		return solicitudNoValida("sintaxis")
 	}
 	if len(s.Fuente) > MaxFuente {
 		return validation.Nuevo(CodigoTopeSuperado, map[string]string{"campo": "fuente", "maximo": strconv.Itoa(MaxFuente)})

@@ -40,7 +40,7 @@ async function ruta(p: Promise<string | string[]>): Promise<string | null> {
 }
 
 const FILTROS = [
-  { DisplayName: "Diagramas", Pattern: "*.dbml;*.mmd;*.mermaid;*.puml;*.plantuml;*.bpmn;*.diagramas" },
+  { DisplayName: "Diagramas", Pattern: "*.dbml;*.mmd;*.mermaid;*.puml;*.plantuml;*.seq;*.bpmn;*.diagramas" },
   { DisplayName: "*.*", Pattern: "*.*" },
 ];
 

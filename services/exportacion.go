@@ -446,7 +446,7 @@ func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea
 	}
 	codigo := CodigoEscenaNoDisponible
 	for range intentosEscena {
-		id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
+		id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Sintaxis: diagrams.SintaxisDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
 		if err != nil {
 			return nil, codigoErrorExp(err)
 		}

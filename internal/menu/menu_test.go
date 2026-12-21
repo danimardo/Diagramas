@@ -16,9 +16,10 @@ type cuerpoFalso struct {
 }
 
 type entradaFalsa struct {
-	etiqueta  string
-	separador bool
-	pulsar    func()
+	etiqueta   string
+	separador  bool
+	habilitada bool
+	pulsar     func()
 }
 
 func (f *fake) AnadirMenu(etiqueta string) Cuerpo {
@@ -26,8 +27,8 @@ func (f *fake) AnadirMenu(etiqueta string) Cuerpo {
 	f.menus = append(f.menus, c)
 	return c
 }
-func (c *cuerpoFalso) AnadirEntrada(etiqueta string, pulsar func()) {
-	c.entradas = append(c.entradas, entradaFalsa{etiqueta: etiqueta, pulsar: pulsar})
+func (c *cuerpoFalso) AnadirEntrada(etiqueta string, habilitada bool, pulsar func()) {
+	c.entradas = append(c.entradas, entradaFalsa{etiqueta: etiqueta, habilitada: habilitada, pulsar: pulsar})
 }
 func (c *cuerpoFalso) AnadirSeparador() {
 	c.entradas = append(c.entradas, entradaFalsa{separador: true})
@@ -42,7 +43,7 @@ func etiquetasDe(prefijo string) map[string]string {
 	return m
 }
 
-func TestEstructuraTieneArchivoYAyuda(t *testing.T) {
+func TestEstructuraTieneArchivoEditarVerYAyuda(t *testing.T) {
 	var acciones []Accion
 	for _, m := range Estructura() {
 		for _, e := range m.Entradas {
@@ -51,7 +52,7 @@ func TestEstructuraTieneArchivoYAyuda(t *testing.T) {
 			}
 		}
 	}
-	want := []Accion{AccionNuevo, AccionAbrir, AccionGuardar, AccionSalir, AccionPreferencias, AccionAcercaDe}
+	want := []Accion{AccionNuevo, AccionAbrir, AccionGuardar, AccionSalir, AccionRenombrar, AccionHistorial, AccionComparar, AccionPreferencias, AccionDiagnostico, AccionAcercaDe}
 	if len(acciones) != len(want) {
 		t.Fatalf("acciones %v, esperadas %v", acciones, want)
 	}
@@ -97,9 +98,9 @@ func TestConstruirTraduceYConectaCadaEntrada(t *testing.T) {
 	}
 	f := &fake{}
 	var pulsadas []Accion
-	Construir(f, et, func(a Accion) { pulsadas = append(pulsadas, a) })
+	Construir(f, et, nil, func(a Accion) { pulsadas = append(pulsadas, a) })
 
-	if len(f.menus) != 2 || f.menus[0].etiqueta != "T:menu.archivo" || f.menus[1].etiqueta != "T:menu.ayuda" {
+	if len(f.menus) != 4 || f.menus[0].etiqueta != "T:menu.archivo" || f.menus[1].etiqueta != "T:menu.editar" || f.menus[2].etiqueta != "T:menu.ver" || f.menus[3].etiqueta != "T:menu.ayuda" {
 		t.Fatalf("menús inesperados: %+v", f.menus)
 	}
 	var esperadas []Accion
@@ -134,7 +135,7 @@ func TestConstruirTraduceYConectaCadaEntrada(t *testing.T) {
 func TestConstruirMuestraElAtajoSinRegistrarlo(t *testing.T) {
 	et, _ := Validar(etiquetasDe("T:"))
 	f := &fake{}
-	Construir(f, et, func(Accion) {})
+	Construir(f, et, nil, func(Accion) {})
 	var preferencias, nuevo string
 	for _, c := range f.menus {
 		for _, e := range c.entradas {
@@ -155,8 +156,8 @@ func TestReconstruirConOtroIdiomaCambiaLasEtiquetas(t *testing.T) {
 	es, _ := Validar(etiquetasDe("es:"))
 	en, _ := Validar(etiquetasDe("en:"))
 	f1, f2 := &fake{}, &fake{}
-	Construir(f1, es, func(Accion) {})
-	Construir(f2, en, func(Accion) {})
+	Construir(f1, es, nil, func(Accion) {})
+	Construir(f2, en, nil, func(Accion) {})
 	if f1.menus[0].etiqueta == f2.menus[0].etiqueta || len(f1.menus) != len(f2.menus) {
 		t.Fatal("la reconstrucción no cambia las etiquetas conservando la estructura")
 	}
@@ -164,7 +165,7 @@ func TestReconstruirConOtroIdiomaCambiaLasEtiquetas(t *testing.T) {
 
 // La interfaz pide estas mismas claves (features/ventana/menu.ts y su prueba).
 func TestClavesCoincidenConLaInterfaz(t *testing.T) {
-	want := []string{"menu.archivo", "menu.archivo.nuevo", "menu.archivo.abrir", "menu.archivo.guardar", "menu.archivo.salir", "menu.ayuda", "menu.ayuda.preferencias", "menu.ayuda.acercaDe"}
+	want := []string{"menu.archivo", "menu.archivo.nuevo", "menu.archivo.abrir", "menu.archivo.guardar", "menu.archivo.salir", "menu.editar", "menu.editar.renombrar", "menu.ver", "menu.ver.historial", "menu.ver.comparar", "menu.ayuda", "menu.ayuda.preferencias", "menu.ayuda.diagnostico", "menu.ayuda.acercaDe"}
 	got := Claves()
 	if len(got) != len(want) {
 		t.Fatalf("claves %v", got)
@@ -172,6 +173,85 @@ func TestClavesCoincidenConLaInterfaz(t *testing.T) {
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("claves %v, esperadas %v", got, want)
+		}
+	}
+}
+
+// 001 T054: Renombrar, Historial y Comparar y migrar solo están habilitadas
+// cuando la interfaz dice que proceden; las demás entradas siempre lo están.
+func TestConstruirHabilitaLasEntradasCondicionalesSoloSiProceden(t *testing.T) {
+	et, _ := Validar(etiquetasDe("T:"))
+	estado := func(hab Habilitadas) map[string]bool {
+		f := &fake{}
+		Construir(f, et, hab, func(Accion) {})
+		out := map[string]bool{}
+		for _, c := range f.menus {
+			for _, e := range c.entradas {
+				if !e.separador {
+					out[strings.SplitN(e.etiqueta, "\t", 2)[0]] = e.habilitada
+				}
+			}
+		}
+		return out
+	}
+	ninguna := estado(nil)
+	for _, k := range []string{"T:menu.editar.renombrar", "T:menu.ver.historial", "T:menu.ver.comparar"} {
+		if ninguna[k] {
+			t.Errorf("%s debe estar deshabilitada sin documento ni selección", k)
+		}
+	}
+	for _, k := range []string{"T:menu.archivo.nuevo", "T:menu.archivo.salir", "T:menu.ayuda.preferencias", "T:menu.ayuda.diagnostico", "T:menu.ayuda.acercaDe"} {
+		if !ninguna[k] {
+			t.Errorf("%s debe estar siempre habilitada", k)
+		}
+	}
+	solo := estado(Habilitadas{AccionRenombrar: true})
+	if !solo["T:menu.editar.renombrar"] || solo["T:menu.ver.historial"] || solo["T:menu.ver.comparar"] {
+		t.Fatalf("estado %v", solo)
+	}
+	// Una acción no condicional en el conjunto no cambia nada.
+	if !estado(Habilitadas{AccionGuardar: true})["T:menu.archivo.guardar"] {
+		t.Fatal("guardar siempre habilitada")
+	}
+}
+
+// F2 se muestra como texto: la entrada no registra el atajo, de modo que la
+// pulsación llega solo a la ventana y no se ejecuta dos veces.
+func TestRenombrarMuestraF2SinRegistrarlo(t *testing.T) {
+	et, _ := Validar(etiquetasDe("T:"))
+	f := &fake{}
+	Construir(f, et, Habilitadas{AccionRenombrar: true}, func(Accion) {})
+	var visto string
+	for _, c := range f.menus {
+		for _, e := range c.entradas {
+			if strings.HasPrefix(e.etiqueta, "T:menu.editar.renombrar") {
+				visto = e.etiqueta
+			}
+		}
+	}
+	if visto != "T:menu.editar.renombrar\tF2" {
+		t.Fatalf("etiqueta %q", visto)
+	}
+}
+
+func TestValidarHabilitadas(t *testing.T) {
+	h, err := ValidarHabilitadas([]string{"renombrar", "comparar"})
+	if err != nil || !h[AccionRenombrar] || !h[AccionComparar] || h[AccionHistorial] {
+		t.Fatalf("%v %v", h, err)
+	}
+	if h, err = ValidarHabilitadas(nil); err != nil || len(h) != 0 {
+		t.Fatalf("vacío: %v %v", h, err)
+	}
+	casos := map[string][]string{
+		"desconocida":    {"inventada"},
+		"no condicional": {"guardar"},
+		"repetida":       {"historial", "historial"},
+		"demasiadas":     {"renombrar", "historial", "comparar", "renombrar"},
+		"con control":    {"re\x00nombrar"},
+	}
+	for nombre, in := range casos {
+		if _, err := ValidarHabilitadas(in); !validation.Es(err, CodigoAccionInvalida) {
+			t.Errorf("%s: %v", nombre, err)
 		}
 	}
 }

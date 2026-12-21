@@ -164,6 +164,7 @@ export type {
     DocumentoProyectoDTO,
     DocumentoRevisionDTO,
     DocumentoRevisionEventoDTO,
+    DocumentoVistasDTO,
     ElementoDTO,
     ElementoRecuperacionDTO,
     ElementoVisualDTO,
@@ -327,6 +328,7 @@ export type {
     VistaGuardadaDTO,
     VistaGuardadaIDDTO,
     VistaInversaDTO,
+    VistaNombreDTO,
     VistaRefDTO,
     VistaResumenDTO,
     VistasDTO

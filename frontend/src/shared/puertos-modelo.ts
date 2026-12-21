@@ -10,6 +10,7 @@ import type {
   TablaDetalleDTO,
   VistaAGuardar,
   VistaGuardadaDTO,
+  VistaNombreDTO,
   VistaResumenDTO,
 } from "./contratos-modelo";
 
@@ -20,6 +21,8 @@ export interface PuertosModelo {
   logicas(documentoId: string, revision: number): Promise<RelacionLogicaDTO[]>;
   explorar(documentoId: string, revision: number, e: ExploracionParametros): Promise<ExploracionPreviaDTO>;
   vistas(documentoId: string, revision: number): Promise<VistaResumenDTO[]>;
+  /** Vistas de un documento para el explorador: no analiza la fuente ni exige una revisión. */
+  vistasGuardadas(documentoId: string): Promise<VistaNombreDTO[]>;
   guardarVista(v: VistaAGuardar): Promise<{ vistaId: string }>;
   abrirVista(documentoId: string, revision: number, vistaId: string): Promise<VistaGuardadaDTO>;
   diferencias(documentoId: string, revision: number, vistaId: string): Promise<DiferenciasVistaDTO>;

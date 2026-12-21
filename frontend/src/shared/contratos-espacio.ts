@@ -9,7 +9,7 @@ export const ESTADOS_DOCUMENTO = ["limpio", "modificado", "guardando", "en-confl
 export const estadoDocumento = z.enum(ESTADOS_DOCUMENTO);
 export type EstadoDocumento = z.infer<typeof estadoDocumento>;
 
-export const TIPOS_DOCUMENTO = ["dbml", "mermaid", "plantuml", "bpmn"] as const;
+export const TIPOS_DOCUMENTO = ["dbml", "mermaid", "plantuml", "diagrams", "bpmn"] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
 
 export const documentoDTO = z.strictObject({
