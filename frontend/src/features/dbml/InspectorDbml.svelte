@@ -64,7 +64,7 @@
     <section aria-label={t("dbml.explorar.titulo")} data-bloque="exploracion">
       <h3>{t("dbml.explorar.titulo")}</h3>
       {#if !explorando}
-        <Button variant="secondary" size="sm" aria-label={t("dbml.explorar.desde", { tabla: nombreTabla(tabla) })} onclick={() => void dbml.explorar(tabla)}>{t("dbml.explorar.accion")}</Button>
+        <Button variant="secondary" size="sm" onclick={() => void dbml.explorar(tabla)}>{t("dbml.explorar.accion")}</Button>
         {#if dbml.ramaDe(tabla).length > 0}
           <Button variant="secondary" size="sm" onclick={() => dbml.contraerRama(tabla)}>{t("dbml.explorar.contraer", { n: dbml.ramaDe(tabla).length })}</Button>
         {/if}

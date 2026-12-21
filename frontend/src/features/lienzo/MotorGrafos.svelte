@@ -5,6 +5,7 @@
   import { Background, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { untrack } from "svelte";
+  import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { dasharray, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
   import { ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
@@ -13,6 +14,7 @@
 
   let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, onMover }: PropsMotor = $props();
 
+  const t = usarTraductor().t;
   const nodeTypes = { elemento: NodoElemento };
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);
@@ -60,7 +62,7 @@
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
-        ariaLabel: e.etiqueta ?? e.id,
+        ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
         data: { elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), lenguaje },
       };
       return n;

@@ -1681,4 +1681,9 @@ export interface VistaResumenDTO {
      * la composición aceptada (marca del explorador, UI-DEC-009).
      */
     "desactualizada": boolean;
+
+    /**
+     * Tablas de la composición aceptada, para «ir a la vista que las contiene» (RF-055a).
+     */
+    "tablas": string[] | null;
 }

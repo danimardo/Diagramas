@@ -66,7 +66,7 @@ export class EstadoDbml {
   /** Diálogo «Guardar como vista» (UI-SCR-018). */
   dialogoVista = $state(false);
   /** Texto accesible del indicador; la interfaz lo sustituye por el traducido. */
-  textoIndicador = $state<(n: number) => string>((n) => `${n} tablas relacionadas fuera de la vista`);
+  textoIndicador = $state<(n: number) => string>((n) => `Tablas relacionadas fuera de la vista: ${n}`);
 
   #antes: { tablas: string[] | null; vista: string | null; distribucion: Readonly<Record<string, { x: number; y: number }>> } | null = null;
   #token = 0;
@@ -338,6 +338,14 @@ export class EstadoDbml {
       }),
     );
     if (!r) return false;
+    // La vista guardada pasa a ser la de trabajo: termina la exploración sin deshacer nada.
+    this.#token++;
+    this.#antes = null;
+    this.previsualizadas = new Set(); // eslint-disable-line svelte/prefer-svelte-reactivity -- se sustituye entero
+    this.previa = null;
+    if (this.exploracion.activa) this.#ultima = this.#parametrosPorOmision();
+    this.exploracion = { ...EXPLORACION_INICIAL };
+    this.tablasVista = [...this.visibles];
     this.vistaActiva = r.vistaId;
     await this.cargarVistas();
     return true;
