@@ -106,7 +106,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T021 Con T017: lista blanca de directivas de PlantUML (todo `!` o `%` rechazado salvo los admitidos) y proceso Java con entorno vacío salvo `SystemRoot` y `TEMP`. `Configurar` solo acepta un `java.exe` que el usuario elija. Prueba real contra el motor de la propiedad de seguridad, cuyo nombre se contrasta al instalar (R1-12).
+- [x] T021 Con T017: lista blanca de directivas de PlantUML (todo `!` o `%` rechazado salvo los admitidos) y proceso Java con entorno vacío salvo `SystemRoot` y `TEMP`. `Configurar` solo acepta un `java.exe` que el usuario elija. Prueba real contra el motor de la propiedad de seguridad, cuyo nombre se contrasta al instalar (R1-12).
 - [x] T022 Con T013: `ConversionService.Crear` recibe la huella del informe aceptado; Go rechaza con `CNV-PERDIDAS-SIN-CONFIRMAR` si hay avisos y la huella no coincide; prueba primero y contrato actualizado (R1-13). Hecho en `internal/convert/sequence` y `services/conversion.go`; la actualización de `contracts/servicios.md` queda para el coordinador (fuera de la zona de escritura).
 
 ## Paridad añadida por el promotor (19-12-2026)

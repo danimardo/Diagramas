@@ -1,11 +1,14 @@
 // 004 · UI-TEST-014 a 018 contra la server build con el Go real (T016): edición
 // enlazada a la fuente, deshacer de Go, buscador del documento, autocompletado,
-// plegado de DBML y actividad Buscar. Los estados difíciles de provocar con la
-// server build (revisión obsoleta, respuesta tardía, correcciones) están en
-// tests/aislado/editor.spec.ts y en el componente (Editor.test.ts).
+// plegado de DBML y actividad Buscar, y los UI-TEST-014 a 019 de la ui-spec
+// (contraste en ambos temas, error subrayado, F8, Ctrl+., Buscar con el lienzo,
+// expresión no válida y corrección antes del primer diagnóstico). Los cuatro
+// niveles de gravedad y la respuesta tardía de una revisión anterior se
+// provocan con dobles en el componente (diagnosticos.test.ts, Editor.test.ts):
+// la server build solo emite errores. El anuncio de Narrador es reserva humana.
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { abrir } from "./ayuda";
+import { abrir, fijarSistema } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor } from "./proyectos/ayuda";
 
 test.beforeEach(async ({ page }) => {
@@ -145,4 +148,145 @@ test("Escenario 6 (respuesta obsoleta): dos vistas del mismo documento convergen
   await page.keyboard.press("Control+s");
   await expect.poll(() => readFileSync(documento, "utf8")).toMatch(/^\/\/ desde A\n[\s\S]*\/\/ desde B\n$/);
   await otra.close();
+});
+
+const ROTO = "\n// comentario\nTable roto {\n  id integer\n  nombre varchar [default: 'x']\n";
+
+async function escribirRoto(page: Page) {
+  await editor(page).click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(ROTO);
+}
+
+/** Contraste WCAG de una clase de token contra el fondo del editor, resuelto con el navegador (admite cualquier formato de color). */
+async function contrastes(page: Page): Promise<Record<string, number>> {
+  return page.evaluate(() => {
+    const rgba = (css: string): [number, number, number, number] => {
+      const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      c.clearRect(0, 0, 1, 1);
+      c.fillStyle = css;
+      c.fillRect(0, 0, 1, 1);
+      const d = c.getImageData(0, 0, 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!, d[3]!];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
+    };
+    let fondo: [number, number, number, number] = [255, 255, 255, 255];
+    for (let e: Element | null = document.querySelector(".cm-editor"); e; e = e.parentElement) {
+      const x = rgba(getComputedStyle(e).backgroundColor);
+      if (x[3] === 255) {
+        fondo = x;
+        break;
+      }
+    }
+    const razon = (el: Element) => {
+      const t = lum(rgba(getComputedStyle(el).color));
+      const b = lum(fondo);
+      return (Math.max(t, b) + 0.05) / (Math.min(t, b) + 0.05);
+    };
+    const spans = [...document.querySelectorAll(".cm-content .cm-line span")];
+    const buscar = (f: (t: string) => boolean) => spans.reverse().find((x) => x.children.length === 0 && f(x.textContent ?? ""));
+    const out: Record<string, number> = {};
+    const palabra = buscar((t) => t === "Table");
+    const literal = buscar((t) => t.includes("'x'"));
+    const comentario = buscar((t) => t.startsWith("// comentario"));
+    if (palabra) out["palabra clave"] = razon(palabra);
+    if (literal) out["literal"] = razon(literal);
+    if (comentario) out["comentario"] = razon(comentario);
+    return out;
+  });
+}
+
+for (const tema of ["claro", "oscuro"] as const) {
+  test(`UI-TEST-014 (${tema}): palabras clave, literales y comentarios se distinguen con 4,5:1 y el error se subraya y desaparece al corregirlo`, async ({ page }) => {
+    fijarSistema({ tema });
+    try {
+      await abrir(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", tema === "claro" ? "light" : "dark");
+      await abrirEditable(page, `Contraste${tema}`);
+      await escribirRoto(page);
+      await expect.poll(async () => Object.keys(await contrastes(page)).length, { timeout: 15_000 }).toBe(3);
+      for (const [nombre, razon] of Object.entries(await contrastes(page))) {
+        expect(razon, `${nombre} en tema ${tema}`).toBeGreaterThanOrEqual(4.5);
+      }
+      // Falta la llave de cierre: el error se subraya en su rango y se retira al corregirlo.
+      const error = page.locator(".cm-diag-error").first();
+      await expect(error).toBeVisible({ timeout: 15_000 });
+      await page.keyboard.type("}\n");
+      await expect(page.locator(".cm-diag-error")).toHaveCount(0, { timeout: 15_000 });
+    } finally {
+      fijarSistema({});
+    }
+  });
+}
+
+test("UI-TEST-015: el error se distingue por su icono y su texto, no solo por el color, y F8 anuncia gravedad y mensaje", async ({ page }) => {
+  await abrirEditable(page, "Gravedad");
+  await escribirRoto(page);
+  const marca = page.locator(".cm-diag-margen .cm-diag-icono-error[data-gravedad='error'] svg");
+  await expect(marca.first()).toBeVisible({ timeout: 15_000 });
+  await editor(page).click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("F8");
+  const vivo = page.locator("[data-anuncio]");
+  await expect(vivo).toHaveText(/^Error: .+/, { timeout: 5_000 });
+});
+
+test("UI-TEST-016: Ctrl+. completa el delimitador, Ctrl+Z lo deshace y no se inventa una clave en la tabla sin ella", async ({ page }) => {
+  const { documento } = await abrirEditable(page, "Correccion");
+  await escribirRoto(page);
+  await expect(page.locator(".cm-diag-error").first()).toBeVisible({ timeout: 15_000 });
+  const antes = await editor(page).innerText();
+  // El cursor está al final del texto, dentro del rango del error de la llave sin cerrar.
+  await page.keyboard.press("Control+.");
+  const propuesta = page.getByRole("menuitem").first();
+  await expect(propuesta).toBeVisible({ timeout: 10_000 });
+  await propuesta.click();
+  await expect(page.locator(".cm-diag-error")).toHaveCount(0, { timeout: 15_000 });
+  const despues = await editor(page).innerText();
+  expect(despues).toContain("}");
+  expect(despues).not.toContain("[pk]\n}\n".repeat(2));
+  // La tabla sin clave sigue sin clave: la corrección solo añadió el delimitador.
+  expect(despues.split("Table roto")[1]).not.toMatch(/\[pk\]|primary key/i);
+  await page.keyboard.press("Control+z");
+  await expect(editor(page)).not.toContainText(/roto \{[\s\S]*varchar \[default: 'x'\]\s*\}/);
+  expect((await editor(page).innerText()).length).toBeLessThan(despues.length);
+  expect(antes.length).toBeLessThanOrEqual(despues.length);
+  void documento;
+});
+
+test("UI-TEST-017: Buscar enfoca el código y resalta el elemento en el lienzo; volver al panel conserva la consulta", async ({ page }) => {
+  await abrirEditable(page, "BuscarLienzo");
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+  await editor(page).click();
+  await page.keyboard.press("Control+Shift+f");
+  const campo = page.getByRole("searchbox", { name: "Texto a buscar" });
+  await campo.fill("pedidos");
+  await campo.press("Enter");
+  await expect(page.getByText(/coincidencias? en \d+ documentos?/)).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: /Ir a ventas\.dbml/ }).first().click();
+  await expect(editor(page)).toBeFocused();
+  await expect(page.locator(".svelte-flow__node.selected").filter({ hasText: "pedidos" })).toBeVisible({ timeout: 10_000 });
+  // Cambiar de actividad y volver conserva la consulta y los resultados.
+  await page.getByRole("button", { name: "Explorador" }).first().click();
+  await page.getByRole("button", { name: "Buscar", exact: true }).first().click();
+  await expect(page.getByRole("searchbox", { name: "Texto a buscar" })).toHaveValue("pedidos");
+  await expect(page.getByText(/coincidencias? en \d+ documentos?/)).toBeVisible();
+});
+
+test("UI-TEST-019: un error corregido antes del primer diagnóstico no reaparece ni mueve el cursor", async ({ page }) => {
+  await abrirEditable(page, "Tardia");
+  await editor(page).click();
+  await page.keyboard.press("Control+End");
+  // Se introduce el error y se corrige sin dar tiempo al primer diagnóstico.
+  await page.keyboard.type("\nTable t {\n  a integer\n", { delay: 0 });
+  await page.keyboard.type("}\n", { delay: 0 });
+  await page.keyboard.type("// cursor");
+  // Pasado el tiempo de los diagnósticos, no queda ningún error y el cursor sigue tras lo escrito.
+  await page.waitForTimeout(3_000);
+  await expect(page.locator(".cm-diag-error")).toHaveCount(0);
+  await page.keyboard.type("!");
+  await expect(editor(page)).toContainText("// cursor!");
 });

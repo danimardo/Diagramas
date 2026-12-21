@@ -17,6 +17,7 @@
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
   import Buscar from "../buscar/Buscar.svelte";
+  import { elementoEnRango } from "../buscar/elementoEnRango";
   import { Busqueda } from "../buscar/estadoBusqueda.svelte";
   import { EstadoReglas } from "../editor/reglas.svelte";
   import { usarPuertosEditor } from "../../shared/puertos-editor";
@@ -231,7 +232,15 @@
   function irAResultado(g: GrupoBusqueda, c: Coincidencia) {
     const activo = docActivo?.id === g.documentoId;
     espacio.recordarSeleccion(g.documentoId, c.rango.desde, c.rango.hasta);
-    if (activo) editor?.irA(c.rango);
+    if (activo) {
+      editor?.irA(c.rango);
+      // El resultado resalta su elemento en el lienzo y lo revela (CA-048; puntos de extensión de 005).
+      const elemento = elementoEnRango(vistaEscena?.escena, c.rango);
+      if (elemento && estadoLienzo) {
+        estadoLienzo.seleccion.fijar([elemento]);
+        estadoLienzo.seleccion.pedirRevelar(elemento);
+      }
+    }
     else if (espacio.documento(g.documentoId)) {
       espacio.activo = g.documentoId;
       pestanaActiva = claveDoc(g.documentoId);

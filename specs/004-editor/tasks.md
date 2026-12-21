@@ -69,7 +69,7 @@ description: "Tareas de 004 Editor de código"
 ### Interfaz
 
 - [x] T015 [US1] Implementar la actividad Buscar (UI-DEC-007) en `frontend/src/features/buscar/`, con el resaltado cruzado con el lienzo cuando 005 esté disponible.
-- [ ] T016 [US1] Escribir y pasar UI-TEST-014 a UI-TEST-019 y el escenario 6 de respuesta obsoleta en `tests/e2e/editor.spec.ts`.
+- [x] T016 [US1] Escribir y pasar UI-TEST-014 a UI-TEST-019 y el escenario 6 de respuesta obsoleta en `tests/e2e/editor.spec.ts`.
 
 ---
 
