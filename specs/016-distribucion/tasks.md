@@ -110,7 +110,7 @@ La política y la guarda son la base común: las consultan 012 y las demás func
   - reinstalación conservando los datos.
 
   Evidencia en `specs/016-distribucion/quickstart.md`.
-- [ ] T020 Reserva humana (documento de gobierno): proponer al promotor el texto para `docs/governance/security-maintenance.md` que documente la vigilancia de RNF-086 sin activarla. El control de ausencia (D-016-3) se decide en el paso 8.
+- [x] T020 Reserva humana (documento de gobierno): proponer al promotor el texto para `docs/governance/security-maintenance.md` que documente la vigilancia de RNF-086 sin activarla. El control de ausencia (D-016-3) se decide en el paso 8.
 - [x] T021 Documentar en `docs/publicacion.md` la ventana de soporte de RNF-076 (12 meses desde la sucesora para seguridad y defectos críticos) y escribir la prueba de fechas de CA-076 en `internal/policy/soporte_test.go`: el fin de soporte no bloquea por sí solo. Plataformas: RNF-084 y RNF-085 se acreditan con T019 solo en Windows x64.
 - [ ] T022 Ejecutar `wails3 task verify` y registrar el resultado.
 
@@ -150,6 +150,6 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T032 En el piloto del actualizador: bloqueo exclusivo durante el intercambio y decisión de cómo se actualiza la CLI, también en equipos sin escritorio; declarar la dependencia en 001 y 012 (R2-17).
 - [x] T033 Con T012: la desinstalación selectiva invoca `Diagramas.exe --desinstalar` con las opciones elegidas, que exporta borradores y borra credenciales y datos; prueba (R2-10).
 - [x] T034 En T018: UI-TEST-059, 061 y 064 pasan a pruebas nativas o manuales con T019 como evidencia; Playwright cubre solo la interfaz con servicios simulados (R2-11).
-- [ ] T035 En T020: añadir la revisión de versiones de los lunes (05:47 y 06:47 UTC) (R2-26).
+- [x] T035 En T020: añadir la revisión de versiones de los lunes (05:47 y 06:47 UTC) (R2-26).
 - [x] T036 Con T016: incluir en las licencias generadas y en la prueba de compatibilidad las fuentes OFL y, si se mantiene Rust, `Cargo.lock` (R2-27).
 - [x] T037 Con T003: los avisos de la política tienen un tope de longitud y se muestran como texto plano escapado; prueba (R2-35).

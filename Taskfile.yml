@@ -207,6 +207,12 @@ tasks:
       - golangci-lint run --build-tags bases ./internal/connectors/... ./tests/bases/...
       - go test -tags bases -count=1 -race -p 1 -timeout 60m ./internal/connectors/... ./tests/bases/...
 
+  test:integracion:
+    summary: Pruebas de Go fuera de internal/ y services/ que no necesitan la server build ni Docker (integración, CLI con el binario real, tokens, generador, versión e instalador).
+    deps: [frontend:dist, motores:js, licencias]
+    cmds:
+      - go test -count=1 -timeout 15m ./tests/integracion/... ./tests/cli/... ./tests/tokens/... ./tests/rendimiento/... ./build/... ./cmd/...
+
   verify:paquete:
     summary: Comprueba que el binario de escritorio no contiene el modo servidor.
     deps: [frontend:dist, motores:js, licencias]
@@ -241,6 +247,7 @@ tasks:
     summary: Cierre o cambio transversal. Conjunto completo aplicable a Windows.
     cmds:
       - task: verify:impact
+      - task: test:integracion
       - task: test:e2e
       - task: test:aislado
       - task: test:accesibilidad
