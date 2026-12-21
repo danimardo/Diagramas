@@ -20,6 +20,24 @@ export interface EstiloElemento {
   grosor?: number;
 }
 
+/** Adornos de un nodo que añade una funcionalidad (006: nivel de detalle, previsualización, indicador). */
+export interface DecoracionNodo {
+  /** Nivel de detalle fijo; sin él manda el zoom. */
+  nivel?: string;
+  /** Candado visible: el nivel no cambia con el zoom. */
+  nivelFijado?: boolean;
+  /** Candidato de una exploración: se dibuja atenuado, con borde discontinuo y la etiqueta «Previsualización». */
+  previsualizacion?: boolean;
+  /** Lo que el lenguaje quiera pasar a `describir`. */
+  extra?: unknown;
+  /** Contador interactivo, por ejemplo «+2 relacionadas». */
+  indicador?: { texto: string; nombre: string; alActivar: () => void };
+}
+
+export interface Decoraciones {
+  nodos: ReadonlyMap<string, DecoracionNodo>;
+}
+
 export interface PropsMotor {
   lenguaje: Lenguaje | undefined;
   escena: EscenaDTO;
@@ -35,6 +53,7 @@ export interface PropsMotor {
   movimientoReducido: boolean;
   /** false con la escena obsoleta o sin permiso de escritura. */
   editable: boolean;
+  decoraciones?: Decoraciones | undefined;
   /** El motor avisa al terminar de mover elementos (ya ajustados a la cuadrícula). */
   onMover: (movimientos: Movimiento[]) => void;
 }

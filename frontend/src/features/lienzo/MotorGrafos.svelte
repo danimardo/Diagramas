@@ -5,13 +5,13 @@
   import { Background, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { untrack } from "svelte";
-  import { describir, seDibujaDentro, tipoNodo } from "./extensiones";
+  import { dasharray, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
   import { ajustarACuadricula, desplazar, PASO_CUADRICULA, type Caja } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import type { ElementoEscena, PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
 
-  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, onMover }: PropsMotor = $props();
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, onMover }: PropsMotor = $props();
 
   const nodeTypes = { elemento: NodoElemento };
   let nodes = $state.raw<Node[]>([]);
@@ -50,7 +50,7 @@
     nodes = estructura.nodos.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
-      const desc = describir(lenguaje, e, estructura.hijos.get(e.id) ?? []);
+      const dec = decoraciones?.nodos.get(e.id);
       const n: Node = {
         id: e.id,
         type: "elemento",
@@ -60,8 +60,8 @@
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
-        ariaLabel: desc.titulo,
-        data: { descripcion: desc, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), lenguaje },
+        ariaLabel: e.etiqueta ?? e.id,
+        data: { elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), lenguaje },
       };
       return n;
     });
@@ -77,6 +77,8 @@
         target: d,
         type: "smoothstep",
         selected: sel.has(r.id),
+        ...(dasharray(trazoDe(lenguaje, r.tipo)) ? { style: `stroke-dasharray: ${dasharray(trazoDe(lenguaje, r.tipo))}` } : {}),
+        data: { trazo: trazoDe(lenguaje, r.tipo) },
         ...(r.cardinalidad ? { label: r.cardinalidad } : {}),
         ariaLabel: r.cardinalidad ? `${r.tipo} ${r.cardinalidad}` : r.tipo,
         animated: false,

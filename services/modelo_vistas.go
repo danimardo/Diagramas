@@ -105,6 +105,8 @@ type VistaResumenDTO struct {
 	// Desactualizada: una vista dinámica cuya exploración ya no coincide con
 	// la composición aceptada (marca del explorador, UI-DEC-009).
 	Desactualizada bool `json:"desactualizada"`
+	// Tablas de la composición aceptada, para «ir a la vista que las contiene» (RF-055a).
+	Tablas []string `json:"tablas"`
 }
 
 // DiferenciasVistaDTO son las altas y bajas que propone una vista dinámica.
@@ -486,7 +488,10 @@ func (s *ModeloService) Vistas(x DocumentoRevisionDTO) ([]VistaResumenDTO, error
 		if err != nil {
 			continue
 		}
-		r := VistaResumenDTO{ID: v.ID, Nombre: v.Nombre, Modalidad: string(v.Modalidad)}
+		r := VistaResumenDTO{ID: v.ID, Nombre: v.Nombre, Modalidad: string(v.Modalidad), Tablas: slices.Clone(v.Tablas)}
+		if r.Tablas == nil {
+			r.Tablas = []string{}
+		}
 		if v.Modalidad == models.Dinamica {
 			actual, err := s.composicion(x.DocumentoID, x.Revision, v)
 			if err != nil {

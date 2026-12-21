@@ -27,8 +27,17 @@ export interface TipoNodo {
   /** Tamaño si la escena no lo trae. */
   ancho?: number;
   alto?: number;
-  /** `hijos`: elementos de la escena cuyo padre es este y que se dibujan dentro (por ejemplo, las columnas de una tabla). */
-  describir?(el: ElementoEscena, hijos: readonly ElementoEscena[]): Descripcion;
+  /**
+   * `hijos`: elementos de la escena cuyo padre es este y que se dibujan dentro (por ejemplo, las columnas de una tabla).
+   * `contexto.nivel` es el nivel de detalle efectivo del nodo y `contexto.extra` lo que el lenguaje adjunte (006: el detalle de la tabla).
+   */
+  describir?(el: ElementoEscena, hijos: readonly ElementoEscena[], contexto?: ContextoDescripcion): Descripcion;
+}
+
+/** Lo que el motor sabe del nodo al describirlo. */
+export interface ContextoDescripcion {
+  nivel: string;
+  extra?: unknown;
 }
 
 const GENERICO: TipoNodo = { tipo: "*", ancho: 160, alto: 72 };
@@ -49,10 +58,12 @@ export function tipoNodo(lenguaje: Lenguaje | undefined, tipo: string): TipoNodo
   return (lenguaje && tipos.get(clave(lenguaje, tipo))) || tipos.get(clave("*", tipo)) || GENERICO;
 }
 
-export function describir(lenguaje: Lenguaje | undefined, el: ElementoEscena, hijos: readonly ElementoEscena[] = []): Descripcion {
-  const personalizada = tipoNodo(lenguaje, el.tipo).describir?.(el, hijos);
+export function describir(lenguaje: Lenguaje | undefined, el: ElementoEscena, hijos: readonly ElementoEscena[] = [], contexto?: ContextoDescripcion): Descripcion {
+  const personalizada = tipoNodo(lenguaje, el.tipo).describir?.(el, hijos, contexto);
   if (personalizada) return personalizada;
-  const lineas = hijos.map((h) => h.etiqueta ?? h.id);
+  // Sin descripción propia, las líneas solo se ven con el detalle completo o superior.
+  const detallado = !contexto || contexto.nivel === "completo" || contexto.nivel === "detallado";
+  const lineas = detallado ? hijos.map((h) => h.etiqueta ?? h.id) : [];
   return lineas.length > 0 ? { titulo: el.etiqueta ?? el.id, lineas } : { titulo: el.etiqueta ?? el.id };
 }
 
@@ -94,4 +105,28 @@ export function nivelPorZoom(lenguaje: Lenguaje | undefined, zoom: number): Nive
   let elegido = niveles[0]?.nivel ?? "completo";
   for (const n of niveles) if (zoom >= n.desde) elegido = n.nivel;
   return elegido;
+}
+
+// ---- Trazo de las relaciones (RF-055 de 006) ----
+
+/** Cómo se dibuja una relación sin depender del color. */
+export type Trazo = "continuo" | "discontinuo" | "punteado";
+
+const trazosDe = new Map<Lenguaje, Readonly<Record<string, Trazo>>>();
+
+/** Asocia el `tipo` de las relaciones de la escena con un trazo. */
+export function registrarTrazos(lenguaje: Lenguaje, trazos: Readonly<Record<string, Trazo>>): () => void {
+  trazosDe.set(lenguaje, trazos);
+  return () => {
+    if (trazosDe.get(lenguaje) === trazos) trazosDe.delete(lenguaje);
+  };
+}
+
+export function trazoDe(lenguaje: Lenguaje | undefined, tipo: string): Trazo {
+  return (lenguaje && trazosDe.get(lenguaje)?.[tipo]) || "continuo";
+}
+
+/** Valor de `stroke-dasharray` de un trazo (cadena vacía: continuo). */
+export function dasharray(t: Trazo): string {
+  return t === "discontinuo" ? "10 6" : t === "punteado" ? "2 5" : "";
 }

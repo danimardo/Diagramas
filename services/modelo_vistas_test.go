@@ -130,7 +130,7 @@ func TestModeloVistaEstaticaSeGuardaYSeReabre(t *testing.T) {
 		t.Fatal("guardar una vista no debe cambiar la fuente")
 	}
 	lista, err := s.m.Vistas(s.ref())
-	if err != nil || len(lista) != 1 || lista[0].ID != g.VistaID || lista[0].Nombre != "Pedidos y clientes" || lista[0].Modalidad != "estatica" || lista[0].Desactualizada {
+	if err != nil || len(lista) != 1 || lista[0].ID != g.VistaID || lista[0].Nombre != "Pedidos y clientes" || lista[0].Modalidad != "estatica" || lista[0].Desactualizada || len(lista[0].Tablas) != 2 {
 		t.Fatalf("vistas: %+v %v", lista, err)
 	}
 	ab, err := s.m.AbrirVista(s.vistaRef(g.VistaID))

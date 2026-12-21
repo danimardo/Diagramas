@@ -10,6 +10,7 @@
   import { alinear, distribuirUniforme, PASO_CUADRICULA, type EjeDistribucion, type ModoAlineacion } from "./geometria";
   import type { Lenguaje } from "./extensiones";
   import MenuBarra from "./MenuBarra.svelte";
+  import type { Decoraciones } from "./motor";
   import { motorPara } from "./motores";
 
   interface Props {
@@ -18,8 +19,10 @@
     lenguaje: Lenguaje | undefined;
     /** Sin permiso de escritura (RF-ACL): se puede mirar y seleccionar, no mover. */
     soloLectura?: boolean;
+    /** Adornos de los nodos que aporta una funcionalidad (006). */
+    decoraciones?: Decoraciones | undefined;
   }
-  let { estado, escena, lenguaje, soloLectura = false }: Props = $props();
+  let { estado, escena, lenguaje, soloLectura = false, decoraciones }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
 
@@ -173,6 +176,7 @@
       {minimapa}
       {movimientoReducido}
       {editable}
+      {decoraciones}
       onMover={(m) => void estado.mover(m, escena)}
     />
   </div>

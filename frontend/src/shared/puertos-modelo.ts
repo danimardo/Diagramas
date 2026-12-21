@@ -1,0 +1,38 @@
+// Puertos de 006 (modelo DBML: sugerencias, exploración y vistas guardadas).
+// Van aparte para que cada funcionalidad tenga sus dobles.
+import { getContext, setContext } from "svelte";
+import type {
+  DiferenciasVistaDTO,
+  ExploracionParametros,
+  ExploracionPreviaDTO,
+  RelacionLogicaDTO,
+  SugerenciaDTO,
+  TablaDetalleDTO,
+  VistaAGuardar,
+  VistaGuardadaDTO,
+  VistaResumenDTO,
+} from "./contratos-modelo";
+
+export interface PuertosModelo {
+  sugerencias(documentoId: string, revision: number): Promise<SugerenciaDTO[]>;
+  decidir(documentoId: string, id: string, decision: "aceptar" | "rechazar" | "ocultar"): Promise<SugerenciaDTO>;
+  detalle(documentoId: string, revision: number): Promise<TablaDetalleDTO[]>;
+  logicas(documentoId: string, revision: number): Promise<RelacionLogicaDTO[]>;
+  explorar(documentoId: string, revision: number, e: ExploracionParametros): Promise<ExploracionPreviaDTO>;
+  vistas(documentoId: string, revision: number): Promise<VistaResumenDTO[]>;
+  guardarVista(v: VistaAGuardar): Promise<{ vistaId: string }>;
+  abrirVista(documentoId: string, revision: number, vistaId: string): Promise<VistaGuardadaDTO>;
+  diferencias(documentoId: string, revision: number, vistaId: string): Promise<DiferenciasVistaDTO>;
+  aceptarDiferencias(documentoId: string, revision: number, vistaId: string): Promise<VistaGuardadaDTO>;
+}
+
+const CLAVE = Symbol("puertos-modelo");
+
+export function fijarPuertosModelo(p: PuertosModelo): void {
+  setContext(CLAVE, p);
+}
+
+/** Puertos del modelo; undefined si la ventana no los fijó (arnés aislado). */
+export function usarPuertosModelo(): PuertosModelo | undefined {
+  return getContext<PuertosModelo | undefined>(CLAVE);
+}

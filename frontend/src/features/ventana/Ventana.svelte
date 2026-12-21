@@ -35,6 +35,10 @@
   import BarraPaneles from "../paneles/BarraPaneles.svelte";
   import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
+  import { usarPuertosModelo } from "../../shared/puertos-modelo";
+  import { GestorDbml } from "../dbml/gestor.svelte";
+  import LienzoDbml from "../dbml/LienzoDbml.svelte";
+  import InspectorDbml from "../dbml/InspectorDbml.svelte";
   import PanelEscena from "../escena/PanelEscena.svelte";
   import type { EstadoEscena } from "../escena/escena.svelte";
   import type { SolicitudEscenaDTO } from "../../shared/contratos-escena";
@@ -104,6 +108,10 @@
   const puertosLienzo = usarPuertosLienzo();
   const gestorLienzo = puertosLienzo ? new GestorLienzo(puertosLienzo) : null;
   const estadoLienzo = $derived(docActivo && gestorLienzo ? gestorLienzo.de(docActivo.id) : undefined);
+  // 006 · Vista ER de los documentos DBML (niveles, exploración y vistas guardadas).
+  const puertosModelo = usarPuertosModelo();
+  const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
+  const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
   const CLAVE_PANELES = "diagramas.paneles.v1";
   const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
   function guardarPaneles() {
@@ -610,7 +618,9 @@
         {#if vistaEscena && hayLienzo}
           <Lienzo vista={vistaEscena} onIrAlError={irARango}>
             {#snippet escena(e)}
-              {#if estadoLienzo}
+              {#if estadoLienzo && estadoDbml}
+                <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} />
+              {:else if estadoLienzo}
                 <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} />
               {/if}
             {/snippet}
@@ -659,6 +669,7 @@
   <aside class="ds-workbench__inspector ds-glass-inline" aria-label={t("region.inspector")} hidden={!inspectorVisible} data-region="UI-REG-008">
     {#if estadoLienzo && vistaEscena?.escena}
       <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
+      {#if estadoDbml}<InspectorDbml dbml={estadoDbml} soloLectura={docActivo?.soloLectura ?? false} />{/if}
     {:else}
       <p class="panel__texto">{t("inspector.vacio")}</p>
     {/if}
