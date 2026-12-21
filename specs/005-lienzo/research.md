@@ -99,9 +99,19 @@ Segunda medición del banco HALL-005 (`tests/piloto-dibujo`), para que el promot
 
 **Límites.** Máquina ocupada (ver arriba); sin repetir en reposo. Una sola máquina, un solo motor (Edge 156), 60 Hz. Nivel de detalle mínimo: solo esquemático y rectas, sin los cinco niveles de RF-054 ni sus transiciones. Escena sintética en cuadrícula; no se midió el coste de cruzar el umbral por separado ni `cache()` en konva. El banco mide dibujo y navegación, no edición. Recomendación neutral para el promotor: repetir la medición con la máquina libre antes de decidir T003, o decidir la alternativa (p. ej. dibujo en canvas propio o recorte/instancias) sin que este informe elija una.
 
+## R-010 · Decisión provisional del promotor sobre el motor de dibujo (21-12-2026)
+
+Respuesta del promotor a la medición de [R-009](#r-009--fps-con-niveles-de-detalle), que dio 35 FPS en la mejor variante con 1.000 tablas visibles a la vez frente a los 45 exigidos, medida con la CPU al 90 % por otro proyecto. Con zoom cercano sí se llega a 60.
+
+- **Se continúa de forma provisional** con @xyflow/svelte 2.1.0 para los grafos y konva 10.14.0 para las secuencias, **detrás de una interfaz propia de motor de dibujo** (`MotorDibujo` en `frontend/src/features/lienzo/motor.ts`) que permite cambiarlo sin tocar el resto: selección, cuadrícula, minimapa, vista estructurada, inspector y los puntos de extensión de 006 a 010 solo hablan con esa interfaz.
+- **T003 sigue abierta** (reserva humana) hasta repetir la medición de FPS con el equipo libre. Esta tarea no repite la medición. De ello dependen 006, 007, 008, 009, 010 y 017.
+- **Tope de 200 tablas** para la distribución automática e inteligente (D-003-1, RF-107a): por encima se devuelve `REN-TOPE-SUPERADO` y se aplica el modo de rendimiento de 017. Con 1.000 tablas la distribución tarda de 3,2 a 4,6 s y usa de 370 a 490 MB en Node.
+- **Los 300 MB** del presupuesto se refieren al proceso Node del anfitrión JS; se revisan en 017.
+- **Banco de FPS.** T016 conserva el banco y sus resultados en `tests/rendimiento/fps/` para repetir la medición.
+
 ## Decisiones pendientes del promotor
 
 | ID | Pregunta | Recomendación |
 |---|---|---|
 | D-005-1 | ¿Distribución en Go con el anfitrión JS de 003? | Sí, por la equivalencia con la CLI |
-| D-005-2 | Motor de dibujo | @xyflow para grafos y konva para secuencias, confirmado por el piloto de 45 FPS |
+| D-005-2 | Motor de dibujo | @xyflow para grafos y konva para secuencias, confirmado por el piloto de 45 FPS. **Provisional desde el 21-12-2026** ([R-010](#r-010--decisión-provisional-del-promotor-sobre-el-motor-de-dibujo-21-12-2026)): se continúa con ellos detrás de una interfaz propia hasta repetir la medición con el equipo libre (T003 abierta). |

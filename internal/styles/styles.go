@@ -54,15 +54,6 @@ const PrefijoToken = "token:"
 // ambos temas (RF-043).
 const ContrasteMinimo = 3.0
 
-// Lienzo opaco de cada tema (tokens --canvas de design-system).
-var lienzos = []struct {
-	tema string
-	rgb  [3]uint8
-}{
-	{"claro", [3]uint8{0xFA, 0xF9, 0xF7}},
-	{"oscuro", [3]uint8{0x15, 0x17, 0x1A}},
-}
-
 // Ajuste es un valor fijado a mano para una propiedad (AjusteEstilo).
 type Ajuste struct {
 	Propiedad string
@@ -205,11 +196,17 @@ func ValidarAjuste(a Ajuste) error {
 	if !ok {
 		return validation.Nuevo(CodigoColorInvalido, map[string]string{"propiedad": a.Propiedad})
 	}
-	for _, l := range lienzos {
-		if r := relacion(rgb, l.rgb); r < ContrasteMinimo {
+	tk, err := CargarTokens()
+	if err != nil {
+		return err
+	}
+	// Orden estable de los temas para que el primer error sea reproducible.
+	for _, tema := range []string{"claro", "oscuro"} {
+		l, _ := parsearColor(tk.Temas[tema].Lienzo)
+		if r := relacion(rgb, l); r < ContrasteMinimo {
 			return validation.Nuevo(CodigoColorSinContraste, map[string]string{
 				"propiedad": a.Propiedad,
-				"tema":      l.tema,
+				"tema":      tema,
 				"relacion":  strconv.FormatFloat(math.Floor(r*100)/100, 'f', 2, 64),
 				"minimo":    "3",
 			})

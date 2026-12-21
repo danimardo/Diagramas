@@ -95,5 +95,5 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T017 Antes de T004: generar `frontend/src/design-system/tokens.json` con los colores de lienzo de cada tema desde los tokens CSS y embeberlo en `internal/styles`; prueba de coincidencia en `tests/tokens/` (R1-23).
+- [x] T017 Antes de T004: generar `frontend/src/design-system/tokens.json` con los colores de lienzo de cada tema desde los tokens CSS y embeberlo en `internal/styles`; prueba de coincidencia en `tests/tokens/` (R1-23).
 - [ ] T018 Antes de T009: prueba en rojo de superficie y contrato de `DistribucionService` en `services/distribucion_test.go` (R1-20).
