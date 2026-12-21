@@ -36,7 +36,8 @@ SQL Server,MySQL,"decimal(p,s) / numeric(p,s)","DECIMAL(M,D)",p > 65 o s > 30,co
 SQL Server,MySQL,real,FLOAT,,equivalente,no,Mismo tamaño.,verificado,MS-FLOAT;MY-NUMSYN
 SQL Server,MySQL,float(n),DOUBLE,,equivalente,no,Mismo tamaño.,verificado,MS-FLOAT;MY-NUMSYN
 SQL Server,MySQL,bit,BOOLEAN / BOOL,,equivalente,no,Valores 0 y 1.,verificado,MS-BIT;MY-NUMSYN
-SQL Server,MySQL,date,DATE,,equivalente,no,Rango del destino menor. El rango «admitido» de MySQL no garantiza valores anteriores.,verificado,MS-DATE;MY-DTSYN
+SQL Server,MySQL,date,DATE,fechas dentro de 1000–9999,equivalente,no,Rango del destino menor.,verificado,MS-DATE;MY-DTSYN
+SQL Server,MySQL,date,DATE,fechas fuera de 1000–9999,con-perdida,no,Fechas fuera del rango del destino no son representables.,verificado,MS-DATE;MY-DTSYN
 SQL Server,MySQL,time(p),TIME(fsp),precisión ≤ 6,equivalente,no,Fracciones de segundo dentro del destino.,verificado,MS-TIME;MY-DTSYN
 SQL Server,MySQL,time(p),TIME(fsp),precisión > 6,con-perdida,no,El destino admite hasta 6 dígitos fraccionarios.,verificado,MS-TIME;MY-DTSYN
 SQL Server,MySQL,datetime2(p),DATETIME(fsp),precisión ≤ 6,equivalente,no,Fracciones dentro del destino.,verificado,MS-DT2;MY-DT
@@ -402,7 +403,8 @@ MariaDB,MySQL,"DECIMAL(M,D)","DECIMAL(M,D)",p ≤ 65 y s ≤ 30,equivalente,no,E
 MariaDB,MySQL,"DECIMAL(M,D)","DECIMAL(M,D)",p > 65 o s > 30,con-perdida,no,La declaración supera la precisión o escala admitida por el destino.,verificado,MA-DEC;MY-NUMSYN
 MariaDB,MySQL,FLOAT / DOUBLE,DOUBLE,,equivalente,no,Mismo tamaño.,verificado,MA-FLOAT;MA-DOUBLE;MY-NUMSYN
 MariaDB,MySQL,BOOLEAN,BOOLEAN / BOOL,,equivalente,no,Misma semántica de entero.,verificado,MA-BOOL;MY-NUMSYN
-MariaDB,MySQL,DATE,DATE,,equivalente,no,Rango del destino menor. El rango «admitido» de MySQL no garantiza valores anteriores.,verificado,MA-DATE;MY-DTSYN
+MariaDB,MySQL,DATE,DATE,fechas dentro de 1000–9999,equivalente,no,Rango del destino menor.,verificado,MA-DATE;MY-DTSYN
+MariaDB,MySQL,DATE,DATE,fechas fuera de 1000–9999,con-perdida,no,Fechas fuera del rango del destino no son representables.,verificado,MA-DATE;MY-DTSYN
 MariaDB,MySQL,TIME(p),TIME(fsp),,equivalente,sí,Precisión igual o menor. El destino admite además duraciones.,verificado,MA-TIME;MY-DTSYN
 MariaDB,MySQL,DATETIME(p),DATETIME(fsp),,equivalente,no,Precisión igual o menor.,verificado,MA-DATETIME;MY-DT
 MariaDB,MySQL,DATETIME(p),DATETIME(fsp),fechas anteriores a 1000,con-perdida,no,El destino admite fechas desde el año 1000.,verificado,MA-DATETIME;MY-DT

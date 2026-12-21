@@ -318,7 +318,10 @@ def fechas(s, d):
             fila(s, d, ts, None, "equivalente", "", "SQLite no tiene tipo de fecha: la aplicación elige TEXT, REAL o INTEGER (datatype3 §2.2).", "sí", "TEXT (ISO 8601)")
             continue
         x = dest[0]
-        if ts["at"]["lo"] == "-4713" and x["at"]["lo"] != "-4713":
+        # Regla conservadora: si el rango del destino no cubre el del origen,
+        # lo que quede fuera lo decide la persona (nunca «equivalente» a secas).
+        estrecho = int(x["at"]["lo"]) > int(ts["at"]["lo"]) or int(x["at"]["hi"]) < int(ts["at"]["hi"])
+        if estrecho:
             fila(s, d, ts, x, "equivalente", "fechas dentro de %s–%s" % (x["at"]["lo"], x["at"]["hi"]), "Rango del destino menor.")
             fila(s, d, ts, x, "con-perdida", "fechas fuera de %s–%s" % (x["at"]["lo"], x["at"]["hi"]), "Fechas fuera del rango del destino no son representables.")
         else:
