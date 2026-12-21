@@ -20,6 +20,9 @@ type Documento struct {
 	Tipo     string
 	Carpeta  string
 	Proyecto string
+	// RaizProyecto es la carpeta de la entrada (absoluta): en ella están
+	// perfiles/ y los recursos relativos de la plantilla.
+	RaizProyecto string
 	// Fuente son los bytes tal cual; la decodificación (por ejemplo el
 	// ISO-8859-1 de un .bpmn) es del motor.
 	Fuente []byte
@@ -32,6 +35,16 @@ type Solicitud struct {
 	// Propiedades ordinarias ya resueltas con la precedencia de RF-047
 	// (tema, dpi, página…).
 	Propiedades map[string]string
+	// Documentos son los documentos de un consolidado (--combine, RF-032);
+	// en una solicitud individual, nil. Documento describe entonces al
+	// conjunto y su Fuente solo sirve para la huella incremental.
+	Documentos []Documento
+	// Destino relativo a la carpeta de salida, con «/» (lo conoce quien
+	// genera: los archivos auxiliares del Markdown van junto a él).
+	Destino string
+	// Auxiliar escribe un archivo junto al destino (la carpeta de imágenes
+	// del Markdown); la ruta es relativa a la carpeta de salida.
+	Auxiliar func(ruta string, datos []byte) error
 	// Leer es la única forma de leer recursos vinculados, logotipos o
 	// perfiles: limita la lectura a las raíces autorizadas (RF-023).
 	Leer func(ruta string, max int64) ([]byte, error)

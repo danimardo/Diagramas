@@ -23,6 +23,7 @@ import (
 	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
 	"diagramas/internal/projects"
+	"diagramas/internal/projects/vinculos"
 	"diagramas/internal/recovery"
 	"diagramas/internal/rendering"
 	"diagramas/internal/session"
@@ -182,7 +183,7 @@ type Nucleo struct {
 	diario           *recovery.Diario
 	confianza        *trust.Confianza
 	recientes        *trust.Recientes
-	vinculos         *projects.Vinculos
+	vinculos         *vinculos.Vinculos
 	copias           *backups.Copias
 	sesion           *session.Almacen
 	escenas          *rendering.Planificador
@@ -215,7 +216,7 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 	n.diario = recovery.Nuevo(op.Base, n.hist, op.Reloj, recovery.Opciones{Escribir: n.escribirInstantanea})
 	n.confianza = trust.NuevaConfianza(op.Base, op.Reloj)
 	n.recientes = trust.NuevosRecientes(op.Base, op.Reloj, nil)
-	n.vinculos = projects.NuevosVinculos(op.Base)
+	n.vinculos = vinculos.NuevosVinculos(op.Base)
 	n.sesion = session.Nuevo(op.Base)
 	n.escenas = rendering.Nuevo(op.Motores...)
 	n.escenas.AlTerminar(func(doc string, rev int64, opID string) {

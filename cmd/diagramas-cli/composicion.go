@@ -109,6 +109,15 @@ func (p *motoresPerezosos) DBML(ctx context.Context, fuente string) (*dbml.Model
 	return m.DBML(ctx, fuente)
 }
 
+// MermaidSVG da el SVG propio de un documento Mermaid (motor de 011).
+func (p *motoresPerezosos) MermaidSVG(ctx context.Context, fuente string) (string, []diagrams.Diagnostico, error) {
+	m, err := p.abrir()
+	if err != nil {
+		return "", nil, err
+	}
+	return m.MermaidSVG(ctx, fuente)
+}
+
 func (p *motoresPerezosos) cerrar() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -124,10 +133,9 @@ func entorno() (cli.Entorno, func()) {
 	env := cli.Entorno{
 		Stdout: os.Stdout, Stderr: os.Stderr, Version: version,
 		Motores: motores,
-		// PENDIENTE 011: Siguiente debe ser el motor de imagen y documento
-		// (pintor y consolidados de internal/export). Sin él, solo están
-		// disponibles los formatos «fuente» y «drawio».
-		Exportador: cli.ExportadorBase{Motores: motores},
+		// «fuente» y «drawio» los resuelve la base; el resto (png, svg, pdf,
+		// jpeg, webp, markdown y html, y los consolidados) el motor de 011.
+		Exportador: cli.ExportadorBase{Motores: motores, Siguiente: cli.Motor011{Motores: motores}},
 		Seguridad:  cli.SeguridadWindows,
 	}
 	if pd, err := windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0); err == nil {

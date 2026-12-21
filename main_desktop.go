@@ -15,6 +15,7 @@ import (
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
 	winplat "diagramas/internal/platform/windows"
+	"diagramas/internal/updates"
 	"diagramas/services"
 )
 
@@ -141,18 +142,31 @@ var (
 // paquete lleva clave pública y dirección (T001 y publicación humana). Sin
 // ellas la búsqueda queda deshabilitada (fail closed).
 func conectarActualizador(app *application.App, d *services.Dependencias) {
+	exe, errExe := os.Executable()
+	var rec *updates.Recuperador
+	if errExe == nil {
+		rec = verificarArranqueTrasActualizar(app, d.DatosInstalacion)
+	}
 	clave, err := parsearClave(claveActualizador)
-	if err != nil || urlActualizaciones == "" {
+	if err != nil || urlActualizaciones == "" || errExe != nil {
 		return
 	}
-	fuente, err := services.NuevaFuenteWails(app.Updater, services.ConfigActualizador{URL: urlActualizaciones, ClavePublica: clave, Version: version})
-	if err != nil {
-		return
-	}
-	exe, err := os.Executable()
+	fuente, err := services.NuevaFuenteWails(app.Updater, services.ConfigActualizador{URL: urlActualizaciones, ClavePublica: clave, Version: version, Recuperador: rec, Ejecutable: exe})
 	if err != nil {
 		return
 	}
 	dir := filepath.Dir(exe)
 	services.ConectarActualizacion(d, fuente, func() (uint64, error) { return winplat.EspacioLibre(dir) })
+}
+
+// verificarArranqueTrasActualizar aplica T026: si la versión actual es una
+// recién instalada que no confirmó su arranque a tiempo, vuelve el ejecutable
+// anterior (se usa en el siguiente arranque); si está dentro del plazo, confirma
+// cuando la aplicación arranca. Los datos del usuario no se tocan.
+func verificarArranqueTrasActualizar(app *application.App, datos string) *updates.Recuperador {
+	rec := &updates.Recuperador{Dir: filepath.Join(datos, "actualizacion"), Bloquear: winplat.BloquearExclusivo}
+	if res, _ := rec.Evaluar(version); res == updates.EnCurso {
+		app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { _ = rec.Confirmar() })
+	}
+	return rec
 }

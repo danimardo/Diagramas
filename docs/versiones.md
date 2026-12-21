@@ -56,6 +56,7 @@ Las versiones de esta tabla corresponden a las opciones elegidas. Probarlas ante
 | 011 | Inter 4 (@fontsource/inter 5.3.2) y JetBrains Mono (@fontsource/jetbrains-mono 5.3.1), subconjunto latino, convertido de WOFF2 a TrueType | OFL-1.1. Guardados en `internal/export/fuentes/` (`.ttf`, sin cambios de glifos, conversión con fontTools) con su licencia para incrustarlos en las exportaciones (DS-003); `x/image` no lee WOFF2. `OS/2.fsType` = 0 en las tres. Decidido por delegación (20-12-2026 y 21-12-2026). |
 | 011 | golang.org/x/image v0.45.0 | BSD-3-Clause (`LICENSE` del módulo). Decodificador de referencia `webp` para las pruebas de conformidad del codificador WebP sin pérdida propio (D-011-2, T006). Ya estaba en el grafo de módulos como indirecta; pasa a directa sin cambiar de versión. Decidido por delegación (20-12-2026). |
 | 013 | github.com/zalando/go-keyring v0.2.9 | Almacén seguro opcional. Si falta, solicitar la contraseña sin persistirla. |
+| 016 | NSIS 3.13 | Herramienta de desarrollo, no va en el producto. Zlib/libpng y bzip2 (`COPYING`). Zip portátil de [SourceForge](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/), SHA-256 `ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8` (coincide con el publicado). En `.local/herramientas/nsis/`; PATH sin modificar. Autorizado por el promotor (21-12-2026). |
 
 ## Controladores candidatos para 013
 

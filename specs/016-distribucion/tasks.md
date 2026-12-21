@@ -58,7 +58,7 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 - [x] T007 [P] [US1] Escribir en rojo en `internal/inuse/inuse_test.go` las pruebas de archivos en uso:
   - un archivo bloqueado indica un proceso vivo;
   - uno sin bloqueo es un resto y se borra (`ProcesoEnUso` en `data-model.md`).
-- [ ] T008 [US1] Implementar `internal/inuse/` y el bloqueo de archivos en `internal/platform/windows/`, y registrar los procesos del escritorio y de la CLI al arrancar, hasta pasar T007.
+- [x] T008 [US1] Implementar `internal/inuse/` y el bloqueo de archivos en `internal/platform/windows/`, y registrar los procesos del escritorio y de la CLI al arrancar, hasta pasar T007.
 
 ### Actualizador (HU-016-A)
 
@@ -74,12 +74,12 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 
 ### Instalador (RF-079, RF-131)
 
-- [ ] T012 [US1] Configurar en `build/windows/nsis/` el instalador NSIS por usuario:
+- [x] T012 [US1] Configurar en `build/windows/nsis/` el instalador NSIS por usuario:
   - componentes completo y solo CLI;
   - la política firmada vigente incluida;
   - rutas con espacios;
   - desinstalación selectiva confirmada, con la exportación previa de borradores, sin borrar nunca proyectos, originales ni exportaciones.
-- [ ] T013 [US1] Añadir a `Taskfile.yml` (ejecutar `version:set` y publicar son reservas humanas, CON-014) las tareas `version:check`, `version:set` e `instalador`, y la preparación de manifiestos con `wails3 updater manifest` y `verify` en `.local/publicacion/`, fuera de Git.
+- [x] T013 [US1] Añadir a `Taskfile.yml` (ejecutar `version:set` y publicar son reservas humanas, CON-014) las tareas `version:check`, `version:set` e `instalador`, y la preparación de manifiestos con `wails3 updater manifest` y `verify` en `.local/publicacion/`, fuera de Git.
 
 ### Registros y diagnóstico (RF-077, RNF-078)
 
@@ -111,7 +111,7 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 
   Evidencia en `specs/016-distribucion/quickstart.md`.
 - [ ] T020 Reserva humana (documento de gobierno): proponer al promotor el texto para `docs/governance/security-maintenance.md` que documente la vigilancia de RNF-086 sin activarla. El control de ausencia (D-016-3) se decide en el paso 8.
-- [ ] T021 Documentar en `docs/publicacion.md` la ventana de soporte de RNF-076 (12 meses desde la sucesora para seguridad y defectos críticos) y escribir la prueba de fechas de CA-076 en `internal/policy/soporte_test.go`: el fin de soporte no bloquea por sí solo. Plataformas: RNF-084 y RNF-085 se acreditan con T019 solo en Windows x64.
+- [x] T021 Documentar en `docs/publicacion.md` la ventana de soporte de RNF-076 (12 meses desde la sucesora para seguridad y defectos críticos) y escribir la prueba de fechas de CA-076 en `internal/policy/soporte_test.go`: el fin de soporte no bloquea por sí solo. Plataformas: RNF-084 y RNF-085 se acreditan con T019 solo en Windows x64.
 - [ ] T022 Ejecutar `wails3 task verify` y registrar el resultado.
 
 ## Dependencias y orden
@@ -138,17 +138,17 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T023 Al cerrar 016: barrido en el que cada acción bloqueable de 002 a 015 llama a `GuardaPolitica`; prueba que enumera esos servicios y comprueba `POL-RESTRINGIDO` en modo restringido (R2-01).
+- [x] T023 Al cerrar 016: barrido en el que cada acción bloqueable de 002 a 015 llama a `GuardaPolitica`; prueba que enumera esos servicios y comprueba `POL-RESTRINGIDO` en modo restringido (R2-01).
 - [x] T024 Antes de T010: la máquina de estados y el diferimiento viven en `internal/updates` sin Wails; un adaptador en `services/actualizador.go` envuelve `app.Updater`; alinear los nombres de ruta con ARCHITECTURE (R2-03).
 - [x] T025 Con T009: pruebas de versión sin firma, solo con resumen, algoritmo inesperado y versión menor o igual a la instalada; el adaptador exige firma o rechaza (R2-04).
-- [ ] T026 Antes de T011: copia del ejecutable anterior, señal de arranque correcto con plazo y restauración si el nuevo no arranca, conservando los datos; prueba primero (R2-05).
+- [x] T026 Antes de T011: copia del ejecutable anterior, señal de arranque correcto con plazo y restauración si el nuevo no arranca, conservando los datos; prueba primero (R2-05).
 - [ ] T027 Con T001: claves separadas para la política y para el actualizador; la rotación con dos claves aplica solo a la política, y lo documenta `research.md` (R2-12).
 - [x] T028 Con T003: rechazar una política con igual `emitida` y distinto contenido; el estado de la política sobrevive a la desinstalación selectiva; el primer arranque verifica e importa la política del instalador (R2-13).
 - [x] T029 Antes de T006: `internal/policy/fetch` (solo HTTPS, 15 s, 256 KB, redirecciones acotadas, `POL-SIN-RED`) con prueba primero, usable desde la CLI (R2-14).
 - [x] T030 Con T009: pruebas con reloj simulado de la comprobación al arrancar y cada 24 h, el reintento a los 10 min, la vuelta a estable ante 404 y los canales de HU-016-A (R2-15).
 - [x] T031 Con T010: usar `Check`, `DownloadAndInstall` y `Restart` con `WindowNone`, sin `CheckInterval`, y limitar el progreso a 250 ms (R2-16).
-- [ ] T032 En el piloto del actualizador: bloqueo exclusivo durante el intercambio y decisión de cómo se actualiza la CLI, también en equipos sin escritorio; declarar la dependencia en 001 y 012 (R2-17).
-- [ ] T033 Con T012: la desinstalación selectiva invoca `Diagramas.exe --desinstalar` con las opciones elegidas, que exporta borradores y borra credenciales y datos; prueba (R2-10).
+- [x] T032 En el piloto del actualizador: bloqueo exclusivo durante el intercambio y decisión de cómo se actualiza la CLI, también en equipos sin escritorio; declarar la dependencia en 001 y 012 (R2-17).
+- [x] T033 Con T012: la desinstalación selectiva invoca `Diagramas.exe --desinstalar` con las opciones elegidas, que exporta borradores y borra credenciales y datos; prueba (R2-10).
 - [x] T034 En T018: UI-TEST-059, 061 y 064 pasan a pruebas nativas o manuales con T019 como evidencia; Playwright cubre solo la interfaz con servicios simulados (R2-11).
 - [ ] T035 En T020: añadir la revisión de versiones de los lunes (05:47 y 06:47 UTC) (R2-26).
 - [x] T036 Con T016: incluir en las licencias generadas y en la prueba de compatibilidad las fuentes OFL y, si se mantiene Rust, `Cargo.lock` (R2-27).

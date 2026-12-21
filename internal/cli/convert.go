@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"diagramas/internal/convert/sequence"
+	"diagramas/internal/exporting"
 	"diagramas/internal/interchange/ddl"
 	"diagramas/internal/interchange/sql"
 	"diagramas/internal/interchange/sql/sqlite"
@@ -54,29 +55,82 @@ func joinDialectos() string {
 	return strings.Join(ds, ", ")
 }
 
+// extensionDestino es la extensión de los archivos que produce --to.
+func extensionDestino(to string) string {
+	switch modelo.Sintaxis(to) {
+	case modelo.SintaxisDiagrams:
+		return ".seq"
+	case modelo.SintaxisMermaid:
+		return ".mmd"
+	case modelo.SintaxisPlantUML:
+		return ".puml"
+	}
+	return ".sql"
+}
+
+// MotivoDestinoDuplicado: dos entradas darían el mismo archivo de salida.
+const MotivoDestinoDuplicado = "CLI-DESTINO-DUPLICADO"
+
+// ejecutarConvert convierte una o varias entradas. Con una sola, --out es el
+// archivo de salida; con varias (o si --out es una carpeta existente), es la
+// carpeta y cada entrada produce «nombre» con la extensión del destino. Un
+// fallo no impide convertir las demás salvo con --fail-fast, y se informa de
+// cada una (RF-118, CA-ACL-072).
 func ejecutarConvert(ctx context.Context, env Entorno, inv *Invocacion) int {
 	o := inv.Opciones
 	inicio := env.ahora()
-	to, entrada, out := o.Texto("to"), inv.Entradas[0], o.Texto("out")
+	to, out := o.Texto("to"), o.Texto("out")
 	if err := validarDestinoConvert(to); err != nil {
 		fallo(env, err)
 		return CodigoParametros
 	}
-	r := ResultadoJSON{Entrada: filepath.Base(entrada), Formato: to, Destino: filepath.Base(out)}
+	carpeta := len(inv.Entradas) > 1
+	if st, err := os.Stat(out); err == nil && st.IsDir() {
+		carpeta = true
+	}
+	rs := make([]ResultadoJSON, 0, len(inv.Entradas))
+	usados := map[string]bool{}
+	detenido := false
+	for _, entrada := range inv.Entradas {
+		destino := out
+		if carpeta {
+			nombre := strings.TrimSuffix(filepath.Base(entrada), filepath.Ext(filepath.Base(entrada))) + extensionDestino(to)
+			destino = filepath.Join(out, nombre)
+		}
+		r := ResultadoJSON{Entrada: filepath.Base(entrada), Formato: to, Destino: filepath.Base(destino)}
+		switch clave := strings.ToLower(destino); {
+		case detenido:
+			r.Estado, r.Motivo = EstadoOmitido, exporting.MotivoDetenido
+		case usados[clave]:
+			r.Estado, r.Motivo = string(exporting.Conflicto), MotivoDestinoDuplicado
+		case ctx.Err() != nil:
+			r.Estado, r.Motivo = "fallido", exporting.MotivoCancelado
+		default:
+			usados[clave] = true
+			convertirUna(ctx, env, entrada, destino, to, o.Bool("aceptar-perdidas"), &r)
+		}
+		if o.Bool("fail-fast") && r.Estado != "completo" && r.Estado != EstadoOmitido {
+			detenido = true
+		}
+		rs = append(rs, r)
+	}
+	codigo := codigoGlobal(rs)
+	escribirInforme(env.Stdout, nuevoInforme(inicio, env.ahora(), rs, codigo), o.Bool("json"))
+	return codigo
+}
+
+func convertirUna(ctx context.Context, env Entorno, entrada, destino, to string, aceptar bool, r *ResultadoJSON) {
 	t0 := time.Now()
-	texto, estado, motivo := convertir(ctx, env, entrada, out, to, o.Bool("aceptar-perdidas"), &r)
+	texto, estado, motivo := convertir(ctx, env, entrada, destino, to, aceptar, r)
 	r.Duracion = time.Since(t0).Milliseconds()
 	if estado == "" && motivo == "" {
-		if err := escribirReemplazando(out, []byte(texto)); err != nil {
+		if err := escribirReemplazando(destino, []byte(texto)); err != nil {
 			estado, motivo = "fallido", "EXP-ESCRITURA"
 		} else {
 			estado = "completo"
 		}
 	}
 	r.Estado, r.Motivo = estado, motivo
-	codigo := codigoGlobal([]ResultadoJSON{r})
-	escribirInforme(env.Stdout, nuevoInforme(inicio, env.ahora(), []ResultadoJSON{r}, codigo), o.Bool("json"))
-	return codigo
 }
 
 // convertir hace la conversión sin escribir. Devuelve el texto y, si no hay

@@ -22,6 +22,10 @@ type Almacen struct {
 // NuevoAlmacen usa la raíz del proyecto.
 func NuevoAlmacen(raiz *os.Root) *Almacen { return &Almacen{raiz: raiz} }
 
+// RutaArchivo es la ruta relativa de un perfil dentro de la raíz del
+// proyecto (perfiles/<nombre>.json); rechaza los nombres no válidos.
+func RutaArchivo(nombre string) (string, error) { return ruta(nombre) }
+
 func ruta(nombre string) (string, error) {
 	if !reNombre.MatchString(nombre) {
 		return "", noValido("nombre")

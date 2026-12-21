@@ -54,7 +54,7 @@ func TestCLINoImportaPaquetesProhibidos(t *testing.T) {
 
 // La propia prueba debe poder detectar una dependencia prohibida.
 func TestDetectaDependenciaProhibida(t *testing.T) {
-	deps := dependencias(t, "diagramas/internal/projects")
+	deps := dependencias(t, "diagramas/internal/projects/vinculos")
 	hallada := false
 	for _, d := range deps {
 		if d == "database/sql" {
@@ -62,6 +62,16 @@ func TestDetectaDependenciaProhibida(t *testing.T) {
 		}
 	}
 	if !hallada {
-		t.Skip("internal/projects ya no arrastra database/sql: la prueba de control pierde su sentido")
+		t.Skip("internal/projects/vinculos ya no arrastra database/sql: la prueba de control pierde su sentido")
+	}
+}
+
+// 012 T021 y 016: la lectura de proyectos (manifiesto y paquete) no arrastra
+// database/sql; solo el almacén de vínculos, que la CLI no usa.
+func TestLecturaDeProyectosNoArrastraSQL(t *testing.T) {
+	for _, d := range dependencias(t, "diagramas/internal/projects") {
+		if d == "database/sql" {
+			t.Fatal("internal/projects vuelve a depender de database/sql")
+		}
 	}
 }

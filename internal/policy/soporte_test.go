@@ -1,6 +1,9 @@
 package policy
 
 import (
+	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -27,5 +30,29 @@ func TestSoporteNoBloquea(t *testing.T) {
 	// Bisiesto: del 29-02 se pasa al 01-03 del año siguiente sin error.
 	if got := FinSoporte(time.Date(2028, 2, 29, 0, 0, 0, 0, time.UTC)); got.Month() != time.March {
 		t.Fatalf("bisiesto: %v", got)
+	}
+}
+
+// T021: lo que dice docs/publicacion.md sobre el soporte coincide con el
+// código: 12 meses, sin bloqueo por sí solo, y plataformas acreditadas solo
+// con T019 en Windows x64.
+func TestPublicacionDocumentaElSoporte(t *testing.T) {
+	b, err := os.ReadFile("../../docs/publicacion.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(b)
+	for _, trozo := range []string{
+		"RNF-076", fmt.Sprintf("%d meses", MesesSoporte), "no bloquea por sí solo",
+		"RNF-084", "RNF-085", "T019", "Windows x64",
+	} {
+		if !strings.Contains(doc, trozo) {
+			t.Errorf("docs/publicacion.md no menciona %q", trozo)
+		}
+	}
+	// En el instante exacto del aniversario la ventana ya se cerró.
+	sucesora := time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC)
+	if EnSoporte(FinSoporte(sucesora), sucesora) || !EnSoporte(FinSoporte(sucesora).Add(-time.Nanosecond), sucesora) {
+		t.Fatal("el límite de la ventana es exclusivo")
 	}
 }

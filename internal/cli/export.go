@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -36,7 +37,7 @@ const FormatoPorDefecto = "svg"
 // propiedadesOrdinarias son las que siguen el orden de RF-047.
 var propiedadesOrdinarias = []string{
 	"page-size", "orientation", "fit", "tile", "scale", "min-font-size", "width", "height",
-	"dpi", "quality", "background", "theme", "include-source",
+	"dpi", "quality", "background", "theme", "include-source", "template",
 }
 
 // tipoPorExtension da el lenguaje del documento y, para las extensiones de
@@ -72,6 +73,10 @@ type par struct {
 	duracion time.Duration
 	// huella calculada para el manifiesto (T013).
 	huella *huellasSalida
+	// perfil de la carpeta de la entrada (--profile) y, en un consolidado,
+	// sus documentos.
+	perfil   *perfilCargado
+	miembros []Documento
 }
 
 type registroDiag struct {
@@ -129,20 +134,14 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 		fallo(env, errors.New("el motor de exportación no está conectado"))
 		return CodigoFallo
 	}
-	if o.Bool("combine") {
-		fallo(env, errors.New("--combine necesita el motor de consolidados de 011, que aún no está conectado"))
-		return CodigoFallo
-	}
-	if o.Establecida("profile") && env.AjustesDe == nil {
-		// Fallar cerrado: ignorar un perfil podría incluir lo que excluye
-		// (RF-087). Hasta que haya una fuente de perfiles no se admite.
-		fallo(env, errors.New("--profile necesita la fuente de perfiles, que aún no está conectada"))
-		return CodigoFallo
-	}
 	inicio := env.ahora()
 	formatos := o.Lista("format")
-	if len(formatos) == 0 {
+	explicito := len(formatos) > 0
+	if !explicito {
 		formatos = []string{FormatoPorDefecto}
+		if o.Bool("combine") {
+			formatos = []string{"pdf"}
+		}
 	}
 	plan := PlanNombres{
 		Plantilla: o.Texto("name-template"), Colision: o.Texto("collision"), Aplanar: o.Bool("flatten"),
@@ -160,6 +159,10 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 	}
 	defer cerrarDiag()
 
+	entradasPaquete, fallosPaquete, limpiarPaquetes := expandirPaquetes(inv.Entradas)
+	defer limpiarPaquetes()
+	inv.Entradas = entradasPaquete
+
 	raices, err := NuevasRaices(inv.Entradas, o.Lista("allow-read"))
 	if err != nil {
 		fallo(env, err)
@@ -168,7 +171,30 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 	defer func() { _ = raices.Cerrar() }()
 	anadirAdministradas(env, raices, diag)
 
-	pares := reunirPares(env, inv, raices, formatos, diag)
+	// El perfil (RF-047) se lee antes que las entradas: puede dar los formatos.
+	cargador := nuevoCargador(o.Texto("profile"), raices)
+	if cargador != nil && !explicito {
+		var delPerfil []string
+		for _, ent := range inv.Entradas {
+			for _, f := range cargador.de(raizDeEntrada(ent)).formatos() {
+				if !slices.Contains(delPerfil, f) {
+					delPerfil = append(delPerfil, f)
+				}
+			}
+		}
+		if len(delPerfil) > 0 {
+			formatos = delPerfil
+		}
+	}
+	pares := reunirPares(env, inv, raices, formatos, explicito, cargador, diag)
+	for _, ent := range slices.Sorted(maps.Keys(fallosPaquete)) {
+		for _, f := range formatos {
+			pares = append(pares, par{entrada: filepath.Base(ent), formato: f, estado: exporting.Fallido, motivo: fallosPaquete[ent], exec: -1})
+		}
+	}
+	if o.Bool("combine") {
+		pares = combinar(pares)
+	}
 	asignarNombres(inv, pares, formatos, plan)
 	politica := politicaDestino(o)
 	preparar(env, inv, raices, pares)
@@ -215,7 +241,15 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 				return exporting.Informe{}, validation.Nuevo(exporting.MotivoExistente, nil)
 			}
 			t0 := time.Now()
-			inf, errGen := env.Exportador.Generar(ctx, p.sol, w)
+			sol := p.sol
+			sol.Destino = e.Destino
+			sol.Auxiliar = func(ruta string, datos []byte) error {
+				if errD := raizSalida.MkdirAll(path.Dir(ruta), 0o750); errD != nil {
+					return errD
+				}
+				return raizSalida.WriteFile(ruta, datos, 0o600)
+			}
+			inf, errGen := env.Exportador.Generar(ctx, sol, w)
 			p.duracion = time.Since(t0)
 			diag.Linea("generado", "entrada", p.entrada, "formato", p.formato, "destino", p.destino)
 			return inf, errGen
@@ -277,7 +311,7 @@ func motivoDeError(err error) string {
 // reunirPares recorre las entradas, lee las fuentes y crea un par por
 // documento y formato. Lo que no se puede procesar queda con su estado y
 // motivo sin llamar al motor.
-func reunirPares(env Entorno, inv *Invocacion, raices *Raices, formatos []string, diag *registroDiag) []par {
+func reunirPares(env Entorno, inv *Invocacion, raices *Raices, formatos []string, explicito bool, cargador *cargadorPerfiles, diag *registroDiag) []par {
 	o := inv.Opciones
 	maxP := -1
 	if n, ok := o.Entero("max-depth"); ok {
@@ -293,13 +327,25 @@ func reunirPares(env Entorno, inv *Invocacion, raices *Raices, formatos []string
 		}
 	}
 	for _, ent := range inv.Entradas {
-		hs, om, err := Recorrer(ent, op)
+		raiz := raizDeEntrada(ent)
+		pc := cargador.de(raiz)
+		if pc != nil && pc.motivo != "" {
+			falla(filepath.Base(ent), pc.motivo, exporting.Fallido)
+			continue
+		}
+		fmts := formatos
+		if pf := pc.formatos(); !explicito && len(pf) > 0 {
+			fmts = pf
+		}
+		opEnt := op
+		if esProyecto(raiz, ent) {
+			opEnt.Recursivo = true // un proyecto se exporta entero
+		}
+		hs, om, err := Recorrer(ent, opEnt)
 		if err != nil {
 			falla(filepath.Base(ent), motivoDeError(err), exporting.Fallido)
 			continue
 		}
-		dirEntrada := filepath.Dir
-		_ = dirEntrada
 		proyecto := nombreProyecto(ent)
 		for _, x := range om {
 			pares = append(pares, par{entrada: path.Join(filepath.Base(ent), x.Relativa), estado: exporting.Omitido, motivo: x.Motivo, exec: -1})
@@ -315,6 +361,12 @@ func reunirPares(env Entorno, inv *Invocacion, raices *Raices, formatos []string
 				falla(h.Relativa, rechazo, exporting.Fallido)
 				continue
 			}
+			if pc.excluye(h.Relativa) {
+				for _, f := range fmts {
+					pares = append(pares, par{entrada: h.Relativa, formato: f, estado: exporting.Omitido, motivo: MotivoPerfilExcluido, exec: -1})
+				}
+				continue
+			}
 			datos, err := raices.Leer(h.Ruta, MaxFuenteBytes)
 			if err != nil {
 				falla(h.Relativa, motivoDeError(err), exporting.Fallido)
@@ -322,10 +374,10 @@ func reunirPares(env Entorno, inv *Invocacion, raices *Raices, formatos []string
 			}
 			doc := Documento{
 				Ruta: h.Ruta, Relativa: h.Relativa, Nombre: strings.TrimSuffix(path.Base(h.Relativa), path.Ext(h.Relativa)),
-				Tipo: tipo, Carpeta: filepath.Base(filepath.Dir(h.Ruta)), Proyecto: proyecto, Fuente: datos,
+				Tipo: tipo, Carpeta: filepath.Base(filepath.Dir(h.Ruta)), Proyecto: proyecto, Fuente: datos, RaizProyecto: raiz,
 			}
-			for _, f := range formatos {
-				p := par{doc: doc, entrada: h.Relativa, formato: f, exec: -1}
+			for _, f := range fmts {
+				p := par{doc: doc, entrada: h.Relativa, formato: f, exec: -1, perfil: pc}
 				if !slices.Contains(soportados, f) {
 					p.estado, p.motivo = exporting.Fallido, MotivoFormatoNoDisponible
 				}
@@ -355,7 +407,7 @@ func asignarNombres(inv *Invocacion, pares []par, formatos []string, plan PlanNo
 	idx := map[string]int{}
 	for i := range pares {
 		p := pares[i]
-		if p.doc.Ruta == "" || idx[p.doc.Ruta] != 0 {
+		if p.doc.Ruta == "" || idx[p.doc.Ruta] != 0 || p.motivo == MotivoPerfilExcluido {
 			continue
 		}
 		idx[p.doc.Ruta] = len(es) + 1
@@ -470,6 +522,7 @@ func preparar(env Entorno, inv *Invocacion, raices *Raices, pares []par) {
 			f = env.AjustesDe(p.doc)
 			f.CLI, f.UsarLocal = inv.Opciones.Mapa(), inv.Opciones.Bool("use-local-settings")
 		}
+		p.perfil.aplicar(&f)
 		props := map[string]string{}
 		for _, k := range propiedadesOrdinarias {
 			v, _, err := f.ResolverOrdinaria(k)
@@ -481,6 +534,71 @@ func preparar(env Entorno, inv *Invocacion, raices *Raices, pares []par) {
 				props[k] = v
 			}
 		}
-		p.sol = Solicitud{Documento: p.doc, Formato: p.formato, Propiedades: props, Leer: raices.Leer}
+		p.sol = Solicitud{Documento: p.doc, Formato: p.formato, Propiedades: props, Leer: raices.Leer, Documentos: p.miembros}
 	}
+}
+
+// raizDeEntrada es la carpeta de una entrada: ella misma, o la que contiene
+// al archivo.
+func raizDeEntrada(entrada string) string {
+	abs, err := filepath.Abs(entrada)
+	if err != nil {
+		return entrada
+	}
+	if st, err := os.Stat(abs); err == nil && !st.IsDir() {
+		return filepath.Dir(abs)
+	}
+	return abs
+}
+
+// MotivoCombinarFormato: --combine solo admite pdf, html y markdown.
+const MotivoCombinarFormato = "CLI-COMBINE-FORMATO-NO-ADMITIDO"
+
+// combinar sustituye los pares de cada carpeta de entrada y formato por un
+// único consolidado (RF-032). Lo que ya había fallado u omitido se conserva
+// tal cual; un formato que no admite consolidado falla con su motivo.
+func combinar(pares []par) []par {
+	type clave struct{ raiz, formato string }
+	var orden []clave
+	grupos := map[clave][]par{}
+	var out []par
+	for _, p := range pares {
+		if p.estado != "" || p.doc.Ruta == "" {
+			out = append(out, p)
+			continue
+		}
+		k := clave{p.doc.RaizProyecto, p.formato}
+		if _, ok := grupos[k]; !ok {
+			orden = append(orden, k)
+		}
+		grupos[k] = append(grupos[k], p)
+	}
+	for _, k := range orden {
+		g := grupos[k]
+		titulo := nombreConsolidado(nombreProyecto(k.raiz))
+		if !slices.Contains(FormatosConsolidado, k.formato) {
+			out = append(out, par{entrada: titulo, formato: k.formato, estado: exporting.Fallido, motivo: MotivoCombinarFormato, exec: -1})
+			continue
+		}
+		var docs []Documento
+		for _, p := range g {
+			docs = append(docs, p.doc)
+		}
+		doc := Documento{
+			Ruta: filepath.Join(k.raiz, "(consolidado)"), Relativa: titulo + ".consolidado", Nombre: titulo, Tipo: "consolidado",
+			Carpeta: titulo, Proyecto: titulo, RaizProyecto: k.raiz, Fuente: huellaConsolidado(docs),
+		}
+		out = append(out, par{doc: doc, entrada: titulo, formato: k.formato, exec: -1, perfil: g[0].perfil, miembros: docs})
+	}
+	return out
+}
+
+// esProyecto indica si la entrada es la carpeta de un proyecto (RF-119): la
+// que tiene manifest.json.
+func esProyecto(raiz, entrada string) bool {
+	if st, err := os.Stat(entrada); err != nil || !st.IsDir() {
+		return false
+	}
+	st, err := os.Stat(filepath.Join(raiz, "manifest.json"))
+	return err == nil && st.Mode().IsRegular()
 }
