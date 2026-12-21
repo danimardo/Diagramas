@@ -107,7 +107,8 @@ func (s *CorreccionesService) preparar(documentoID string, revision int64, codig
 	if !ok {
 		return nil, vigente, nil
 	}
-	ds := s.diagnosticos(lenguaje, documentoID, vigente, texto)
+	sintaxis := diagrams.SintaxisDeTipo(inst.Tipo)
+	ds := s.diagnosticos(lenguaje, sintaxis, documentoID, vigente, texto)
 	filtrados := ds[:0:0]
 	for _, d := range ds {
 		if len(codigos) > 0 && !slices.Contains(codigos, d.Codigo) {
@@ -118,20 +119,20 @@ func (s *CorreccionesService) preparar(documentoID string, revision int64, codig
 		}
 		filtrados = append(filtrados, d)
 	}
-	return corrections.Proponer(adaptador, languages.Fuente{DocumentoID: documentoID, Revision: vigente, Texto: texto}, filtrados), vigente, nil
+	return corrections.Proponer(adaptador, languages.Fuente{DocumentoID: documentoID, Revision: vigente, Texto: texto, Sintaxis: sintaxis}, filtrados), vigente, nil
 }
 
 // diagnosticos pregunta al motor del lenguaje por los diagnósticos de la
 // revisión, sin pasar por el planificador de escenas para no cancelar la
 // escena que muestra la ventana. Sin motor no hay diagnósticos.
-func (s *CorreccionesService) diagnosticos(lenguaje diagrams.Lenguaje, documentoID string, revision int64, texto string) []diagrams.Diagnostico {
+func (s *CorreccionesService) diagnosticos(lenguaje diagrams.Lenguaje, sintaxis, documentoID string, revision int64, texto string) []diagrams.Diagnostico {
 	for _, m := range s.n.op.Motores {
 		if !slices.Contains(m.Capacidades().Lenguajes, lenguaje) {
 			continue
 		}
 		ctx, cancelar := context.WithTimeout(context.Background(), plazoDiagnosticosCorrecc)
 		defer cancelar()
-		r, err := m.Renderizar(ctx, diagrams.SolicitudEscena{DocumentoID: documentoID, Revision: revision, Lenguaje: lenguaje, Fuente: texto})
+		r, err := m.Renderizar(ctx, diagrams.SolicitudEscena{DocumentoID: documentoID, Revision: revision, Lenguaje: lenguaje, Sintaxis: sintaxis, Fuente: texto})
 		if err != nil {
 			return []diagrams.Diagnostico{diagrams.DesdeError(err, documentoID)}
 		}

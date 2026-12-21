@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"diagramas/internal/diagrams"
+	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/validation"
 )
@@ -177,5 +178,26 @@ func TestSecuenciasOperacionesPendientes(t *testing.T) {
 	_, err := NuevoEditorSecuencias().Proponer(t.Context(), fuente("participant A\n"), nil, OperacionGrafica{Tipo: "crear"})
 	if !validation.Es(err, CodigoNoAdmitida) {
 		t.Fatalf("crear: %v", err)
+	}
+}
+
+// 007 H-1: el editor de secuencias usa la sintaxis del tipo del documento, no la del contenido.
+func TestEditorSecuenciasUsaLaSintaxisDelTipo(t *testing.T) {
+	t.Parallel()
+	texto := "participant A\nparticipant B\nA -> B : pedir\n"
+	f := languages.Fuente{DocumentoID: "d", Revision: 1, Texto: texto}
+	e := NuevoEditorSecuencias()
+	f.Sintaxis = "diagrams"
+	delTipo, err := e.Fragmentos(t.Context(), f)
+	if err != nil || len(delTipo) == 0 {
+		t.Fatalf("diagrams: %+v %v", delTipo, err)
+	}
+	f.Sintaxis = "plantuml" // un .puml sin @startuml: el analizador de PlantUML lo rechaza, no se edita
+	if fr, err := e.Fragmentos(t.Context(), f); err != nil || len(fr) != 0 {
+		t.Fatalf("plantuml sin @startuml no debe editarse como Diagrams: %+v %v", fr, err)
+	}
+	f.Sintaxis = ""
+	if fr, _ := e.Fragmentos(t.Context(), f); len(fr) == 0 {
+		t.Fatal("sin tipo se detecta por el contenido")
 	}
 }

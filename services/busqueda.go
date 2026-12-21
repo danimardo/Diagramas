@@ -155,14 +155,14 @@ func lenguajeDeTipo(tipo string) diagrams.Lenguaje {
 
 func documentoAbierto(proyecto string, inst documents.Instantanea) search.Documento {
 	texto := inst.Texto
-	return search.Documento{Proyecto: proyecto, ID: inst.ID, Lenguaje: lenguajeDeTipo(inst.Tipo), Revision: inst.Revision,
+	return search.Documento{Proyecto: proyecto, ID: inst.ID, Lenguaje: lenguajeDeTipo(inst.Tipo), Sintaxis: diagrams.SintaxisDeTipo(inst.Tipo), Revision: inst.Revision,
 		Cargar: func(context.Context) (string, error) { return texto, nil }}
 }
 
 // documentoEnDisco lee un documento de proyecto que no está abierto. Solo lee
 // dentro del proyecto abierto y respeta el tope de la fuente.
 func documentoEnDisco(proyecto string, d documentoManifiesto, ruta string) search.Documento {
-	return search.Documento{Proyecto: proyecto, ID: d.id, Lenguaje: lenguajeDeTipo(d.tipo), Revision: -1,
+	return search.Documento{Proyecto: proyecto, ID: d.id, Lenguaje: lenguajeDeTipo(d.tipo), Sintaxis: diagrams.SintaxisDeTipo(d.tipo), Revision: -1,
 		Cargar: func(ctx context.Context) (string, error) {
 			if err := ctx.Err(); err != nil {
 				return "", err

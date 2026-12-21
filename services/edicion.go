@@ -377,7 +377,7 @@ func (a *almacenEdicion) Leer(id string) (editing.Documento, error) {
 	if err != nil {
 		return editing.Documento{}, err
 	}
-	return editing.Documento{ID: i.ID, Lenguaje: lenguajeDeTipo(i.Tipo), Revision: i.Revision, Texto: i.Texto,
+	return editing.Documento{ID: i.ID, Lenguaje: lenguajeDeTipo(i.Tipo), Sintaxis: diagrams.SintaxisDeTipo(i.Tipo), Revision: i.Revision, Texto: i.Texto,
 		SoloLectura: i.SoloLectura, EnConflicto: i.Estado == documents.EnConflicto}, nil
 }
 

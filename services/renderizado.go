@@ -186,7 +186,8 @@ func (s *RenderizadoService) Solicitar(x SolicitudEscenaDTO) (OperacionDTO, erro
 	if x.Revision == nil {
 		return OperacionDTO{}, validation.Nuevo(diagrams.CodigoRevisionDesconocida, nil)
 	}
-	if _, err := s.n.docs.Instantanea(x.DocumentoID); err != nil {
+	inst, err := s.n.docs.Instantanea(x.DocumentoID)
+	if err != nil {
 		if validation.Es(err, documents.CodigoNoEncontrado) {
 			return OperacionDTO{}, validation.Nuevo(diagrams.CodigoRevisionDesconocida, nil)
 		}
@@ -200,7 +201,7 @@ func (s *RenderizadoService) Solicitar(x SolicitudEscenaDTO) (OperacionDTO, erro
 	s.n.lenguajes[x.DocumentoID] = diagrams.Lenguaje(x.Lenguaje)
 	s.n.mu.Unlock()
 	id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{
-		DocumentoID: x.DocumentoID, Revision: vigente, Lenguaje: diagrams.Lenguaje(x.Lenguaje), Fuente: texto,
+		DocumentoID: x.DocumentoID, Revision: vigente, Lenguaje: diagrams.Lenguaje(x.Lenguaje), Sintaxis: diagrams.SintaxisDeTipo(inst.Tipo), Fuente: texto,
 		Opciones: diagrams.Opciones{Tema: x.Opciones.Tema, Detalle: x.Opciones.Detalle, VistaGuardadaID: x.Opciones.VistaGuardadaID},
 	})
 	return OperacionDTO{OperacionID: id}, err

@@ -93,12 +93,12 @@ func (p *motoresPerezosos) abrir() (*composicion.Motores, error) {
 	return p.m, p.err
 }
 
-func (p *motoresPerezosos) Escena(ctx context.Context, l diagrams.Lenguaje, fuente string) (diagrams.ResultadoEscena, error) {
+func (p *motoresPerezosos) Escena(ctx context.Context, l diagrams.Lenguaje, sintaxis, fuente string) (diagrams.ResultadoEscena, error) {
 	m, err := p.abrir()
 	if err != nil {
 		return diagrams.ResultadoEscena{}, err
 	}
-	return m.Escena(ctx, l, fuente)
+	return m.Escena(ctx, l, sintaxis, fuente)
 }
 
 func (p *motoresPerezosos) DBML(ctx context.Context, fuente string) (*dbml.Modelo, []diagrams.Diagnostico, error) {

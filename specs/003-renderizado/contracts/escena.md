@@ -24,6 +24,7 @@ type Motor interface {
 | `Resultado(operacionId)` | — | `ResultadoEscenaDTO` | `REN-OPERACION-DESCONOCIDA` |
 | `Cancelar(operacionId)` | — | — | — |
 
+- **Sintaxis por tipo (007 H-1).** La `SolicitudEscena` de Go lleva `Sintaxis` (`diagrams` o `plantuml`), que Go deriva del tipo del documento y no viaja en el DTO de la interfaz; vacía solo si no hay tipo. Cualquier otro valor se rechaza con `REN-SOLICITUD-NO-VALIDA` (campo `sintaxis`).
 - **Evento `escena:lista`** con `{documentoId, revision, operacionId}`. Es un aviso; la vista llama a `Resultado`.
 - **Orden y tardanza.** La vista aplica solo el resultado cuya revisión coincide con la suya. Go ya descarta los de revisiones superadas.
 - **Nota de implementación (T013, decidido por delegación).**

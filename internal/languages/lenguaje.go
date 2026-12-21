@@ -25,6 +25,9 @@ type Fuente struct {
 	DocumentoID string
 	Revision    int64
 	Texto       string
+	// Sintaxis es el dialecto que fija el tipo del documento cuando el lenguaje
+	// admite varios (secuencias: «diagrams» o «plantuml»). Vacía si no hay tipo.
+	Sintaxis string
 }
 
 // Simbolo es una definición o una referencia que publica un adaptador

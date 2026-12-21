@@ -59,6 +59,19 @@ func Lenguaje(ruta string) (diagrams.Lenguaje, bool) {
 	return l, ok
 }
 
+// Sintaxis es la que fija el tipo del documento de un archivo de secuencias
+// (007 H-1): «plantuml» para .puml y .plantuml, «diagrams» para .seq; vacía en
+// el resto de lenguajes.
+func Sintaxis(ruta string) string {
+	switch strings.ToLower(filepath.Ext(ruta)) {
+	case ".puml", ".plantuml":
+		return "plantuml"
+	case ".seq":
+		return "diagrams"
+	}
+	return ""
+}
+
 // Resultado es lo que se compara de un archivo del corpus.
 type Resultado struct {
 	Archivo      string          `json:"archivo"`

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"diagramas/internal/diagrams"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -129,6 +130,11 @@ func calcularHuellas(ctx context.Context, env Entorno, p par) (huellasSalida, bo
 	slices.Sort(claves)
 	var cfg strings.Builder
 	cfg.WriteString("formato=" + p.formato + "\n")
+	// La sintaxis de secuencias la fija el tipo: el mismo texto como .puml o como .seq
+	// da otra salida y no debe reutilizar la anterior (007 H-1).
+	if sx := diagrams.SintaxisDeTipo(p.doc.Tipo); sx != "" {
+		cfg.WriteString("sintaxis=" + sx + "\n")
+	}
 	for _, k := range claves {
 		cfg.WriteString(k + "=" + p.sol.Propiedades[k] + "\n")
 	}

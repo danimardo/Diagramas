@@ -1,6 +1,8 @@
 package services
 
 import (
+	"context"
+	"sync"
 	"testing"
 
 	"diagramas/internal/diagrams"
@@ -69,5 +71,46 @@ func TestConversionDesdeYHaciaDiagrams(t *testing.T) {
 	}
 	if texto, _ := e.n.docs.Texto(doc.ID); texto != fuenteDiagrams {
 		t.Fatalf("la fuente cambió: %q", texto)
+	}
+}
+
+// motorSintaxis anota la sintaxis que llega en cada solicitud de secuencias.
+type motorSintaxis struct {
+	mu     sync.Mutex
+	vistas []string
+}
+
+func (*motorSintaxis) Capacidades() diagrams.Capacidades {
+	return diagrams.Capacidades{Motor: diagrams.MotorInfo{Nombre: "sintaxis", Version: "1"}, Lenguajes: []diagrams.Lenguaje{diagrams.LenguajeSecuencias}}
+}
+
+func (m *motorSintaxis) Renderizar(_ context.Context, s diagrams.SolicitudEscena) (diagrams.ResultadoEscena, error) {
+	m.mu.Lock()
+	m.vistas = append(m.vistas, s.Sintaxis)
+	m.mu.Unlock()
+	return diagrams.ResultadoEscena{Escena: &diagrams.Escena{Estado: diagrams.Vigente}}, nil
+}
+
+// 007 H-1: el servicio de renderizado transmite la sintaxis que fija el tipo del documento.
+func TestRenderizadoTransmiteLaSintaxisDelTipo(t *testing.T) {
+	m := &motorSintaxis{}
+	e := nuevo002(t, m)
+	for tipo, quiero := range map[string]string{"plantuml": "plantuml", "diagrams": "diagrams"} {
+		doc, err := e.c.Documentos.Nuevo(NuevoDTO{Tipo: tipo})
+		if err != nil {
+			t.Fatal(err)
+		}
+		reemplazarTodo(t, e, doc, "A -> B : hola\n", "g"+tipo)
+		op, err := e.c.Renderizado.Solicitar(SolicitudEscenaDTO{DocumentoID: doc.ID, Revision: revision(1), Lenguaje: "secuencias"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		esperarEscena(t, e, op.OperacionID)
+		m.mu.Lock()
+		ultima := m.vistas[len(m.vistas)-1]
+		m.mu.Unlock()
+		if ultima != quiero {
+			t.Errorf("tipo %s: el motor recibió la sintaxis %q, quiero %q", tipo, ultima, quiero)
+		}
 	}
 }

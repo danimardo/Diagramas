@@ -51,7 +51,7 @@ func ejecutar(archivos []string, salida io.Writer) error {
 		if err != nil {
 			return err
 		}
-		r, err := motores.EscenaDe(context.Background(), fmt.Sprintf("doc-%d", i), forma.Revision, l, forma.Texto(ruta, fuente))
+		r, err := motores.EscenaDe(context.Background(), fmt.Sprintf("doc-%d", i), forma.Revision, l, forma.Sintaxis(ruta), forma.Texto(ruta, fuente))
 		if err != nil {
 			return fmt.Errorf("%s: %w", ruta, err)
 		}
