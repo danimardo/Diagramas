@@ -64,6 +64,11 @@ export const DocumentoRevision = "documento:revision";
 export const EscenaLista = "escena:lista";
 
 /**
+ * Name of the custom event "exportacion:progreso".
+ */
+export const ExportacionProgreso = "exportacion:progreso";
+
+/**
  * Name of the custom event "menu:accion".
  */
 export const MenuAccion = "menu:accion";

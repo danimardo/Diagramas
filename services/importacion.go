@@ -18,6 +18,7 @@ import (
 	"diagramas/internal/interchange/drawio"
 	"diagramas/internal/interchange/importar"
 	"diagramas/internal/interchange/sql"
+	"diagramas/internal/interchange/sql/dbmlcore"
 	"diagramas/internal/interchange/sql/sqlite"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/validation"
@@ -35,6 +36,7 @@ const (
 	vidaPropuesta       = 30 * time.Minute
 	maxPropuestas       = 8
 	tiempoExportarDDL   = 30 * time.Second
+	tiempoAnalizarSQL   = 2 * time.Minute
 )
 
 // AnalizarImportacionDTO: ruta absoluta elegida por la persona y dialecto
@@ -148,6 +150,7 @@ type propuestaGuardada struct {
 type ImportacionService struct {
 	n       *Nucleo
 	an      *dbml.Analizador
+	motor   *dbmlcore.Motor
 	version string
 
 	mu         sync.Mutex
@@ -159,7 +162,7 @@ type ImportacionService struct {
 func NuevoImportacion(d *Dependencias) *ImportacionService {
 	s := &ImportacionService{n: nucleo(d), propuestas: map[string]propuestaGuardada{}, ahora: time.Now}
 	if d != nil {
-		s.an, s.version = d.ModeloDBML, d.Version
+		s.an, s.motor, s.version = d.ModeloDBML, d.MotorSQL, d.Version
 	}
 	return s
 }
@@ -199,7 +202,13 @@ func (s *ImportacionService) Analizar(x AnalizarImportacionDTO) (ImportacionProp
 	if err != nil {
 		return ImportacionPropuestaDTO{}, err
 	}
-	p, err := importar.Analizar(filepath.Base(x.Ruta), datos, x.Dialecto)
+	var mo importar.Motores
+	if s.motor != nil && s.an != nil {
+		mo = importar.Motores{SQL: s.motor, DBML: s.an}
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), tiempoAnalizarSQL)
+	defer cancelar()
+	p, err := importar.AnalizarCon(ctx, filepath.Base(x.Ruta), datos, x.Dialecto, mo)
 	if err != nil {
 		return ImportacionPropuestaDTO{}, err
 	}
@@ -318,10 +327,19 @@ func escribirAtomico(ruta string, datos []byte) error {
 	return err
 }
 
-var emisoresDDL = map[sql.Dialecto]ddl.Emisor{sql.SQLite: sqlite.Emisor{}}
+// emisores devuelve los emisores disponibles: SQLite es propio y el resto
+// llega con el motor de @dbml/core.
+func (s *ImportacionService) emisores() map[sql.Dialecto]ddl.Emisor {
+	m := map[sql.Dialecto]ddl.Emisor{sql.SQLite: sqlite.Emisor{}}
+	if s.motor != nil {
+		for _, d := range []sql.Dialecto{sql.PostgreSQL, sql.SQLServer, sql.MySQL, sql.MariaDB} {
+			m[d] = s.motor.Emisor(d)
+		}
+	}
+	return m
+}
 
-// ExportarDDL escribe el SQL del documento DBML. Los emisores de
-// PostgreSQL, SQL Server y MySQL llegan con el motor JS (T020).
+// ExportarDDL escribe el SQL del documento DBML.
 func (s *ImportacionService) ExportarDDL(x ExportarDDLDTO) ([]AvisoDDLDTO, error) {
 	if !filepath.IsAbs(x.Ruta) {
 		return nil, rutaImportacion()
@@ -336,7 +354,8 @@ func (s *ImportacionService) ExportarDDL(x ExportarDDLDTO) ([]AvisoDDLDTO, error
 	if i.Tipo != "dbml" {
 		return nil, validation.Nuevo(documents.CodigoTipoNoAdmitido, nil)
 	}
-	if _, ok := emisoresDDL[sql.Dialecto(x.Dialecto)]; !ok {
+	emisores := s.emisores()
+	if _, ok := emisores[sql.Dialecto(x.Dialecto)]; !ok {
 		return nil, validation.Nuevo(ddl.CodigoDialectoNoAdmitido, map[string]string{"dialecto": ddl.Comentario(x.Dialecto)})
 	}
 	ctx, cancelar := context.WithTimeout(context.Background(), tiempoExportarDDL)
@@ -349,7 +368,7 @@ func (s *ImportacionService) ExportarDDL(x ExportarDDLDTO) ([]AvisoDDLDTO, error
 		return nil, validation.Nuevo("DBML-SINTAXIS", nil)
 	}
 	e, avisos := ddl.DesdeModelo(m)
-	texto, mas, err := ddl.Exportar(e, sql.Dialecto(x.Dialecto), ddl.Cabecera{Documento: i.Nombre, Version: s.version}, emisoresDDL)
+	texto, mas, err := ddl.Exportar(e, sql.Dialecto(x.Dialecto), ddl.Cabecera{Documento: i.Nombre, Version: s.version}, emisores)
 	if err != nil {
 		return nil, err
 	}

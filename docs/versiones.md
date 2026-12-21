@@ -21,7 +21,7 @@ El promotor eligió la opción A de la pregunta 17. Las versiones siguientes son
 | [svelte-check](https://github.com/sveltejs/language-tools/releases) | 4.8.1 | Comprobación del frontend |
 | Node.js | 24.22.2 | Herramientas de construcción |
 | npm | 11.19.1 | Dependencias del frontend |
-| [Rust](https://blog.rust-lang.org/releases/) | 1.100.1 | Compilador del auxiliar de exportación |
+| [Rust](https://blog.rust-lang.org/releases/) | 1.100.1 | Compilador del auxiliar de exportación. **Ya no se usa en 011** (decisión del 21-12-2026: pintor propio en Go) |
 
 CON-006 se mantiene. La interfaz empaquetada usa recursos locales sin SvelteKit, SSR, Server Actions ni servidor Node.
 
@@ -51,9 +51,9 @@ Las versiones de esta tabla corresponden a las opciones elegidas. Probarlas ante
 | 007 | PlantUML 1.2026.10 como referencia opcional | Solo secuencias. Adaptador Go sin Java y motor oficial local opcional en SANDBOX. |
 | 008 | bpmn-moddle 10.4.0 | XML BPMN y editor propio. Conservar también la sintaxis textual original. |
 | 009 | mermaid 13.0.0 | Distribución estándar. Validar fuentes y carga de módulos sin conexión. |
-| 011 | svg2pdf 0.13.0, resvg 0.45.1, usvg 0.45.1 e image 0.25.10 | Auxiliar Rust empaquetado, invocado desde Go por entrada y salida estándar. PDF vectorial, PNG, JPEG y WebP sin pérdida para este último. |
-| 011 | github.com/tdewolff/canvas v0.0.0-20261216130104-4a6c3b3d28c0 (candidata; sin etiquetas publicadas) | **No incorporada. Pendiente del promotor (T002).** Piloto T001 del 20-12-2026: cumple técnicamente en PDF y SVG, pero su paquete raíz arrastra `benoitkugler/textprocessing` (LGPL-2.1), `srwiley/scanx` (sin licencia), fuentes Latin Modern (GUST) y `modernc.org/knuth` (licencia de Knuth). La regla delegada obliga a detenerse ante una licencia dudosa. El auxiliar Rust de la fila anterior sigue siendo la opción aprobada. Detalle en [research.md R-007](../specs/011-intercambio/research.md). |
-| 011 | Inter 4 (@fontsource/inter 5.3.2) y JetBrains Mono (@fontsource/jetbrains-mono 5.3.1), subconjunto latino WOFF2 | OFL-1.1. Copiados en `internal/export/fuentes/` con su licencia para incrustarlos en las exportaciones (DS-003). Decidido por delegación (20-12-2026). |
+| 011 | ~~svg2pdf 0.13.0, resvg 0.45.1, usvg 0.45.1 e image 0.25.10~~ | **Sustituido el 21-12-2026** por el pintor propio de la fila siguiente. Ya no hay auxiliar Rust en 011 ni Cargo.lock que inventariar por esta funcionalidad. |
+| 011 | golang.org/x/image v0.45.0 (`vector`, `font/sfnt`, `webp` en pruebas) | BSD-3-Clause. **Pintor propio en Go** con escritores de SVG y PDF e incrustación de TrueType: decisión del promotor del 21-12-2026 (T002 y T027), que descarta github.com/tdewolff/canvas (candidata v0.0.0-20261216130104-4a6c3b3d28c0) por la LGPL-2.1 de `benoitkugler/textprocessing`, `srwiley/scanx` sin licencia, las fuentes GUST y la licencia de Knuth de su grafo transitivo. Sin dependencias nuevas: ya estaba en `go.mod`. Detalle en [research.md R-007 y R-008](../specs/011-intercambio/research.md). |
+| 011 | Inter 4 (@fontsource/inter 5.3.2) y JetBrains Mono (@fontsource/jetbrains-mono 5.3.1), subconjunto latino, convertido de WOFF2 a TrueType | OFL-1.1. Guardados en `internal/export/fuentes/` (`.ttf`, sin cambios de glifos, conversión con fontTools) con su licencia para incrustarlos en las exportaciones (DS-003); `x/image` no lee WOFF2. `OS/2.fsType` = 0 en las tres. Decidido por delegación (20-12-2026 y 21-12-2026). |
 | 011 | golang.org/x/image v0.45.0 | BSD-3-Clause (`LICENSE` del módulo). Decodificador de referencia `webp` para las pruebas de conformidad del codificador WebP sin pérdida propio (D-011-2, T006). Ya estaba en el grafo de módulos como indirecta; pasa a directa sin cambiar de versión. Decidido por delegación (20-12-2026). |
 | 013 | github.com/zalando/go-keyring v0.2.9 | Almacén seguro opcional. Si falta, solicitar la contraseña sin persistirla. |
 
@@ -90,7 +90,7 @@ Por decisión del promotor del 19-12-2026 ([TST-005](../Historias.md#cambio-005-
 
 - En 001, comprobar Wails y CLI con la misma versión, generación de bindings, versión compatible de @wailsio/runtime, integración Tailwind, complementos de CodeMirror y herramientas de calidad. Fijar dependencias directas y transitivas con los manifiestos y archivos de bloqueo de cada ecosistema.
 - En 003 y 012, comparar los motores JavaScript con las mismas entradas y medir fidelidad, memoria y duración. El uso de Node.js en construcción no decide el resultado del piloto.
-- En 011, validar fuentes, transparencia, cancelación, fallos del auxiliar y paridad de exportación entre escritorio y CLI. Incluir Cargo.lock y dependencias Rust en el inventario de distribución.
+- En 011, validar fuentes, transparencia, cancelación y paridad de exportación entre escritorio y CLI. Sin auxiliar Rust desde el 21-12-2026.
 - En 013 y 016, comprobar en cada destino los requisitos externos, licencias y vulnerabilidades. Aplicar [pruebas](../TESTING.md) y [controles de calidad](governance/quality-gates.md).
 
 ## Entorno observado el 18-12-2026

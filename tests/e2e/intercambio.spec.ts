@@ -1,0 +1,173 @@
+// 011 T023 · UI-TEST-053 a UI-TEST-058 contra la server build con el Go real.
+// Son pruebas de navegador: los diálogos nativos del sistema no existen en la
+// server build y se sustituyen por la ruta escrita (como en 002).
+import { expect, test, type Page } from "@playwright/test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { abrir, datos, fijarSistema } from "./ayuda";
+import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto } from "./proyectos/ayuda";
+
+// Generar PDF, PNG y SVG con la máquina cargada supera los 30 s por omisión.
+test.setTimeout(90_000);
+
+test.afterEach(async ({ page }) => {
+  fijarSistema({});
+  // Un diálogo abierto por una prueba fallida taparía el cierre de los documentos.
+  for (let i = 0; i < 3 && (await page.getByRole("dialog").count()) > 0; i++) await page.keyboard.press("Escape");
+  await cerrarTodo(page);
+});
+
+let n = 0;
+function carpetaSalida(): string {
+  const c = join(datos(), "salidas", `s${Date.now()}-${n++}`);
+  mkdirSync(c, { recursive: true });
+  return c.replace(/\\/g, "/");
+}
+
+async function abrirProyecto(page: Page, nombre: string, texto?: string) {
+  const p = copiaProyecto(nombre);
+  if (texto !== undefined) writeFileSync(p.documento, texto);
+  await abrir(page);
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, nombre, { escritura: true });
+  await abrirDocumento(page, nombre);
+  await expect(page.getByRole("textbox", { name: /^Texto de / })).toBeVisible();
+  return p;
+}
+
+const grande = Array.from({ length: 90 }, (_, i) => `Table t${i} {\n  id integer [pk]\n  nombre varchar\n  detalle varchar\n}\n`).join("\n");
+
+test("UI-TEST-053: PNG del documento activo en tres pasos desde Ctrl+E, a 2x", async ({ page }) => {
+  await abrirProyecto(page, "ExpPng");
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e"); // paso 1
+  const d = page.getByRole("dialog", { name: "Exportar" });
+  await expect(d).toBeVisible();
+  await expect(d.getByRole("radio", { name: "PNG" })).toBeChecked();
+  await expect(d.getByLabel("Escala de la imagen")).toHaveValue("2");
+  await d.getByLabel("Carpeta de destino").fill(salida); // paso 2
+  await d.getByRole("button", { name: "Exportar", exact: true }).click(); // paso 3
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
+  const png = join(salida, "modelos", "ventas.png");
+  expect(existsSync(png)).toBe(true);
+  const b = readFileSync(png);
+  expect(b.subarray(0, 4).toString("latin1")).toBe("\x89PNG");
+  // 2x: el ancho en píxeles es el doble de la escena más el margen.
+  expect(b.readUInt32BE(16)).toBeGreaterThan(300);
+});
+
+test("UI-TEST-054: con el gráfico roto los formatos gráficos se deshabilitan con motivo y el consolidado incompleto pide confirmación", async ({ page }) => {
+  await abrirProyecto(page, "ExpRoto", "Table {\n");
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  const d = page.getByRole("dialog", { name: "Exportar" });
+  await expect(d.getByText(/Los formatos gráficos no están disponibles/)).toBeVisible({ timeout: 15_000 });
+  for (const f of ["PNG", "SVG", "PDF", "Draw.io"]) await expect(d.getByRole("radio", { name: f })).toBeDisabled();
+  await d.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
+  await pub.getByLabel("Carpeta de destino").fill(salida);
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  await expect(pub.getByText(/1 gráficos no se pueden producir/)).toBeVisible();
+  const generar = pub.getByRole("button", { name: "Generar" });
+  await expect(generar).toBeDisabled();
+  await pub.getByLabel("Generar de todos modos (incompleto)").check({ force: true });
+  await generar.click();
+  await expect(pub.getByText(/Incompleto/)).toBeVisible({ timeout: 60_000 });
+  expect(existsSync(join(salida, "ExpRoto.pdf"))).toBe(true);
+});
+
+test("UI-TEST-055: un diagrama grande en A4 con ajuste avisa del texto, ofrece mosaico y muestra las páginas antes de generar", async ({ page }) => {
+  await abrirProyecto(page, "ExpGrande", grande);
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
+  await pub.getByLabel("Carpeta de destino").fill(salida);
+  await pub.getByLabel("Composición").selectOption("ajuste");
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  await expect(pub.getByText(/El texto quedará en .* pt, por debajo del mínimo de 10 pt/)).toBeVisible({ timeout: 60_000 });
+  await expect(pub.getByRole("status").filter({ hasText: /^\d+ páginas$/ })).toBeVisible();
+  await expect(pub.getByRole("button", { name: "Generar" })).toBeEnabled();
+  await pub.getByRole("button", { name: "Usar mosaico" }).click();
+  await expect(pub.getByLabel("Composición")).toHaveValue("mosaico");
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  const paginas = pub.getByRole("status").filter({ hasText: /^\d+ páginas$/ });
+  await expect(paginas).toBeVisible({ timeout: 60_000 });
+  expect(Number.parseInt((await paginas.textContent()) ?? "0", 10)).toBeGreaterThan(1);
+  expect(existsSync(join(salida, "ExpGrande.pdf"))).toBe(false); // nada se escribe antes de generar
+});
+
+test("UI-TEST-056: un documento excluido por el perfil aparece marcado y no se puede seleccionar", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpPerfil");
+  const perfiles = join(p.carpeta, "perfiles");
+  mkdirSync(perfiles, { recursive: true });
+  writeFileSync(
+    join(perfiles, "publico.json"),
+    JSON.stringify({
+      formato: "diagramas.perfil",
+      version: 1,
+      nombre: "publico",
+      seleccion: { manual: [] },
+      exclusiones: { documentos: ["modelos/ventas.dbml"], fuente: true },
+      salida: { formatos: ["pdf"] },
+    }),
+  );
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  await expect(pub.getByLabel("Perfil").locator("option", { hasText: "publico" })).toHaveCount(1);
+  await pub.getByLabel("Perfil").selectOption("publico");
+  const casilla = pub.getByLabel("modelos/ventas.dbml");
+  await expect(casilla).toBeDisabled();
+  await expect(casilla).not.toBeChecked();
+  await expect(pub.getByText("Excluido por el perfil")).toBeVisible();
+  await expect(pub.getByLabel("Incluir la fuente de los documentos")).toBeDisabled();
+  await expect(pub.getByText("Elige al menos un documento para generar.")).toBeVisible();
+});
+
+test("UI-TEST-057: un SQL ambiguo pregunta el dialecto, los errores salen en su línea y cancelar no crea nada", async ({ page }) => {
+  await abrirProyecto(page, "ImpSql");
+  const sql = join(datos(), "salidas", `amb-${Date.now()}.sql`);
+  mkdirSync(join(datos(), "salidas"), { recursive: true });
+  writeFileSync(sql, "CREATE TABLE clientes (id int, nombre varchar(40), PRIMARY KEY (id));\nCREATE TABLE roto (id int,, );\n");
+  const pestanas = await page.getByRole("tab").count();
+  await page.getByRole("navigation", { name: "Barra de actividades" }).getByRole("button", { name: "Importar" }).click();
+  const d = page.getByRole("dialog", { name: "Importar" });
+  await d.getByLabel("Archivo .drawio, .xml o .sql").fill(sql.replace(/\\/g, "/"));
+  await d.getByRole("button", { name: "Revisar", exact: true }).click();
+  await expect(d.getByText("El SQL puede ser de varios dialectos. Elige el que corresponde:")).toBeVisible({ timeout: 60_000 });
+  await d.getByLabel("Dialecto del SQL").selectOption({ index: 0 });
+  await d.getByRole("button", { name: "Revisar con este dialecto" }).click();
+  await expect(d.getByText("Línea 2")).toBeVisible({ timeout: 60_000 });
+  await expect(d.getByRole("checkbox", { name: /clientes/ })).toBeChecked();
+  await d.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(d).toBeHidden();
+  expect(await page.getByRole("tab").count()).toBe(pestanas);
+});
+
+test("UI-TEST-058: con el editor en oscuro la exportación sale en claro salvo que se elija otro tema", async ({ page }) => {
+  fijarSistema({ tema: "oscuro" });
+  await abrirProyecto(page, "ExpTema");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  const d = page.getByRole("dialog", { name: "Exportar" });
+  await d.getByRole("radio", { name: "SVG" }).check({ force: true });
+  await expect(d.getByLabel("Tema de exportación")).toHaveValue("claro");
+  await d.getByLabel("Carpeta de destino").fill(salida);
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
+  const claro = readFileSync(join(salida, "modelos", "ventas.svg"), "utf8");
+  expect(claro).toContain("#f8fafc");
+  expect(claro).not.toContain("#1e293b");
+  await d.getByLabel("Tema de exportación").selectOption("oscuro");
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  const sobrescribir = d.getByLabel("Sustituir los archivos que ya existen");
+  await expect(sobrescribir).toBeVisible();
+  await sobrescribir.check({ force: true });
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
+  expect(readFileSync(join(salida, "modelos", "ventas.svg"), "utf8")).toContain("#1e293b");
+});

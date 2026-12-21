@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"diagramas/internal/editing"
+	"diagramas/internal/interchange/sql/dbmlcore"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/layout"
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
@@ -65,6 +67,12 @@ type Dependencias struct {
 	// ModeloDBML analiza fuentes DBML para ModeloService (006). Nil deja el
 	// servicio sin modelo: responde REN-LENGUAJE-NO-ADMITIDO.
 	ModeloDBML *dbml.Analizador
+	// MotorSQL analiza y emite SQL de PostgreSQL, SQL Server y MySQL con
+	// @dbml/core (011). Nil deja solo SQLite y Draw.io.
+	MotorSQL *dbmlcore.Motor
+	// Mermaid da su SVG propio a las exportaciones (011 T011). Nil exporta
+	// Mermaid desde su escena.
+	Mermaid *mermaid.Analizador
 	// Edicion registra los editores de 006 a 009 para EdicionService (010).
 	// Nil deja el servicio sin editores: ninguna operación se admite.
 	Edicion *editing.Registro
@@ -146,18 +154,20 @@ type Conjunto struct {
 	Avisos            *AvisosService
 	// Rendimiento: modo de rendimiento de 017.
 	Rendimiento *RendimientoService
+	// Exportacion: PDF, imágenes, HTML y Markdown de 011.
+	Exportacion *ExportacionService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d), NuevoRendimiento(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d), NuevoRendimiento(d), NuevoExportacion(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos, c.Rendimiento}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos, c.Rendimiento, c.Exportacion}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).

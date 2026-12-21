@@ -216,53 +216,9 @@ func predeterminado(d ddl.Predeterminado) (string, bool) {
 			return "FALSE", true
 		}
 	case "expression":
-		if expresionSegura(d.Valor) {
+		if ddl.ExpresionSegura(d.Valor) {
 			return "(" + d.Valor + ")", true
 		}
 	}
 	return "", false
-}
-
-// expresionSegura admite solo nombres, números, cadenas, paréntesis
-// equilibrados, comas, puntos y operadores; nunca «;», comentarios ni
-// comillas sin cerrar. Lo demás se avisa y no se escribe.
-func expresionSegura(s string) bool {
-	if strings.TrimSpace(s) == "" || len(s) > 1024 {
-		return false
-	}
-	nivel := 0
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case c == '\'':
-			j := i + 1
-			for ; j < len(s); j++ {
-				if s[j] == '\'' {
-					if j+1 < len(s) && s[j+1] == '\'' {
-						j++
-						continue
-					}
-					break
-				}
-			}
-			if j >= len(s) {
-				return false
-			}
-			i = j
-		case c == '(':
-			nivel++
-		case c == ')':
-			nivel--
-			if nivel < 0 {
-				return false
-			}
-		case c == '-' && i+1 < len(s) && s[i+1] == '-', c == '/' && i+1 < len(s) && s[i+1] == '*':
-			return false
-		case c == '_' || c == ' ' || c == ',' || c == '.' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z':
-		case strings.IndexByte("+-*/%<>=!|&", c) >= 0:
-		default:
-			return false
-		}
-	}
-	return nivel == 0
 }

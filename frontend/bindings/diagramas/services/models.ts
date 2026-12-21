@@ -257,6 +257,14 @@ export interface BorrarExclusionDTO {
 }
 
 /**
+ * BorrarPerfilDTO borra un perfil por nombre.
+ */
+export interface BorrarPerfilDTO {
+    "proyectoId": string;
+    "nombre": string;
+}
+
+/**
  * BorrarReglaDTO identifica una regla.
  */
 export interface BorrarReglaDTO {
@@ -525,6 +533,28 @@ export interface ConfigurarMotorDTO {
 }
 
 /**
+ * ConfirmacionesDTO son las autorizaciones de la persona.
+ */
+export interface ConfirmacionesDTO {
+    /**
+     * PermitirParcial autoriza escribir un consolidado con secciones de
+     * error y salidas con texto ilegible (RF-033, RF-040).
+     */
+    "permitirParcial"?: boolean;
+
+    /**
+     * Estricto: cualquier omisión o aviso de legibilidad es un fallo y el
+     * destino anterior se conserva.
+     */
+    "estricto"?: boolean;
+
+    /**
+     * Sobrescribir autoriza sustituir los destinos que ya existen.
+     */
+    "sobrescribir"?: boolean;
+}
+
+/**
  * ConfirmarImportacionDTO: sin Seleccion se toman los preseleccionados.
  * Destino queda reservado: el documento nuevo nace sin ruta, como en la
  * conversión de 007, y se guarda con Guardar como.
@@ -728,6 +758,16 @@ export interface DiferenciasVistaDTO {
 }
 
 /**
+ * DinamicaPerfilDTO es la selección dinámica de un perfil.
+ */
+export interface DinamicaPerfilDTO {
+    "carpetas"?: string[] | null;
+    "nombres"?: string[] | null;
+    "tipos"?: string[] | null;
+    "etiquetas"?: string[] | null;
+}
+
+/**
  * DocumentoDTO es la salida de Abrir y Nuevo.
  */
 export interface DocumentoDTO {
@@ -844,6 +884,32 @@ export interface EntradaHistorialDTO {
     "actual": boolean;
     "deshecha": boolean;
     "disponible": boolean;
+}
+
+/**
+ * EntradaPlanDTO es una salida del plan.
+ */
+export interface EntradaPlanDTO {
+    "documento": string;
+    "nombre": string;
+    "formato": string;
+    "destino": string;
+
+    /**
+     * Paginas de los formatos paginados; 0 en el resto.
+     */
+    "paginas": number;
+
+    /**
+     * Existe: el destino ya existe y no se sustituirá sin confirmar.
+     */
+    "existe": boolean;
+
+    /**
+     * Error es un código si la salida ya no es posible (documento sin
+     * gráfico o imagen por encima del tope).
+     */
+    "error"?: string;
 }
 
 /**
@@ -1020,6 +1086,14 @@ export interface ExportarDDLDTO {
 }
 
 /**
+ * ExportarDTO ejecuta un plan.
+ */
+export interface ExportarDTO {
+    "planId": string;
+    "confirmaciones": ConfirmacionesDTO;
+}
+
+/**
  * ExportarDrawioDTO pide el Draw.io de la escena vigente de un documento.
  */
 export interface ExportarDrawioDTO {
@@ -1107,6 +1181,14 @@ export interface GuardadoConexionDTO {
 export interface GuardarComoDTO {
     "documentoId": string;
     "destino": string;
+}
+
+/**
+ * GuardarPerfilDTO guarda un perfil en el proyecto.
+ */
+export interface GuardarPerfilDTO {
+    "proyectoId": string;
+    "perfil": PerfilExportacionDTO;
 }
 
 /**
@@ -1331,6 +1413,26 @@ export interface OpcionesEscenaDTO {
 }
 
 /**
+ * OpcionesExportacionDTO son los parámetros de salida compartidos por el
+ * plan y la previsualización. Vacío toma el valor por omisión (claro, A4,
+ * modo automático).
+ */
+export interface OpcionesExportacionDTO {
+    "plantilla"?: string;
+    "tema"?: string;
+    "pagina"?: string;
+    "orientacion"?: string;
+    "modo"?: string;
+    "escala"?: number | null;
+    "umbralTexto"?: number | null;
+
+    /**
+     * EscalaImagen de PNG, JPEG y WebP; vacío es 2x (RF-041).
+     */
+    "escalaImagen"?: number | null;
+}
+
+/**
  * OperacionBloqueadaDTO es una acción deshabilitada con su motivo.
  */
 export interface OperacionBloqueadaDTO {
@@ -1354,6 +1456,14 @@ export interface OperacionGraficaDTO {
     "revision": number;
     "elementoId"?: string;
     "parametros"?: { [_ in string]?: string } | null;
+}
+
+/**
+ * PaginaPrevisualizadaDTO lleva el PNG en base64.
+ */
+export interface PaginaPrevisualizadaDTO {
+    "png": string;
+    "paginas": number;
 }
 
 /**
@@ -1391,6 +1501,24 @@ export interface PendienteDTO {
     "creada": string;
     "elementos": ElementoRecuperacionDTO[] | null;
     "opciones": string[] | null;
+}
+
+/**
+ * PerfilExportacionDTO refleja el perfil del proyecto (data-model.md).
+ */
+export interface PerfilExportacionDTO {
+    "nombre": string;
+    "manual"?: string[] | null;
+    "dinamica"?: DinamicaPerfilDTO | null;
+    "excluidos"?: string[] | null;
+    "fuente"?: boolean | null;
+    "sql"?: boolean;
+    "formatos"?: string[] | null;
+    "plantilla"?: string;
+    "tema"?: string;
+    "pagina"?: string;
+    "escala"?: number | null;
+    "umbralTexto"?: number | null;
 }
 
 /**
@@ -1432,6 +1560,32 @@ export interface PestanaSesionDTO {
     "documentoId": string;
     "activa"?: boolean;
     "vista": string;
+}
+
+/**
+ * PlanExportacionDTO se calcula antes de escribir nada (RF-025, RF-040).
+ */
+export interface PlanExportacionDTO {
+    "planId": string;
+    "entradas": EntradaPlanDTO[] | null;
+    "avisos": IncidenciaImportacionDTO[] | null;
+
+    /**
+     * Incompletos son los documentos cuyo gráfico no se pudo producir: un
+     * consolidado los sustituye por una sección de error y pide confirmación.
+     */
+    "incompletos": string[] | null;
+    "caduca": string;
+}
+
+/**
+ * PlantillaDTO describe una plantilla incluida.
+ */
+export interface PlantillaDTO {
+    "id": string;
+    "nombre": string;
+    "primario": string;
+    "acento": string;
 }
 
 /**
@@ -1483,6 +1637,17 @@ export interface PrevisualizacionDTO {
 }
 
 /**
+ * PrevisualizarDTO pide la imagen de una página.
+ */
+export interface PrevisualizarDTO {
+    "proyectoId": string;
+    "documentoId": string;
+    "pagina": number;
+    "ancho": number;
+    "opciones": OpcionesExportacionDTO;
+}
+
+/**
  * ProgramacionEstadoDTO es el estado y las próximas ejecuciones.
  */
 export interface ProgramacionEstadoDTO {
@@ -1504,6 +1669,17 @@ export interface ProgramarDTO {
     "zona"?: string;
     "alAbrir"?: boolean;
     "produccion"?: boolean;
+}
+
+/**
+ * ProgresoExportacionDTO es la carga de exportacion:progreso.
+ */
+export interface ProgresoExportacionDTO {
+    "tareaId": string;
+    "hechas": number;
+    "total": number;
+    "terminada": boolean;
+    "resultados": ResultadoExportacionDTO[] | null;
 }
 
 /**
@@ -1902,6 +2078,19 @@ export interface ResultadoEscenaDTO {
 }
 
 /**
+ * ResultadoExportacionDTO es un resultado con los estados de RF-118.
+ */
+export interface ResultadoExportacionDTO {
+    "documento": string;
+    "formato": string;
+    "destino": string;
+    "estado": string;
+    "motivo"?: string;
+    "omisiones": string[] | null;
+    "avisos": string[] | null;
+}
+
+/**
  * ResultadoGrupoDTO informa de un grupo aplicado, omitido, fallido o revertido.
  */
 export interface ResultadoGrupoDTO {
@@ -1998,6 +2187,29 @@ export interface SolicitudEscenaDTO {
 }
 
 /**
+ * SolicitudExportacionDTO pide un plan. Perfil aporta Documentos, Formatos y
+ * opciones cuando van vacíos; los parámetros ordinarios nunca pueden pedir lo
+ * que el perfil excluye.
+ */
+export interface SolicitudExportacionDTO {
+    "proyectoId": string;
+    "perfil"?: string;
+    "documentos"?: string[] | null;
+    "formatos"?: string[] | null;
+    "consolidado"?: boolean;
+    "titulo"?: string;
+    "descripcion"?: string;
+
+    /**
+     * Destino: carpeta absoluta elegida en el diálogo nativo.
+     */
+    "destino": string;
+    "incluirFuente"?: boolean;
+    "incluirSql"?: boolean;
+    "opciones": OpcionesExportacionDTO;
+}
+
+/**
  * SugerenciaDTO es una relación sugerida con su motivo y su estado.
  */
 export interface SugerenciaDTO {
@@ -2016,6 +2228,13 @@ export interface TablaDetalleDTO {
     "nota"?: string;
     "columnas": ColumnaDetalleDTO[] | null;
     "indices": IndiceDetalleDTO[] | null;
+}
+
+/**
+ * TareaExportacionDTO identifica la tarea en marcha.
+ */
+export interface TareaExportacionDTO {
+    "tareaId": string;
 }
 
 /**

@@ -7,7 +7,7 @@ Documentos: [investigación](research.md), [modelo de datos](data-model.md), [co
 ## Resumen
 
 011 exporta e importa:
-- un pintor único en Go dibuja PDF, PNG, JPEG, WebP y SVG desde la escena, igual en el escritorio y en la CLI;
+- un pintor único y propio en Go (sobre `golang.org/x/image`, sin tdewolff/canvas ni auxiliar Rust) dibuja PDF, PNG, JPEG, WebP y SVG desde la escena, igual en el escritorio y en la CLI;
 - consolidados, plantillas, paginación con umbral de legibilidad y perfiles con exclusiones prioritarias;
 - importación y exportación de Draw.io con revisión de pérdidas;
 - importación de SQL por sentencias sin ejecutar nada y exportación de DDL por dialecto.
@@ -16,7 +16,7 @@ Documentos: [investigación](research.md), [modelo de datos](data-model.md), [co
 
 **Lenguaje y versión**: Go 1.27.5 y TypeScript con Svelte.
 
-**Dependencias principales**: tdewolff/canvas, nueva y pendiente (D-011-1); @dbml/core 13.1.1, ya aprobado; la revisión XML de 008; el modelo de 006.
+**Dependencias principales**: `golang.org/x/image` (BSD-3, ya en `go.mod`) para el pintor propio (D-011-1, decisión del promotor del 21-12-2026); @dbml/core 13.1.1, ya aprobado; la revisión XML de 008; el modelo de 006.
 
 **Almacenamiento**: perfiles en el proyecto; salidas con escritura en temporal y renombrado.
 
@@ -70,9 +70,9 @@ Autor: Claude Code. Revisor: pendiente. Base: `main` sobre 0c0c731.
 | Punto | Evidencia |
 |---|---|
 | Trazabilidad | OBJ-006 → OUT-007; OBJ-005 → OUT-005. |
-| Fuentes | Context7: @dbml/core (formatos de importación y exportación) y tdewolff/canvas (escritores). |
+| Fuentes | Context7: @dbml/core (formatos de importación y exportación) y x/image (`vector`, `font/sfnt`); tdewolff/canvas descartado el 21-12-2026 (R-007, R-008). |
 | Dueño del estado | Perfiles: el proyecto. Plan de exportación: en memoria, caduca si cambia una revisión. |
-| Dependencias nuevas | tdewolff/canvas (D-011-1) y un codificador WebP si se elige la opción B de D-011-2. |
+| Dependencias nuevas | Ninguna: `golang.org/x/image` ya estaba en `go.mod` (D-011-1 resuelta el 21-12-2026 con el pintor propio; D-011-2 opción A). |
 | Impacto | 012 llama a los mismos casos de uso. 014 y 015 reutilizan el divisor de sentencias y el DDL. |
 
 **Dictamen**: aprobado por el promotor el 19-12-2026. D-011-1 (tras piloto), D-011-2 (opción A) y D-011-3 aprobadas con la recomendación. Queda la revisión independiente de solo lectura del análisis global.
@@ -81,7 +81,7 @@ Autor: Claude Code. Revisor: pendiente. Base: `main` sobre 0c0c731.
 
 | ID | Decisión | Recomendación |
 |---|---|---|
-| D-011-1 | Pintor en Go sobre tdewolff/canvas | Sí, tras un piloto con la licencia y la fidelidad comprobadas |
+| D-011-1 | Pintor propio en Go sobre `golang.org/x/image` | **Resuelta el 21-12-2026:** sin tdewolff/canvas por sus licencias transitivas (R-007, R-008) |
 | D-011-2 | WebP sin pérdida | A: codificador propio limitado al modo sin pérdida |
 | D-011-3 | Dialectos de DDL | PostgreSQL, SQL Server y MySQL con @dbml/core; MariaDB como MySQL; SQLite con analizador y emisor propios y limitados |
 

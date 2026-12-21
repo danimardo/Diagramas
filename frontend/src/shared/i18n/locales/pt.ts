@@ -10,6 +10,7 @@ import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
 import { distribucion } from "./distribucion";
+import { intercambio } from "./intercambio";
 
 export const pt = {
   ...espacio.pt,
@@ -21,6 +22,7 @@ export const pt = {
   ...mermaid.pt,
   ...menu.pt,
   ...distribucion.pt,
+  ...intercambio.pt,
   ...editor.pt,
   ...diagnosticos.pt,
   "app.titulo": "Diagramas",

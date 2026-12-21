@@ -106,8 +106,7 @@ tasks:
   licencias:
     summary: Genera sin red el inventario de licencias de terceros (016, T016, D-016-2) en internal/licenses/generados (terceros.json, que el binario incrusta para «Acerca de», y AVISOS-DE-TERCEROS.txt, que acompaña a NOTICE en el paquete). Lee `go list -deps` (GOOS=windows) y los package-lock de frontend/ y motores/js/ con sus node_modules.
     deps: [motores:js]
-    sources: ["go.mod", "go.sum", "frontend/package-lock.json", "motores/js/package-lock.json", "internal/licenses/**/*.go"]
-    generates: ["internal/licenses/generados/terceros.json", "internal/licenses/generados/AVISOS-DE-TERCEROS.txt"]
+    # Sin sources: un import nuevo cambia el grafo sin tocar go.mod ni los bloqueos.
     cmds:
       - go run ./internal/licenses/generar
 
