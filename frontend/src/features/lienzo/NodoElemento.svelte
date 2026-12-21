@@ -47,8 +47,9 @@
   data-nivel={nivel}
   data-fijado={d.fijado ? "1" : undefined}
   aria-label={nombre}
-  style:background={d.contenedor ? "transparent" : d.estilo.relleno}
-  style:border-color={d.estilo.borde}
+  style:background={d.contenedor ? undefined : d.estilo.relleno}
+  style:border-color={d.contenedor ? undefined : d.estilo.borde}
+  style:--contenedor-borde={d.contenedor ? d.estilo.borde : undefined}
   style:border-width={d.estilo.grosor ? `${d.estilo.grosor}px` : undefined}
   style:color={d.estilo.texto}
 >
@@ -109,8 +110,17 @@
     stroke-width: 1px;
     z-index: -1;
   }
+  /* Contorno discontinuo con degradados: `border-style: dashed` en un carril de miles de píxeles traza miles de guiones por cuadro (017). */
   .nodo--contenedor {
-    border-style: dashed;
+    --guion: repeating-linear-gradient(90deg, var(--contenedor-borde, var(--border)) 0 6px, transparent 6px 10px);
+    --guion-v: repeating-linear-gradient(0deg, var(--contenedor-borde, var(--border)) 0 6px, transparent 6px 10px);
+    border-color: transparent;
+    background-color: transparent;
+    background-image: var(--guion), var(--guion), var(--guion-v), var(--guion-v);
+    background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+    background-position: 0 0, 0 100%, 0 0, 100% 0;
+    background-repeat: no-repeat;
+    background-origin: border-box;
   }
   .nodo--previa {
     border-style: dashed;

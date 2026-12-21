@@ -18,6 +18,7 @@
 // se citan por archivo; si cambia la versión, revisar esta función.
 import { Compiler, DEFAULT_ENTRY, MemoryProjectLayout } from "@dbml/parse";
 import "./indices-dbml.js";
+import "./claves-dbml.js";
 import Database from "../node_modules/@dbml/core/lib/model_structure/database.mjs";
 import { CompilerDiagnostics } from "../node_modules/@dbml/core/lib/parse/error.mjs";
 
