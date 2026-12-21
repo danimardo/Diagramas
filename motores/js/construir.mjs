@@ -16,7 +16,7 @@ const { build } = await import(pathToFileURL(frontend.resolve("rolldown")).href)
 const destino = join(raiz, "internal", "engines", "js", "paquetes", "generados");
 mkdirSync(destino, { recursive: true });
 
-for (const nombre of ["dbml", "bpmn", "mermaid"]) {
+for (const nombre of ["dbml", "bpmn", "mermaid", "distribucion"]) {
   const ruta = join(destino, `${nombre}.js`);
   await build({
     input: join(aqui, "entradas", `${nombre}.js`),

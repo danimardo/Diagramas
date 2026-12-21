@@ -1,0 +1,163 @@
+<script lang="ts">
+  // 005 · Pinta el árbol de paneles de la Disposicion (RF-017). Cada panel
+  // recibe sus vistas por snippets; el separador se mueve con el puntero o con
+  // las flechas cuando tiene el foco.
+  import type { Snippet } from "svelte";
+  import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import AreaDividida from "./AreaDividida.svelte";
+  import type { Disposicion, Nodo, VistaId } from "./disposicion.svelte";
+
+  interface Props {
+    disposicion: Disposicion;
+    nodo: Nodo;
+    vistas: Record<VistaId, Snippet>;
+    /** Nombre accesible de cada vista. */
+    nombres: Record<VistaId, string>;
+    /** Vistas sin contenido que mostrar: su panel se pliega sin desmontar el resto (el editor no debe recrearse). */
+    ocultas?: readonly VistaId[];
+  }
+  let { disposicion, nodo, vistas, nombres, ocultas = [] }: Props = $props();
+  const oculto = (n: Nodo): boolean => (n.tipo === "panel" ? n.vistas.every((v) => ocultas.includes(v)) : oculto(n.a) && oculto(n.b));
+  const t = usarTraductor().t;
+  let caja = $state<HTMLElement>();
+
+  function alMover(e: PointerEvent) {
+    if (nodo.tipo !== "division" || !caja) return;
+    const r = caja.getBoundingClientRect();
+    const f = nodo.direccion === "horizontal" ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+    disposicion.ajustarRatio(nodo.id, f);
+  }
+  function alTeclear(e: KeyboardEvent) {
+    if (nodo.tipo !== "division") return;
+    const mas = nodo.direccion === "horizontal" ? "ArrowRight" : "ArrowDown";
+    const menos = nodo.direccion === "horizontal" ? "ArrowLeft" : "ArrowUp";
+    if (e.key === mas) {
+      e.preventDefault();
+      disposicion.ajustarRatio(nodo.id, nodo.ratio + 0.05);
+    } else if (e.key === menos) {
+      e.preventDefault();
+      disposicion.ajustarRatio(nodo.id, nodo.ratio - 0.05);
+    }
+  }
+</script>
+
+{#if nodo.tipo === "panel"}
+  {@const p = nodo}
+  <div class="panel" data-panel={p.id} data-vistas={p.vistas.join(",")} data-enfocado={disposicion.enfocado === p.id ? "1" : undefined} onfocusin={() => (disposicion.enfocado = p.id)}>
+    {#if p.vistas.length > 1}
+      <div class="panel__pestanas" role="tablist" aria-label={t("paneles.vistas")}>
+        {#each p.vistas as v (v)}
+          <button type="button" role="tab" aria-selected={p.activa === v} class="panel__pestana" onclick={() => disposicion.activar(p.id, v)}>{nombres[v]}</button>
+        {/each}
+      </div>
+    {/if}
+    <div class="panel__cuerpo" role="region" aria-label={nombres[p.activa]} data-vista={p.activa}>
+      {@render vistas[p.activa]()}
+    </div>
+  </div>
+{:else}
+  <div
+    class="division"
+    class:division--v={nodo.direccion === "vertical"}
+    class:division--solo-a={oculto(nodo.b)}
+    class:division--solo-b={oculto(nodo.a)}
+    bind:this={caja}
+    style:--ratio={nodo.ratio}
+  >
+    <div class="division__a"><AreaDividida {disposicion} nodo={nodo.a} {vistas} {nombres} {ocultas} /></div>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div
+      class="division__sep"
+      hidden={oculto(nodo.a) || oculto(nodo.b)}
+      role="separator"
+      tabindex="0"
+      aria-orientation={nodo.direccion === "horizontal" ? "vertical" : "horizontal"}
+      aria-valuenow={Math.round(nodo.ratio * 100)}
+      aria-valuemin={10}
+      aria-valuemax={90}
+      aria-label={t("paneles.separador")}
+      onkeydown={alTeclear}
+      onpointerdown={(e) => {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        (e.currentTarget as HTMLElement).onpointermove = alMover;
+      }}
+      onpointerup={(e) => {
+        (e.currentTarget as HTMLElement).onpointermove = null;
+        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+      }}
+    ></div>
+    <div class="division__b"><AreaDividida {disposicion} nodo={nodo.b} {vistas} {nombres} {ocultas} /></div>
+  </div>
+{/if}
+
+<style>
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  .panel__pestanas {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel__pestana {
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .panel__pestana[aria-selected="true"] {
+    color: var(--text-primary);
+    box-shadow: inset 0 -2px var(--focus);
+  }
+  .panel__cuerpo {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+  }
+  .division {
+    display: grid;
+    grid-template-columns: calc(var(--ratio) * 100% - var(--space-1) / 2) var(--space-1) 1fr;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .division--v {
+    grid-template-columns: none;
+    grid-template-rows: calc(var(--ratio) * 100% - var(--space-1) / 2) var(--space-1) 1fr;
+  }
+  .division--solo-a {
+    grid-template-columns: 1fr 0 0;
+  }
+  .division--solo-b {
+    grid-template-columns: 0 0 1fr;
+  }
+  .division--v.division--solo-a {
+    grid-template-columns: none;
+    grid-template-rows: 1fr 0 0;
+  }
+  .division--v.division--solo-b {
+    grid-template-columns: none;
+    grid-template-rows: 0 0 1fr;
+  }
+  .division__a,
+  .division__b {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .division__sep {
+    background: var(--border);
+    cursor: col-resize;
+  }
+  .division--v > .division__sep {
+    cursor: row-resize;
+  }
+  .division__sep:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+  }
+</style>

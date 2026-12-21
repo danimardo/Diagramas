@@ -97,8 +97,8 @@ tasks:
   motores:js:
     summary: Construye los paquetes JS de producción (motores/js) en internal/engines/js/paquetes/generados, que Go incrusta (006, R-006). Necesita frontend/node_modules para rolldown.
     dir: motores/js
-    sources: ["entradas/**/*", "construir.mjs", "package-lock.json", "../../internal/languages/mermaid/fuentes/*.json"]
-    generates: ["../../internal/engines/js/paquetes/generados/dbml.js", "../../internal/engines/js/paquetes/generados/bpmn.js", "../../internal/engines/js/paquetes/generados/mermaid.js"]
+    sources: ["entradas/**/*", "construir.mjs", "package-lock.json", "../../internal/languages/mermaid/fuentes/*.json", "../../frontend/package-lock.json"]
+    generates: ["../../internal/engines/js/paquetes/generados/dbml.js", "../../internal/engines/js/paquetes/generados/bpmn.js", "../../internal/engines/js/paquetes/generados/mermaid.js", "../../internal/engines/js/paquetes/generados/distribucion.js"]
     cmds:
       - npm ci --no-audit --no-fund
       - node construir.mjs
@@ -201,9 +201,9 @@ tasks:
       - task: test:licencias
       - task: verify:paquete
 
-  piloto:dibujo:
-    summary: Piloto HALL-005 (005 T002), desechable. Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/. No forma parte de ninguna puerta.
-    dir: tests/piloto-dibujo
+  rendimiento:fps:
+    summary: Banco HALL-005 (005 T016). Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/ y la máquina en reposo. No forma parte de ninguna puerta.
+    dir: tests/rendimiento/fps
     cmds:
       - node construir.mjs
       - node medir.mjs

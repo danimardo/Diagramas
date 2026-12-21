@@ -17,6 +17,8 @@ export async function abrir(page: Page): Promise<void> {
 }
 
 export async function abrirPreferencias(page: Page): Promise<void> {
+  // Tras recargar, el atajo se perdería si la ventana aún no está montada.
+  await expect(page.locator("[data-region='UI-REG-002']")).toBeVisible();
   await page.keyboard.press("Control+Comma");
   await expect(page.getByRole("searchbox")).toBeFocused();
 }

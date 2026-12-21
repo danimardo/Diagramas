@@ -45,23 +45,23 @@ description: "Tareas de 005 Lienzo, estilos y distribución"
 
 ### Distribución (RF-107)
 
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/layout/layout_test.go` las pruebas de distribución con una escena de cruces conocida:
+- [x] T006 [P] [US1] Escribir en rojo en `internal/layout/layout_test.go` las pruebas de distribución con una escena de cruces conocida:
   - en modo inteligente, los elementos fijados no se mueven y el desplazamiento medio es menor;
   - las coordenadas externas a la selección no cambian (CA-LIENZO-01);
   - `SolicitudDistribucion.modo` según `data-model.md`.
-- [ ] T007 [US1] Implementar `internal/layout/` con dagre y elkjs en el anfitrión JS de 003 (D-005-1) y los modos manual, automático e inteligente, hasta pasar T006.
+- [x] T007 [US1] Implementar `internal/layout/` con dagre y elkjs en el anfitrión JS de 003 (D-005-1) y los modos manual, automático e inteligente, hasta pasar T006.
 
 ### Complemento visual (RF-043, RF-044)
 
-- [ ] T008 [P] [US1] Escribir en rojo en `services/complemento_test.go` la prueba de integración que aplica estilos y posiciones y compara la fuente byte a byte (CA-043). Debe incluir `ComplementoVisual.revisionVisual` con el historial compartido y `origen=lienzo`.
-- [ ] T009 [US1] Implementar `services/complemento.go` (`AplicarCambiosVisuales`) y `services/distribucion.go` (`DistribucionService`). La reorganización completa crea una versión y se deshace en un paso (CA-107). Deben pasar T008.
+- [x] T008 [P] [US1] Escribir en rojo en `services/complemento_test.go` la prueba de integración que aplica estilos y posiciones y compara la fuente byte a byte (CA-043). Debe incluir `ComplementoVisual.revisionVisual` con el historial compartido y `origen=lienzo`.
+- [x] T009 [US1] Implementar `services/complemento.go` (`AplicarCambiosVisuales`) y `services/distribucion.go` (`DistribucionService`). La reorganización completa crea una versión y se deshace en un paso (CA-107). Deben pasar T008.
 
 ### Lienzo e interfaz (RF-017, RF-105)
 
-- [ ] T010 [US1] Implementar en `frontend/src/features/lienzo/` el dibujo con el motor de T003, la selección, la cuadrícula, el minimapa y la señal estática con movimiento reducido (PAR-018).
-- [ ] T011 [P] [US1] Implementar la sección Estilo del inspector (UI-DEC-010), con el origen de cada valor y la acción de quitar el ajuste, en `frontend/src/features/inspector/`.
+- [x] T010 [US1] Implementar en `frontend/src/features/lienzo/` el dibujo con el motor de T003, la selección, la cuadrícula, el minimapa y la señal estática con movimiento reducido (PAR-018).
+- [x] T011 [P] [US1] Implementar la sección Estilo del inspector (UI-DEC-010), con el origen de cada valor y la acción de quitar el ajuste, en `frontend/src/features/inspector/`.
 - [ ] T012 [P] [US1] Implementar en `frontend/src/features/paneles/` las divisiones, el movimiento de pestañas entre paneles y ventanas, maximizar y restaurar, y las distribuciones guardadas.
-- [ ] T013 [P] [US1] Implementar la vista estructurada en `frontend/src/features/estructura/`, operable por teclado y con extremos y cardinalidad legibles por Narrador (RF-105).
+- [x] T013 [P] [US1] Implementar la vista estructurada en `frontend/src/features/estructura/`, operable por teclado y con extremos y cardinalidad legibles por Narrador (RF-105).
 - [ ] T014 [US1] Escribir y pasar UI-TEST-029 a UI-TEST-034 y el escenario 5 en `tests/e2e/lienzo.spec.ts`.
 
 ---
@@ -95,5 +95,5 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T017 Antes de T004: generar `frontend/src/design-system/tokens.json` con los colores de lienzo de cada tema desde los tokens CSS y embeberlo en `internal/styles`; prueba de coincidencia en `tests/tokens/` (R1-23).
-- [ ] T018 Antes de T009: prueba en rojo de superficie y contrato de `DistribucionService` en `services/distribucion_test.go` (R1-20).
+- [x] T017 Antes de T004: generar `frontend/src/design-system/tokens.json` con los colores de lienzo de cada tema desde los tokens CSS y embeberlo en `internal/styles`; prueba de coincidencia en `tests/tokens/` (R1-23).
+- [x] T018 Antes de T009: prueba en rojo de superficie y contrato de `DistribucionService` en `services/distribucion_test.go` (R1-20).

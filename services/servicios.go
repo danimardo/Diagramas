@@ -13,6 +13,7 @@ import (
 	"diagramas/internal/editing"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/layout"
 	"diagramas/internal/logging"
 	"diagramas/internal/menu"
 	"diagramas/internal/policy"
@@ -93,6 +94,14 @@ type Dependencias struct {
 	onceReglas sync.Once
 	reglas     *activacionReglas
 
+	// Distribuidor calcula la distribución automática e inteligente (005).
+	// Nil: DistribucionService responde REN-MOTOR-FALLO.
+	Distribuidor layout.Distribuidor
+	// visual es el estado del complemento visual compartido por
+	// ComplementoService y DistribucionService (005).
+	onceVisual sync.Once
+	visual     *almacenVisual
+
 	// Conexiones de 013: biblioteca, credenciales de sesión y conectores.
 	Conexiones *DependenciasConexiones
 }
@@ -127,18 +136,21 @@ type Conjunto struct {
 	Diagnostico   *DiagnosticoService
 	// Importacion: Draw.io, SQL y DDL de 011.
 	Importacion *ImportacionService
+	// 005: complemento visual, estilos y distribución.
+	Complemento  *ComplementoService
+	Distribucion *DistribucionService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
