@@ -23,6 +23,7 @@ import (
 	"diagramas/internal/editing"
 	"diagramas/internal/engines/js"
 	"diagramas/internal/instance"
+	"diagramas/internal/interchange/sql/dbmlcore"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/bpmn"
 	"diagramas/internal/languages/dbml"
@@ -163,6 +164,10 @@ func ejecutar() error {
 	d.Edicion = editing.NuevoRegistro() // 010: editores de las matrices de 006 a 009
 	motores, an, err := registrarLenguajes(anfitrion, d.Lenguajes, d.Edicion)
 	d.ModeloDBML = an
+	// 011: SQL de PostgreSQL, SQL Server y MySQL con @dbml/core (carga perezosa).
+	if m, errSQL := dbmlcore.Nuevo(anfitrion); errSQL == nil {
+		d.MotorSQL = m
+	}
 	if err != nil {
 		reg.Registrar(dbml.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	}

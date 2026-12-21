@@ -5,7 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+
+	"diagramas/internal/engines/js"
+	"diagramas/internal/interchange/sql/dbmlcore"
 
 	"diagramas/internal/interchange/ddl"
 	"diagramas/internal/interchange/importar"
@@ -24,9 +28,34 @@ func corpusIntercambio(t *testing.T, partes ...string) string {
 	return r
 }
 
+var motorSQLCompartido struct {
+	once sync.Once
+	m    *dbmlcore.Motor
+	err  error
+}
+
+// motorSQL comparte un anfitrión Node entre las pruebas: cargar @dbml/core
+// cuesta más de un segundo.
+func motorSQL(t *testing.T) *dbmlcore.Motor {
+	t.Helper()
+	analizadorDBML(t) // salta si DIAGRAMAS_PRUEBAS_SIN_NODE=1
+	motorSQLCompartido.once.Do(func() {
+		node, err := js.Localizar(js.Opciones{BuscarEnPATH: true})
+		if err != nil {
+			motorSQLCompartido.err = err
+			return
+		}
+		motorSQLCompartido.m, motorSQLCompartido.err = dbmlcore.Nuevo(js.Nuevo(js.Opciones{Node: node}))
+	})
+	if motorSQLCompartido.err != nil {
+		t.Fatal(motorSQLCompartido.err)
+	}
+	return motorSQLCompartido.m
+}
+
 func servicioImportacion(t *testing.T, e *entorno002) *ImportacionService {
 	t.Helper()
-	return NuevoImportacion(&Dependencias{Nucleo: e.n, ModeloDBML: analizadorDBML(t)})
+	return NuevoImportacion(&Dependencias{Nucleo: e.n, ModeloDBML: analizadorDBML(t), MotorSQL: motorSQL(t)})
 }
 
 func TestImportacionPropuestaSinEfectosYConfirmar(t *testing.T) {
@@ -135,9 +164,19 @@ func TestExportarDDLYDrawio(t *testing.T) {
 		t.Errorf("DDL:\n%s", b)
 	}
 	_ = avisos
-	// Un dialecto aún sin emisor conserva el destino anterior.
-	if _, err := s.ExportarDDL(ExportarDDLDTO{DocumentoID: doc.ID, Dialecto: "postgres", Ruta: destino}); !validation.Es(err, ddl.CodigoDialectoNoAdmitido) {
-		t.Errorf("postgres: %v", err)
+	// PostgreSQL, SQL Server y MySQL salen de @dbml/core (T020).
+	for _, d := range []string{"postgres", "mssql", "mysql", "mariadb"} {
+		pg := filepath.Join(dir, d+".sql")
+		if _, err := s.ExportarDDL(ExportarDDLDTO{DocumentoID: doc.ID, Dialecto: d, Ruta: pg}); err != nil {
+			t.Fatalf("%s: %v", d, err)
+		}
+		if sal, _ := os.ReadFile(pg); !strings.Contains(string(sal), "CREATE TABLE") || !strings.Contains(strings.ToUpper(string(sal)), "FOREIGN KEY") {
+			t.Errorf("%s:\n%s", d, sal)
+		}
+	}
+	// Un dialecto desconocido conserva el destino anterior.
+	if _, err := s.ExportarDDL(ExportarDDLDTO{DocumentoID: doc.ID, Dialecto: "oracle", Ruta: destino}); !validation.Es(err, ddl.CodigoDialectoNoAdmitido) {
+		t.Errorf("oracle: %v", err)
 	}
 	if b2, _ := os.ReadFile(destino); string(b2) != string(b) {
 		t.Error("el fallo cambió el destino")
@@ -178,5 +217,27 @@ func TestExportarDrawioConEscena(t *testing.T) {
 	b, _ := os.ReadFile(ruta)
 	if !strings.Contains(string(b), "<mxfile") || len(perdidas) == 0 {
 		t.Errorf("drawio %q, pérdidas %v", b, perdidas)
+	}
+}
+
+// T018: el SQL de PostgreSQL, SQL Server y MySQL se analiza por sentencia y
+// nada se ejecuta; la propuesta no crea nada hasta confirmar.
+func TestAnalizarSQLNoSQLiteConDBMLCore(t *testing.T) {
+	e := nuevo002(t)
+	s := servicioImportacion(t, e)
+	for _, n := range []string{"postgres.sql", "mssql.sql", "mysql.sql"} {
+		p, err := s.Analizar(AnalizarImportacionDTO{Ruta: corpusIntercambio(t, "sql", n)})
+		if err != nil {
+			t.Fatalf("%s: %v", n, err)
+		}
+		tablas := 0
+		for _, o := range p.Objetos {
+			if o.Tipo == "tabla" {
+				tablas++
+			}
+		}
+		if tablas != 2 || len(p.Errores) == 0 {
+			t.Errorf("%s: tablas %d, errores %d", n, tablas, len(p.Errores))
+		}
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"diagramas/internal/editing"
+	"diagramas/internal/interchange/sql/dbmlcore"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/logging"
@@ -64,6 +65,9 @@ type Dependencias struct {
 	// ModeloDBML analiza fuentes DBML para ModeloService (006). Nil deja el
 	// servicio sin modelo: responde REN-LENGUAJE-NO-ADMITIDO.
 	ModeloDBML *dbml.Analizador
+	// MotorSQL analiza y emite SQL de PostgreSQL, SQL Server y MySQL con
+	// @dbml/core (011). Nil deja solo SQLite y Draw.io.
+	MotorSQL *dbmlcore.Motor
 	// Edicion registra los editores de 006 a 009 para EdicionService (010).
 	// Nil deja el servicio sin editores: ninguna operación se admite.
 	Edicion *editing.Registro
