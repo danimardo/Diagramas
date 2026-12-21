@@ -2,26 +2,72 @@
 
 Versión 1 · 013 · [Modelo de datos](../data-model.md) · [Consultas admitidas](consultas.md)
 
+Actualizado el 20-12-2026 para describir lo implementado en `services/conexiones.go` (decisiones D-EJ-09 a D-EJ-14 de [ejecución](../ejecucion.md)). Propagación delegada por el promotor, pendiente de su revisión.
+
 ## Interfaz de motor
 
 ```text
 type Conector interface {
-    Motor() string
-    Probar(ctx, Conexion, Secreto) (InfoServidor, *Fallo)
-    LeerCatalogo(ctx, Conexion, Secreto, Filtro) (Catalogo, *Fallo)   // solo consultas de consultas.md
+    Motor() Motor
+    Probar(ctx, Conexion, *Secreto) (InfoServidor, *Fallo)
+    LeerCatalogo(ctx, Conexion, *Secreto, Filtro) (Catalogo, *Fallo)   // solo consultas de consultas.md
 }
 ```
+
+- `Conexion` no contiene secretos; el secreto viaja aparte en `*Secreto`, que no se imprime y se borra tras usarlo.
+- El único punto de ejecución es `connectors.Consultar(ctx, consultor, IDConsulta, args…)`: recibe un identificador del conjunto fijo, nunca texto SQL. Una prueba estática por AST lo comprueba.
+- `Fallo` lleva la clase de RF-123, el código del controlador y parámetros sin secretos. Su código estable es `CON-<CLASE>`.
 
 ## ConexionesService
 
 | Método | Salida | Errores |
 |---|---|---|
-| `Listar(ambito)`, `Guardar(conexion)` y `Borrar(id)` | `ConexionDTO`; guardar cambios sensibles devuelve `autorizacionInvalidada` | `CON-NO-VALIDA`, `CON-SALIDA-PRODUCCION-SIN-CONFIRMAR` |
-| `Categorias()` y `GuardarCategoria(c)` | — | `CON-CLASE-INMUTABLE` |
-| `Probar(id)` | `InfoServidorDTO` | Clases de RF-123 como códigos `CON-<CLASE>` |
-| `Credenciales(id, secreto, guardar)` | — | `CRED-ALMACEN-NO-DISPONIBLE` (queda solo en la sesión) |
-| `Olvidar(id)` | — | — |
-| `Autorizar(proyectoId, id, horarios, zona)` y `Suspender(…)` | `AutorizacionDTO` con las tres próximas ejecuciones | — |
-| `Actividad(filtro)` | `LecturaCatalogoDTO[]` | — |
+| `Listar(ambito, proyectoId)` | `ConexionDTO[]`. `ambito`: `global`, `proyecto` (las del proyecto indicado) o vacío (todas las disponibles para el proyecto). Sin biblioteca devuelve una lista vacía | — |
+| `Guardar(conexion)` | `GuardadoConexionDTO`: `conexion` y `autorizacionInvalidada` (proyectos cuya autorización invalidó un cambio sensible) | `CON-NO-VALIDA` (con `campo`), `CON-SALIDA-PRODUCCION-SIN-CONFIRMAR`, `CON-SOLO-LECTURA`, `CON-INTERNO` |
+| `Borrar(id)` | Retira también el secreto de sesión y el del llavero | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE`, `CON-SOLO-LECTURA` |
+| `Categorias()` | `CategoriaDTO[]` | — |
+| `GuardarCategoria(c)` | Sin `id` crea la categoría con su clase; con `id` la personaliza | `CON-CLASE-INMUTABLE`, `CON-NO-ENCONTRADA`, `CON-NO-VALIDA` |
+| `Probar(id)` | `InfoServidorDTO` | `CON-NO-ENCONTRADA`, `CON-PEDIR-CREDENCIALES`, `CON-DESTINO-CAMBIADO` y las clases de RF-123 como `CON-<CLASE>` |
+| `Credenciales(id, secreto, guardar)` | Da el secreto para la sesión y, con `guardar`, lo guarda en el llavero. Dar la credencial confirma el destino actual (CA-CONEX-08a) | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE` (queda solo en la sesión) |
+| `Olvidar(id)` | Borra el secreto de sesión | — |
+| `Autorizar(proyectoId, id, horarios, zona)` | `AutorizacionDTO` | `CON-NO-VALIDA` (`zona`, `horarios`, `proyectoId`), `CON-NO-ENCONTRADA` |
+| `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339 | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
+| `Actividad(filtro)` | `LecturaCatalogoDTO[]` de la conexión de `filtro.conexionId` | `CON-INTERNO` |
 
-Eventos: `conexion:estado` (ciclo de fallo y suspensión) y `conexion:aviso` (falta de credenciales, sin diálogo).
+### DTO
+
+- **`ConexionDTO`**: `id`, `nombre`, `ambito`, `proyectoId`, `motor`, `parametros` (sin secretos), `categoriaId`, `carpeta`, `etiquetas`, `favorita`, `credencialRef`, `conectarS`, `catalogoS` y `confirmarSalida`.
+  - `credencialRef` es de solo lectura: la fija `Credenciales` y `Guardar` ignora el valor recibido.
+  - `confirmarSalida` lleva el identificador de la conexión para confirmar que sale de una categoría de producción (RF-124).
+  - Los campos desconocidos se rechazan (VAL-002).
+- **`AutorizacionDTO`**: `proyectoId`, `conexionId`, `horarios`, `zona` (IANA; vacía al autorizar significa la del equipo), `aceptadaEn` (UTC), `suspendidaHasta?`, `vigente`, `motivo?` (`sin-autorizacion`, `huella-cambiada`, `suspendida` o `no-encontrada`) y `proximas`. `proximas` va vacío hasta que el planificador de 014 aporte el cálculo de horarios (UI-DEC-017 pide las tres próximas ejecuciones).
+- **`LecturaCatalogoDTO`**: `id`, `conexionId`, `proyectos`, `origen`, `inicio`, `fin`, `resultado`, `claseFallo?` y `partesNoLeidas` (LOG-004), sin credenciales, cadenas de conexión ni datos.
+
+### Códigos
+
+| Código | Significado |
+|---|---|
+| `CON-NO-VALIDA` | Entrada rechazada; `campo` indica cuál. Un parámetro prohibido o una opción no admitida llegan como `campo=parametros` |
+| `CON-NO-ENCONTRADA` | Conexión, categoría o autorización inexistente |
+| `CON-SALIDA-PRODUCCION-SIN-CONFIRMAR` | Sacar una conexión de producción sin `confirmarSalida` |
+| `CON-CLASE-INMUTABLE` | Intento de cambiar la clase de una categoría |
+| `CON-PEDIR-CREDENCIALES` | Acción de la persona sin credenciales disponibles: la interfaz las pide |
+| `CON-SIN-CREDENCIALES` | Comprobación automática sin credenciales: se omite y se avisa sin diálogo (RF-CRED-06) |
+| `CON-DESTINO-CAMBIADO` | La credencial se consintió para otro destino (A-16): hay que volver a darla |
+| `CON-SIN-AUTORIZACION` | Comprobación automática en producción sin autorización vigente; lleva `motivo` |
+| `CON-SOLO-LECTURA` | La biblioteca local se abrió en solo lectura |
+| `CON-INTERNO` | Fallo interno sin detalle de usuario |
+| `CRED-ALMACEN-NO-DISPONIBLE` | El llavero rechazó la operación |
+| `CON-<CLASE>` | Fallo de RF-123 al conectar o leer (`codigo` del controlador y parámetros sin secretos) |
+
+Código de registro: `CON-BIBLIOTECA-ILEGIBLE` (error, campo `motivo`) cuando la base de conexiones no se puede abrir; la aplicación sigue sin conexiones.
+
+Eventos: `conexion:estado` (`conexionId`, `resultado`, `claseFallo?`: ciclo de fallo y suspensión) y `conexion:aviso` (`conexionId`, `proyectoId?`, `codigo`: falta de credenciales, sin diálogo).
+
+## Composición del planificador
+
+No son bindings. Funciones del paquete `services` para que la composición arme `scheduling.Opciones`:
+
+- `ElegibleConexiones(d)`: autorización vigente en producción y credenciales disponibles para las automáticas; sin credenciales emite `conexion:aviso`. Las manuales no dependen de la autorización.
+- `EjecutorConexiones(d)`: lee el catálogo con las credenciales de la sesión o del llavero.
+- `RegistrarConexiones(d)`: guarda cada lectura en el registro de actividad y emite `conexion:estado`.

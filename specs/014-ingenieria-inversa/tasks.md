@@ -24,11 +24,11 @@ description: "Tareas de 014 Ingeniería inversa"
 ## Fase 1: Base de la funcionalidad
 
 - [ ] T001 [P] Crear catálogos sintéticos con todos los tipos de objeto, permisos parciales y versiones sucesivas en `tests/fixtures/catalogos/`.
-- [ ] T002 Escribir en rojo en `internal/schema/diff/diff_test.go` las pruebas del motor de diferencias:
+- [x] T002 Escribir en rojo en `internal/schema/diff/diff_test.go` las pruebas del motor de diferencias:
   - altas, cambios y bajas por identificador;
   - renombrados propuestos con confianza (`Diferencia.tipo` y `Diferencia.confianza` de `data-model.md`);
   - una parte no leída nunca produce bajas (RF-ACL-064).
-- [ ] T003 Implementar `internal/schema/diff/` hasta pasar T002. Lo reutiliza 015.
+- [x] T003 Implementar `internal/schema/diff/` hasta pasar T002. Lo reutiliza 015.
 
 ---
 
