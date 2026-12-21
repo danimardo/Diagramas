@@ -272,9 +272,26 @@ func TestTiempoMaximo(t *testing.T) {
 // El tiempo máximo cuenta solo la ejecución: lanzar Node y cargar el
 // paquete tienen su propio plazo, así que un tiempo máximo menor que el
 // arranque no hace fallar una función instantánea.
+// La carga del paquete tarda 400 ms, el doble del límite de ejecución: si el
+// arranque contara, el eco fallaría siempre. El eco tiene 200 ms de margen, así
+// que la prueba no depende de la carga del equipo (antes, 20 ms sin carga lenta).
 func TestTiempoMaximoNoCuentaElArranque(t *testing.T) {
-	a := nuevoDePrueba(t, Opciones{TiempoMaximo: 20 * time.Millisecond})
-	ejecutarEco(t, a)
+	a := nuevoDePrueba(t, Opciones{TiempoMaximo: 200 * time.Millisecond})
+	const cargaLenta = `const fin = Date.now() + 400; while (Date.now() < fin) {} globalThis.eco = (e) => ({ recibido: e });`
+	if err := a.Registrar("cargalenta", cargaLenta); err != nil {
+		t.Fatal(err)
+	}
+	inicio := time.Now()
+	got, err := a.Ejecutar(t.Context(), "cargalenta", "eco", []byte(`{"n":1}`))
+	if err != nil {
+		t.Fatalf("eco tras una carga lenta: %v", err)
+	}
+	if d := time.Since(inicio); d < 400*time.Millisecond {
+		t.Fatalf("la carga duró %v: no superó el límite de ejecución y la prueba no demuestra nada", d)
+	}
+	if string(got) != `{"recibido":{"n":1}}` {
+		t.Fatalf("eco = %s", got)
+	}
 }
 
 func TestTopeDeMemoria(t *testing.T) {
