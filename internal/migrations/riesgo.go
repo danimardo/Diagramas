@@ -95,7 +95,7 @@ func familiaTipo(base string) string {
 
 func parametrosTipo(s string) []int {
 	var r []int
-	for _, p := range strings.Split(s, ",") {
+	for p := range strings.SplitSeq(s, ",") {
 		n, err := strconv.Atoi(strings.TrimSpace(p))
 		if err != nil {
 			return nil

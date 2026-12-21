@@ -236,7 +236,7 @@ func versionCoincide(texto, version string) bool {
 		return e1 == nil && e2 == nil && e3 == nil && v >= lo && v <= hi
 	}
 	for _, p := range strings.FieldsFunc(texto, func(r rune) bool { return r == ';' || r == ',' }) {
-		for _, q := range strings.Split(p, " y ") {
+		for q := range strings.SplitSeq(p, " y ") {
 			q = strings.TrimSpace(q)
 			if q != "" && (version == q || strings.HasPrefix(version, q+".")) {
 				return true

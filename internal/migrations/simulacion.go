@@ -207,7 +207,7 @@ func aplicarSim(m *Modelo, o Operacion) *ErrorSim {
 	case OpBorrarTabla:
 		for _, x := range m.Tablas {
 			for _, f := range x.Foraneas {
-				if f.RefEsquema == d.Esquema && f.RefTabla == d.Tabla && !(x.Esquema == d.Esquema && x.Nombre == d.Tabla) {
+				if f.RefEsquema == d.Esquema && f.RefTabla == d.Tabla && (x.Esquema != d.Esquema || x.Nombre != d.Tabla) {
 					return errSim(o, CodigoSimTablaReferida, "tabla", d.Tabla, "desde", x.Nombre)
 				}
 			}

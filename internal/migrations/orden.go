@@ -1,6 +1,7 @@
 package migrations
 
 import (
+	"diagramas/internal/migrations/emit"
 	"errors"
 	"fmt"
 	"slices"
@@ -12,7 +13,7 @@ var ErrOperacionNoValida = errors.New("operación no válida")
 
 // TipoClaveDiferida es el tipo de la operación que el orden añade para crear
 // una clave foránea después de las tablas de un ciclo.
-const TipoClaveDiferida = "crear-clave-foranea"
+const TipoClaveDiferida = emit.CrearForanea
 
 // Dependencia de una operación respecto de otra del mismo conjunto. Una
 // dependencia a un identificador que no está en el conjunto se da por

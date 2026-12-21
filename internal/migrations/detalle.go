@@ -1,24 +1,26 @@
 package migrations
 
+import "diagramas/internal/migrations/emit"
+
 // Tipos de operación que conoce el generador.
 const (
-	OpCrearTabla       = "crear-tabla"
-	OpBorrarTabla      = "borrar-tabla"
-	OpRenombrarTabla   = "renombrar-tabla"
-	OpAnadirColumna    = "anadir-columna"
-	OpBorrarColumna    = "borrar-columna"
-	OpRenombrarColumna = "renombrar-columna"
-	OpCambiarTipo      = "cambiar-tipo"
-	OpCambiarNulidad   = "cambiar-nulidad"
-	OpCambiarPredeterm = "cambiar-predeterminado"
-	OpCrearIndice      = "crear-indice"
-	OpBorrarIndice     = "borrar-indice"
-	OpCrearUnica       = "crear-unica"
-	OpBorrarUnica      = "borrar-unica"
-	OpCrearClavePrim   = "crear-clave-primaria"
-	OpBorrarClavePrim  = "borrar-clave-primaria"
+	OpCrearTabla       = emit.CrearTabla
+	OpBorrarTabla      = emit.BorrarTabla
+	OpRenombrarTabla   = emit.RenombrarTabla
+	OpAnadirColumna    = emit.AnadirColumna
+	OpBorrarColumna    = emit.BorrarColumna
+	OpRenombrarColumna = emit.RenombrarColumna
+	OpCambiarTipo      = emit.CambiarTipo
+	OpCambiarNulidad   = emit.CambiarNulidad
+	OpCambiarPredeterm = emit.CambiarPredeterm
+	OpCrearIndice      = emit.CrearIndice
+	OpBorrarIndice     = emit.BorrarIndice
+	OpCrearUnica       = emit.CrearUnica
+	OpBorrarUnica      = emit.BorrarUnica
+	OpCrearClavePrim   = emit.CrearClavePrim
+	OpBorrarClavePrim  = emit.BorrarClavePrim
 	OpCrearForanea     = TipoClaveDiferida
-	OpBorrarForanea    = "borrar-clave-foranea"
+	OpBorrarForanea    = emit.BorrarForanea
 	OpCrearVista       = "crear-vista"
 	OpBorrarVista      = "borrar-vista"
 	OpCrearRutina      = "crear-rutina"
