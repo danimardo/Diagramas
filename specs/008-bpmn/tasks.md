@@ -58,7 +58,7 @@ description: "Tareas de 008 BPMN"
 ## Fase 4: Cierre
 
 - [ ] T013 Reserva humana: recorrido con Narrador de UI-TEST-045 a UI-TEST-047, con evidencia.
-- [ ] T014 Ejecutar `wails3 task verify` y registrar el resultado.
+- [x] T014 Ejecutar `wails3 task verify` y registrar el resultado.
 
 ## Dependencias y orden
 

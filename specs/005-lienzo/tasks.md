@@ -69,7 +69,7 @@ description: "Tareas de 005 Lienzo, estilos y distribución"
 ## Fase 4: Cierre
 
 - [ ] T015 Reserva humana: recorridos nativos de los escenarios 7 (dos monitores, solo teclado), 8 (Narrador con 50 tablas) y 9 (sin efectos), con evidencia.
-- [ ] T016 Convertir `tests/piloto-dibujo/` en el banco reutilizable `tests/rendimiento/fps/` tras registrar D-005-2 (R1-24) y ejecutar `wails3 task verify`.
+- [x] T016 Convertir `tests/piloto-dibujo/` en el banco reutilizable `tests/rendimiento/fps/` tras registrar D-005-2 (R1-24) y ejecutar `wails3 task verify`.
 
 ## Dependencias y orden
 

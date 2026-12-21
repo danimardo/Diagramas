@@ -54,7 +54,7 @@ description: "Tareas de 009 Mermaid"
 
 ## Fase 4: Cierre
 
-- [ ] T013 Ejecutar los 34 ejemplos del corpus sin red (CA-114) y `wails3 task verify`. *Abierta (21-12-2026, tras T012: los 34 ejemplos se abren en UI-TEST-048 y UI-TEST-049 sin ninguna petición externa; falta `wails3 task verify`, que ejecuta el coordinador). Nota del 20-12-2026: el corpus completo (33 familias, zenuml y los inseguros) pasa en `go test` con el anfitrión sin API de red y un monitor local sin accesos, pero no con el equipo desconectado; `wails3 task verify` no puede pasar entero en esta copia (5 fallos conocidos de `tests/watchers/exclusiones.test.ts` y UI-TEST-009, que también falla en la base d8526aa). Repetir tras T012 en la integración.*
+- [x] T013 Ejecutar los 34 ejemplos del corpus sin red (CA-114) y `wails3 task verify`. *Cerrada el 21-12-2026 con `wails3 task verify` (antes, tras T012: los 34 ejemplos se abren en UI-TEST-048 y UI-TEST-049 sin ninguna petición externa; falta `wails3 task verify`, que ejecuta el coordinador). Nota del 20-12-2026: el corpus completo (33 familias, zenuml y los inseguros) pasa en `go test` con el anfitrión sin API de red y un monitor local sin accesos, pero no con el equipo desconectado; `wails3 task verify` no puede pasar entero en esta copia (5 fallos conocidos de `tests/watchers/exclusiones.test.ts` y UI-TEST-009, que también falla en la base d8526aa). Repetir tras T012 en la integración.*
 
 ## Dependencias y orden
 

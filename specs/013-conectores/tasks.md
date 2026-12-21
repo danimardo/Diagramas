@@ -86,7 +86,7 @@ description: "Tareas de 013 Conectores"
 
 ## Fase 4: Cierre
 
-- [ ] T022 Ejecutar los escenarios 1 a 8 con el monitor de sentencias por motor, registrar la evidencia y ejecutar `wails3 task verify`.
+- [x] T022 Ejecutar los escenarios 1 a 8 con el monitor de sentencias por motor, registrar la evidencia y ejecutar `wails3 task verify`.
 
 ## Dependencias y orden
 

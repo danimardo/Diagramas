@@ -90,7 +90,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 
 ## Fase 4: Cierre
 
-- [ ] T021 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
+- [x] T021 Ejecutar `wails3 task verify` y registrar base, comando, sistema, resultado, evidencia y límites.
 
 ## Dependencias y orden
 

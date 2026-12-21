@@ -76,7 +76,7 @@ description: "Tareas de 004 Editor de código"
 ## Fase 4: Cierre
 
 - [ ] T017 Reserva humana: recorrido con Narrador del editor y de Buscar, y registro de la evidencia.
-- [ ] T018 Ejecutar `wails3 task verify` y registrar el resultado.
+- [x] T018 Ejecutar `wails3 task verify` y registrar el resultado.
 
 ## Dependencias y orden
 

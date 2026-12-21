@@ -97,7 +97,7 @@ description: "Tareas de 015 Comparación y migraciones"
 
 ## Fase 4: Cierre
 
-- [ ] T017 Ejecutar Gremlins sobre el orden, los ciclos, el riesgo y la vigencia (TST-003) y `wails3 task verify`.
+- [x] T017 Ejecutar Gremlins sobre el orden, los ciclos, el riesgo y la vigencia (TST-003) y `wails3 task verify`.
 
 ## Dependencias y orden
 

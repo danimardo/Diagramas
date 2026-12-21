@@ -114,7 +114,7 @@ description: "Tareas de 011 Intercambio y exportación"
 ## Fase 4: Cierre
 
 - [ ] T024 Reserva humana: prueba manual guiada de impresión real del umbral de legibilidad (CA-039).
-- [ ] T025 Retirar `tests/piloto-pintor/` y ejecutar `wails3 task verify`.
+- [x] T025 Retirar `tests/piloto-pintor/` y ejecutar `wails3 task verify`.
 
 ## Dependencias y orden
 

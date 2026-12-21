@@ -102,7 +102,7 @@ description: "Tareas de 014 Ingeniería inversa"
 ## Fase 3: Cierre
 
 - [ ] T018 Reserva humana: recorrido de las notificaciones del sistema en Windows con evidencia.
-- [ ] T019 Ejecutar Gremlins sobre la precedencia de reglas y el diff (TST-003) y `wails3 task verify`.
+- [x] T019 Ejecutar Gremlins sobre la precedencia de reglas y el diff (TST-003) y `wails3 task verify`.
 
 ## Dependencias y orden
 

@@ -78,7 +78,7 @@ description: "Tareas de 010 Edición bidireccional"
 ## Fase 3: Cierre
 
 - [ ] T016 Reserva humana: recorrido con Narrador del renombrado y del historial, con evidencia.
-- [ ] T017 Ejecutar Gremlins sobre la clasificación de ocurrencias y los grupos (TST-003) y `wails3 task verify`.
+- [x] T017 Ejecutar Gremlins sobre la clasificación de ocurrencias y los grupos (TST-003) y `wails3 task verify`.
 
 ## Dependencias y orden
 

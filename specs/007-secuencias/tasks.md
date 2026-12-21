@@ -80,7 +80,7 @@ description: "Tareas de 007 Secuencias"
 ## Fase 4: Cierre
 
 - [ ] T019 Reserva humana: recorrido del escenario 5 con Process Monitor en Windows y del escenario 7 en un equipo sin Java, con evidencia.
-- [ ] T020 Ejecutar Gremlins sobre los emisores y el clasificador (TST-003) y `wails3 task verify`.
+- [x] T020 Ejecutar Gremlins sobre los emisores y el clasificador (TST-003) y `wails3 task verify`.
 
 ## Dependencias y orden
 

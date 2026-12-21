@@ -94,7 +94,7 @@ description: "Tareas de 012 CLI"
 ## Fase 3: Cierre
 
 - [x] T016 Ejecutar los escenarios 1 a 12 de la guía en un perfil limpio sin sesión gráfica, con la comparación de reproducibilidad de CA-047, y registrar la evidencia.
-- [ ] T017 Ejecutar `wails3 task verify` y registrar el resultado.
+- [x] T017 Ejecutar `wails3 task verify` y registrar el resultado.
 
 ## Dependencias y orden
 

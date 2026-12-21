@@ -112,7 +112,7 @@ La política y la guarda son la base común: las consultan 012 y las demás func
   Evidencia en `specs/016-distribucion/quickstart.md`.
 - [x] T020 Reserva humana (documento de gobierno): proponer al promotor el texto para `docs/governance/security-maintenance.md` que documente la vigilancia de RNF-086 sin activarla. El control de ausencia (D-016-3) se decide en el paso 8.
 - [x] T021 Documentar en `docs/publicacion.md` la ventana de soporte de RNF-076 (12 meses desde la sucesora para seguridad y defectos críticos) y escribir la prueba de fechas de CA-076 en `internal/policy/soporte_test.go`: el fin de soporte no bloquea por sí solo. Plataformas: RNF-084 y RNF-085 se acreditan con T019 solo en Windows x64.
-- [ ] T022 Ejecutar `wails3 task verify` y registrar el resultado.
+- [x] T022 Ejecutar `wails3 task verify` y registrar el resultado.
 
 ## Dependencias y orden
 
