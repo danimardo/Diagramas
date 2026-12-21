@@ -22,12 +22,14 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/editing"
 	"diagramas/internal/engines/js"
+	"diagramas/internal/engines/js/paquetes"
 	"diagramas/internal/instance"
 	"diagramas/internal/languages"
 	"diagramas/internal/languages/bpmn"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/languages/sequence/adaptador"
+	"diagramas/internal/layout"
 	"diagramas/internal/licenses"
 	"diagramas/internal/logging"
 	"diagramas/internal/policy"
@@ -171,6 +173,10 @@ func ejecutar() error {
 	} else {
 		motores = append(motores, m)
 	}
+	// 005: distribución automática e inteligente sobre el mismo anfitrión.
+	if codigo, errD := paquetes.Leer(layout.Paquete); errD == nil && anfitrion.Registrar(layout.Paquete, codigo) == nil {
+		d.Distribuidor = layout.Nuevo(anfitrion)
+	} // Sin el paquete generado, DistribucionService responde REN-MOTOR-FALLO.
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
 		Motores: motores,
@@ -235,6 +241,8 @@ func ejecutar() error {
 		application.NewService(c.Actualizacion),
 		application.NewService(c.Diagnostico),
 		application.NewService(c.Importacion),
+		application.NewService(c.Complemento),
+		application.NewService(c.Distribucion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

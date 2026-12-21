@@ -39,6 +39,9 @@ var superficie = map[string][]string{
 	"PoliticaService":      {"Actualizar", "Estado", "Importar"},
 	"ActualizacionService": {"Buscar", "Cancelar", "Descargar", "Estado", "FijarPreferencias", "Instalar"},
 	"DiagnosticoService":   {"AcercaDe", "GenerarPaquete", "Registros", "VistaPreviaPaquete"},
+	// 005 · contracts/servicios.md (T018 y T008)
+	"ComplementoService":  {"AplicarCambiosVisuales", "Deshacer", "Obtener", "QuitarAjuste", "Rehacer", "ResolverEstilo"},
+	"DistribucionService": {"Aplicar", "Cancelar", "Distribuir", "Resultado"},
 	// 011 · contracts/servicios.md (T021)
 	"ImportacionService": {"Analizar", "Confirmar", "ExportarDDL", "ExportarDrawio"},
 }
