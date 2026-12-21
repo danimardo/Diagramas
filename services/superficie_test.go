@@ -50,6 +50,9 @@ var superficie = map[string][]string{
 	// 017 · contracts/rendimiento.md
 	"RendimientoService": {"Estado", "Muestras"},
 	// 011 · contracts/servicios.md (T014)
+	// 015 · contracts/servicios.md
+	"ComparacionService": {"Comparar", "CompararVistas", "Correspondencias", "Exportar", "Importar", "Publicar", "Resolver", "Vincular"},
+	"MigracionesService": {"CancelarSimulacion", "Configurar", "DescartarSimulacion", "Generar", "Obtener", "Preparar", "Simular"},
 	"ExportacionService": {"BorrarPerfil", "Exportar", "GuardarPerfil", "Perfiles", "Planificar", "Plantillas", "Previsualizar"},
 }
 

@@ -182,6 +182,9 @@ type Autorizacion struct {
 	Revision []string
 	// Decisiones explícitas sobre tipos con pérdida o ambiguos.
 	Decisiones []string
+	// Excluidas son las operaciones que la persona saca expresamente; sus
+	// dependientes pasan a revisión manual (RF-063f).
+	Excluidas []string
 }
 
 // Entrada es el estado de una operación con su motivo.
@@ -230,6 +233,8 @@ func Seleccionar(ops []Operacion, a Autorizacion) Seleccion {
 	for _, o := range ops {
 		st, m := EstadoIncluida, ""
 		switch {
+		case slices.Contains(a.Excluidas, o.ID):
+			st, m = EstadoExcluida, "excluida-por-la-persona"
 		case o.Bloqueo != "":
 			st, m = EstadoRevision, o.Bloqueo
 		case o.Destructiva && !slices.Contains(a.Destructivas, o.ID):

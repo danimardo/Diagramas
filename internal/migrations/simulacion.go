@@ -330,6 +330,9 @@ func renombrarEn(t *TablaModelo, de, a string) {
 // (RF-063l): destino, versión, operaciones incluidas, correspondencias y
 // estrategia.
 type ConfigHuella struct {
+	// Objetivo es la estructura deseada (el modelo local): si cambia, la
+	// simulación pierde vigencia aunque las operaciones guardadas no cambien.
+	Objetivo         Modelo
 	Motor            Motor
 	Version          string
 	Estrategia       Estrategia
@@ -361,7 +364,10 @@ func Huella(m Modelo, c ConfigHuella) string {
 	slices.SortFunc(ops, func(a, b op) int { return strings.Compare(a.ID, b.ID) })
 	corr := slices.Clone(c.Correspondencias)
 	slices.Sort(corr)
+	obj := c.Objetivo.clonar()
+	slices.SortFunc(obj.Tablas, func(a, b TablaModelo) int { return strings.Compare(a.Esquema+"."+a.Nombre, b.Esquema+"."+b.Nombre) })
 	b, _ := json.Marshal(struct {
+		O          Modelo
 		M          Modelo
 		Motor      Motor
 		Version    string
@@ -369,7 +375,7 @@ func Huella(m Modelo, c ConfigHuella) string {
 		Modalidad  string
 		Ops        []op
 		Corr       []string
-	}{w, c.Motor, c.Version, c.Estrategia, c.Modalidad, ops, corr})
+	}{obj, w, c.Motor, c.Version, c.Estrategia, c.Modalidad, ops, corr})
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
 }

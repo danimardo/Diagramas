@@ -381,3 +381,62 @@ func (b *constructor) dependenciasDeBaja() {
 		}
 	}
 }
+
+// ModeloDesde convierte una instantánea estructural en el modelo sobre el
+// que se simula: tablas, columnas, clave primaria, índices, únicas y claves
+// foráneas. Las vistas y rutinas no se simulan.
+func ModeloDesde(i diff.Instantanea) Modelo {
+	var m Modelo
+	pos := map[string]int{}
+	for _, e := range i.Elementos {
+		if e.Padre == "" && e.Tipo == "tabla" {
+			pos[e.ID] = len(m.Tablas)
+			m.Tablas = append(m.Tablas, TablaModelo{Esquema: e.Esquema, Nombre: e.Nombre})
+		}
+	}
+	nombres := map[string]diff.Elemento{}
+	for _, e := range i.Elementos {
+		nombres[e.ID] = e
+	}
+	cols := map[string][]diff.Elemento{}
+	for _, e := range i.Elementos {
+		if e.Tipo == "columna" {
+			cols[e.Padre] = append(cols[e.Padre], e)
+		}
+	}
+	for id, ces := range cols {
+		slices.SortStableFunc(ces, func(x, y diff.Elemento) int {
+			px, _ := strconv.Atoi(x.Propiedades[diff.PropiedadPosicion])
+			py, _ := strconv.Atoi(y.Propiedades[diff.PropiedadPosicion])
+			return px - py
+		})
+		if t, ok := pos[id]; ok {
+			for _, c := range ces {
+				m.Tablas[t].Columnas = append(m.Tablas[t].Columnas, ColumnaDef{Nombre: c.Nombre, Tipo: c.Propiedades["tipo"],
+					Nula: c.Propiedades["nula"] == "true", Predeterminado: c.Propiedades["predeterminado"]})
+			}
+		}
+	}
+	for _, e := range i.Elementos {
+		t, ok := pos[e.Padre]
+		if !ok {
+			continue
+		}
+		tb := &m.Tablas[t]
+		switch e.Tipo {
+		case "clave":
+			tb.Clave = columnas(e.Propiedades["columnas"])
+		case "unica", "indice":
+			tb.Restricciones = append(tb.Restricciones, RestriccionModelo{Nombre: e.Nombre, Columnas: columnas(e.Propiedades["columnas"]),
+				Unica: e.Tipo == "unica" || e.Propiedades["unico"] == "true", Indice: e.Tipo == "indice"})
+		case "foranea":
+			ref, cs, _ := strings.Cut(e.Propiedades["referencia"], "(")
+			f := ForaneaModelo{Nombre: e.Nombre, Columnas: columnas(e.Propiedades["columnas"]), RefColumnas: columnas(strings.TrimSuffix(cs, ")"))}
+			if r, ok := nombres[ref]; ok {
+				f.RefEsquema, f.RefTabla = r.Esquema, r.Nombre
+			}
+			tb.Foraneas = append(tb.Foraneas, f)
+		}
+	}
+	return m
+}

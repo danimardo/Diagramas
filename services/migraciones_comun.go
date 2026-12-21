@@ -1,0 +1,243 @@
+package services
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"diagramas/internal/compare"
+	"diagramas/internal/migrations"
+	"diagramas/internal/recovery"
+	"diagramas/internal/reverse"
+	"diagramas/internal/schema/diff"
+	"diagramas/internal/schema/relations"
+	"diagramas/internal/validation"
+)
+
+// Códigos propios de 015 (contracts/servicios.md).
+const (
+	CodigoCmpMotorNoAdmitido  = "CMP-MOTOR-NO-ADMITIDO"
+	CodigoCmpNoDisponible     = "CMP-NO-DISPONIBLE"
+	CodigoCmpNoEncontrada     = "CMP-NO-ENCONTRADA"
+	CodigoCmpOrigenNoAdmitido = "CMP-ORIGEN-NO-ADMITIDO"
+	CodigoMigNoEncontrada     = "MIG-NO-ENCONTRADA"
+	CodigoMigRutaNoValida     = "MIG-RUTA-NO-VALIDA"
+	CodigoMigConfiguracion    = "MIG-CONFIGURACION-NO-VALIDA"
+)
+
+// EventoSimulacionProgreso informa del avance de una simulación (RF-063o).
+const EventoSimulacionProgreso = "simulacion:progreso"
+
+// SimulacionProgresoEventoDTO es la carga de EventoSimulacionProgreso.
+type SimulacionProgresoEventoDTO struct {
+	TareaID     string  `json:"tareaId"`
+	MigracionID string  `json:"migracionId"`
+	Estado      string  `json:"estado"` // en-curso, completada, cancelada o error
+	Progreso    float64 `json:"progreso"`
+}
+
+// OrigenLeido es un origen de comparación ya leído: su estructura, los
+// metadatos y la cobertura. No lleva credenciales.
+type OrigenLeido struct {
+	Instantanea diff.Instantanea
+	Cobertura   diff.Cobertura
+	// Motor del origen; vacío si no se conoce (un modelo sin dialecto).
+	Motor    migrations.Motor
+	Version  string
+	Etiqueta string
+	// Instante de la instantánea del catálogo (RF-128); cero si no aplica.
+	Instante time.Time
+}
+
+// DependenciasMigraciones de 015, inyectadas por la composición. Ninguna
+// abre una conexión ejecutora ni ejecuta SQL de migración.
+type DependenciasMigraciones struct {
+	// Origen lee un origen: un documento, una vista, una revisión o la
+	// conexión (con el lector de catálogo de 013).
+	Origen func(ctx context.Context, proyectoID string, o OrigenDTO) (OrigenLeido, error)
+	// Tablas de equivalencias; nil usa las incrustadas.
+	Tablas *migrations.Tablas
+	// Biblioteca local de conjuntos de correspondencias; vacío la desactiva.
+	DirBiblioteca string
+	Emisor        Emisor
+	Reloj         func() time.Time
+	// Pausa se invoca al empezar una simulación; solo la usan las pruebas.
+	Pausa func()
+
+	mu            sync.Mutex
+	comparaciones map[string]*comparacionViva
+	migraciones   map[string]*migracionViva
+	tareas        map[string]context.CancelFunc
+	esperas       map[string]chan struct{}
+}
+
+func (d *DependenciasMigraciones) ahora() time.Time {
+	if d.Reloj != nil {
+		return d.Reloj().UTC()
+	}
+	return time.Now().UTC()
+}
+
+func (d *DependenciasMigraciones) tablas() (*migrations.Tablas, error) {
+	if d.Tablas != nil {
+		return d.Tablas, nil
+	}
+	t, err := migrations.CargarTablas()
+	if err != nil {
+		return nil, err
+	}
+	d.Tablas = t
+	return t, nil
+}
+
+func (d *DependenciasMigraciones) emitir(nombre string, datos any) {
+	if d.Emisor != nil {
+		d.Emisor.Emitir(nombre, datos)
+	}
+}
+
+func migracionesDe(d *Dependencias) (*DependenciasMigraciones, error) {
+	if d == nil || d.Migraciones == nil || d.Migraciones.Origen == nil {
+		return nil, validation.Nuevo(CodigoCmpNoDisponible, nil)
+	}
+	m := d.Migraciones
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.comparaciones == nil {
+		m.comparaciones, m.migraciones = map[string]*comparacionViva{}, map[string]*migracionViva{}
+		m.tareas, m.esperas = map[string]context.CancelFunc{}, map[string]chan struct{}{}
+	}
+	return m, nil
+}
+
+func nuevoIDMig(prefijo string) string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return prefijo + "-" + hex.EncodeToString(b)
+}
+
+// OrigenDTO identifica un origen de comparación.
+//   - documento: el modelo de un documento (y su revisión);
+//   - vista: una vista guardada de un documento;
+//   - conexion: el catálogo de una conexión de 013 (solo lectura);
+//   - importacion: la importación original guardada en el proyecto.
+type OrigenDTO struct {
+	Tipo        string `json:"tipo"`
+	DocumentoID string `json:"documentoId,omitempty"`
+	VistaID     string `json:"vistaId,omitempty"`
+	ConexionID  string `json:"conexionId,omitempty"`
+	Revision    *int64 `json:"revision,omitempty"`
+	// Motor declara el dialecto de un modelo sin dialecto propio.
+	Motor string `json:"motor,omitempty"`
+}
+
+// ---- persistencia en el proyecto (RF-127) ----
+
+func rutaProyectoJSON(raiz, carpeta, id string) string {
+	return filepath.Join(raiz, carpeta, id+".json")
+}
+
+func (n *Nucleo) guardarJSON(proyectoID, carpeta, id string, v any) error {
+	p, err := n.proyecto(proyectoID)
+	if err != nil {
+		return err
+	}
+	datos, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err = recovery.EscribirSeguro(rutaProyectoJSON(p.raiz, carpeta, id), datos); err != nil {
+		return err
+	}
+	return n.reempaquetar(p)
+}
+
+func (n *Nucleo) leerJSON(proyectoID, carpeta, id string, v any) error {
+	p, err := n.proyecto(proyectoID)
+	if err != nil {
+		return err
+	}
+	datos, err := os.ReadFile(rutaProyectoJSON(p.raiz, carpeta, id))
+	if err != nil {
+		return validation.Nuevo(CodigoMigNoEncontrada, nil)
+	}
+	return validation.DecodificarEstricto(datos, v, 64<<20)
+}
+
+// ---- instantáneas ----
+
+// InstantaneaDeEsquema convierte el esquema de un documento (006) en una
+// instantánea estructural: tablas, columnas, clave primaria y claves
+// foráneas físicas. El modelo no declara nulidad: salvo la clave primaria se
+// supone que admite nulos (lo conservador al migrar).
+func InstantaneaDeEsquema(e relations.Esquema) diff.Instantanea {
+	var r diff.Instantanea
+	add := func(x diff.Elemento) { r.Elementos = append(r.Elementos, x) }
+	for _, t := range e.Tablas {
+		add(diff.Elemento{ID: t.ID, Tipo: "tabla", Esquema: t.Esquema, Nombre: t.Nombre, Propiedades: map[string]string{}})
+		var clave []string
+		for i, c := range t.Columnas {
+			nula := "true"
+			if c.PK {
+				nula = "false"
+				clave = append(clave, c.Nombre)
+			}
+			add(diff.Elemento{ID: reverse.IDColumna(t.Esquema, t.Nombre, c.Nombre), Tipo: "columna", Padre: t.ID, Esquema: t.Esquema, Nombre: c.Nombre,
+				Propiedades: map[string]string{"tipo": c.Tipo, "nula": nula, diff.PropiedadPosicion: itoa(i + 1)}})
+		}
+		if len(clave) > 0 {
+			add(diff.Elemento{ID: "clave:" + t.ID, Tipo: "clave", Padre: t.ID, Esquema: t.Esquema, Nombre: "clave", Propiedades: map[string]string{"columnas": join(clave)}})
+		}
+	}
+	for _, rel := range e.Relaciones {
+		if !rel.EsClaveForanea() {
+			continue
+		}
+		add(diff.Elemento{ID: "foranea:" + rel.ID, Tipo: "foranea", Padre: rel.Origen.Tabla, Nombre: rel.ID,
+			Propiedades: map[string]string{"columnas": join(rel.Origen.Columnas), "referencia": rel.Destino.Tabla + "(" + join(rel.Destino.Columnas) + ")"}})
+	}
+	return r
+}
+
+func join(s []string) string { return strings.Join(s, ",") }
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+func motorDe(s string) (migrations.Motor, bool) {
+	switch s {
+	case "sqlserver", "mssql":
+		return "mssql", true
+	case "postgres", "postgresql":
+		return "postgres", true
+	case "mysql":
+		return "mysql", true
+	case "mariadb":
+		return "mariadb", true
+	case "sqlite":
+		return "sqlite", true
+	}
+	return "", false
+}
+
+type comparacionViva struct {
+	ID         string
+	ProyectoID string
+	Origen     OrigenLeido
+	Destino    OrigenLeido
+	OrigenRef  OrigenDTO
+	DestinoRef OrigenDTO
+	// Resultado de diff del destino actual (antes) al modelo (después).
+	Res         diff.Resultado
+	Confirmados map[string]bool
+	Enlazados   map[string]diff.Diferencia
+	ModoTres    bool
+	Tres        compare.Comparacion
+	Creada      time.Time
+}

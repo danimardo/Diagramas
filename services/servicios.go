@@ -114,6 +114,10 @@ type Dependencias struct {
 	Conexiones *DependenciasConexiones
 	// Ingenieria de 014: importaciones, avisos y programación.
 	Ingenieria *DependenciasIngenieria
+	// Migraciones de 015: orígenes de comparación y biblioteca de
+	// correspondencias. Nil deja ComparacionService y MigracionesService sin
+	// función (CMP-NO-DISPONIBLE).
+	Migraciones *DependenciasMigraciones
 }
 
 // Conjunto reúne los servicios que la composición registra en Wails. La
@@ -156,18 +160,21 @@ type Conjunto struct {
 	Rendimiento *RendimientoService
 	// Exportacion: PDF, imágenes, HTML y Markdown de 011.
 	Exportacion *ExportacionService
+	// 015 · contracts/servicios.md
+	Comparacion *ComparacionService
+	Migraciones *MigracionesService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d), NuevoRendimiento(d), NuevoExportacion(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d), NuevoRendimiento(d), NuevoExportacion(d), NuevoComparacion(d), NuevoMigraciones(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos, c.Rendimiento, c.Exportacion}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos, c.Rendimiento, c.Exportacion, c.Comparacion, c.Migraciones}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
