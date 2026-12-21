@@ -21,12 +21,12 @@ PostgreSQL,json,json-texto,todas las admitidas,,PG-JSON,verificado,"Copia exacta
 PostgreSQL,jsonb,json-normal,todas las admitidas,,PG-JSON,verificado,Binario descompuesto: no conserva espacios ni orden; conserva solo la última clave duplicada.
 PostgreSQL,money,dinero,todas las admitidas,,PG-MONEY,verificado,8 bytes; la precisión fraccionaria depende de lc_monetary de la base.
 PostgreSQL,"arrays, enumerados, rangos, xml, geométricos y de red",especifico,todas las admitidas,,,sin verificar,No comprobados contra la documentación en esta fecha; se asume sin correspondencia.
-SQL Server,tinyint,entero,todas las admitidas,lo=0; hi=255,MS-INT,sin verificar,"Sin signo, 0 a 255 (por conocimiento general; el fragmento comprobado confirma solo bigint)."
-SQL Server,smallint,entero,todas las admitidas,lo=-32768; hi=32767,MS-INT,sin verificar,Rango por conocimiento general; la página confirma solo el de bigint.
-SQL Server,int,entero,todas las admitidas,lo=-2147483648; hi=2147483647,MS-INT,sin verificar,Rango por conocimiento general; la página confirma solo el de bigint.
+SQL Server,tinyint,entero,todas las admitidas,lo=0; hi=255,MS-INT,verificado,"Sin signo, 0 a 255."
+SQL Server,smallint,entero,todas las admitidas,lo=-32768; hi=32767,MS-INT,verificado,
+SQL Server,int,entero,todas las admitidas,lo=-2147483648; hi=2147483647,MS-INT,verificado,
 SQL Server,bigint,entero,todas las admitidas,lo=-9223372036854775808; hi=9223372036854775807,MS-INT,verificado,
 SQL Server,"decimal(p,s) / numeric(p,s)",decimal,todas las admitidas,p=38; s=38,MS-DEC,verificado,Precisión máxima 38 (rango ±10^38 − 1).
-SQL Server,real,float,todas las admitidas,bits=32,MS-FLOAT,sin verificar,Tamaño por conocimiento general; la página da solo el rango de float.
+SQL Server,real,float,todas las admitidas,bits=32,MS-FLOAT,verificado,4 bytes; sinónimo ISO float(24).
 SQL Server,float(n),float,todas las admitidas,bits=64,MS-FLOAT,verificado,float(53) es de doble precisión; NaN e infinitos sin verificar.
 SQL Server,bit,bool,todas las admitidas,,MS-BIT,verificado,"1, 0 o NULL."
 SQL Server,date,fecha,todas las admitidas,lo=0001; hi=9999,MS-DATE,verificado,
@@ -39,9 +39,9 @@ SQL Server,varchar(n | max),texto-var,todas las admitidas,n=8000; unit=bytes; ma
 SQL Server,nchar(n),texto-fijo,todas las admitidas,n=4000; unit=pares de bytes,MS-NCHAR,verificado,Con UTF-16 puede almacenar menos de n caracteres.
 SQL Server,nvarchar(n | max),texto-var,todas las admitidas,n=4000; unit=pares de bytes; max=2 GB,MS-NCHAR,verificado,max: 2^31-1 caracteres según la página.
 SQL Server,binary(n),binario-fijo,todas las admitidas,n=8000,MS-BIN,verificado,
-SQL Server,varbinary(n | max),binario-var,todas las admitidas,n=8000; max=2 GB,MS-BIN,sin verificar,El máximo de max no figura en el fragmento comprobado; 2 GB por conocimiento general.
+SQL Server,varbinary(n | max),binario-var,todas las admitidas,n=8000; max=2 GB,MS-BIN,verificado,n de 1 a 8.000; max guarda hasta 2^31-1 bytes.
 SQL Server,uniqueidentifier,uuid,todas las admitidas,,MS-GUID,verificado,GUID de 16 bytes.
-SQL Server,json,json-texto,solo 2025,,MS-JSON,sin verificar,"Nativo solo desde SQL Server 2025 (17.x); antes, nvarchar(max) con ISJSON. Si conserva o normaliza el texto: sin verificar."
+SQL Server,json,json-texto,solo 2025,,MS-JSON,sin verificar,"Nativo solo desde SQL Server 2025 (17.x); antes, nvarchar(max) con ISJSON. CONTRADICE la propuesta (json-texto): la página dice que lo guarda en binario, que al convertir a texto devuelve el JSON sin espacios no significativos, que con claves duplicadas conserva la primera y que solo admite objeto o matriz (no escalares); para conservar el texto recomienda un tipo de cadena. Se deja sin verificar y bloqueado hasta que el promotor decida (probablemente json-normal)."
 SQL Server,money / smallmoney,dinero,todas las admitidas,,MS-MONEY,verificado,"money: ±922.337.203.685.477,5808 (4 decimales)."
 SQL Server,"xml, geography, geometry, hierarchyid, rowversion, sql_variant",especifico,todas las admitidas,,MS-TIPOS,sin verificar,La página los lista como tipos propios; la ausencia de correspondencia en otros motores no está comprobada.
 MySQL,TINYINT,entero,todas las admitidas,lo=-128; hi=127,MY-INT,verificado,
@@ -70,27 +70,27 @@ MySQL,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,texto-libre,todas las admitidas,ma
 MySQL,BINARY(M) / VARBINARY(M),binario-var,todas las admitidas,n=65535,MY-BLOB,sin verificar,255 y 65.535 por conocimiento general.
 MySQL,TINYBLOB / BLOB / MEDIUMBLOB / LONGBLOB,binario-libre,todas las admitidas,max=4 GB,MY-BLOB,sin verificar,Longitudes por conocimiento general.
 MySQL,JSON,json-normal,todas las admitidas,,MY-JSON,verificado,"Normaliza: descarta espacios sobrantes, ordena claves y conserva la última duplicada."
-MariaDB,TINYINT,entero,todas las admitidas,lo=-128; hi=127,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL; no se consultó la página de MariaDB.
-MariaDB,SMALLINT,entero,todas las admitidas,lo=-32768; hi=32767,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL; no se consultó la página de MariaDB.
-MariaDB,MEDIUMINT,entero,todas las admitidas,lo=-8388608; hi=8388607,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL; no se consultó la página de MariaDB.
-MariaDB,INT,entero,todas las admitidas,lo=-2147483648; hi=2147483647,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL; no se consultó la página de MariaDB.
-MariaDB,BIGINT,entero,todas las admitidas,lo=-9223372036854775808; hi=9223372036854775807,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL; no se consultó la página de MariaDB.
-MariaDB,TINYINT UNSIGNED,entero,todas las admitidas,lo=0; hi=255,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL.
-MariaDB,SMALLINT UNSIGNED,entero,todas las admitidas,lo=0; hi=65535,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL.
-MariaDB,MEDIUMINT UNSIGNED,entero,todas las admitidas,lo=0; hi=16777215,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL.
-MariaDB,INT UNSIGNED,entero,todas las admitidas,lo=0; hi=4294967295,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL.
-MariaDB,BIGINT UNSIGNED,entero,todas las admitidas,lo=0; hi=18446744073709551615,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL.
+MariaDB,TINYINT,entero,todas las admitidas,lo=-128; hi=127,MA-TINYINT,verificado,
+MariaDB,SMALLINT,entero,todas las admitidas,lo=-32768; hi=32767,MA-SMALLINT,verificado,
+MariaDB,MEDIUMINT,entero,todas las admitidas,lo=-8388608; hi=8388607,MA-MEDIUMINT,verificado,
+MariaDB,INT,entero,todas las admitidas,lo=-2147483648; hi=2147483647,MA-INT,verificado,
+MariaDB,BIGINT,entero,todas las admitidas,lo=-9223372036854775808; hi=9223372036854775807,MA-BIGINT,verificado,
+MariaDB,TINYINT UNSIGNED,entero,todas las admitidas,lo=0; hi=255,MA-TINYINT,verificado,Sin signo.
+MariaDB,SMALLINT UNSIGNED,entero,todas las admitidas,lo=0; hi=65535,MA-SMALLINT,verificado,Sin signo.
+MariaDB,MEDIUMINT UNSIGNED,entero,todas las admitidas,lo=0; hi=16777215,MA-MEDIUMINT,verificado,Sin signo.
+MariaDB,INT UNSIGNED,entero,todas las admitidas,lo=0; hi=4294967295,MA-INT,verificado,Sin signo.
+MariaDB,BIGINT UNSIGNED,entero,todas las admitidas,lo=0; hi=18446744073709551615,MA-BIGINT,verificado,Sin signo.
 MariaDB,"DECIMAL(M,D)",decimal,todas las admitidas,p=65; s=38,MA-DEC,verificado,Escala máxima 38 desde 10.2.1.
-MariaDB,FLOAT / DOUBLE,float,todas las admitidas,bits=64,MA-TIPOS,sin verificar,Tamaños asumidos como en MySQL.
+MariaDB,FLOAT / DOUBLE,float,todas las admitidas,bits=64,MA-FLOAT;MA-DOUBLE,verificado,FLOAT usa 4 bytes y DOUBLE 8 bytes.
 MariaDB,BOOLEAN,bool-entero,todas las admitidas,,MA-BOOL,verificado,"Sinónimo de TINYINT(1); cero es falso y no cero, verdadero."
-MariaDB,DATE,fecha,todas las admitidas,lo=1000; hi=9999,MA-TIPOS,sin verificar,Rango asumido igual al de MySQL.
-MariaDB,TIME(p),hora,todas las admitidas,p=6; dur=True,MA-TIPOS,sin verificar,Asumido igual al de MySQL.
+MariaDB,DATE,fecha,todas las admitidas,lo=0001; hi=9999,MA-DATE,verificado,"Rango admitido de 0001-01-01 a 9999-12-31 (corrige la hipótesis anterior, que lo suponía igual al de MySQL: 1000)."
+MariaDB,TIME(p),hora,todas las admitidas,p=6; dur=True,MA-TIME,verificado,-838:59:59.999999 a 838:59:59.999999: admite negativos y más de 24 h; precisión de 0 a 6.
 MariaDB,DATETIME(p),fechahora,todas las admitidas,p=6; lo=0001; hi=9999,MA-DATETIME,verificado,"0001-01-01 a 9999-12-31, precisión 0 a 6; sin zona."
 MariaDB,TIMESTAMP(p),instante,todas las admitidas,p=6; offset=False,MA-TS,verificado,"Convierte desde la zona de la sesión a UTC. Límite 2038 en 10.11 y 11.4; 2106 desde 11.5 (11.8, 12.3 y 13.x). La página dice 11.4 solo para Enterprise."
-MariaDB,CHAR(M),texto-fijo,todas las admitidas,n=255; unit=caracteres,MA-TIPOS,sin verificar,255 por conocimiento general.
+MariaDB,CHAR(M),texto-fijo,todas las admitidas,n=255; unit=caracteres,MA-CHAR,verificado,"M de 0 a 255; relleno con espacios al guardar y, salvo PAD_CHAR_TO_FULL_LENGTH, se quitan al leer."
 MariaDB,VARCHAR(M),texto-var,todas las admitidas,n=65532; unit=caracteres,MA-VARCHAR,verificado,M de 0 a 65.532; el tope práctico depende de la fila y del juego de caracteres.
-MariaDB,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,texto-libre,todas las admitidas,max=255 B / 64 KB / 16 MB / 4 GB,MA-TIPOS,sin verificar,Longitudes no comprobadas.
-MariaDB,BINARY / VARBINARY / BLOB,binario-var,todas las admitidas,n=65535,MA-TIPOS,sin verificar,No comprobados.
+MariaDB,TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT,texto-libre,todas las admitidas,max=255 B / 64 KB / 16 MB / 4 GB,MA-TINYTEXT;MA-TEXT;MA-MEDIUMTEXT;MA-LONGTEXT,verificado,"255, 65.535, 16.777.215 y 4.294.967.295 caracteres; con caracteres multibyte el máximo efectivo es menor."
+MariaDB,BINARY / VARBINARY / BLOB,binario-var,todas las admitidas,n=65535,MA-TIPOS,sin verificar,"BLOB: 65.535 bytes comprobado. BINARY(M) y VARBINARY(M): la página no da el rango de M; TINYBLOB, MEDIUMBLOB y LONGBLOB no se consultaron."
 MariaDB,UUID,uuid,todas las admitidas,,MA-UUID,verificado,Desde 10.7; almacenamiento reordenado internamente.
 MariaDB,JSON,json-texto,todas las admitidas,,MA-JSON,verificado,Alias de LONGTEXT COLLATE utf8mb4_bin con restricción JSON_VALID; conserva el texto.
 MariaDB,"ENUM, SET, SEQUENCE, geométricos",especifico,todas las admitidas,,,sin verificar,No comprobados en esta fecha.
@@ -101,4 +101,5 @@ SQLite,TEXT,texto-libre,todas las admitidas,max=sin tope propio,SL-DT3,verificad
 SQLite,BLOB,binario-libre,todas las admitidas,max=sin tope propio,SL-DT3,verificado,
 SQLite,BOOLEAN declarado,bool-entero,todas las admitidas,,SL-DT3,verificado,No hay clase booleana: se guardan los enteros 0 y 1.
 SQLite,DATE/DATETIME/TIMESTAMP declarados,fecha-sqlite,todas las admitidas,,SL-DT3,verificado,"Sin clase de fecha: TEXT ISO 8601, REAL (día juliano) o INTEGER (hora Unix) a elección de la aplicación."
-SQLite,"UUID, JSON y otros nombres declarados",especifico-sqlite,todas las admitidas,,SL-DT3,sin verificar,El nombre declarado no garantiza el contenido (tipado dinámico). Las funciones JSON no se consultaron.
+SQLite,JSON declarado,especifico-sqlite,todas las admitidas,,SL-JSON,verificado,SQLite guarda el JSON como texto corriente: «no es posible añadir un tipo JSON»; JSONB (BLOB) existe desde 3.45.0. El nombre declarado no garantiza el contenido.
+SQLite,UUID y otros nombres declarados,especifico-sqlite,todas las admitidas,,SL-DT3,sin verificar,El nombre declarado no garantiza el contenido (tipado dinámico). La ausencia de un tipo UUID u otros no se comprobó en la página.

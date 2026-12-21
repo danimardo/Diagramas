@@ -112,7 +112,7 @@ func TestEntreMotoresClasificaTipos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := snap("bigint", "datetimeoffset(7)", el("t1.c", "columna", "t1", "c", "tipo", "tinyint"), el("t2", "tabla", "", "t2"))
+	a := snap("bigint", "datetimeoffset(7)", el("t1.c", "columna", "t1", "c", "tipo", "json"), el("t2", "tabla", "", "t2"))
 	b := snap("bigint", "timestamptz(6)", el("t1.c", "columna", "t1", "c", "tipo", "smallint"), el("t3", "tabla", "", "t3"))
 	r := EntreMotores(a, b, sql.SQLServer, sql.PostgreSQL, tb)
 	clase := map[string]Clase{}

@@ -1,6 +1,6 @@
 # Equivalencias de tipos y capacidades transaccionales (015 T001)
 
-Datos de [contracts/equivalencias.md](../../specs/015-migraciones/contracts/equivalencias.md). **Pendientes de revisión humana (T002, D-015-1).** Hasta que el promotor las apruebe ninguna implementación debe leerlas (T006, T007, T010, T018).
+Datos de [contracts/equivalencias.md](../../specs/015-migraciones/contracts/equivalencias.md). **Aprobadas por el promotor el 21-12-2026 (T002, D-015-1)**, con la verificación posterior contra la documentación oficial descrita en [revision-equivalencias.md](../../specs/015-migraciones/revision-equivalencias.md). Las filas `sin verificar` siguen bloqueando la operación.
 
 Fecha de consulta de las fuentes: 21-12-2026. Versiones de servidor: las de [docs/versiones.md](../../docs/versiones.md) (D-013-3).
 

@@ -17,7 +17,7 @@ func TestTraducirSoloVerificadasSeAplicanSolas(t *testing.T) {
 	}{
 		{"verificada y equivalente", sql.SQLServer, sql.PostgreSQL, "bigint", TipoAplicar, ""},
 		{"mismo motor", sql.MySQL, sql.MySQL, "geometry", TipoAplicar, "mismo-motor"},
-		{"sin verificar se bloquea", sql.SQLServer, sql.PostgreSQL, "tinyint", TipoBloqueado, "sin-verificar"},
+		{"sin verificar se bloquea", sql.SQLServer, sql.PostgreSQL, "json", TipoBloqueado, "sin-verificar"},
 		{"sin fila se bloquea", sql.SQLServer, sql.PostgreSQL, "tipoinventado", TipoBloqueado, "sin-fila"},
 		{"con pérdida pide decisión", sql.SQLServer, sql.PostgreSQL, "datetimeoffset(7)", TipoDecision, ""},
 		{"condicional pide decisión", sql.SQLServer, sql.PostgreSQL, "time(3)", TipoDecision, "condicional"},

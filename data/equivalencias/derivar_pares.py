@@ -38,7 +38,7 @@ FUENTES = [
     ("PG-REINDEX", PG + "sql-reindex.html", "PostgreSQL 18"),
     ("PG-CREATEDB", PG + "sql-createdatabase.html", "PostgreSQL 18"),
     ("PG-VACUUM", PG + "sql-vacuum.html", "PostgreSQL 18"),
-    ("PG-ALTERTYPE", PG + "sql-altertype.html", "PostgreSQL 18"),
+    ("PG-ALTERTYPE", PG + "sql-altertype.html", "PostgreSQL 18; la misma frase de Notas figura en las páginas de 15, 16, 17 y 19 (consultadas por separado)"),
     ("PG-WIKI-DDL", "https://wiki.postgresql.org/wiki/Transactional_DDL_in_PostgreSQL:_A_Competitive_Analysis", "Wiki oficial de PostgreSQL, no el manual (ejemplo con la 8.3)"),
     ("MS-TIPOS", MS + "data-types/data-types-transact-sql", V_MS),
     ("MS-INT", MS + "data-types/int-bigint-smallint-and-tinyint-transact-sql", V_MS),
@@ -55,7 +55,7 @@ FUENTES = [
     ("MS-DT", MS + "data-types/datetime-transact-sql", V_MS),
     ("MS-GUID", MS + "data-types/uniqueidentifier-transact-sql", V_MS),
     ("MS-MONEY", MS + "data-types/money-and-smallmoney-transact-sql", V_MS),
-    ("MS-JSON", MS + "data-types/json-data-type", "La página sitúa el tipo json en SQL Server 2025 (17.x)"),
+    ("MS-JSON", MS + "data-types/json-data-type", "La página sitúa el tipo json en SQL Server 2025 (17.x) y dice que lo guarda en binario"),
     ("MS-CREATEDB", MS + "statements/create-database-transact-sql", V_MS),
     ("MS-ALTERDB", MS + "statements/alter-database-transact-sql", V_MS),
     ("MS-ALTERTABLE", MS + "statements/alter-table-transact-sql", V_MS + "; ejemplo oficial de ALTER TABLE dentro de una transacción"),
@@ -80,11 +80,26 @@ FUENTES = [
     ("MA-BOOL", MA + "boolean/", "MariaDB"),
     ("MA-VARCHAR", MA + "varchar/", "MariaDB"),
     ("MA-TIPOS", MA + "data-types/", "MariaDB (lista de categorías, sin versiones)"),
+    ("MA-TINYINT", MA + "tinyint/", "MariaDB (la página no indica versión)"),
+    ("MA-SMALLINT", MA + "smallint/", "MariaDB (la página no indica versión)"),
+    ("MA-MEDIUMINT", MA + "mediumint/", "MariaDB (la página no indica versión)"),
+    ("MA-INT", MA + "int/", "MariaDB (la página no indica versión)"),
+    ("MA-BIGINT", MA + "bigint/", "MariaDB (la página no indica versión)"),
+    ("MA-FLOAT", MA + "float/", "MariaDB (la página no indica versión)"),
+    ("MA-DOUBLE", MA + "double/", "MariaDB (la página no indica versión)"),
+    ("MA-DATE", MA + "date/", "MariaDB (la página no indica versión)"),
+    ("MA-TIME", MA + "time/", "MariaDB (la página no indica versión; solo menciona el formato temporal de MySQL 5.6)"),
+    ("MA-CHAR", MA + "char/", "MariaDB (la página no indica versión)"),
+    ("MA-TINYTEXT", MA + "tinytext/", "MariaDB (la página no indica versión)"),
+    ("MA-TEXT", MA + "text/", "MariaDB (la página no indica versión para la longitud máxima)"),
+    ("MA-MEDIUMTEXT", MA + "mediumtext/", "MariaDB (la página no indica versión)"),
+    ("MA-LONGTEXT", MA + "longtext/", "MariaDB (la página no indica versión)"),
     ("SL-DT3", SL + "datatype3.html", V_SL),
     ("SL-ALTER", SL + "lang_altertable.html", V_SL),
     ("SL-TX", SL + "lang_transaction.html", V_SL),
     ("SL-VACUUM", SL + "lang_vacuum.html", V_SL),
     ("SL-PRAGMA", SL + "pragma.html", V_SL),
+    ("SL-JSON", SL + "json1.html", "SQLite 3.38.0 en adelante (funciones JSON integradas); JSONB desde 3.45.0"),
 ]
 
 V, S = "verificado", "sin verificar"
@@ -126,12 +141,12 @@ t("postgresql", "money", "dinero", dict(), "PG-MONEY", V, "8 bytes; la precisió
 t("postgresql", "arrays, enumerados, rangos, xml, geométricos y de red", "especifico", dict(), "", S, "No comprobados contra la documentación en esta fecha; se asume sin correspondencia.")
 
 # SQL Server 2017 a 2025
-ent("sqlserver", "tinyint", 0, 255, "MS-INT", S, "Sin signo, 0 a 255 (por conocimiento general; el fragmento comprobado confirma solo bigint).")
-ent("sqlserver", "smallint", -P(15), P(15) - 1, "MS-INT", S, "Rango por conocimiento general; la página confirma solo el de bigint.")
-ent("sqlserver", "int", -P(31), P(31) - 1, "MS-INT", S, "Rango por conocimiento general; la página confirma solo el de bigint.")
+ent("sqlserver", "tinyint", 0, 255, "MS-INT", V, "Sin signo, 0 a 255.")
+ent("sqlserver", "smallint", -P(15), P(15) - 1, "MS-INT", V)
+ent("sqlserver", "int", -P(31), P(31) - 1, "MS-INT", V)
 ent("sqlserver", "bigint", -P(63), P(63) - 1, "MS-INT", V)
 t("sqlserver", "decimal(p,s) / numeric(p,s)", "decimal", dict(p=38, s=38), "MS-DEC", V, "Precisión máxima 38 (rango ±10^38 − 1).")
-t("sqlserver", "real", "float", dict(bits=32), "MS-FLOAT", S, "Tamaño por conocimiento general; la página da solo el rango de float.")
+t("sqlserver", "real", "float", dict(bits=32), "MS-FLOAT", V, "4 bytes; sinónimo ISO float(24).")
 t("sqlserver", "float(n)", "float", dict(bits=64), "MS-FLOAT", V, "float(53) es de doble precisión; NaN e infinitos sin verificar.")
 t("sqlserver", "bit", "bool", dict(), "MS-BIT", V, "1, 0 o NULL.")
 t("sqlserver", "date", "fecha", dict(lo="0001", hi="9999"), "MS-DATE", V)
@@ -144,9 +159,9 @@ t("sqlserver", "varchar(n | max)", "texto-var", dict(n=8000, unit="bytes", max="
 t("sqlserver", "nchar(n)", "texto-fijo", dict(n=4000, unit="pares de bytes"), "MS-NCHAR", V, "Con UTF-16 puede almacenar menos de n caracteres.")
 t("sqlserver", "nvarchar(n | max)", "texto-var", dict(n=4000, unit="pares de bytes", max="2 GB"), "MS-NCHAR", V, "max: 2^31-1 caracteres según la página.")
 t("sqlserver", "binary(n)", "binario-fijo", dict(n=8000), "MS-BIN", V)
-t("sqlserver", "varbinary(n | max)", "binario-var", dict(n=8000, max="2 GB"), "MS-BIN", S, "El máximo de max no figura en el fragmento comprobado; 2 GB por conocimiento general.")
+t("sqlserver", "varbinary(n | max)", "binario-var", dict(n=8000, max="2 GB"), "MS-BIN", V, "n de 1 a 8.000; max guarda hasta 2^31-1 bytes.")
 t("sqlserver", "uniqueidentifier", "uuid", dict(), "MS-GUID", V, "GUID de 16 bytes.")
-t("sqlserver", "json", "json-texto", dict(), "MS-JSON", S, "Nativo solo desde SQL Server 2025 (17.x); antes, nvarchar(max) con ISJSON. Si conserva o normaliza el texto: sin verificar.", versiones="solo 2025")
+t("sqlserver", "json", "json-texto", dict(), "MS-JSON", S, "Nativo solo desde SQL Server 2025 (17.x); antes, nvarchar(max) con ISJSON. CONTRADICE la propuesta (json-texto): la página dice que lo guarda en binario, que al convertir a texto devuelve el JSON sin espacios no significativos, que con claves duplicadas conserva la primera y que solo admite objeto o matriz (no escalares); para conservar el texto recomienda un tipo de cadena. Se deja sin verificar y bloqueado hasta que el promotor decida (probablemente json-normal).", versiones="solo 2025")
 t("sqlserver", "money / smallmoney", "dinero", dict(), "MS-MONEY", V, "money: ±922.337.203.685.477,5808 (4 decimales).")
 t("sqlserver", "xml, geography, geometry, hierarchyid, rowversion, sql_variant", "especifico", dict(), "MS-TIPOS", S, "La página los lista como tipos propios; la ausencia de correspondencia en otros motores no está comprobada.")
 
@@ -174,20 +189,20 @@ t("mysql", "JSON", "json-normal", dict(), "MY-JSON", V, "Normaliza: descarta esp
 
 # MariaDB 10.11, 11.4, 11.8, 12.3, 13.1 y 13.2
 for n, lo, hi in [("TINYINT", -128, 127), ("SMALLINT", -P(15), P(15) - 1), ("MEDIUMINT", -8388608, 8388607), ("INT", -P(31), P(31) - 1), ("BIGINT", -P(63), P(63) - 1)]:
-    ent("mariadb", n, lo, hi, "MA-TIPOS", S, "Rango asumido igual al de MySQL; no se consultó la página de MariaDB.")
+    ent("mariadb", n, lo, hi, "MA-" + n, V)
 for n, hi in [("TINYINT UNSIGNED", 255), ("SMALLINT UNSIGNED", 65535), ("MEDIUMINT UNSIGNED", 16777215), ("INT UNSIGNED", 4294967295), ("BIGINT UNSIGNED", P(64) - 1)]:
-    ent("mariadb", n, 0, hi, "MA-TIPOS", S, "Rango asumido igual al de MySQL.")
+    ent("mariadb", n, 0, hi, "MA-" + n.split()[0], V, "Sin signo.")
 t("mariadb", "DECIMAL(M,D)", "decimal", dict(p=65, s=38), "MA-DEC", V, "Escala máxima 38 desde 10.2.1.")
-t("mariadb", "FLOAT / DOUBLE", "float", dict(bits=64), "MA-TIPOS", S, "Tamaños asumidos como en MySQL.")
+t("mariadb", "FLOAT / DOUBLE", "float", dict(bits=64), "MA-FLOAT;MA-DOUBLE", V, "FLOAT usa 4 bytes y DOUBLE 8 bytes.")
 t("mariadb", "BOOLEAN", "bool-entero", dict(), "MA-BOOL", V, "Sinónimo de TINYINT(1); cero es falso y no cero, verdadero.")
-t("mariadb", "DATE", "fecha", dict(lo="1000", hi="9999"), "MA-TIPOS", S, "Rango asumido igual al de MySQL.")
-t("mariadb", "TIME(p)", "hora", dict(p=6, dur=True), "MA-TIPOS", S, "Asumido igual al de MySQL.")
+t("mariadb", "DATE", "fecha", dict(lo="0001", hi="9999"), "MA-DATE", V, "Rango admitido de 0001-01-01 a 9999-12-31 (corrige la hipótesis anterior, que lo suponía igual al de MySQL: 1000).")
+t("mariadb", "TIME(p)", "hora", dict(p=6, dur=True), "MA-TIME", V, "-838:59:59.999999 a 838:59:59.999999: admite negativos y más de 24 h; precisión de 0 a 6.")
 t("mariadb", "DATETIME(p)", "fechahora", dict(p=6, lo="0001", hi="9999"), "MA-DATETIME", V, "0001-01-01 a 9999-12-31, precisión 0 a 6; sin zona.")
 t("mariadb", "TIMESTAMP(p)", "instante", dict(p=6, offset=False), "MA-TS", V, "Convierte desde la zona de la sesión a UTC. Límite 2038 en 10.11 y 11.4; 2106 desde 11.5 (11.8, 12.3 y 13.x). La página dice 11.4 solo para Enterprise.")
-t("mariadb", "CHAR(M)", "texto-fijo", dict(n=255, unit="caracteres"), "MA-TIPOS", S, "255 por conocimiento general.")
+t("mariadb", "CHAR(M)", "texto-fijo", dict(n=255, unit="caracteres"), "MA-CHAR", V, "M de 0 a 255; relleno con espacios al guardar y, salvo PAD_CHAR_TO_FULL_LENGTH, se quitan al leer.")
 t("mariadb", "VARCHAR(M)", "texto-var", dict(n=65532, unit="caracteres"), "MA-VARCHAR", V, "M de 0 a 65.532; el tope práctico depende de la fila y del juego de caracteres.")
-t("mariadb", "TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT", "texto-libre", dict(max="255 B / 64 KB / 16 MB / 4 GB"), "MA-TIPOS", S, "Longitudes no comprobadas.")
-t("mariadb", "BINARY / VARBINARY / BLOB", "binario-var", dict(n=65535), "MA-TIPOS", S, "No comprobados.")
+t("mariadb", "TINYTEXT / TEXT / MEDIUMTEXT / LONGTEXT", "texto-libre", dict(max="255 B / 64 KB / 16 MB / 4 GB"), "MA-TINYTEXT;MA-TEXT;MA-MEDIUMTEXT;MA-LONGTEXT", V, "255, 65.535, 16.777.215 y 4.294.967.295 caracteres; con caracteres multibyte el máximo efectivo es menor.")
+t("mariadb", "BINARY / VARBINARY / BLOB", "binario-var", dict(n=65535), "MA-TIPOS", S, "BLOB: 65.535 bytes comprobado. BINARY(M) y VARBINARY(M): la página no da el rango de M; TINYBLOB, MEDIUMBLOB y LONGBLOB no se consultaron.")
 t("mariadb", "UUID", "uuid", dict(), "MA-UUID", V, "Desde 10.7; almacenamiento reordenado internamente.")
 t("mariadb", "JSON", "json-texto", dict(), "MA-JSON", V, "Alias de LONGTEXT COLLATE utf8mb4_bin con restricción JSON_VALID; conserva el texto.")
 t("mariadb", "ENUM, SET, SEQUENCE, geométricos", "especifico", dict(), "", S, "No comprobados en esta fecha.")
@@ -200,7 +215,8 @@ t("sqlite", "TEXT", "texto-libre", dict(max="sin tope propio"), "SL-DT3", V, "Si
 t("sqlite", "BLOB", "binario-libre", dict(max="sin tope propio"), "SL-DT3", V)
 t("sqlite", "BOOLEAN declarado", "bool-entero", dict(), "SL-DT3", V, "No hay clase booleana: se guardan los enteros 0 y 1.")
 t("sqlite", "DATE/DATETIME/TIMESTAMP declarados", "fecha-sqlite", dict(), "SL-DT3", V, "Sin clase de fecha: TEXT ISO 8601, REAL (día juliano) o INTEGER (hora Unix) a elección de la aplicación.")
-t("sqlite", "UUID, JSON y otros nombres declarados", "especifico-sqlite", dict(), "SL-DT3", S, "El nombre declarado no garantiza el contenido (tipado dinámico). Las funciones JSON no se consultaron.")
+t("sqlite", "JSON declarado", "especifico-sqlite", dict(), "SL-JSON", V, "SQLite guarda el JSON como texto corriente: «no es posible añadir un tipo JSON»; JSONB (BLOB) existe desde 3.45.0. El nombre declarado no garantiza el contenido.")
+t("sqlite", "UUID y otros nombres declarados", "especifico-sqlite", dict(), "SL-DT3", S, "El nombre declarado no garantiza el contenido (tipado dinámico). La ausencia de un tipo UUID u otros no se comprobó en la página.")
 
 PAR = []
 
