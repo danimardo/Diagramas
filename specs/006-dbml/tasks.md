@@ -60,7 +60,7 @@ description: "Tareas de 006 DBML y entidad-relación"
 
 ## Fase 4: Cierre
 
-- [ ] T015 Ejecutar Gremlins sobre la conversión y las sugerencias (TST-003, sin bloquear) y `wails3 task verify`.
+- [x] T015 Ejecutar Gremlins sobre la conversión y las sugerencias (TST-003, sin bloquear) y `wails3 task verify`.
 
 ## Dependencias y orden
 
