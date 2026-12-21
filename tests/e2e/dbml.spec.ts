@@ -1,7 +1,7 @@
 // 006 · UI-TEST-024 a UI-TEST-028 contra la server build con el Go real
 // (T014). El dibujo es @xyflow/svelte (R-010, provisional). Lo que exige una
 // ventana nativa (recorrido con Narrador) no se puede probar en navegador.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { abrir } from "./ayuda";
@@ -75,6 +75,33 @@ test("UI-TEST-024: una tabla fijada en completo no cambia con el zoom, las demá
   await expect(nodo(page, "clientes").locator(".nodo")).not.toHaveAttribute("data-nivel", "completo");
 });
 
+/**
+ * Pulsa un punto real del trazo, no el centro de su caja (que en un trazo curvo o inclinado puede
+ * caer en una tabla o en el vacío), y solo cuando el lienzo ya no se mueve: se espera a que dos
+ * lecturas seguidas de ese punto, separadas por dos fotogramas, coincidan.
+ */
+async function clicEnElTrazo(page: Page, trazo: Locator) {
+  const punto = () =>
+    trazo.evaluate(async (el) => {
+      const p = el as SVGGeometryElement;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const m = p.getScreenCTM();
+      const q = p.getPointAtLength(p.getTotalLength() / 2);
+      return m ? { x: Math.round(m.a * q.x + m.c * q.y + m.e), y: Math.round(m.b * q.x + m.d * q.y + m.f) } : null;
+    });
+  let ultimo = await punto();
+  await expect
+    .poll(async () => {
+      const actual = await punto();
+      const quieto = actual !== null && ultimo !== null && actual.x === ultimo.x && actual.y === ultimo.y;
+      ultimo = actual;
+      return quieto;
+    })
+    .toBe(true);
+  expect(ultimo).not.toBeNull();
+  await page.mouse.click(ultimo!.x, ultimo!.y);
+}
+
 test("UI-TEST-025: los tres trazos se distinguen y aceptar una sugerencia la deja discontinua sin tocar la fuente", async ({ page }) => {
   const p = await abrirModelo(page, "Trazos", readFileSync(resolve(__dirname, "..", "corpus", "dbml", "sugerencias.dbml"), "utf8"));
   const antes = readFileSync(p.documento);
@@ -86,7 +113,7 @@ test("UI-TEST-025: los tres trazos se distinguen y aceptar una sugerencia la dej
   await expect(aristas.first()).toBeAttached();
   const sugerida = page.locator(".svelte-flow__edge[data-id^='sugerencia:'] path").first();
   await expect(sugerida).toHaveAttribute("style", /stroke-dasharray: 2,? 5/);
-  await sugerida.click({ force: true });
+  await clicEnElTrazo(page, sugerida);
   await expect(inspector(page).getByTestId("motivo-sugerencia")).toContainText("convención");
   await inspector(page).getByRole("button", { name: "Aceptar como lógica" }).click();
   const logica = page.locator(".svelte-flow__edge[data-id^='logica:'] path").first();

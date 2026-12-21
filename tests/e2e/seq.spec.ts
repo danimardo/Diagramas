@@ -88,6 +88,25 @@ test("un .seq con error de sintaxis conserva el texto y muestra el problema", as
   await expect(page.locator("[data-region='UI-REG-009']")).toContainText(/SEQ-/, { timeout: 15_000 });
 });
 
+// 007 H-1: la sintaxis la fija el tipo del documento, no el contenido.
+test("un .puml sin @startuml se trata como PlantUML (diagnóstico) y un .seq con @startuml, como Diagrams", async ({ page }) => {
+  await proyectoCon(page, "SeqTipo", [
+    { archivo: "sin-inicio.puml", tipo: "plantuml", texto: "participant A\nparticipant B\nA -> B : pedir\n" },
+    { archivo: "con-inicio.seq", tipo: "diagrams", texto: "@startuml\nparticipant A\nA -> A : x\n@enduml\n" },
+  ]);
+  const problemas = page.locator("[data-region='UI-REG-009']");
+  // Con el tipo plantuml, la falta de @startuml es un problema del analizador de PlantUML y no se dibuja una escena inventada.
+  await abrirDoc(page, "SeqTipo", "sin-inicio.puml");
+  await expect(editor(page)).toContainText("A -> B : pedir");
+  await expect(problemas).toContainText(/SEQ-/, { timeout: 15_000 });
+  await expect(dibujado(page)).toHaveCount(0);
+  // Con el tipo diagrams, un @startuml no se lee como PlantUML: no hay escena ni se ofrece su corrección de @enduml.
+  await abrirDoc(page, "SeqTipo", "con-inicio.seq");
+  await expect(editor(page)).toContainText("@startuml");
+  await expect(problemas).toContainText(/SEQ-/, { timeout: 15_000 });
+  await expect(dibujado(page)).toHaveCount(0);
+});
+
 test("la búsqueda en el proyecto encuentra texto de un .seq", async ({ page }) => {
   await proyectoCon(page, "SeqBuscar", [{ archivo: "flujo.seq", tipo: "diagrams", texto: FLUJO }]);
   await abrirDoc(page, "SeqBuscar", "flujo.seq");
