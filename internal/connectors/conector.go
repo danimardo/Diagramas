@@ -379,6 +379,10 @@ type Catalogo struct {
 	Secuencias     []Secuencia
 	Dependencias   []Dependencia
 	PartesNoLeidas []ParteNoLeida
+	// Ampliado indica que el conector aplica la ampliación de consultas
+	// (contracts/consultas.md v3): las partes que no ofrece figuran como
+	// `no-soportado` y el resto se lee. Sin él, solo hay tablas y vistas.
+	Ampliado bool
 }
 
 // Topes del catálogo leído (VAL-003): los de 006 para tablas.
@@ -613,6 +617,7 @@ func (a *Armador) NoSoportada(parte string) {
 // Catalogo devuelve el resultado ordenado por esquema y nombre.
 func (a *Armador) Catalogo() Catalogo {
 	cat := a.cat
+	cat.Ampliado = true
 	claves := append([]string(nil), a.orden...)
 	sort.Strings(claves)
 	cat.Objetos = make([]Objeto, 0, len(claves))
