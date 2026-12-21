@@ -48,6 +48,8 @@ type DependenciasIngenieria struct {
 	// Notificador de las notificaciones del sistema (T014); puede ser nil.
 	Notificador notices.Notificador
 	Reloj       func() time.Time
+	// nucleo lo asigna ingenieriaDe: da acceso a los proyectos abiertos.
+	nucleo *Nucleo
 
 	mu sync.Mutex
 }
@@ -78,6 +80,11 @@ func ingenieriaDe(d *Dependencias) (*DependenciasIngenieria, error) {
 	if d == nil || d.Ingenieria == nil || d.Ingenieria.Almacen == nil || d.Ingenieria.Avisos == nil || d.Ingenieria.Leer == nil {
 		return nil, validation.Nuevo(CodigoInversaNoDisponible, nil)
 	}
+	d.Ingenieria.mu.Lock()
+	if d.Ingenieria.nucleo == nil {
+		d.Ingenieria.nucleo = d.Nucleo
+	}
+	d.Ingenieria.mu.Unlock()
 	return d.Ingenieria, nil
 }
 
@@ -515,7 +522,7 @@ func (s *IngenieriaInversaService) Confirmar(x ConfirmarInversaDTO) (ResultadoIn
 		s.n.docs.Cerrar(nuevo.ID)
 		return ResultadoInversaDTO{}, err
 	}
-	if err = di.Almacen.Guardar(context.Background(), reverse.Registro{DocumentoID: nuevo.ID, ProyectoID: p.proyecto, ConexionID: p.conexion, Importacion: imp}); err != nil {
+	if err = di.guardarRegistro(context.Background(), reverse.Registro{DocumentoID: nuevo.ID, ProyectoID: p.proyecto, ConexionID: p.conexion, Importacion: imp}); err != nil {
 		s.n.docs.Cerrar(nuevo.ID)
 		return ResultadoInversaDTO{}, err
 	}
@@ -544,7 +551,7 @@ func (s *IngenieriaInversaService) registro(documento string) (*DependenciasInge
 	if err != nil {
 		return nil, reverse.Registro{}, err
 	}
-	reg, ok := di.Almacen.PorDocumento(documento)
+	reg, ok := di.registroDe(documento)
 	if !ok {
 		return nil, reverse.Registro{}, validation.Nuevo(CodigoInversaSinImportacion, nil)
 	}
@@ -653,7 +660,7 @@ func (s *IngenieriaInversaService) AplicarDiferencias(x AplicarDiferenciasDTO) (
 	}
 	anterior := reg.Importacion
 	reg.Importacion = nueva
-	if err = di.Almacen.Guardar(ctx, reg); err != nil {
+	if err = di.guardarRegistro(ctx, reg); err != nil {
 		return AplicacionInversaDTO{}, err
 	}
 	// Lo incorporado deja de estar pendiente en el centro de avisos.

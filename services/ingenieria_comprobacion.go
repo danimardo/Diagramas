@@ -126,7 +126,7 @@ func (di *DependenciasIngenieria) Comprobar(ctx context.Context, proyecto, conex
 func (di *DependenciasIngenieria) comprobar(ctx context.Context, proyecto, conexion string) (ResultadoComprobacion, error) {
 	var r ResultadoComprobacion
 	var propios []reverse.Registro
-	for _, g := range di.Almacen.DeProyecto(proyecto) {
+	for _, g := range di.registrosDe(proyecto) {
 		if g.ConexionID == conexion {
 			propios = append(propios, g)
 		}
