@@ -10,6 +10,7 @@ import { crearPuertosLienzoWails } from "./adapters/wails-lienzo";
 import { crearPuertosMermaidWails } from "./adapters/wails-mermaid";
 import { crearPuertosModeloWails } from "./adapters/wails-modelo";
 import { crearPuertosEdicionWails } from "./adapters/wails-edicion";
+import { crearPuertosConversionWails } from "./adapters/wails-conversion";
 import { crearPuertosIntercambioWails } from "./adapters/wails-intercambio";
 import "./app.css";
 
@@ -17,4 +18,4 @@ const destino = document.getElementById("app");
 if (!destino) {
   throw new Error("Falta el contenedor #app");
 }
-mount(App, { target: destino, props: { puertos: crearPuertosWails(), puertosEspacio: crearPuertosEspacioWails(), puertosEscena: crearPuertosEscenaWails(), puertosMenu: crearPuertosMenuWails(), puertosEditor: crearPuertosEditorWails(), puertosDistribucion: crearPuertosDistribucionWails(), puertosLienzo: crearPuertosLienzoWails(), puertosModelo: crearPuertosModeloWails(), puertosEdicion: crearPuertosEdicionWails(), puertosMermaid: crearPuertosMermaidWails(), puertosIntercambio: crearPuertosIntercambioWails() } });
+mount(App, { target: destino, props: { puertos: crearPuertosWails(), puertosEspacio: crearPuertosEspacioWails(), puertosEscena: crearPuertosEscenaWails(), puertosMenu: crearPuertosMenuWails(), puertosEditor: crearPuertosEditorWails(), puertosDistribucion: crearPuertosDistribucionWails(), puertosLienzo: crearPuertosLienzoWails(), puertosModelo: crearPuertosModeloWails(), puertosEdicion: crearPuertosEdicionWails(), puertosConversion: crearPuertosConversionWails(), puertosMermaid: crearPuertosMermaidWails(), puertosIntercambio: crearPuertosIntercambioWails() } });

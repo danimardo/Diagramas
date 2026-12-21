@@ -5,6 +5,7 @@ import { escena } from "./escena";
 import { bpmn } from "./bpmn";
 import { mermaid } from "./mermaid";
 import { edicion } from "./edicion";
+import { conversion } from "./conversion";
 import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { ingenieria } from "./ingenieria";
@@ -22,6 +23,7 @@ export const pt = {
   ...bpmn.pt,
   ...mermaid.pt,
   ...edicion.pt,
+  ...conversion.pt,
   ...menu.pt,
   ...distribucion.pt,
   ...intercambio.pt,

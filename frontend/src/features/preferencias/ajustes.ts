@@ -3,7 +3,7 @@
 import { ADMITIDOS, IDIOMAS, type ClavePreferencia } from "../../shared/contratos";
 import type { ClaveTexto } from "../../shared/i18n/index.svelte";
 
-export type Categoria = "general" | "apariencia" | "guardado";
+export type Categoria = "general" | "apariencia" | "guardado" | "editor";
 
 export interface Ajuste {
   clave: ClavePreferencia;
@@ -18,6 +18,7 @@ export const CATEGORIAS: ReadonlyArray<{ id: Categoria; texto: ClaveTexto }> = [
   { id: "general", texto: "pref.cat.general" },
   { id: "apariencia", texto: "pref.cat.apariencia" },
   { id: "guardado", texto: "pref.cat.guardado" },
+  { id: "editor", texto: "pref.cat.editor" },
 ];
 
 export const AJUSTES: readonly Ajuste[] = [

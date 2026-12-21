@@ -349,6 +349,12 @@ export function crearEspacio(p: PuertosEspacio) {
       if (dto) incorporar(dto);
       return dto;
     },
+    /** Espera a que el editor envíe a Go sus cambios pendientes de un documento. */
+    vaciar,
+    /** Incorpora un documento que Go ya abrió (por ejemplo, el resultado de una conversión) y lo activa. */
+    incorporarDocumento(dto: DocumentoDTO) {
+      incorporar(dto);
+    },
     async nuevo(tipo: string) {
       const dto = await intentar(() => p.documentos.nuevo(tipo));
       if (dto) incorporar(dto);

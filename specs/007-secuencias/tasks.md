@@ -73,7 +73,7 @@ description: "Tareas de 007 Secuencias"
 
 ### Interfaz
 
-- [ ] T018 [US1] Implementar la revisión de conversión (UI-SCR-019) en `frontend/src/features/conversion/`, y escribir y pasar UI-TEST-035 a UI-TEST-039 en `tests/e2e/secuencias.spec.ts`.
+- [x] T018 [US1] Implementar la revisión de conversión (UI-SCR-019) en `frontend/src/features/conversion/`, y escribir y pasar UI-TEST-035 a UI-TEST-039 en `tests/e2e/secuencias.spec.ts`.
 
 ---
 

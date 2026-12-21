@@ -6,6 +6,7 @@
   import { Input, Radio, Select, Switch } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
+  import SeccionPlantUML from "../conversion/SeccionPlantUML.svelte";
   import { AJUSTES, CATEGORIAS, buscar, type Ajuste, type Categoria } from "./ajustes";
 
   interface Props {
@@ -89,6 +90,9 @@
     {#each visibles as a (a.clave)}
       {@render ajuste(a)}
     {/each}
+    {#if !consulta.trim() && categoria === "editor"}
+      <SeccionPlantUML />
+    {/if}
   </section>
 </div>
 

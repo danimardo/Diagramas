@@ -7,7 +7,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import Preferencias from "../preferencias/Preferencias.svelte";
-  import type { DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
+  import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
   import Acceso from "../proyectos/Acceso.svelte";
   import Bienvenida from "../proyectos/Bienvenida.svelte";
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
@@ -29,6 +29,7 @@
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
+  import { textoErrorConversion } from "../conversion/textos";
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
@@ -37,6 +38,10 @@
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
   import { usarPuertosEdicion } from "../../shared/puertos-edicion";
+  import { usarPuertosConversion } from "../../shared/puertos-conversion";
+  import { EstadoConversion } from "../conversion/conversion.svelte";
+  import RevisionConversion from "../conversion/RevisionConversion.svelte";
+  import MenuBarra from "../lienzo/MenuBarra.svelte";
   import { EstadoEdicion } from "../edicion/edicion.svelte";
   import InspectorEdicion from "../edicion/InspectorEdicion.svelte";
   import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
@@ -89,7 +94,7 @@
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
-  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | `propiedades:${string}`;
+  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | `propiedades:${string}`;
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
@@ -127,6 +132,37 @@
   const puertosModelo = usarPuertosModelo();
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // 007 · Conversión de secuencias entre sintaxis (UI-SCR-019).
+  const puertosConversion = usarPuertosConversion();
+  const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
+  let avisoConversion = $state("");
+  const destinosConversion = $derived(docActivo?.tipo === "plantuml" ? ["mermaid"] : docActivo?.tipo === "mermaid" ? ["plantuml"] : []);
+  const conErrores = $derived(Boolean(vistaEscena?.diagnosticos.some((d) => d.gravedad === "error")));
+  const opcionesConversion = $derived(
+    destinosConversion.map((d) => ({ id: d, texto: t(`conversion.destino.${d}` as ClaveTexto), deshabilitada: conErrores, motivo: t("conversion.motivo.errores") })),
+  );
+  async function convertir(destino: string) {
+    const d = docActivo;
+    if (!d || !conversion) return;
+    avisoConversion = "";
+    await espacio.vaciar(d.id);
+    const actual = espacio.documento(d.id) ?? d;
+    const r = await conversion.iniciar({ id: actual.id, nombre: espacio.etiqueta(actual), revision: actual.revision, texto: actual.texto }, destino);
+    if (r.tipo === "creado") {
+      espacio.incorporarDocumento(r.documento);
+      avisoConversion = t("conversion.creado", { nombre: espacio.etiqueta(r.documento) });
+    } else if (r.tipo === "revision") mostrar("conversion");
+  }
+  function cerrarConversion() {
+    conversion?.cancelar();
+    quitarPantalla("conversion");
+  }
+  function conversionCreada(documento: DocumentoDTO) {
+    quitarPantalla("conversion");
+    espacio.incorporarDocumento(documento);
+    avisoConversion = t("conversion.creado", { nombre: espacio.etiqueta(documento) });
+  }
+
   // 010 · Edición bidireccional: renombrado, operaciones con su motivo, revisión
   // de diferencias (UI-SCR-008) y pestaña Historial del panel inferior (UI-SCR-020).
   const puertosEdicion = usarPuertosEdicion();
@@ -418,6 +454,7 @@
     if (p === "preferencias") return t("pref.titulo");
     if (p === "bienvenida") return t("bienvenida.titulo");
     if (p === "recuperacion") return t("recuperacion.titulo");
+    if (p === "conversion") return conversion?.revision ? t("conversion.titulo", { origen: conversion.revision.origen.nombre, destino: t(`conversion.destino.${conversion.revision.destino}` as ClaveTexto) }) : t("conversion.menu");
     return t("propiedades.titulo", { nombre: espacio.proyecto(p.slice(12))?.nombre ?? "" });
   }
 
@@ -615,7 +652,7 @@
           <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => (pestanaActiva = p)}>
             {nombre}
           </button>
-          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : quitarPantalla(p))}>
+          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
             <Icon name="x" />
           </button>
         </div>
@@ -674,6 +711,8 @@
       />
     {:else if pestanaActiva === "recuperacion"}
       <Recuperacion {espacio} />
+    {:else if pestanaActiva === "conversion" && conversion}
+      <RevisionConversion estado={conversion} onCreado={conversionCreada} onCancelar={cerrarConversion} />
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
       <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
     {:else if docActivo}
@@ -705,7 +744,14 @@
       {#if estadoLienzo}
         <div class="doc doc--paneles">
           <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
-          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid"}>
+          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
+            {#if conversion && destinosConversion.length > 0}
+              <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
+              {#if conversion.error && pestanaActiva !== "conversion"}
+                <span class="doc__aviso-conversion" role="alert" data-codigo={conversion.error.codigo}>{textoErrorConversion(t, conversion.error.codigo)}</span>
+              {/if}
+              <span class="doc__aviso-conversion" role="status">{avisoConversion}</span>
+            {/if}
             {#if lenguajeActivo === "mermaid"}
               <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
             {/if}
@@ -873,6 +919,10 @@
     font-weight: var(--text-overline-weight);
     text-transform: uppercase;
     color: var(--text-secondary);
+  }
+  .doc__aviso-conversion {
+    color: var(--text-secondary);
+    font-size: var(--text-body-sm-size);
   }
   .inferior__pestanas {
     display: flex;
