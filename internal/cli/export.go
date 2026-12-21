@@ -133,6 +133,12 @@ func ejecutarExport(ctx context.Context, env Entorno, inv *Invocacion) int {
 		fallo(env, errors.New("--combine necesita el motor de consolidados de 011, que aún no está conectado"))
 		return CodigoFallo
 	}
+	if o.Establecida("profile") && env.AjustesDe == nil {
+		// Fallar cerrado: ignorar un perfil podría incluir lo que excluye
+		// (RF-087). Hasta que haya una fuente de perfiles no se admite.
+		fallo(env, errors.New("--profile necesita la fuente de perfiles, que aún no está conectada"))
+		return CodigoFallo
+	}
 	inicio := env.ahora()
 	formatos := o.Lista("format")
 	if len(formatos) == 0 {
