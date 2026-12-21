@@ -7,8 +7,11 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -165,5 +168,38 @@ func TestActualizadorWailsPreliminarVuelveAEstable(t *testing.T) {
 func TestActualizadorSinClaveNoSeCrea(t *testing.T) {
 	if _, err := NuevaFuenteWails(updater.New(anfitrionFalso{}), ConfigActualizador{URL: "https://127.0.0.1/x.json", Version: "1.0.0"}); err == nil {
 		t.Fatal("sin clave pública el actualizador no se configura (fail closed)")
+	}
+}
+
+// T026: antes de reiniciar se guarda la copia del ejecutable anterior; si el
+// reinicio falla no queda nada pendiente, y sin copia no se reinicia.
+func TestInstalarGuardaCopiaYLaLimpiaSiFallaElReinicio(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "Diagramas.exe")
+	if err := os.WriteFile(exe, []byte("EXE 1.0.0"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rec := &updates.Recuperador{Dir: filepath.Join(dir, "datos", "actualizacion")}
+	f := &FuenteWails{rec: rec, ejecutable: exe, actual: "1.0.0", nueva: "1.1.0"}
+	reinicios := 0
+	f.reiniciar = func(context.Context) error {
+		reinicios++
+		p, ok, _ := rec.Pendiente()
+		if !ok || p.VersionAnterior != "1.0.0" || p.VersionNueva != "1.1.0" {
+			t.Errorf("al reiniciar debía haber una copia pendiente: %+v %v", p, ok)
+		}
+		return errors.New("el ayudante no arrancó")
+	}
+	if err := f.Instalar(t.Context()); err == nil || reinicios != 1 {
+		t.Fatalf("debía devolver el fallo del reinicio: %v (%d)", err, reinicios)
+	}
+	if _, ok, _ := rec.Pendiente(); ok {
+		t.Fatal("tras un reinicio fallido no debe quedar nada pendiente")
+	}
+	// Sin ejecutable que copiar no se reinicia.
+	f2 := &FuenteWails{rec: rec, ejecutable: filepath.Join(dir, "no-existe.exe"), actual: "1.0.0", nueva: "1.1.0"}
+	f2.reiniciar = func(context.Context) error { t.Error("no debe reiniciar sin copia"); return nil }
+	if err := f2.Instalar(t.Context()); err == nil {
+		t.Fatal("sin copia del anterior no se instala")
 	}
 }

@@ -1,0 +1,160 @@
+package updates
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// 016 T026 (R2-05, CA-016-A): copia del ejecutable anterior, señal de arranque
+// correcto con plazo y restauración si el nuevo no arranca, conservando los
+// datos del usuario.
+
+type escenarioRecuperacion struct {
+	datos, exe string
+	ahora      time.Time
+	r          *Recuperador
+}
+
+func nuevoEscenario(t *testing.T) *escenarioRecuperacion {
+	t.Helper()
+	dir := t.TempDir()
+	e := &escenarioRecuperacion{datos: filepath.Join(dir, "datos"), exe: filepath.Join(dir, "app", "Diagramas.exe"), ahora: time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)}
+	for _, d := range []string{e.datos, filepath.Dir(e.exe)} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.escribir(t, e.exe, "EJECUTABLE 1.0.0")
+	e.escribir(t, filepath.Join(e.datos, "borrador.dbml"), "Table t { id int }")
+	e.r = &Recuperador{Dir: filepath.Join(e.datos, "actualizacion"), Ahora: func() time.Time { return e.ahora }}
+	return e
+}
+
+func (e *escenarioRecuperacion) escribir(t *testing.T, ruta, texto string) {
+	t.Helper()
+	if err := os.WriteFile(ruta, []byte(texto), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func leerTexto(t *testing.T, ruta string) string {
+	t.Helper()
+	b, err := os.ReadFile(ruta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestPrepararGuardaCopiaDelEjecutableAnterior(t *testing.T) {
+	e := nuevoEscenario(t)
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	p, ok, err := e.r.Pendiente()
+	if err != nil || !ok || p.VersionAnterior != "1.0.0" || p.VersionNueva != "1.1.0" || p.Ejecutable != e.exe {
+		t.Fatalf("%+v %v %v", p, ok, err)
+	}
+	if got := leerTexto(t, p.Respaldo); got != "EJECUTABLE 1.0.0" {
+		t.Fatalf("copia: %q", got)
+	}
+	// Un ejecutable que no existe no deja nada pendiente.
+	otro := nuevoEscenario(t)
+	if err := otro.r.Preparar(filepath.Join(otro.datos, "no-existe.exe"), "1.0.0", "1.1.0"); err == nil {
+		t.Fatal("sin ejecutable no hay copia posible")
+	}
+	if _, ok, _ := otro.r.Pendiente(); ok {
+		t.Fatal("no debe quedar una actualización pendiente sin copia")
+	}
+}
+
+func TestArranqueCorrectoDentroDelPlazoCierraLaActualizacion(t *testing.T) {
+	e := nuevoEscenario(t)
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	e.escribir(t, e.exe, "EJECUTABLE 1.1.0") // el instalador ya cambió el ejecutable
+	e.ahora = e.ahora.Add(10 * time.Second)
+	res, err := e.r.Evaluar("1.1.0")
+	if err != nil || res != EnCurso {
+		t.Fatalf("dentro del plazo: %v %v", res, err)
+	}
+	if err = e.r.Confirmar(); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _ := e.r.Pendiente(); ok {
+		t.Fatal("confirmado el arranque no debe quedar nada pendiente")
+	}
+	if res, _ = e.r.Evaluar("1.1.0"); res != Nada {
+		t.Fatalf("tras confirmar: %v", res)
+	}
+	if leerTexto(t, e.exe) != "EJECUTABLE 1.1.0" {
+		t.Fatal("el ejecutable nuevo no debe tocarse")
+	}
+}
+
+func TestSinSenalDeArranqueSeRestauraElAnteriorYSeConservanLosDatos(t *testing.T) {
+	e := nuevoEscenario(t)
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	e.escribir(t, e.exe, "EJECUTABLE 1.1.0 ROTO")
+	e.ahora = e.ahora.Add(PlazoArranque + time.Second)
+	res, err := e.r.Evaluar("1.1.0")
+	if err != nil || res != Restaurado {
+		t.Fatalf("vencido el plazo: %v %v", res, err)
+	}
+	if got := leerTexto(t, e.exe); got != "EJECUTABLE 1.0.0" {
+		t.Fatalf("debía volver el anterior: %q", got)
+	}
+	if got := leerTexto(t, filepath.Join(e.datos, "borrador.dbml")); got != "Table t { id int }" {
+		t.Fatalf("los datos deben conservarse: %q", got)
+	}
+	if _, ok, _ := e.r.Pendiente(); ok {
+		t.Fatal("restaurado no debe seguir pendiente")
+	}
+	// El ejecutable fallido se conserva con otro nombre para diagnóstico.
+	fallidos, _ := filepath.Glob(e.exe + ".fallido-*")
+	if len(fallidos) != 1 || leerTexto(t, fallidos[0]) != "EJECUTABLE 1.1.0 ROTO" {
+		t.Fatalf("fallidos: %v", fallidos)
+	}
+	// Evaluar de nuevo no repite la restauración.
+	if res, _ = e.r.Evaluar("1.0.0"); res != Nada {
+		t.Fatalf("segunda evaluación: %v", res)
+	}
+}
+
+func TestCopiaAlteradaNoSeRestauraYElFalloSeInforma(t *testing.T) {
+	e := nuevoEscenario(t)
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	p, _, _ := e.r.Pendiente()
+	e.escribir(t, p.Respaldo, "CORRUPTO")
+	e.escribir(t, e.exe, "EJECUTABLE 1.1.0 ROTO")
+	e.ahora = e.ahora.Add(PlazoArranque + time.Second)
+	res, err := e.r.Evaluar("1.1.0")
+	if err == nil || res != FalloRestauracion {
+		t.Fatalf("la copia alterada no debe usarse: %v %v", res, err)
+	}
+	if leerTexto(t, e.exe) != "EJECUTABLE 1.1.0 ROTO" {
+		t.Fatal("sin copia fiable no se toca el ejecutable")
+	}
+}
+
+func TestEjecutandoLaVersionAnteriorSeDescartaLoPendiente(t *testing.T) {
+	e := nuevoEscenario(t)
+	if err := e.r.Preparar(e.exe, "1.0.0", "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	// El instalador no llegó a cambiar el ejecutable: sigue la 1.0.0.
+	res, err := e.r.Evaluar("1.0.0")
+	if err != nil || res != Descartado {
+		t.Fatalf("%v %v", res, err)
+	}
+	if _, ok, _ := e.r.Pendiente(); ok {
+		t.Fatal("debe limpiarse")
+	}
+}

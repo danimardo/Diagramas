@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/updater"
@@ -30,6 +31,11 @@ type ConfigActualizador struct {
 	Version      string
 	// Cliente HTTP; nil usa uno con plazo de cabeceras de 30 s.
 	Cliente *http.Client
+	// Recuperador guarda la copia del ejecutable anterior antes de instalar
+	// y espera la señal de arranque correcto (T026); nil la desactiva.
+	Recuperador *updates.Recuperador
+	// Ejecutable en uso, que se copia; vacío usa os.Executable.
+	Ejecutable string
 }
 
 // ErrSinClave indica que no hay clave pública de producción incrustada.
@@ -95,6 +101,13 @@ func (c *canalesWails) Download(ctx context.Context, r *updater.Release, dst io.
 type FuenteWails struct {
 	u       *updater.Updater
 	canales *canalesWails
+	// T026.
+	rec        *updates.Recuperador
+	ejecutable string
+	actual     string
+	mu         sync.Mutex
+	nueva      string
+	reiniciar  func(context.Context) error
 }
 
 // NuevaFuenteWails configura u (app.Updater en el escritorio) y devuelve la
@@ -129,7 +142,9 @@ func NuevaFuenteWails(u *updater.Updater, cfg ConfigActualizador) (*FuenteWails,
 	if err != nil {
 		return nil, err
 	}
-	return &FuenteWails{u: u, canales: c}, nil
+	f := &FuenteWails{u: u, canales: c, rec: cfg.Recuperador, ejecutable: cfg.Ejecutable, actual: cfg.Version}
+	f.reiniciar = u.Restart
+	return f, nil
 }
 
 // Buscar consulta el canal pedido.
@@ -152,6 +167,9 @@ func (f *FuenteWails) Buscar(ctx context.Context, canal updates.Canal) (*updates
 	if v.Canal == "" {
 		v.Canal = canal
 	}
+	f.mu.Lock()
+	f.nueva = rel.Version
+	f.mu.Unlock()
 	return v, nil
 }
 
@@ -173,9 +191,32 @@ func (f *FuenteWails) Descargar(ctx context.Context, _ updates.Version, progreso
 	return err
 }
 
-// Instalar reinicia en la versión preparada. El ayudante de Wails guarda el
-// ejecutable anterior (.bak) y lo restaura si el nuevo no arranca o no supera
-// la validación (T026, pendiente de la prueba nativa T019/T032).
+// Instalar reinicia en la versión preparada. Antes guarda una copia del
+// ejecutable anterior y deja pendiente la señal de arranque correcto (T026):
+// si no se puede guardar la copia, no se instala. Si el reinicio falla, no
+// queda nada pendiente. Además, el ayudante de Wails guarda su propio .bak y
+// lo restaura si el nuevo no llega a arrancar (comprobación nativa: T019).
 func (f *FuenteWails) Instalar(ctx context.Context) error {
-	return f.u.Restart(ctx)
+	if f.rec != nil {
+		exe := f.ejecutable
+		if exe == "" {
+			var err error
+			if exe, err = os.Executable(); err != nil {
+				return err
+			}
+		}
+		f.mu.Lock()
+		nueva := f.nueva
+		f.mu.Unlock()
+		if err := f.rec.Preparar(exe, f.actual, nueva); err != nil {
+			return err
+		}
+	}
+	if err := f.reiniciar(ctx); err != nil {
+		if f.rec != nil {
+			_ = f.rec.Confirmar() // no se cambió nada: sin copia ni pendiente
+		}
+		return err
+	}
+	return nil
 }
