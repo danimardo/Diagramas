@@ -223,3 +223,107 @@ func TestNoModificaLasEntradas(t *testing.T) {
 		t.Fatal("se modificó la entrada")
 	}
 }
+
+// 014 T019: casos que los mutantes vivos de Gremlins mostraron sin cubrir.
+
+func colsNum(n int) []Elemento {
+	var r []Elemento
+	for i := range n {
+		r = append(r, col("c"+string(rune('a'+i)), "int", false))
+	}
+	return r
+}
+
+func TestConfianzaDelRenombradoEsElIndiceDeJaccardRedondeado(t *testing.T) {
+	// 2 partes en común de 3 en total: 0,667. Con el umbral exacto (1 de 2) también se propone.
+	antes := inst(tabla("s", "a", colsNum(2)...))
+	despues := inst(tabla("s", "b", colsNum(3)...))
+	d := buscar(Comparar(antes, despues, Cobertura{}), Renombrado, "tabla:s.a")
+	if d == nil || d.Confianza != 0.667 {
+		t.Fatalf("confianza = %+v", d)
+	}
+	limite := buscar(Comparar(inst(tabla("s", "a", colsNum(1)...)), inst(tabla("s", "b", colsNum(2)...)), Cobertura{}), Renombrado, "tabla:s.a")
+	if limite == nil || limite.Confianza != UmbralObjeto {
+		t.Fatalf("el umbral exacto debe proponer el renombrado: %+v", limite)
+	}
+	// Por debajo del umbral (1 de 3) no se propone.
+	if buscar(Comparar(inst(tabla("s", "a", colsNum(1)...)), inst(tabla("s", "b", colsNum(3)...)), Cobertura{}), Renombrado, "tabla:s.a") != nil {
+		t.Fatal("renombrado por debajo del umbral")
+	}
+}
+
+func TestAmbiguedadDependeDelMargenEntreCandidatas(t *testing.T) {
+	antes := inst(tabla("s", "a", colsNum(20)...))
+	// 20/21 = 0,952 frente a 1: diferencia 0,048 < 0,05, ambigua.
+	cerca := inst(tabla("s", "b", colsNum(20)...), tabla("s", "c", colsNum(21)...))
+	if d := buscar(Comparar(antes, cerca, Cobertura{}), Renombrado, "tabla:s.a"); d == nil || !d.Ambigua || !slices.Equal(d.Alternativas, []string{"tabla:s.c"}) {
+		t.Fatalf("candidatas cercanas: %+v", d)
+	}
+	// 20/22 = 0,909: diferencia 0,09, clara.
+	lejos := inst(tabla("s", "b", colsNum(20)...), tabla("s", "c", colsNum(22)...))
+	if d := buscar(Comparar(antes, lejos, Cobertura{}), Renombrado, "tabla:s.a"); d == nil || d.Ambigua || d.Destino != "tabla:s.b" {
+		t.Fatalf("candidatas lejanas: %+v", d)
+	}
+}
+
+func TestConfianzaDeColumnaDependeDeLaPosicion(t *testing.T) {
+	mismo := Comparar(inst(tabla("s", "t", col("viejo", "int", false))), inst(tabla("s", "t", col("nuevo", "int", false))), Cobertura{})
+	if d := buscar(mismo, Renombrado, "columna:s.t.viejo"); d == nil || d.Confianza != 1 {
+		t.Fatalf("misma posición: %+v", d)
+	}
+	otra := inst(tabla("s", "t", col("x", "text", false), col("nuevo", "int", false)))
+	r := Comparar(inst(tabla("s", "t", col("x", "text", false), col("a", "date", true), col("viejo", "int", false))), otra, Cobertura{})
+	if d := buscar(r, Renombrado, "columna:s.t.viejo"); d == nil || d.Confianza != 0.8 {
+		t.Fatalf("otra posición: %+v", d)
+	}
+}
+
+func TestPropiedadesDistintasDescartanElRenombradoDeColumna(t *testing.T) {
+	a := col("viejo", "int", false)
+	b := col("nuevo", "int", false)
+	b.Propiedades["extra"] = "x" // propiedad solo en la columna nueva
+	r := Comparar(inst(tabla("s", "t", a)), inst(tabla("s", "t", b)), Cobertura{})
+	if buscar(r, Renombrado, "columna:s.t.viejo") != nil || buscar(r, Baja, "columna:s.t.viejo") == nil || buscar(r, Alta, "columna:s.t.nuevo") == nil {
+		t.Fatalf("propiedad añadida: %+v", r.Diferencias)
+	}
+	c := col("viejo", "int", false)
+	c.Propiedades["extra"] = "x" // propiedad solo en la columna vieja
+	r = Comparar(inst(tabla("s", "t", c)), inst(tabla("s", "t", col("nuevo", "int", false))), Cobertura{})
+	if buscar(r, Renombrado, "columna:s.t.viejo") != nil {
+		t.Fatalf("propiedad retirada: %+v", r.Diferencias)
+	}
+}
+
+func TestElementoConPadreInexistenteSeTrataComoObjeto(t *testing.T) {
+	huerfano := Elemento{ID: "columna:s.x.c", Tipo: "columna", Nombre: "c", Padre: "tabla:s.x"}
+	r := Comparar(inst(), inst([]Elemento{huerfano}), Cobertura{})
+	if buscar(r, Alta, "columna:s.x.c") == nil {
+		t.Fatalf("el elemento sin padre se pierde: %+v", r.Diferencias)
+	}
+}
+
+func TestMismoNombreEnEsquemasDistintosNoSeConfunde(t *testing.T) {
+	antes := inst(tabla("s1", "t", col("id", "int", false)), tabla("s2", "t", col("id", "int", false)))
+	despues := inst(tabla("s1", "t", col("id", "int", false)))
+	r := Comparar(antes, despues, Cobertura{})
+	if buscar(r, Baja, "tabla:s2.t") == nil || buscar(r, Baja, "tabla:s1.t") != nil {
+		t.Fatalf("las tablas homónimas de otro esquema se confunden: %+v", r.Diferencias)
+	}
+}
+
+func TestIdentificadorDeLaDiferenciaIncluyeElAspecto(t *testing.T) {
+	r := Comparar(inst(tabla("s", "t", col("c", "int", false))), inst(tabla("s", "t", col("c", "bigint", true))), Cobertura{})
+	var ids []string
+	for _, d := range r.Diferencias {
+		if d.Tipo == Cambio {
+			ids = append(ids, d.ID)
+		}
+	}
+	slices.Sort(ids)
+	if !slices.Equal(ids, []string{"cambio|columna:s.t.c|nula", "cambio|columna:s.t.c|tipo"}) {
+		t.Fatalf("identificadores: %v", ids)
+	}
+	if b := buscar(Comparar(inst(tabla("s", "t")), inst(), Cobertura{}), Baja, "tabla:s.t"); b == nil || b.ID != "baja|tabla:s.t" || b.ElementoTipo != "tabla" || b.Esquema != "s" {
+		t.Fatalf("baja: %+v", b)
+	}
+}
