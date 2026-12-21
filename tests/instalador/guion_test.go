@@ -96,3 +96,23 @@ func TestInformeSinNombres(t *testing.T) {
 		}
 	}
 }
+
+// Cargar Comun.ps1 no borra la raíz del repositorio que recibe el guion: sin
+// ella no se encuentra el NSIS ni se compila nada (fallaba con «cadena vacía»).
+func TestConstruirConservaLaRaizRecibida(t *testing.T) {
+	ps := powershell(t)
+	raiz := t.TempDir()
+	cmd := exec.CommandContext(context.Background(), ps, "-NoProfile", "-File", "Construir-Instaladores.ps1",
+		"-Salida", t.TempDir(), "-RaizRepositorio", raiz)
+	var entorno []string
+	for _, e := range os.Environ() {
+		if !strings.HasPrefix(strings.ToUpper(e), "DIAGRAMAS_NSIS=") {
+			entorno = append(entorno, e)
+		}
+	}
+	cmd.Env = entorno
+	out, _ := cmd.CombinedOutput()
+	if !strings.Contains(string(out), "No se encuentra makensis.exe") {
+		t.Fatalf("debía buscar el NSIS bajo la raíz recibida y no encontrarlo:\n%s", out)
+	}
+}

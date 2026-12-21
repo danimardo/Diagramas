@@ -3,7 +3,8 @@
 
 Set-StrictMode -Version Latest
 
-$script:RaizRepositorio = $null
+# No pisa la raíz que el guion que lo carga ya recibió como parámetro.
+if (-not (Test-Path -LiteralPath variable:script:RaizRepositorio)) { $script:RaizRepositorio = $null }
 $script:EvidenciaActual = $null
 $script:ProcesosPropios = New-Object System.Collections.Generic.List[int]
 
