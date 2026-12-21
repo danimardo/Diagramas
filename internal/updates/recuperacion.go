@@ -172,7 +172,7 @@ func (r *Recuperador) Preparar(ejecutable, versionAnterior, versionNueva string)
 // Pendiente devuelve la actualización sin confirmar, si la hay. Un archivo
 // ilegible se trata como ausente.
 func (r *Recuperador) Pendiente() (Pendiente, bool, error) {
-	f, err := os.Open(filepath.Join(r.Dir, archivoPendiente)) //nolint:gosec // carpeta propia
+	f, err := os.Open(filepath.Join(r.Dir, archivoPendiente))
 	if errors.Is(err, os.ErrNotExist) {
 		return Pendiente{}, false, nil
 	}

@@ -109,6 +109,9 @@ type rutas struct {
 }
 
 func main() {
+	if codigo, hecho := desinstalarSiSePide(os.Args[1:]); hecho {
+		os.Exit(codigo)
+	}
 	if err := ejecutar(); err != nil {
 		log.Fatal(err)
 	}
