@@ -112,8 +112,8 @@
   }
   /* Contorno discontinuo con degradados: `border-style: dashed` en un carril de miles de píxeles traza miles de guiones por cuadro (017). */
   .nodo--contenedor {
-    --guion: repeating-linear-gradient(90deg, var(--contenedor-borde, var(--border)) 0 6px, transparent 6px 10px);
-    --guion-v: repeating-linear-gradient(0deg, var(--contenedor-borde, var(--border)) 0 6px, transparent 6px 10px);
+    --guion: repeating-linear-gradient(90deg, var(--contenedor-borde, var(--border)) 0 var(--space-2), transparent var(--space-2) calc(var(--space-2) + var(--space-1)));
+    --guion-v: repeating-linear-gradient(0deg, var(--contenedor-borde, var(--border)) 0 var(--space-2), transparent var(--space-2) calc(var(--space-2) + var(--space-1)));
     border-color: transparent;
     background-color: transparent;
     background-image: var(--guion), var(--guion), var(--guion-v), var(--guion-v);
