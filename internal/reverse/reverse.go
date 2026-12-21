@@ -182,19 +182,27 @@ type Ampliacion struct {
 	NoLeidas       []string
 }
 
-// DesdeCatalogo convierte el Catalogo de 013 en una Fuente. Un tope de
-// VAL-003 deja sin cobertura las categorías afectadas.
+// DesdeCatalogo convierte el Catalogo de 013 en una Fuente. Con la
+// ampliación de 013 (Catalogo.Ampliado) se importan además rutinas,
+// triggers, secuencias, vistas materializadas, dependencias y definiciones;
+// una parte `no-soportado` deja la categoría como no admitida y nunca
+// produce bajas, y un tope o un permiso la deja como no leída. Un tope de
+// VAL-003 deja sin cobertura las categorías afectadas. La Ampliacion
+// explícita sigue sirviendo a catálogos de pruebas sin ampliación.
 func DesdeCatalogo(c connectors.Catalogo, a Ampliacion) Fuente {
 	f := Fuente{Motor: string(c.Motor), Admitidas: a.Admitidas, Dependencias: slices.Clone(a.Dependencias),
 		Definiciones: maps.Clone(a.Definiciones), NoLeidas: slices.Clone(a.NoLeidas)}
+	if f.Definiciones == nil {
+		f.Definiciones = map[string]string{}
+	}
 	if len(f.Admitidas) == 0 {
-		f.Admitidas = []Categoria{CategoriaTabla, CategoriaVista}
+		f.Admitidas = admitidasDe(c)
 	}
 	for _, o := range c.Objetos {
 		cat := CategoriaTabla
 		if o.Tipo == connectors.TipoVista {
 			cat = CategoriaVista
-			if slices.Contains(a.Materializadas, IDObjeto(CategoriaVista, o.Esquema, o.Nombre)) {
+			if o.Materializada || slices.Contains(a.Materializadas, IDObjeto(CategoriaVista, o.Esquema, o.Nombre)) {
 				cat = CategoriaVistaMaterializada
 			}
 		}
@@ -218,23 +226,188 @@ func DesdeCatalogo(c connectors.Catalogo, a Ampliacion) Fuente {
 			n.Indices = append(n.Indices, Indice{Nombre: ix.Nombre, Unico: ix.Unico, Columnas: slices.Clone(ix.Columnas)})
 		}
 		f.Objetos = append(f.Objetos, n)
+		if o.Definicion != "" {
+			f.Definiciones[IDObjeto(cat, o.Esquema, o.Nombre)] = o.Definicion
+		}
 	}
 	f.Objetos = append(f.Objetos, a.Objetos...)
+	f.ampliar(c)
 	for _, p := range c.PartesNoLeidas {
-		f.NoLeidas = append(f.NoLeidas, partesDeCatalogo(p.Parte)...)
+		f.NoLeidas = append(f.NoLeidas, partesDeCatalogo(p)...)
 	}
 	slices.Sort(f.NoLeidas)
 	f.NoLeidas = slices.Compact(f.NoLeidas)
 	f.Normalizar()
+	f.derivarDependencias()
+	if len(f.Definiciones) == 0 {
+		f.Definiciones = nil
+	}
 	return f
+}
+
+// categoriaDeParte devuelve las categorías de objeto que cubre una parte de
+// la ampliación de 013.
+func categoriaDeParte(parte string) []Categoria {
+	switch parte {
+	case connectors.ParteRutinas:
+		return []Categoria{CategoriaProcedimiento, CategoriaFuncion}
+	case connectors.ParteTriggers:
+		return []Categoria{CategoriaTrigger}
+	case connectors.ParteSecuencias:
+		return []Categoria{CategoriaSecuencia}
+	case connectors.ParteMaterializadas:
+		return []Categoria{CategoriaVistaMaterializada}
+	}
+	return nil
+}
+
+// admitidasDe devuelve las categorías que el conector sabe leer: tablas y
+// vistas siempre y, con la ampliación, las que no figuran como no soportadas.
+func admitidasDe(c connectors.Catalogo) []Categoria {
+	if !c.Ampliado {
+		return []Categoria{CategoriaTabla, CategoriaVista}
+	}
+	no := map[Categoria]bool{}
+	for _, p := range c.PartesNoLeidas {
+		if p.Motivo == connectors.MotivoNoSoportado {
+			for _, cat := range categoriaDeParte(p.Parte) {
+				no[cat] = true
+			}
+		}
+	}
+	var r []Categoria
+	for _, cat := range Categorias() {
+		if !no[cat] {
+			r = append(r, cat)
+		}
+	}
+	return r
+}
+
+// ampliar incorpora rutinas, triggers, secuencias y dependencias.
+func (f *Fuente) ampliar(c connectors.Catalogo) {
+	pasos := map[string]int{}
+	for _, t := range c.Triggers {
+		pasos[t.Esquema+"\x00"+t.Nombre]++
+	}
+	for _, r := range c.Rutinas {
+		cat := CategoriaProcedimiento
+		if r.Funcion {
+			cat = CategoriaFuncion
+		}
+		f.Objetos = append(f.Objetos, Objeto{Categoria: cat, Esquema: r.Esquema, Nombre: r.Nombre})
+		if r.Definicion != "" {
+			f.Definiciones[IDObjeto(cat, r.Esquema, r.Nombre)] = r.Definicion
+		}
+	}
+	// Una tabla o vista a la que pertenece un trigger: se prefiere la tabla.
+	destino := func(esquema, nombre string) string {
+		for _, cat := range []Categoria{CategoriaTabla, CategoriaVista, CategoriaVistaMaterializada} {
+			id := IDObjeto(cat, esquema, nombre)
+			if slices.ContainsFunc(f.Objetos, func(o Objeto) bool {
+				return o.ID == id || o.Categoria == cat && o.Esquema == esquema && o.Nombre == nombre
+			}) {
+				return IDObjeto(cat, esquema, nombre)
+			}
+		}
+		return IDObjeto(CategoriaTabla, esquema, nombre)
+	}
+	for _, t := range c.Triggers {
+		nombre := t.Nombre
+		if pasos[t.Esquema+"\x00"+t.Nombre] > 1 {
+			nombre = t.Tabla + "." + t.Nombre
+		}
+		f.Objetos = append(f.Objetos, Objeto{Categoria: CategoriaTrigger, Esquema: t.Esquema, Nombre: nombre, Tabla: destino(t.Esquema, t.Tabla)})
+		if t.Definicion != "" {
+			f.Definiciones[IDObjeto(CategoriaTrigger, t.Esquema, nombre)] = t.Definicion
+		}
+	}
+	for _, s := range c.Secuencias {
+		f.Objetos = append(f.Objetos, Objeto{Categoria: CategoriaSecuencia, Esquema: s.Esquema, Nombre: s.Nombre})
+	}
+	// Las dependencias se resuelven contra los objetos ya convertidos.
+	resolver := func(r connectors.Referencia) string {
+		var cats []Categoria
+		switch r.Categoria {
+		case connectors.RefVista:
+			cats = []Categoria{CategoriaVista, CategoriaVistaMaterializada}
+		case connectors.RefRutina:
+			cats = []Categoria{CategoriaProcedimiento, CategoriaFuncion}
+		case connectors.RefTrigger:
+			cats = []Categoria{CategoriaTrigger}
+		default:
+			cats = []Categoria{CategoriaTabla, CategoriaVista, CategoriaVistaMaterializada}
+		}
+		for _, o := range f.Objetos {
+			if o.Esquema != r.Esquema || !slices.Contains(cats, o.Categoria) {
+				continue
+			}
+			base := o.Nombre
+			if o.Categoria == CategoriaFuncion || o.Categoria == CategoriaProcedimiento {
+				base, _, _ = strings.Cut(base, "(")
+			}
+			if o.Categoria == CategoriaTrigger {
+				base = o.Nombre[strings.LastIndex(o.Nombre, ".")+1:]
+			}
+			if base == r.Nombre {
+				return IDObjeto(o.Categoria, o.Esquema, o.Nombre)
+			}
+		}
+		return ""
+	}
+	for _, d := range c.Dependencias {
+		if o, t := resolver(d.Origen), resolver(d.Destino); o != "" && t != "" {
+			f.Dependencias = append(f.Dependencias, Dependencia{Origen: o, Destino: t})
+		}
+	}
+}
+
+// derivarDependencias añade las dependencias que el catálogo no declara
+// (MariaDB, SQLite, ODBC) analizando el SELECT de las vistas con definición.
+// El texto no se conserva.
+func (f *Fuente) derivarDependencias() {
+	porClave := map[string]string{}
+	for _, o := range f.Objetos {
+		if conColumnas(o.Categoria) {
+			porClave[claveObjeto(o.ID)] = o.ID
+		}
+	}
+	tiene := map[string]bool{}
+	for _, d := range f.Dependencias {
+		tiene[d.Origen] = true
+	}
+	for _, o := range f.Objetos {
+		if o.Categoria != CategoriaVista && o.Categoria != CategoriaVistaMaterializada || tiene[o.ID] {
+			continue
+		}
+		def, ok := f.Definiciones[o.ID]
+		if !ok {
+			continue
+		}
+		ls, err := AnalizarVista(*f, f.Motor, o, def)
+		if err != nil {
+			continue
+		}
+		for _, l := range ls {
+			if destino, ok := porClave[claveObjeto(l.Origen)]; ok && destino != o.ID {
+				f.Dependencias = append(f.Dependencias, Dependencia{Origen: o.ID, Destino: destino})
+			}
+		}
+	}
+	slices.SortFunc(f.Dependencias, func(a, b Dependencia) int { return cmp.Compare(a.Origen+"\x00"+a.Destino, b.Origen+"\x00"+b.Destino) })
+	f.Dependencias = slices.Compact(f.Dependencias)
 }
 
 // partesDeCatalogo traduce una parte no leída de 013 a entradas de
 // cobertura. Los topes de objetos y de elementos dejan sin cobertura todas
-// las categorías que pudieron quedar fuera.
-func partesDeCatalogo(parte string) []string {
+// las categorías que pudieron quedar fuera. Una parte no soportada no es no
+// leída: la categoría figura como no admitida.
+func partesDeCatalogo(p connectors.ParteNoLeida) []string {
+	if p.Motivo == connectors.MotivoNoSoportado {
+		return nil
+	}
 	var r []string
-	switch parte {
+	switch p.Parte {
 	case "objetos":
 		for _, c := range Categorias() {
 			r = append(r, "categoria:"+string(c))
@@ -244,8 +417,12 @@ func partesDeCatalogo(parte string) []string {
 			r = append(r, "categoria:"+string(c))
 		}
 		r = append(r, "categoria:columna", "categoria:clave", "categoria:unica", "categoria:foranea", "categoria:indice")
+	case connectors.ParteRutinas, connectors.ParteTriggers, connectors.ParteSecuencias, connectors.ParteMaterializadas:
+		for _, c := range categoriaDeParte(p.Parte) {
+			r = append(r, "categoria:"+string(c))
+		}
 	default:
-		r = append(r, parte)
+		r = append(r, p.Parte)
 	}
 	return r
 }
@@ -581,6 +758,9 @@ type OpcionesImportacion struct {
 	ConexionID            string
 	Instante              time.Time
 	ConservarDefiniciones bool
+	// BajasConfirmadas son los objetos no leídos cuya baja confirma la
+	// persona a mano (D-EJ-03). Solo se admiten los de Comparacion.Pendientes.
+	BajasConfirmadas []string
 }
 
 func huella(texto string) string {

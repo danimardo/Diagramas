@@ -3,6 +3,7 @@ package reverse
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -503,4 +504,159 @@ func columnaDe(imp Importacion, tabla, nombre string) *Columna {
 		}
 	}
 	return nil
+}
+
+// 014 T004/T005 con la ampliación de 013 (D-EJ-04): rutinas, triggers,
+// secuencias, materializadas, dependencias y definiciones del catálogo.
+func catalogoAmpliado() connectors.Catalogo {
+	cols := []connectors.Columna{{Nombre: "id", Posicion: 1, Tipo: "int"}, {Nombre: "total", Posicion: 2, Tipo: "int", Nula: true}}
+	return connectors.Catalogo{
+		Motor: connectors.MotorPostgres, Version: "180000", Ampliado: true,
+		Objetos: []connectors.Objeto{
+			{Esquema: "ventas", Nombre: "pedido", Tipo: connectors.TipoTabla, Columnas: cols},
+			{Esquema: "ventas", Nombre: "v_pedidos", Tipo: connectors.TipoVista, Columnas: cols[:1],
+				Definicion: "SELECT p.id FROM ventas.pedido p"},
+			{Esquema: "ventas", Nombre: "mv_totales", Tipo: connectors.TipoVista, Materializada: true, Columnas: cols[1:],
+				Definicion: "SELECT sum(total) AS total FROM ventas.pedido"},
+		},
+		Rutinas: []connectors.Rutina{
+			{Esquema: "ventas", Nombre: "doble(x integer)", Funcion: true, Definicion: "SELECT x * 2"},
+			{Esquema: "ventas", Nombre: "limpiar()", Definicion: "SELECT 1"},
+		},
+		Triggers:   []connectors.Trigger{{Esquema: "ventas", Nombre: "tg_pedido", Tabla: "pedido", Definicion: "CREATE TRIGGER x"}},
+		Secuencias: []connectors.Secuencia{{Esquema: "ventas", Nombre: "sec_pedido"}},
+		Dependencias: []connectors.Dependencia{{
+			Origen:  connectors.Referencia{Categoria: connectors.RefVista, Esquema: "ventas", Nombre: "v_pedidos"},
+			Destino: connectors.Referencia{Categoria: connectors.RefObjeto, Esquema: "ventas", Nombre: "pedido"}}},
+		PartesNoLeidas: []connectors.ParteNoLeida{{Parte: connectors.ParteDefiniciones, Motivo: string(connectors.ClasePermisos)}},
+	}
+}
+
+func TestDesdeCatalogoAmpliado(t *testing.T) {
+	f := DesdeCatalogo(catalogoAmpliado(), Ampliacion{})
+	ids := map[string]Objeto{}
+	for _, o := range f.Objetos {
+		ids[o.ID] = o
+	}
+	for _, id := range []string{"tabla:ventas.pedido", "vista:ventas.v_pedidos", "vista-materializada:ventas.mv_totales",
+		"funcion:ventas.doble(x%20integer)", "procedimiento:ventas.limpiar()", "secuencia:ventas.sec_pedido"} {
+		if _, ok := ids[id]; !ok {
+			t.Errorf("falta %s en %v", id, slices.Sorted(maps.Keys(ids)))
+		}
+	}
+	var trig Objeto
+	for _, o := range f.Objetos {
+		if o.Categoria == CategoriaTrigger {
+			trig = o
+		}
+	}
+	if trig.Tabla != "tabla:ventas.pedido" || trig.Nombre != "tg_pedido" {
+		t.Fatalf("trigger: %+v", trig)
+	}
+	// Todas las categorías se admiten y las definiciones sin permiso se informan.
+	if len(f.Admitidas) != len(Categorias()) {
+		t.Fatalf("admitidas: %v", f.Admitidas)
+	}
+	if !slices.Contains(f.NoLeidas, "definiciones") {
+		t.Fatalf("la parte «definiciones» debe quedar anotada: %v", f.NoLeidas)
+	}
+	if got := f.Definiciones["vista:ventas.v_pedidos"]; got == "" {
+		t.Fatal("definición de vista ausente")
+	}
+	if !slices.Contains(f.Dependencias, Dependencia{Origen: "vista:ventas.v_pedidos", Destino: "tabla:ventas.pedido"}) {
+		t.Fatalf("dependencias: %v", f.Dependencias)
+	}
+	// La importación no conserva las definiciones, pero sí huella y linaje.
+	r, err := Proponer(f, Perfil{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	imp := Importar(f, r, OpcionesImportacion{ID: "i"})
+	if imp.Definiciones != nil || imp.DefinicionesConservadas {
+		t.Fatal("las definiciones no se conservan por defecto")
+	}
+	if !slices.ContainsFunc(imp.Linaje, func(l Linaje) bool {
+		return strings.HasPrefix(l.Destino, "columna:ventas.v_pedidos.") && strings.HasPrefix(l.Origen, "columna:ventas.pedido.")
+	}) {
+		t.Fatalf("linaje de la vista: %v", imp.Linaje)
+	}
+}
+
+func TestDesdeCatalogoCategoriasNoSoportadasYDependenciasDerivadas(t *testing.T) {
+	cat := catalogoAmpliado()
+	cat.Motor = connectors.MotorSQLite
+	cat.Rutinas, cat.Secuencias, cat.Dependencias = nil, nil, nil
+	cat.Objetos[2].Materializada = false
+	cat.PartesNoLeidas = nil
+	for _, p := range []string{connectors.ParteRutinas, connectors.ParteSecuencias, connectors.ParteMaterializadas, connectors.ParteDependencias} {
+		cat.PartesNoLeidas = append(cat.PartesNoLeidas, connectors.ParteNoLeida{Parte: p, Motivo: connectors.MotivoNoSoportado})
+	}
+	f := DesdeCatalogo(cat, Ampliacion{})
+	if slices.Contains(f.Admitidas, CategoriaProcedimiento) || slices.Contains(f.Admitidas, CategoriaFuncion) ||
+		slices.Contains(f.Admitidas, CategoriaSecuencia) || slices.Contains(f.Admitidas, CategoriaVistaMaterializada) ||
+		!slices.Contains(f.Admitidas, CategoriaTrigger) || !slices.Contains(f.Admitidas, CategoriaVista) {
+		t.Fatalf("admitidas: %v", f.Admitidas)
+	}
+	// Una categoría no soportada nunca es una parte no leída ni produce bajas.
+	if slices.Contains(f.NoLeidas, "categoria:funcion") || slices.Contains(f.NoLeidas, "dependencias") {
+		t.Fatalf("no soportado no es no leído: %v", f.NoLeidas)
+	}
+	// Sin dependencias en el catálogo, se derivan del SELECT de las vistas.
+	if !slices.Contains(f.Dependencias, Dependencia{Origen: "vista:ventas.v_pedidos", Destino: "tabla:ventas.pedido"}) {
+		t.Fatalf("dependencia derivada del SELECT: %v", f.Dependencias)
+	}
+	// Las nuevas categorías en no leído por permisos o tope sí se anotan.
+	cat.PartesNoLeidas = []connectors.ParteNoLeida{{Parte: connectors.ParteTriggers, Motivo: string(connectors.ClasePermisos)},
+		{Parte: connectors.ParteRutinas, Motivo: connectors.MotivoTope}}
+	g := DesdeCatalogo(cat, Ampliacion{})
+	for _, c := range []string{"categoria:trigger", "categoria:procedimiento", "categoria:funcion"} {
+		if !slices.Contains(g.NoLeidas, c) {
+			t.Errorf("falta %s: %v", c, g.NoLeidas)
+		}
+	}
+}
+
+// D-EJ-03 (decisión del promotor, 21-12-2026): un esquema que no devuelve
+// nada es no leído, sin inferir bajas; la persona puede confirmar la baja a
+// mano, y solo de los objetos conservados.
+func TestConfirmarBajaManualDeUnEsquemaNoLeido(t *testing.T) {
+	v1 := importar(t, fuente(t, "v1-completo.json"), Perfil{})
+	f := fuente(t, "v1-esquema-oculto.json")
+	c, err := Comparar(v1, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(c.Pendientes, "tabla:maestros.paises") || slices.Contains(c.Pendientes, "tabla:ventas.pedidos") {
+		t.Fatalf("pendientes de confirmar: %v", c.Pendientes)
+	}
+	// Sin confirmar, aplicar todo conserva el esquema.
+	sel := []string{c.Diferencias[0].ID}
+	nueva, err := Aplicar(v1, f, c, sel, nil, OpcionesImportacion{ID: "i2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(nueva.Objetos, func(o Objeto) bool { return o.ID == "tabla:maestros.paises" }) {
+		t.Fatal("sin confirmación, el objeto no leído se conserva")
+	}
+	// Confirmada la baja, el objeto desaparece; los demás no leídos siguen.
+	confirmadas := []string{"tabla:maestros.paises"}
+	if afectadas := AfectadasPorBajas(c, confirmadas); !slices.Contains(afectadas, "tabla:maestros.paises") {
+		t.Fatalf("afectadas: %v", afectadas)
+	}
+	nueva, err = Aplicar(v1, f, c, sel, nil, OpcionesImportacion{ID: "i3", BajasConfirmadas: confirmadas})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(nueva.Objetos, func(o Objeto) bool { return o.ID == "tabla:maestros.paises" }) {
+		t.Fatal("la baja confirmada debía aplicarse")
+	}
+	if !slices.ContainsFunc(nueva.Objetos, func(o Objeto) bool { return o.ID == "tabla:ventas.pedidos" }) {
+		t.Fatal("solo se retira lo confirmado")
+	}
+	// Un objeto leído (no conservado) no se puede dar de baja por esta vía.
+	_, err = Aplicar(v1, f, c, sel, nil, OpcionesImportacion{ID: "i4", BajasConfirmadas: []string{"tabla:ventas.pedidos"}})
+	var ve *validation.Error
+	if !errors.As(err, &ve) || ve.Codigo != CodigoDiferenciaDesconocida {
+		t.Fatalf("se esperaba %s: %v", CodigoDiferenciaDesconocida, err)
+	}
 }
