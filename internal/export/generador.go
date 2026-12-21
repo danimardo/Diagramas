@@ -171,6 +171,10 @@ func codigoError(err error) string {
 	return CodigoGraficoFallido
 }
 
+// FijarAuxiliar sustituye el escritor de archivos auxiliares (la carpeta de
+// imágenes del Markdown), que solo se conoce al ejecutar.
+func (g *Generador) FijarAuxiliar(f func(ruta string, datos []byte) error) { g.op.Auxiliar = f }
+
 // Generar escribe la salida de una entrada.
 func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Writer) (exporting.Informe, error) {
 	if c, ok := g.cons[e.Documento]; ok {

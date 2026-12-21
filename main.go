@@ -162,8 +162,9 @@ func ejecutar() error {
 	defer func() { _ = anfitrion.Cerrar() }()
 	d.Lenguajes = languages.NuevoRegistro()
 	d.Edicion = editing.NuevoRegistro() // 010: editores de las matrices de 006 a 009
-	motores, an, err := registrarLenguajes(anfitrion, d.Lenguajes, d.Edicion)
+	motores, an, mm, err := registrarLenguajes(anfitrion, d.Lenguajes, d.Edicion)
 	d.ModeloDBML = an
+	d.Mermaid = mm
 	// 011: SQL de PostgreSQL, SQL Server y MySQL con @dbml/core (carga perezosa).
 	if m, errSQL := dbmlcore.Nuevo(anfitrion); errSQL == nil {
 		d.MotorSQL = m
@@ -240,6 +241,7 @@ func ejecutar() error {
 		application.NewService(c.Actualizacion),
 		application.NewService(c.Diagnostico),
 		application.NewService(c.Importacion),
+		application.NewService(c.Exportacion),
 	}
 	op := application.Options{
 		Name:        "Diagramas",
@@ -298,38 +300,38 @@ func recibirDeOtraInstancia(d *services.Dependencias, reg *logging.Registrador, 
 // Lenguaje y los editores de 010, y devuelve el analizador DBML para ModeloService. Si falta un
 // paquete JS generado, ese lenguaje queda sin motor y el error se devuelve
 // para registrarlo; los demás siguen disponibles.
-func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro, edicion *editing.Registro) ([]diagrams.Motor, *dbml.Analizador, error) {
+func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro, edicion *editing.Registro) ([]diagrams.Motor, *dbml.Analizador, *mermaid.Analizador, error) {
 	// 007: secuencias en Go puro, sin depender del anfitrión JS.
 	motores := []diagrams.Motor{adaptador.NuevoMotor()}
 	if err := lenguajes.Registrar(diagrams.LenguajeSecuencias, adaptador.Lenguaje{}); err != nil {
-		return motores, nil, err
+		return motores, nil, nil, err
 	}
 	if err := edicion.Registrar(diagrams.LenguajeSecuencias, editing.NuevoEditorSecuencias()); err != nil {
-		return motores, nil, err
+		return motores, nil, nil, err
 	}
 	an, err := dbml.NuevoAnalizador(anfitrion)
 	if err != nil {
-		return motores, nil, err
+		return motores, nil, nil, err
 	}
 	if err := lenguajes.Registrar(diagrams.LenguajeDBML, dbml.NuevoLenguaje(an)); err != nil {
-		return motores, nil, err
+		return motores, nil, nil, err
 	}
 	if err := edicion.Registrar(diagrams.LenguajeDBML, editing.NuevoEditorDBML(an)); err != nil {
-		return motores, nil, err
+		return motores, nil, nil, err
 	}
 	motores = append(motores, dbml.NuevoMotor(an))
 	// 009: Mermaid en el anfitrión JS; sequenceDiagram se delega en 007.
 	mm, errMermaid := mermaid.NuevoAnalizador(anfitrion)
 	if errMermaid != nil {
-		return motores, an, errMermaid
+		return motores, an, nil, errMermaid
 	}
 	if errMermaid = lenguajes.Registrar(diagrams.LenguajeMermaid, mermaid.NuevoLenguaje(mm)); errMermaid != nil {
-		return motores, an, errMermaid
+		return motores, an, nil, errMermaid
 	}
 	if errMermaid = edicion.Registrar(diagrams.LenguajeMermaid, editing.NuevoEditorMermaid(mm)); errMermaid != nil {
-		return motores, an, errMermaid
+		return motores, an, nil, errMermaid
 	}
-	return append(motores, mermaid.NuevoMotor(mm)), an, nil
+	return append(motores, mermaid.NuevoMotor(mm)), an, mm, nil
 }
 
 // registrarBPMN crea el motor de escena de BPMN (008) y registra su
