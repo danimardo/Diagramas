@@ -8,7 +8,7 @@ import { FalloDominio } from "../../shared/puertos";
 import type { PuertosLienzo } from "../../shared/puertos-lienzo";
 import { EstadoLienzo } from "./estado.svelte";
 import { describir, nivelPorZoom, registrarNiveles, registrarTipoNodo, seDibujaDentro, tipoNodo } from "./extensiones";
-import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, elementoEn, limitesDe, type Caja } from "./geometria";
+import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, elementoEn, ladosDeRelacion, limitesDe, type Caja } from "./geometria";
 import { aCss, estiloDe } from "./estilo";
 import { Seleccion } from "./seleccion.svelte";
 
@@ -19,6 +19,15 @@ describe("geometría", () => {
     expect(ajustarACuadricula(13, 8)).toBe(16);
     expect(ajustarACuadricula(3, 8)).toBe(0);
     expect(ajustarACuadricula(13, 0)).toBe(13);
+  });
+
+  it("une una relación por los lados que se miran", () => {
+    const o = caja("o", 0, 0);
+    expect(ladosDeRelacion(o, caja("d", 30, 5))).toEqual(["derecha", "izquierda"]);
+    expect(ladosDeRelacion(o, caja("d", -30, 5))).toEqual(["izquierda", "derecha"]);
+    expect(ladosDeRelacion(o, caja("d", 2, 30))).toEqual(["abajo", "arriba"]);
+    expect(ladosDeRelacion(o, caja("d", 12, -30))).toEqual(["arriba", "abajo"]);
+    expect(ladosDeRelacion(o, o)).toEqual(["derecha", "izquierda"]);
   });
 
   it("alinea a la izquierda, derecha y centros y omite lo que no se mueve", () => {

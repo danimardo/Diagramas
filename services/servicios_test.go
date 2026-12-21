@@ -131,9 +131,15 @@ func TestVentanaUtilUnaVez(t *testing.T) {
 	}
 	d.Registro = reg
 	d.DesdeProceso = func() time.Duration { return 1234 * time.Millisecond }
+	util := make(chan struct{}, 2)
+	d.AlVentanaUtil = func() { util <- struct{}{} }
 	s := NuevoAplicacion(d)
 	s.Estado()
 	s.Estado()
+	<-util // los archivos del arranque se abren una vez, con la ventana lista
+	if len(util) != 0 {
+		t.Fatal("AlVentanaUtil se llamó dos veces")
+	}
 	reg.Cerrar()
 	archivos, _ := filepath.Glob(filepath.Join(dir, "*.log"))
 	n := 0

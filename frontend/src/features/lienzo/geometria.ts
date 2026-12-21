@@ -134,6 +134,21 @@ export function acompanarContenedores(
   return salida;
 }
 
+export type LadoNodo = "izquierda" | "derecha" | "arriba" | "abajo";
+
+/**
+ * Lados por los que se une una relación: los que se miran en el eje con más
+ * separación, para que la línea no pase por detrás de sus propias tablas. Con
+ * las cajas solapadas o la relación consigo misma, de derecha a izquierda.
+ */
+export function ladosDeRelacion(o: Caja, d: Caja): [LadoNodo, LadoNodo] {
+  const h = Math.max(d.x - (o.x + o.ancho), o.x - (d.x + d.ancho));
+  const v = Math.max(d.y - (o.y + o.alto), o.y - (d.y + d.alto));
+  if (h < 0 && v < 0) return ["derecha", "izquierda"];
+  if (h >= v) return d.x >= o.x ? ["derecha", "izquierda"] : ["izquierda", "derecha"];
+  return d.y >= o.y ? ["abajo", "arriba"] : ["arriba", "abajo"];
+}
+
 export interface Limites {
   x: number;
   y: number;

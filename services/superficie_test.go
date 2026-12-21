@@ -49,6 +49,8 @@ var superficie = map[string][]string{
 	"AvisosService":            {"BorrarExclusion", "BorrarRegla", "Descartar", "Exclusiones", "GuardarRegla", "Listar", "Reglas", "Resolver"},
 	// 017 · contracts/rendimiento.md
 	"RendimientoService": {"Estado", "Muestras"},
+	// 005 T012 · contracts/servicios.md
+	"VentanaLienzoService": {"Abrir", "Cerrar", "Escena", "Estado", "FijarDocumento", "FijarSeleccion"},
 	// 011 · contracts/servicios.md (T014)
 	"ExportacionService": {"BorrarPerfil", "Exportar", "GuardarPerfil", "Perfiles", "Planificar", "Plantillas", "Previsualizar"},
 }

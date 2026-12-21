@@ -29,6 +29,7 @@ import * as ReglasService from "./reglasservice.js";
 import * as RenderizadoService from "./renderizadoservice.js";
 import * as RendimientoService from "./rendimientoservice.js";
 import * as SesionService from "./sesionservice.js";
+import * as VentanaLienzoService from "./ventanalienzoservice.js";
 export {
     ActualizacionService,
     AplicacionService,
@@ -57,12 +58,14 @@ export {
     ReglasService,
     RenderizadoService,
     RendimientoService,
-    SesionService
+    SesionService,
+    VentanaLienzoService
 };
 
 export type {
     AbrirDTO,
     AbrirEventoDTO,
+    AbrirVentanaLienzoDTO,
     AccesoDTO,
     AcercaDeDTO,
     ActivarReglaDTO,
@@ -104,6 +107,7 @@ export type {
     CoincidenciaDTO,
     ColumnaDetalleDTO,
     ComparacionInversaDTO,
+    ComplementoCambioDTO,
     ComplementoDTO,
     ComprobacionEstadoDTO,
     ConcederDTO,
@@ -265,6 +269,7 @@ export type {
     RevisionDTO,
     RevisionVisualDTO,
     RutaDTO,
+    SeleccionLienzoDTO,
     SentenciaNoInterpretadaDTO,
     SesionDTO,
     SolicitudDistribucionDTO,
@@ -275,6 +280,7 @@ export type {
     TareaExportacionDTO,
     ValorResueltoDTO,
     VentanaDTO,
+    VentanaLienzoDTO,
     VistaGuardadaDTO,
     VistaGuardadaIDDTO,
     VistaInversaDTO,

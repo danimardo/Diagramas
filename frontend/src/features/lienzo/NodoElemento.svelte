@@ -49,7 +49,9 @@
   style:border-width={d.estilo.grosor ? `${d.estilo.grosor}px` : undefined}
   style:color={d.estilo.texto}
 >
-  <Handle type="target" position={Position.Left} isConnectable={false} />
+  <!-- Todos «source»: en modo Loose una relación puede llegar a cualquiera de ellos. -->
+  <Handle id="izquierda" type="source" position={Position.Left} isConnectable={false} />
+  <Handle id="arriba" type="source" position={Position.Top} isConnectable={false} />
   {#if d.forma === "rombo"}
     <svg class="nodo__rombo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,1 99,50 50,99 1,50" vector-effect="non-scaling-stroke" /></svg>
   {/if}
@@ -64,7 +66,8 @@
   {#if indicador}
     <button type="button" class="nodo__indicador nodrag nopan" aria-label={indicador.nombre} data-indicador="relacionadas" onclick={(e) => { e.stopPropagation(); indicador.alActivar(); }}>{indicador.texto}</button>
   {/if}
-  <Handle type="source" position={Position.Right} isConnectable={false} />
+  <Handle id="derecha" type="source" position={Position.Right} isConnectable={false} />
+  <Handle id="abajo" type="source" position={Position.Bottom} isConnectable={false} />
 </div>
 
 <style>

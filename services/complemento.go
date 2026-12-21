@@ -900,6 +900,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 	}
 	nuevo.revision = dv.estado.revision + 1
 	dv.estado = nuevo
+	n.emitir(EventoComplementoCambio, ComplementoCambioDTO{DocumentoID: docID, RevisionVisual: nuevo.revision})
 	return nuevo.revision, nil
 }
 
@@ -936,6 +937,7 @@ func (a *almacenVisual) mover(n *Nucleo, docID string, rehacer bool) (int64, err
 	}
 	nuevo.revision = dv.estado.revision + 1
 	dv.estado = nuevo
+	n.emitir(EventoComplementoCambio, ComplementoCambioDTO{DocumentoID: docID, RevisionVisual: nuevo.revision})
 	return nuevo.revision, nil
 }
 

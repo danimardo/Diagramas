@@ -20,6 +20,8 @@
   import type { PuertosDistribucion } from "./shared/puertos-distribucion";
   import type { PuertosIntercambio } from "./shared/puertos-intercambio";
   import type { PuertosRendimiento } from "./shared/puertos-rendimiento";
+  import type { PuertosVentanaLienzo } from "./shared/puertos-ventana-lienzo";
+  import { EnlaceLienzo } from "./features/paneles/enlace.svelte";
   import { fijarRendimiento, GestorRendimiento } from "./features/rendimiento/rendimiento.svelte";
 
   interface Props {
@@ -41,9 +43,11 @@
     puertosIntercambio?: PuertosIntercambio | undefined;
     /** 017 · Modo de rendimiento; ausente en el arnés aislado. */
     puertosRendimiento?: PuertosRendimiento | undefined;
+    /** 005 · El lienzo en otra ventana; ausente en el arnés aislado. */
+    puertosVentanaLienzo?: PuertosVentanaLienzo | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio, puertosRendimiento }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -62,6 +66,8 @@
   const pren = (() => puertosRendimiento)();
   const rendimiento = pren ? new GestorRendimiento(pren) : undefined;
   if (rendimiento) fijarRendimiento(rendimiento);
+  const pvl = (() => puertosVentanaLienzo)();
+  const enlace = pvl ? new EnlaceLienzo(pvl, "principal") : undefined;
   /** Documento cuyo lienzo está a la vista: su modo decide los efectos de la ventana. */
   let enRendimiento = $state(false);
   const espacio = crearEspacio(pe);
@@ -86,6 +92,7 @@
     const liberar = [
       espacio.conectar(),
       rendimiento?.conectar() ?? (() => {}),
+      enlace?.conectar() ?? (() => {}),
       p.sistema.alCambiarApariencia(() => void estado.refrescarSistema()),
       p.sistema.alCambiarRegistro((e) => estado.fijarRegistro(e)),
     ];
@@ -109,5 +116,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {rendimiento} alCambiarRendimiento={(a) => (enRendimiento = a)} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {rendimiento} {enlace} alCambiarRendimiento={(a) => (enRendimiento = a)} />
 {/if}

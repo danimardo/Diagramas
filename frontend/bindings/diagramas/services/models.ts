@@ -20,6 +20,13 @@ export interface AbrirEventoDTO {
 }
 
 /**
+ * AbrirVentanaLienzoDTO lleva el título ya traducido por la interfaz.
+ */
+export interface AbrirVentanaLienzoDTO {
+    "titulo": string;
+}
+
+/**
  * AccesoDTO es el estado de confianza de un proyecto (RF-022).
  */
 export interface AccesoDTO {
@@ -439,6 +446,14 @@ export interface ComparacionInversaDTO {
     "diferencias": DiferenciaInversaDTO[] | null;
     "noLeidas": string[] | null;
     "pendientes": string[] | null;
+}
+
+/**
+ * ComplementoCambioDTO es la carga de lienzo:complemento.
+ */
+export interface ComplementoCambioDTO {
+    "documentoId": string;
+    "revisionVisual": number;
 }
 
 /**
@@ -2147,6 +2162,15 @@ export interface RutaDTO {
 }
 
 /**
+ * SeleccionLienzoDTO es la selección de una de las dos ventanas.
+ */
+export interface SeleccionLienzoDTO {
+    "documentoId": string;
+    "elementos": string[] | null;
+    "origen": string;
+}
+
+/**
  * SentenciaNoInterpretadaDTO es una sentencia fuera de alcance.
  */
 export interface SentenciaNoInterpretadaDTO {
@@ -2255,6 +2279,21 @@ export interface VentanaDTO {
     "dias"?: number[] | null;
     "desde"?: string;
     "hasta"?: string;
+}
+
+/**
+ * VentanaLienzoDTO es el estado compartido por las dos ventanas: si el lienzo
+ * está fuera, qué documento muestra y qué hay seleccionado. Origen es la
+ * ventana que hizo el último cambio de selección.
+ */
+export interface VentanaLienzoDTO {
+    "disponible": boolean;
+    "abierta": boolean;
+    "documentoId": string;
+    "lenguaje": string;
+    "soloLectura": boolean;
+    "seleccion": string[] | null;
+    "origen": string;
 }
 
 /**

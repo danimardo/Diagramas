@@ -2,12 +2,12 @@
   // 005 · Motor de dibujo de grafos (DBML, Mermaid, BPMN) sobre @xyflow/svelte.
   // Decisión provisional R-010: se mide en `tests/rendimiento/fps/` y se puede
   // sustituir sin tocar el resto (ver motor.ts).
-  import { Background, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
+  import { Background, ConnectionMode, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
   import "@xyflow/svelte/dist/style.css";
   import { untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { dasharray, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
-  import { acompanarContenedores, ajustarACuadricula, desplazar, limitesDe, PASO_CUADRICULA, type Caja } from "./geometria";
+  import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, type Caja } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import type { ElementoEscena, PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
@@ -113,10 +113,16 @@
     edges = escena.relaciones
       .map((r) => ({ r, o: estructura.nodo.get(r.origen), d: estructura.nodo.get(r.destino) }))
       .filter((x): x is { r: typeof x.r; o: string; d: string } => Boolean(x.o && x.d && (!dibujados || (dibujados.has(x.o) && dibujados.has(x.d)))))
-      .map(({ r, o, d }) => ({
+      .map(({ r, o, d }) => {
+        const [a, b] = [cajas.get(o), cajas.get(d)];
+        return { r, o, d, lados: a && b ? ladosDeRelacion(a, b) : (["derecha", "izquierda"] as const) };
+      })
+      .map(({ r, o, d, lados }) => ({
         id: r.id,
         source: o,
         target: d,
+        sourceHandle: lados[0],
+        targetHandle: lados[1],
         type: "smoothstep",
         selected: sel.has(r.id),
         ...(dasharray(trazoDe(lenguaje, r.tipo)) ? { style: `stroke-dasharray: ${dasharray(trazoDe(lenguaje, r.tipo))}` } : {}),
@@ -198,6 +204,7 @@
     initialViewport={inicial}
     fitViewOptions={{ duration: movimientoReducido ? 0 : 200 }}
     nodesConnectable={false}
+    connectionMode={ConnectionMode.Loose}
     nodesDraggable={editable}
     onlyRenderVisibleElements={nodes.length > 150}
     deleteKey={null}

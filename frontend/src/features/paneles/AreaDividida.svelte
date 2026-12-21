@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import AreaDividida from "./AreaDividida.svelte";
-  import type { Disposicion, Nodo, VistaId } from "./disposicion.svelte";
+  import { ladoDe, type Disposicion, type Lado, type Nodo, type VistaId } from "./disposicion.svelte";
 
   interface Props {
     disposicion: Disposicion;
@@ -15,11 +15,60 @@
     nombres: Record<VistaId, string>;
     /** Vistas sin contenido que mostrar: su panel se pliega sin desmontar el resto (el editor no debe recrearse). */
     ocultas?: readonly VistaId[];
+    /** Se soltó una pestaña fuera de la ventana. Sin función, soltarla fuera no hace nada. */
+    onFuera?: ((v: VistaId) => void) | undefined;
   }
-  let { disposicion, nodo, vistas, nombres, ocultas = [] }: Props = $props();
+  let { disposicion, nodo, vistas, nombres, ocultas = [], onFuera }: Props = $props();
   const oculto = (n: Nodo): boolean => (n.tipo === "panel" ? n.vistas.every((v) => ocultas.includes(v)) : oculto(n.a) && oculto(n.b));
   const t = usarTraductor().t;
   let caja = $state<HTMLElement>();
+
+  // Arrastrar una pestaña (UI-SPEC T4): al borde divide el panel, al centro la
+  // junta y fuera de la ventana la lleva a otra. Escape lo cancela.
+  const UMBRAL_PX = 6;
+  let arrastre = $state<{ vista: VistaId; x: number; y: number; activo: boolean } | null>(null);
+  let destino = $state<{ panel: string; lado: Lado; caja: { x: number; y: number; ancho: number; alto: number } } | null>(null);
+  const zona = $derived.by(() => {
+    if (!destino) return "";
+    const { x, y, ancho, alto } = destino.caja;
+    const l = destino.lado;
+    const h = l === "izquierda" || l === "derecha";
+    const v = l === "arriba" || l === "abajo";
+    return `left:${x + (l === "derecha" ? ancho / 2 : 0)}px;top:${y + (l === "abajo" ? alto / 2 : 0)}px;width:${h ? ancho / 2 : ancho}px;height:${v ? alto / 2 : alto}px`;
+  });
+  function empezar(e: PointerEvent, vista: VistaId) {
+    if (e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); // un movimiento rápido sale de la pestaña antes del umbral
+    arrastre = { vista, x: e.clientX, y: e.clientY, activo: false };
+  }
+  function arrastrar(e: PointerEvent) {
+    if (!arrastre) return;
+    if (!arrastre.activo) {
+      if (Math.hypot(e.clientX - arrastre.x, e.clientY - arrastre.y) < UMBRAL_PX) return;
+      arrastre.activo = true;
+    }
+    const p = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-panel]");
+    if (!p?.dataset["panel"]) {
+      destino = null;
+      return;
+    }
+    const r = p.getBoundingClientRect();
+    destino = { panel: p.dataset["panel"], lado: ladoDe((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height), caja: { x: r.left, y: r.top, ancho: r.width, alto: r.height } };
+  }
+  function soltar(e: PointerEvent) {
+    const a = arrastre;
+    const d = destino;
+    arrastre = null;
+    destino = null;
+    if (!a?.activo) return;
+    const fuera = e.clientX < 0 || e.clientY < 0 || e.clientX > window.innerWidth || e.clientY > window.innerHeight;
+    if (fuera) onFuera?.(a.vista);
+    else if (d) disposicion.soltarEn(a.vista, d.panel, d.lado);
+  }
+  function cancelarArrastre() {
+    arrastre = null;
+    destino = null;
+  }
 
   function alMover(e: PointerEvent) {
     if (nodo.tipo !== "division" || !caja) return;
@@ -41,13 +90,15 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === "Escape" && arrastre && cancelarArrastre()} />
+{#if destino}<div class="zona" data-zona={destino.lado} style={zona}></div>{/if}
 {#if nodo.tipo === "panel"}
   {@const p = nodo}
   <div class="panel" data-panel={p.id} data-vistas={p.vistas.join(",")} data-enfocado={disposicion.enfocado === p.id ? "1" : undefined} onfocusin={() => (disposicion.enfocado = p.id)}>
     {#if p.vistas.length > 1}
       <div class="panel__pestanas" role="tablist" aria-label={t("paneles.vistas")}>
         {#each p.vistas as v (v)}
-          <button type="button" role="tab" aria-selected={p.activa === v} class="panel__pestana" onclick={() => disposicion.activar(p.id, v)}>{nombres[v]}</button>
+          <button type="button" role="tab" aria-selected={p.activa === v} class="panel__pestana" class:panel__pestana--arrastre={arrastre?.activo && arrastre.vista === v} onclick={() => disposicion.activar(p.id, v)} onpointerdown={(e) => empezar(e, v)} onpointermove={arrastrar} onpointerup={soltar} onpointercancel={cancelarArrastre}>{nombres[v]}</button>
         {/each}
       </div>
     {/if}
@@ -64,7 +115,7 @@
     bind:this={caja}
     style:--ratio={nodo.ratio}
   >
-    <div class="division__a"><AreaDividida {disposicion} nodo={nodo.a} {vistas} {nombres} {ocultas} /></div>
+    <div class="division__a"><AreaDividida {disposicion} nodo={nodo.a} {vistas} {nombres} {ocultas} {onFuera} /></div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       class="division__sep"
@@ -86,7 +137,7 @@
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
       }}
     ></div>
-    <div class="division__b"><AreaDividida {disposicion} nodo={nodo.b} {vistas} {nombres} {ocultas} /></div>
+    <div class="division__b"><AreaDividida {disposicion} nodo={nodo.b} {vistas} {nombres} {ocultas} {onFuera} /></div>
   </div>
 {/if}
 
@@ -109,6 +160,17 @@
     color: var(--text-secondary);
     font: inherit;
     cursor: pointer;
+    touch-action: none;
+  }
+  .panel__pestana--arrastre {
+    cursor: grabbing;
+  }
+  .zona {
+    position: fixed;
+    z-index: 5;
+    border: var(--focus-width) solid var(--focus);
+    background: color-mix(in srgb, var(--focus) 15%, transparent);
+    pointer-events: none;
   }
   .panel__pestana[aria-selected="true"] {
     color: var(--text-primary);

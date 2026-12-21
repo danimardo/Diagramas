@@ -53,6 +53,9 @@ type Dependencias struct {
 	// DesdeProceso mide el tiempo monótono desde el inicio del proceso
 	// (ARR-VENTANA-UTIL, T051). Puede ser nil en pruebas.
 	DesdeProceso func() time.Duration
+	// AlVentanaUtil se llama una vez, cuando la interfaz ya escucha los
+	// eventos: abre los archivos con los que se inició el proceso (RF-016).
+	AlVentanaUtil func()
 	// Nucleo compone los casos de uso de 002.
 	Nucleo *Nucleo
 	// Lenguajes registra los adaptadores de 006 a 009 (004); la búsqueda
@@ -64,6 +67,12 @@ type Dependencias struct {
 	// CerrarVentana cierra la ventana principal por el mismo camino que su
 	// botón de cierre, de modo que RF-007 sigue protegiendo los cambios.
 	CerrarVentana func()
+	// AbrirVentanaLienzo crea o trae al frente la segunda ventana, con el
+	// título ya traducido, y CerrarVentanaLienzo la cierra (005 T012). Nil: sin
+	// ventanas nuevas.
+	AbrirVentanaLienzo  func(titulo string) error
+	CerrarVentanaLienzo func()
+	ventanaLienzo       *VentanaLienzoService
 	// ModeloDBML analiza fuentes DBML para ModeloService (006). Nil deja el
 	// servicio sin modelo: responde REN-LENGUAJE-NO-ADMITIDO.
 	ModeloDBML *dbml.Analizador
@@ -156,18 +165,20 @@ type Conjunto struct {
 	Rendimiento *RendimientoService
 	// Exportacion: PDF, imágenes, HTML y Markdown de 011.
 	Exportacion *ExportacionService
+	// VentanaLienzo: el lienzo en otra ventana (005 T012).
+	VentanaLienzo *VentanaLienzoService
 }
 
 // Nuevos crea el conjunto de servicios.
 func Nuevos(d *Dependencias) Conjunto {
 	return Conjunto{NuevoAplicacion(d), NuevoPreferencias(d), NuevoRegistro(d),
-		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d), NuevoRendimiento(d), NuevoExportacion(d)}
+		NuevoDocumentos(d), NuevoProyectos(d), NuevoHistorial(d), NuevoRecuperacion(d), NuevoCopias(d), NuevoSesion(d), NuevoRenderizado(d), NuevoBusqueda(d), NuevoModelo(d), NuevoReglas(d), NuevoCorrecciones(d), NuevoConversion(d), NuevoMotorPlantUML(d), NuevoEdicion(d), NuevoConexiones(d), NuevoPolitica(d), NuevoActualizacion(d), NuevoDiagnostico(d), NuevoImportacion(d), NuevoComplemento(d), NuevoDistribucion(d), NuevoIngenieriaInversa(d), NuevoAvisos(d), NuevoRendimiento(d), NuevoExportacion(d), NuevoVentanaLienzo(d)}
 }
 
 // Registrados devuelve los servicios del conjunto en orden.
 func Registrados(d *Dependencias) []any {
 	c := Nuevos(d)
-	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos, c.Rendimiento, c.Exportacion}
+	return []any{c.Aplicacion, c.Preferencias, c.Registro, c.Documentos, c.Proyectos, c.Historial, c.Recuperacion, c.Copias, c.Sesion, c.Renderizado, c.Busqueda, c.Modelo, c.Reglas, c.Correcciones, c.Conversion, c.MotorPlantUML, c.Edicion, c.Conexiones, c.Politica, c.Actualizacion, c.Diagnostico, c.Importacion, c.Complemento, c.Distribucion, c.IngenieriaInversa, c.Avisos, c.Rendimiento, c.Exportacion, c.VentanaLienzo}
 }
 
 // Depuracion indica si la versión es anterior a 1.0.0 (LOG-001).
@@ -205,6 +216,9 @@ func (s *AplicacionService) Estado() EstadoAplicacionDTO {
 	// El frontend pide el estado al montar la primera vista: es el momento en
 	// que la ventana ya es útil (T051). Se registra una sola vez.
 	s.ventanaUt.Do(func() {
+		if s.d.AlVentanaUtil != nil {
+			go s.d.AlVentanaUtil()
+		}
 		if s.d.DesdeProceso != nil && s.d.Registro != nil {
 			s.d.Registro.Registrar("ARR-VENTANA-UTIL", "", logging.Campos{"desdeProcesoMs": s.d.DesdeProceso().Milliseconds()})
 		}

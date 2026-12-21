@@ -1,9 +1,8 @@
 // 005 · UI-TEST-029 a 034 y escenario 5 contra la server build con el Go real
 // (T014). El dibujo es @xyflow/svelte (R-010, provisional). Lo que exige una
-// ventana nativa (UI-TEST-032, mover el lienzo a otra ventana; escenario 7 y 8
-// con Narrador) no se puede probar en navegador: aquí solo se comprueba que la
-// acción está deshabilitada con su motivo y que el resto del recorrido por
-// teclado funciona.
+// ventana nativa (escenario 7 con dos monitores y 8 con Narrador) no se puede
+// probar en navegador: en UI-TEST-032 la segunda ventana es otra página con la
+// misma dirección que abre el escritorio, y Go lleva el mismo estado.
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { abrir } from "./ayuda";
@@ -108,7 +107,7 @@ test("UI-TEST-031 y escenario 5: con una tabla fijada, Reorganizar · Inteligent
   await expect.poll(() => transformaciones(page)).toEqual(antes);
 });
 
-test("UI-TEST-032: solo con teclado se divide el área, se restablece la distribución y la ventana nueva explica su motivo", async ({ page }) => {
+test("UI-TEST-032: solo con teclado se divide el área, se restablece la distribución y el lienzo pasa a otra ventana y vuelve", async ({ page, context }) => {
   await abrirLienzo(page, "Paneles");
   const codigo = page.locator("[data-panel][data-vistas='codigo']");
   const lienzo = page.locator("[data-panel][data-vistas='lienzo']");
@@ -129,11 +128,36 @@ test("UI-TEST-032: solo con teclado se divide el área, se restablece la distrib
   await menu.focus();
   await page.keyboard.press("Enter");
   const ventana = page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" });
-  await expect(ventana).toBeDisabled();
-  await expect(ventana).toHaveAttribute("title", /solo existen en la aplicación de escritorio/);
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
+  await ventana.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();
+  await expect(lienzo).toHaveCount(0);
 
+  const otra = await context.newPage();
+  await otra.goto("/?ventana=lienzo");
+  await expect(otra.locator("[data-ventana='lienzo'] .svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+  // La selección viaja en los dos sentidos: lienzo → inspector y estructura → lienzo.
+  await nodo(otra, "clientes").click();
+  await expect(page.locator("[data-region='UI-REG-008']").getByTestId("origen-relleno")).toBeVisible();
+  // Un cambio de estilo hecho aquí se ve en la otra ventana.
+  const inspector = page.locator("[data-region='UI-REG-008']");
+  await inspector.getByRole("textbox", { name: "Valor libre para Fondo" }).fill("#3A6FB5");
+  await inspector.getByRole("button", { name: "Aplicar" }).first().click();
+  await expect(inspector.getByTestId("valor-relleno")).toHaveText("#3A6FB5");
+  await expect.poll(() => nodo(otra, "clientes").evaluate((n) => n.innerHTML + n.outerHTML)).toMatch(/3a6fb5|58, 111, 181/i);
+  // Editar el texto redibuja el lienzo de la otra ventana.
+  const antes = await otra.locator(".svelte-flow__node").count();
+  await editor(page).click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.insertText("\nTable nueva_aqui {\n  id integer [pk]\n}\n");
+  await expect(otra.locator(".svelte-flow__node")).toHaveCount(antes + 1);
+
+  await otra.getByRole("button", { name: "Volver a la ventana principal" }).click();
+  await expect(lienzo).toBeVisible();
+  await expect(page.getByText("El lienzo está en otra ventana.")).toHaveCount(0);
+  await otra.close();
+
+  await menu.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("menuitem", { name: "Restablecer distribución inicial" }).focus();
   await page.keyboard.press("Enter");
@@ -147,6 +171,36 @@ function dbml50(): string {
   for (let i = 0; i < 50; i++) s += `Table t${String(i).padStart(2, "0")} {\n  id integer [pk]\n${i > 0 ? `  padre_id integer [ref: > t${String(i - 1).padStart(2, "0")}.id]\n` : ""}}\n\n`;
   return s;
 }
+
+test("RF-017: el código y el lienzo se unen en pestañas y arrastrar una a un borde divide el área", async ({ page }) => {
+  await abrirLienzo(page, "Arrastre");
+  const menu = page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Unir código y lienzo en pestañas" }).click();
+  const junto = page.locator("[data-panel][data-vistas='codigo,lienzo']");
+  await expect(junto).toBeVisible();
+  const pestana = junto.getByRole("tab", { name: "Lienzo" });
+  const caja = (await junto.boundingBox())!;
+
+  // Escape cancela el arrastre.
+  await pestana.hover();
+  await page.mouse.down();
+  await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2, { steps: 5 });
+  await expect(page.locator("[data-zona='derecha']")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-zona]")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(junto).toBeVisible();
+
+  await pestana.hover();
+  await page.mouse.down();
+  await page.mouse.move(caja.x + 40, caja.y + caja.height / 2, { steps: 5 });
+  await expect(page.locator("[data-zona='izquierda']")).toBeVisible();
+  await page.mouse.up();
+  const l = (await page.locator("[data-panel][data-vistas='lienzo']").boundingBox())!;
+  const c = (await page.locator("[data-panel][data-vistas='codigo']").boundingBox())!;
+  expect(c.x).toBeGreaterThan(l.x + l.width - 2);
+});
 
 test("UI-TEST-033: en Estructura, solo con teclado, se llega a una relación, se leen extremos y cardinalidad y el lienzo la destaca", async ({ page }) => {
   await abrirLienzo(page, "Estructura", (doc) => writeFileSync(doc, dbml50()));

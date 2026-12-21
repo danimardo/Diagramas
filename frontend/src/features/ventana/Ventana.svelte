@@ -34,6 +34,7 @@
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
   import BarraPaneles from "../paneles/BarraPaneles.svelte";
+  import type { EnlaceLienzo } from "../paneles/enlace.svelte";
   import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
@@ -74,10 +75,12 @@
     puertosIntercambio?: PuertosIntercambio | undefined;
     /** 017 · Modo de rendimiento por documento; ausente en el arnés aislado. */
     rendimiento?: GestorRendimiento | undefined;
+    /** 005 · El lienzo en otra ventana; ausente en el arnés aislado. */
+    enlace?: EnlaceLienzo | undefined;
     alCambiarRendimiento?: ((activo: boolean) => void) | undefined;
   }
 
-  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio, rendimiento, alCambiarRendimiento }: Props = $props();
+  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio, rendimiento, enlace, alCambiarRendimiento }: Props = $props();
 
   // 016 · Estado de la política y del actualizador (los puertos no cambian).
   const distribucion = (() => (puertosDistribucion ? new EstadoDistribucion(puertosDistribucion) : null))();
@@ -139,6 +142,46 @@
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
   const CLAVE_PANELES = "diagramas.paneles.v1";
   const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
+  // El lienzo en otra ventana (RF-017): la distribución pide abrirla o cerrarla
+  // y Go avisa cuando la persona la cierra con su propio botón.
+  const enlazado = $derived(enlace?.estado);
+  const hayVentanas = $derived(Boolean(enlazado?.disponible));
+  const abiertaFuera = $derived(Boolean(enlazado?.abierta));
+  const lienzoFuera = $derived(disposicion.externas.includes("lienzo"));
+  let recibida = false; // el primer estado de Go manda sobre la distribución inicial
+  $effect(() => {
+    if (!hayVentanas) return;
+    const abierta = abiertaFuera;
+    untrack(() => {
+      recibida = true;
+      if (abierta) disposicion.sacarAVentana("lienzo");
+      else disposicion.traerDeVentana("lienzo");
+    });
+  });
+  $effect(() => {
+    const fuera = lienzoFuera;
+    if (!recibida || !enlace) return;
+    untrack(() => {
+      if (fuera === enlace.estado.abierta) return;
+      if (!fuera) void enlace.cerrar();
+      else void enlace.abrir(t("paneles.ventanaTitulo")).then((ok) => ok || disposicion.traerDeVentana("lienzo"));
+    });
+  });
+  $effect(() => {
+    const id = docActivo?.id ?? "";
+    if (hayVentanas) untrack(() => void enlace?.anunciarDocumento(id));
+  });
+  $effect(() => {
+    const l = estadoLienzo ?? null;
+    untrack(() => enlace?.vincular(l));
+  });
+  // Con el lienzo fuera nadie carga aquí el complemento que usa el inspector.
+  $effect(() => {
+    const e = vistaEscena?.escena;
+    const l = estadoLienzo;
+    if (lienzoFuera && e && l) untrack(() => void l.cargar(e));
+  });
+
   function guardarPaneles() {
     try {
       localStorage.setItem(CLAVE_PANELES, disposicion.serializar());
@@ -705,14 +748,14 @@
             {#if lenguajeActivo === "mermaid"}
               <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
             {/if}
-            <BarraPaneles {disposicion} onGuardado={guardarPaneles} />
+            <BarraPaneles {disposicion} onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined} fallo={enlace?.fallo ?? false} onGuardado={guardarPaneles} />
           </div>
           <div class="doc__area">
             {#if disposicion.maximizado}
               {@const maximo = disposicion.paneles.find((p) => p.id === disposicion.maximizado)}
-              {#if maximo}<AreaDividida {disposicion} nodo={maximo} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} {ocultas} />{/if}
+              {#if maximo}<AreaDividida {disposicion} nodo={maximo} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} {ocultas} onFuera={hayVentanas ? (v) => v === "lienzo" && disposicion.sacarAVentana(v) : undefined} />{/if}
             {:else}
-              <AreaDividida {disposicion} nodo={disposicion.raiz} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} {ocultas} />
+              <AreaDividida {disposicion} nodo={disposicion.raiz} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} {ocultas} onFuera={hayVentanas ? (v) => v === "lienzo" && disposicion.sacarAVentana(v) : undefined} />
             {/if}
           </div>
         </div>

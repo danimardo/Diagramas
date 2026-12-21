@@ -1,7 +1,7 @@
 // 005 · T012: divisiones, movimiento de vistas, maximizar y distribuciones
 // guardadas (RF-017). La interfaz y las ventanas nativas se comprueban aparte.
 import { describe, expect, it } from "vitest";
-import { Disposicion, leerGuardadas, MAX_DISTRIBUCIONES, type Division } from "./disposicion.svelte";
+import { Disposicion, ladoDe, leerGuardadas, MAX_DISTRIBUCIONES, type Division } from "./disposicion.svelte";
 
 describe("Disposicion", () => {
   it("empieza con el código arriba y el lienzo debajo, como en 003", () => {
@@ -30,6 +30,23 @@ describe("Disposicion", () => {
     expect(d.dividir("horizontal")).toBe(true);
     expect(d.paneles.map((p) => p.vistas)).toEqual([["codigo"], ["lienzo"]]);
     expect((d.raiz as Division).direccion).toBe("horizontal");
+  });
+
+  it("soltar una pestaña en un borde divide ese lado; en el centro, la junta", () => {
+    expect([ladoDe(0.1, 0.5), ladoDe(0.9, 0.5), ladoDe(0.5, 0.1), ladoDe(0.5, 0.9), ladoDe(0.5, 0.5)]).toEqual(["izquierda", "derecha", "arriba", "abajo", "centro"]);
+    const d = new Disposicion();
+    expect(d.unir()).toBe(true);
+    expect(d.unir()).toBe(false);
+    const junto = d.paneles[0]!.id;
+    expect(d.soltarEn("lienzo", junto, "centro")).toBe(false);
+    expect(d.soltarEn("lienzo", junto, "izquierda")).toBe(true);
+    expect((d.raiz as Division).direccion).toBe("horizontal");
+    expect(d.paneles.map((p) => p.vistas)).toEqual([["lienzo"], ["codigo"]]);
+    // Un panel con una sola vista no se divide consigo mismo.
+    expect(d.soltarEn("lienzo", d.panelDe("lienzo")!.id, "abajo")).toBe(false);
+    expect(d.soltarEn("lienzo", d.panelDe("codigo")!.id, "abajo")).toBe(true);
+    expect((d.raiz as Division).direccion).toBe("vertical");
+    expect(d.paneles.map((p) => p.vistas)).toEqual([["codigo"], ["lienzo"]]);
   });
 
   it("maximiza el panel enfocado y restaura; maximizar se limpia si el panel desaparece", () => {

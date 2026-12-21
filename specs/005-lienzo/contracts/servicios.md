@@ -32,6 +32,21 @@ Los cambios visuales nunca modifican la fuente y se registran en el historial de
 | `Aplicar(operacionId)` | — | `{revisionVisual}`, un único grupo de deshacer; en la reorganización completa, con versión previa (etiqueta `antes-de-reorganizar`) | `DIS-YA-NO-APLICABLE` (cambió el texto o el complemento, ya aplicada, cancelada o fallida) |
 | `Cancelar(operacionId)` | — | — | — |
 
+## VentanaLienzoService (T012, 21-12-2026)
+
+Hay una sola ventana de lienzo y sigue al documento activo de la principal. Go guarda el estado compartido; no se persiste.
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `Estado()` | — | `{disponible, abierta, documentoId, lenguaje, soloLectura, seleccion[], origen}` | — |
+| `Abrir(a)` | `{titulo}` ya traducido | — | `VEN-NO-DISPONIBLE`, `VEN-SOLICITUD-NO-VALIDA` |
+| `Cerrar()` | — | — | — |
+| `FijarDocumento(documentoId)` | vacío si no hay documento activo | — | `DOC-NO-ENCONTRADO` |
+| `FijarSeleccion(s)` | `{documentoId, elementos[], origen}`; `origen` es `principal` o `lienzo` | — | `VEN-SOLICITUD-NO-VALIDA` |
+| `Escena(documentoId)` | — | `ResultadoEscenaDTO` con la última escena, sin pedir otra | `DOC-NO-ENCONTRADO` |
+
+Eventos: `lienzo:ventana` lleva el estado completo y `lienzo:complemento` lleva `{documentoId, revisionVisual}` tras cada cambio del complemento.
+
 ## Motor de distribución (Go, interno)
 
 ```text

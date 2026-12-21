@@ -60,7 +60,7 @@ description: "Tareas de 005 Lienzo, estilos y distribución"
 
 - [x] T010 [US1] Implementar en `frontend/src/features/lienzo/` el dibujo con el motor de T003, la selección, la cuadrícula, el minimapa y la señal estática con movimiento reducido (PAR-018).
 - [x] T011 [P] [US1] Implementar la sección Estilo del inspector (UI-DEC-010), con el origen de cada valor y la acción de quitar el ajuste, en `frontend/src/features/inspector/`.
-- [ ] T012 [P] [US1] Implementar en `frontend/src/features/paneles/` las divisiones, el movimiento de pestañas entre paneles y ventanas, maximizar y restaurar, y las distribuciones guardadas.
+- [x] T012 [P] [US1] Implementar en `frontend/src/features/paneles/` las divisiones, el movimiento de pestañas entre paneles y ventanas, maximizar y restaurar, y las distribuciones guardadas.
 - [x] T013 [P] [US1] Implementar la vista estructurada en `frontend/src/features/estructura/`, operable por teclado y con extremos y cardinalidad legibles por Narrador (RF-105).
 - [ ] T014 [US1] Escribir y pasar UI-TEST-029 a UI-TEST-034 y el escenario 5 en `tests/e2e/lienzo.spec.ts`.
 

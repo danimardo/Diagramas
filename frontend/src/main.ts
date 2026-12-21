@@ -1,5 +1,6 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
+import AppLienzo from "./AppLienzo.svelte";
 import { crearPuertosWails } from "./adapters/wails";
 import { crearPuertosEditorWails } from "./adapters/wails-editor";
 import { crearPuertosEscenaWails } from "./adapters/wails-escena";
@@ -11,10 +12,39 @@ import { crearPuertosMermaidWails } from "./adapters/wails-mermaid";
 import { crearPuertosModeloWails } from "./adapters/wails-modelo";
 import { crearPuertosRendimientoWails } from "./adapters/wails-rendimiento";
 import { crearPuertosIntercambioWails } from "./adapters/wails-intercambio";
+import { crearPuertosVentanaLienzoWails } from "./adapters/wails-ventana-lienzo";
 import "./app.css";
 
 const destino = document.getElementById("app");
 if (!destino) {
   throw new Error("Falta el contenedor #app");
 }
-mount(App, { target: destino, props: { puertos: crearPuertosWails(), puertosEspacio: crearPuertosEspacioWails(), puertosEscena: crearPuertosEscenaWails(), puertosMenu: crearPuertosMenuWails(), puertosEditor: crearPuertosEditorWails(), puertosDistribucion: crearPuertosDistribucionWails(), puertosLienzo: crearPuertosLienzoWails(), puertosModelo: crearPuertosModeloWails(), puertosMermaid: crearPuertosMermaidWails(), puertosIntercambio: crearPuertosIntercambioWails(), puertosRendimiento: crearPuertosRendimientoWails() } });
+const puertos = crearPuertosWails();
+const puertosEscena = crearPuertosEscenaWails();
+const puertosLienzo = crearPuertosLienzoWails();
+const puertosModelo = crearPuertosModeloWails();
+const puertosRendimiento = crearPuertosRendimientoWails();
+const puertosVentanaLienzo = crearPuertosVentanaLienzoWails();
+
+// 005 T012: la segunda ventana carga la misma aplicación con otra raíz.
+if (new URLSearchParams(location.search).get("ventana") === "lienzo") {
+  mount(AppLienzo, { target: destino, props: { puertos, puertosEscena, puertosLienzo, puertosModelo, puertosRendimiento, puertosVentanaLienzo } });
+} else {
+  mount(App, {
+    target: destino,
+    props: {
+      puertos,
+      puertosEscena,
+      puertosLienzo,
+      puertosModelo,
+      puertosRendimiento,
+      puertosVentanaLienzo,
+      puertosEspacio: crearPuertosEspacioWails(),
+      puertosMenu: crearPuertosMenuWails(),
+      puertosEditor: crearPuertosEditorWails(),
+      puertosDistribucion: crearPuertosDistribucionWails(),
+      puertosMermaid: crearPuertosMermaidWails(),
+      puertosIntercambio: crearPuertosIntercambioWails(),
+    },
+  });
+}

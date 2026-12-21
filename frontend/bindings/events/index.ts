@@ -69,6 +69,16 @@ export const EscenaLista = "escena:lista";
 export const ExportacionProgreso = "exportacion:progreso";
 
 /**
+ * Name of the custom event "lienzo:complemento".
+ */
+export const LienzoComplemento = "lienzo:complemento";
+
+/**
+ * Name of the custom event "lienzo:ventana".
+ */
+export const LienzoVentana = "lienzo:ventana";
+
+/**
  * Name of the custom event "menu:accion".
  */
 export const MenuAccion = "menu:accion";

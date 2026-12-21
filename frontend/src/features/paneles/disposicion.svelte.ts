@@ -5,6 +5,15 @@
 
 export type VistaId = "codigo" | "lienzo";
 export type Direccion = "horizontal" | "vertical";
+/** Borde del panel sobre el que se suelta una pestaña; centro la junta con las que hay. */
+export type Lado = "izquierda" | "derecha" | "arriba" | "abajo" | "centro";
+
+/** Lado que corresponde a un punto del panel, en fracciones de su ancho y su alto. */
+export function ladoDe(fx: number, fy: number): Lado {
+  const d: [Lado, number][] = [["izquierda", fx], ["derecha", 1 - fx], ["arriba", fy], ["abajo", 1 - fy]];
+  const [lado, distancia] = d.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return distancia <= 0.25 ? lado : "centro";
+}
 
 export interface Panel {
   tipo: "panel";
@@ -148,6 +157,38 @@ export class Disposicion {
     raiz = this.#reemplazar(raiz, destino.id, (p) => ({ ...p, vistas: [...p.vistas, vista], activa: vista }));
     this.#fijar(sinVacios(raiz));
     return true;
+  }
+
+  /** Suelta la vista en un borde del panel, que se divide, o en su centro, que la une a sus pestañas. */
+  soltarEn(vista: VistaId, panelDestino: string, lado: Lado): boolean {
+    if (lado === "centro") return this.moverVista(vista, panelDestino);
+    const origen = this.panelDe(vista);
+    const destino = this.paneles.find((p) => p.id === panelDestino);
+    if (!origen || !destino || (origen.id === destino.id && destino.vistas.length < 2)) return false;
+    const nuevo: Panel = { tipo: "panel", id: nuevoId("p"), vistas: [vista], activa: vista };
+    const raiz = this.#reemplazar(this.raiz, origen.id, (p) => ({ ...p, vistas: p.vistas.filter((v) => v !== vista), activa: p.activa === vista ? (p.vistas.find((v) => v !== vista) ?? p.activa) : p.activa }));
+    const antes = lado === "izquierda" || lado === "arriba";
+    this.#fijar(
+      sinVacios(
+        this.#reemplazar(raiz, destino.id, (p) => ({
+          tipo: "division",
+          id: nuevoId("d"),
+          direccion: lado === "izquierda" || lado === "derecha" ? "horizontal" : "vertical",
+          ratio: 0.5,
+          a: antes ? nuevo : p,
+          b: antes ? p : nuevo,
+        })),
+      ),
+    );
+    this.enfocado = nuevo.id;
+    return true;
+  }
+
+  /** Junta las vistas en un solo panel con pestañas, para quien no arrastra. */
+  unir(): boolean {
+    const [primero, segundo] = this.paneles;
+    const vista = segundo?.vistas[0];
+    return Boolean(primero && vista && this.moverVista(vista, primero.id));
   }
 
   activar(panelId: string, vista: VistaId): void {

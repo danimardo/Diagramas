@@ -39,6 +39,10 @@ func nuevoEntorno() (entorno, error) {
 			return services.AparienciaSistema{Oscuro: a.Oscuro, Transparencia: a.Transparencia, MovimientoReducido: a.MovimientoReducido}
 		},
 		ajustar: func(op *application.Options, d *services.Dependencias, reg *logging.Registrador) {
+			if args := os.Args[1:]; len(args) > 0 {
+				dir, _ := os.Getwd() // sin carpeta, solo se aceptan rutas absolutas
+				d.AlVentanaUtil = func() { recibirDeOtraInstancia(d, reg, args, dir) }
+			}
 			op.SingleInstance = &application.SingleInstanceOptions{
 				UniqueID: "app.diagramas.escritorio",
 				OnSecondInstanceLaunch: func(datos application.SecondInstanceData) {
@@ -72,6 +76,7 @@ func nuevoEntorno() (entorno, error) {
 			d.AplicarMenu = func(et menu.Etiquetas) {
 				v.SetMenu(construirMenuNativo(et, func(a menu.Accion) { services.PulsarMenu(d, a) }))
 			}
+			conectarVentanaLienzo(app, d)
 			// RF-007: con cambios sin guardar, el cierre se cancela y la interfaz
 			// muestra el diálogo agrupado; PermitirCierre vuelve a cerrar.
 			if d.Nucleo != nil {
@@ -79,7 +84,9 @@ func nuevoEntorno() (entorno, error) {
 				v.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 					if !d.Nucleo.SolicitarCierre() {
 						e.Cancel()
+						return
 					}
+					cerrarVentanaLienzo(app) // sin la principal no queda nada que mostrar
 				})
 			}
 		},
@@ -87,6 +94,39 @@ func nuevoEntorno() (entorno, error) {
 }
 
 var ventanaPrincipal *application.WebviewWindow
+
+const nombreVentanaLienzo = "lienzo"
+
+// conectarVentanaLienzo crea bajo demanda la segunda ventana, que muestra solo
+// el lienzo del documento activo (005 T012, RF-017).
+func conectarVentanaLienzo(app *application.App, d *services.Dependencias) {
+	d.AbrirVentanaLienzo = func(titulo string) error {
+		if v, ok := app.Window.GetByName(nombreVentanaLienzo); ok {
+			v.Restore()
+			v.Focus()
+			return nil
+		}
+		v := app.Window.NewWithOptions(application.WebviewWindowOptions{
+			Name:             nombreVentanaLienzo,
+			Title:            titulo,
+			Width:            1000,
+			Height:           700,
+			MinWidth:         640,
+			MinHeight:        480,
+			BackgroundColour: application.NewRGB(245, 244, 241),
+			URL:              "/?ventana=lienzo",
+		})
+		v.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) { services.NotificarVentanaLienzoCerrada(d) })
+		return nil
+	}
+	d.CerrarVentanaLienzo = func() { cerrarVentanaLienzo(app) }
+}
+
+func cerrarVentanaLienzo(app *application.App) {
+	if v, ok := app.Window.GetByName(nombreVentanaLienzo); ok {
+		v.Close()
+	}
+}
 
 // Claves y dirección de producción del escritorio (ver main_claves.go). Vacías
 // hasta T001 y la publicación humana.

@@ -30,6 +30,8 @@ export class EstadoLienzo {
   /** Las operaciones se encadenan: cada una necesita la revisión visual que dejó la anterior. */
   #cola: Promise<unknown> = Promise.resolve();
   #operacion: string | null = null;
+  /** Última escena cargada, para resolver sus estilos al sincronizar. */
+  #escena: EscenaDTO | null = null;
 
   constructor(
     private readonly puertos: PuertosLienzo,
@@ -45,12 +47,20 @@ export class EstadoLienzo {
 
   /** Con `mantenerError`, recargar tras una operación no borra el error que ella dejó. */
   async cargar(escena: EscenaDTO | null, mantenerError = false): Promise<void> {
+    this.#escena = escena;
     const previo = this.error;
     await this.#intentar(async () => {
       this.complemento = await this.puertos.obtener(this.documentoId);
     });
     if (mantenerError && previo) this.error = previo;
     await this.resolverTodo(escena);
+  }
+
+  /** Otra ventana cambió el complemento: se recarga tras lo que haya en cola, salvo que ya se tenga. */
+  sincronizar(revision: number): Promise<void> {
+    return this.#encolar(async () => {
+      if (this.complemento && this.revisionVisual !== revision) await this.cargar(this.#escena, true);
+    });
   }
 
   /** Posición y tamaño efectivos: el complemento manda sobre la escena. */

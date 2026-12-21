@@ -70,6 +70,9 @@ func nuevoEntorno() (entorno, error) {
 			op.Assets.Middleware = proteger(secreto, origen)
 		},
 		ventana: func(app *application.App, d *services.Dependencias) {
+			// Sin ventanas nativas: la prueba abre la página de la segunda
+			// ventana (/?ventana=lienzo) y Go solo lleva el estado compartido.
+			d.AbrirVentanaLienzo = func(string) error { return nil }
 			// ApplicationStarted no se emite en la server build: sin esto el
 			// borrador y el guardado automático no se ejercitarían en las e2e.
 			go nucleoEnMarcha(app.Context(), d.Nucleo)

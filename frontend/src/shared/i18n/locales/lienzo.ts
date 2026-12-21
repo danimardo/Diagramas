@@ -87,6 +87,13 @@ const es = {
   "paneles.restablecer": "Restablecer distribución inicial",
   "paneles.lienzoExterno": "El lienzo está en otra ventana.",
   "paneles.traer": "Traer el lienzo de vuelta",
+  "paneles.unir": "Unir código y lienzo en pestañas",
+  "paneles.unirNoDisponible": "El código y el lienzo ya están en el mismo panel.",
+  "paneles.ventanaFallo": "No se pudo abrir la ventana. El lienzo sigue aquí.",
+  "paneles.ventanaTitulo": "Lienzo · Diagramas",
+  "ventanaLienzo.region": "Lienzo en otra ventana",
+  "ventanaLienzo.vacia": "Abre un diagrama en la ventana principal para verlo aquí.",
+  "ventanaLienzo.volver": "Volver a la ventana principal",
 };
 
 const en: typeof es = {
@@ -175,6 +182,13 @@ const en: typeof es = {
   "paneles.restablecer": "Reset to the initial layout",
   "paneles.lienzoExterno": "The canvas is in another window.",
   "paneles.traer": "Bring the canvas back",
+  "paneles.unir": "Join code and canvas as tabs",
+  "paneles.unirNoDisponible": "The code and the canvas are already in the same panel.",
+  "paneles.ventanaFallo": "The window could not be opened. The canvas is still here.",
+  "paneles.ventanaTitulo": "Canvas · Diagramas",
+  "ventanaLienzo.region": "Canvas in another window",
+  "ventanaLienzo.vacia": "Open a diagram in the main window to see it here.",
+  "ventanaLienzo.volver": "Return to the main window",
 };
 
 const fr: typeof es = {
@@ -263,6 +277,13 @@ const fr: typeof es = {
   "paneles.restablecer": "Rétablir la disposition initiale",
   "paneles.lienzoExterno": "Le canevas est dans une autre fenêtre.",
   "paneles.traer": "Ramener le canevas",
+  "paneles.unir": "Réunir le code et le canevas en onglets",
+  "paneles.unirNoDisponible": "Le code et le canevas sont déjà dans le même panneau.",
+  "paneles.ventanaFallo": "La fenêtre n'a pas pu s'ouvrir. Le canevas reste ici.",
+  "paneles.ventanaTitulo": "Canevas · Diagramas",
+  "ventanaLienzo.region": "Canevas dans une autre fenêtre",
+  "ventanaLienzo.vacia": "Ouvrez un diagramme dans la fenêtre principale pour l'afficher ici.",
+  "ventanaLienzo.volver": "Revenir à la fenêtre principale",
 };
 
 const pt: typeof es = {
@@ -351,6 +372,13 @@ const pt: typeof es = {
   "paneles.restablecer": "Restaurar a disposição inicial",
   "paneles.lienzoExterno": "A tela está em outra janela.",
   "paneles.traer": "Trazer a tela de volta",
+  "paneles.unir": "Unir código e tela em abas",
+  "paneles.unirNoDisponible": "O código e a tela já estão no mesmo painel.",
+  "paneles.ventanaFallo": "Não foi possível abrir a janela. A tela continua aqui.",
+  "paneles.ventanaTitulo": "Tela · Diagramas",
+  "ventanaLienzo.region": "Tela em outra janela",
+  "ventanaLienzo.vacia": "Abra um diagrama na janela principal para vê-lo aqui.",
+  "ventanaLienzo.volver": "Voltar à janela principal",
 };
 
 export const lienzo = { es, en, pt, fr };

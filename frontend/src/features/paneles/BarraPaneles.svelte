@@ -11,9 +11,11 @@
     disposicion: Disposicion;
     /** Abre el lienzo en otra ventana nativa. Sin función, la acción queda deshabilitada con su motivo. */
     onVentanaNueva?: (() => void) | undefined;
+    /** El sistema no pudo abrir la ventana. */
+    fallo?: boolean;
     onGuardado: () => void;
   }
-  let { disposicion, onVentanaNueva, onGuardado }: Props = $props();
+  let { disposicion, onVentanaNueva, fallo = false, onGuardado }: Props = $props();
   const t = usarTraductor().t;
   let nombrando = $state(false);
   let nombre = $state("");
@@ -21,7 +23,8 @@
   const opciones = $derived([
     { id: "dividir:horizontal", texto: t("paneles.dividirDerecha") },
     { id: "dividir:vertical", texto: t("paneles.dividirAbajo") },
-    { id: "ventana", texto: t("paneles.ventanaNueva"), deshabilitada: !onVentanaNueva, motivo: t("paneles.ventanaNoDisponible") },
+    { id: "unir", texto: t("paneles.unir"), deshabilitada: disposicion.paneles.length < 2, motivo: t("paneles.unirNoDisponible") },
+    { id: "ventana", texto: t("paneles.ventanaNueva"), deshabilitada: !onVentanaNueva || disposicion.externas.includes("lienzo"), motivo: t(disposicion.externas.includes("lienzo") ? "paneles.lienzoExterno" : "paneles.ventanaNoDisponible") },
     { id: "maximizar", texto: disposicion.maximizado ? t("paneles.restaurar") : t("paneles.maximizar") },
     { id: "guardar", texto: t("paneles.guardar") },
     ...disposicion.guardadas.map((g) => ({ id: `usar:${g.nombre}`, texto: t("paneles.aplicar", { nombre: g.nombre }) })),
@@ -30,6 +33,7 @@
 
   function elegir(id: string) {
     if (id.startsWith("dividir:")) disposicion.dividir(id.slice(8) as "horizontal" | "vertical");
+    else if (id === "unir") disposicion.unir();
     else if (id === "ventana") onVentanaNueva?.();
     else if (id === "maximizar") disposicion.alternarMaximizado();
     else if (id === "guardar") nombrando = true;
@@ -51,6 +55,7 @@
     <span class="paneles__externo" role="status">{t("paneles.lienzoExterno")}</span>
     <Button variant="secondary" size="sm" onclick={() => disposicion.traerDeVentana("lienzo")}>{t("paneles.traer")}</Button>
   {/if}
+  {#if fallo}<span class="paneles__externo" role="alert">{t("paneles.ventanaFallo")}</span>{/if}
   {#if nombrando}
     <form
       class="paneles__nombre"
