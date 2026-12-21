@@ -108,10 +108,14 @@
     vistoF2 = n;
     untrack(() => void abrirRenombrar());
   });
-  // Cambiar de elemento o de documento cierra el campo.
+  // Cambiar de elemento o de documento cierra el campo. Un dibujo o una revisión
+  // nuevos traen otros objetos con los mismos identificadores y no deben
+  // cerrarlo: se comparan los valores, no los objetos.
+  const elementoId = $derived(elemento?.id);
+  const documentoAbierto = $derived(documentoId);
   $effect(() => {
-    void elemento?.id;
-    void documentoId;
+    void elementoId;
+    void documentoAbierto;
     untrack(() => {
       renombrando = false;
       error = null;

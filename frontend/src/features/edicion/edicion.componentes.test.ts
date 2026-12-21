@@ -37,8 +37,10 @@ function montarInspector(opts: { escena?: "vigente" | "obsoleta"; soloLectura?: 
   const estado = new EstadoEdicion(p);
   const estadoLienzo = new EstadoLienzo(lienzo(), "d1");
   estadoLienzo.seleccion.fijar(["tabla:public.clientes"]);
-  render(Proveedor, { props: { componente: InspectorEdicion, props: { estado, estadoLienzo, escena: escenaDe(opts.escena ?? "vigente"), documentoId: "d1", revision: 1, soloLectura: opts.soloLectura ?? false, nombreDe: (id: string) => id } } });
-  return { p, estado };
+  const propsCon = (escena: EscenaDTO) => ({ componente: InspectorEdicion, props: { estado, estadoLienzo, escena, documentoId: "d1", revision: 1, soloLectura: opts.soloLectura ?? false, nombreDe: (id: string) => id } });
+  // `rerender` desenvuelve una clave `props`, y Proveedor tiene una: se envuelve otra vez.
+  const { rerender } = render(Proveedor, { props: propsCon(escenaDe(opts.escena ?? "vigente")) });
+  return { p, estado, estadoLienzo, conEscena: (escena: EscenaDTO) => rerender({ props: propsCon(escena) } as never) };
 }
 
 describe("InspectorEdicion", () => {
@@ -81,6 +83,19 @@ describe("InspectorEdicion", () => {
     expect(error).toHaveAttribute("data-codigo", "EDI-NOMBRE-DUPLICADO");
     expect(campo).toHaveAttribute("aria-invalid", "true");
     expect(p.aplicar).not.toHaveBeenCalled();
+  });
+
+  it("un dibujo nuevo con el mismo elemento conserva el campo y lo escrito; elegir otro elemento lo cierra", async () => {
+    const { estado, estadoLienzo, conEscena } = montarInspector();
+    await screen.findByRole("button", { name: "Renombrar (F2)" });
+    estado.pedirRenombrar();
+    const campo = await screen.findByRole("textbox", { name: "Nuevo nombre de clientes" });
+    await fireEvent.input(campo, { target: { value: "cuent" } });
+    await conEscena(escenaDe("vigente"));
+    expect(screen.getByRole("textbox", { name: "Nuevo nombre de clientes" })).toBe(campo);
+    expect(campo).toHaveValue("cuent");
+    estadoLienzo.seleccion.fijar([]);
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Nuevo nombre de clientes" })).toBeNull());
   });
 
   it("Escape cierra el campo sin llamar al servicio", async () => {
