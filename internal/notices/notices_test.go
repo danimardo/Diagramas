@@ -503,3 +503,66 @@ func TestPerdidaDeTipo(t *testing.T) {
 		}
 	}
 }
+
+// 014 T019: precedencia de reglas, casos que los mutantes vivos de Gremlins
+// dejaron sin cubrir.
+func TestPrecedenciaPrioridadExplicitaAmbitoYTipo(t *testing.T) {
+	e := nuevo(t)
+	ctx := t.Context()
+	d := columnaBorrada("importe")
+	guardar := func(rs ...Regla) {
+		t.Helper()
+		for _, r := range rs {
+			if err := e.a.GuardarRegla(ctx, r); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// Una prioridad explícita mayor vence al ámbito más específico.
+	guardar(regla("tab", AmbitoTabla, "tabla:ventas.pedidos", "", Baja, 0), regla("proy-prio", AmbitoProyecto, "", "", Alta, 5))
+	if c := e.a.Clasificar(d); c.Importancia != Alta || !slices.Equal(c.Reglas, []string{"proy-prio"}) {
+		t.Fatalf("la prioridad explícita debe vencer: %+v", c)
+	}
+	// Con prioridad igual, la menor no vence aunque aparezca después.
+	if c := e.a.Clasificar(d); slices.Contains(c.Reglas, "tab") {
+		t.Fatalf("regla de menor prioridad: %+v", c)
+	}
+	// En el mismo ámbito y prioridad, la limitada al tipo vence a la general.
+	guardar(regla("esq", AmbitoEsquema, "ventas", "", Media, 0), regla("esq-baja", AmbitoEsquema, "ventas", "baja", Informativa, 0))
+	if err := e.a.BorrarRegla(ctx, "p1", "proy-prio"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.a.BorrarRegla(ctx, "p1", "tab"); err != nil {
+		t.Fatal(err)
+	}
+	if c := e.a.Clasificar(d); !slices.Equal(c.Reglas, []string{"esq-baja"}) || c.Importancia != Informativa {
+		t.Fatalf("el tipo desempata dentro del ámbito: %+v", c)
+	}
+	// Un esquema vacío en la detección no encaja con una regla de esquema.
+	sinEsquema := d
+	sinEsquema.Esquema = ""
+	if c := e.a.Clasificar(sinEsquema); !c.Predeterminada {
+		t.Fatalf("regla de esquema sin esquema: %+v", c)
+	}
+	// Otro proyecto nunca interviene.
+	otro := d
+	otro.ProyectoID = "p2"
+	if c := e.a.Clasificar(otro); !c.Predeterminada {
+		t.Fatalf("regla de otro proyecto: %+v", c)
+	}
+	// La regla de tabla encaja por el identificador de la tabla o por el del objeto.
+	guardar(regla("col", AmbitoTabla, d.Objeto, "", Baja, 0))
+	if c := e.a.Clasificar(d); !slices.Equal(c.Reglas, []string{"col"}) {
+		t.Fatalf("regla por objeto: %+v", c)
+	}
+	// Empate exacto: gana la mayor importancia y solo se citan las reglas con ella.
+	guardar(regla("t1", AmbitoTabla, "tabla:ventas.pedidos", "", Media, 3), regla("t2", AmbitoTabla, "tabla:ventas.pedidos", "", Alta, 3), regla("t3", AmbitoTabla, "tabla:ventas.pedidos", "", Alta, 3))
+	if c := e.a.Clasificar(d); c.Importancia != Alta || !slices.Equal(c.Reglas, []string{"t2", "t3"}) {
+		t.Fatalf("empate: %+v", c)
+	}
+	// Con dependientes, la predeterminada sube un nivel; con regla no sube.
+	dep := Deteccion{ProyectoID: "p9", Objeto: "tabla:s.t", ElementoTipo: "tabla", Tipo: "alta", Dependientes: 2}
+	if c := e.a.Clasificar(dep); c.Importancia != Media || !c.Predeterminada {
+		t.Fatalf("dependientes: %+v", c)
+	}
+}
