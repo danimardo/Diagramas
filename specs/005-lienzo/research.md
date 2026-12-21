@@ -45,7 +45,7 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 ## R-008 · Informe del piloto HALL-005 (T002)
 
-Banco: [`tests/piloto-dibujo/`](../../tests/piloto-dibujo/README.md). 1.000 tablas de 4 campos en cuadrícula (sin distribución automática) y 3.000 relaciones bezier. Medición con Playwright y `requestAnimationFrame` sobre Microsoft Edge 156.0.4314.56 (el motor de WebView2; el runtime de WebView2 instalado es el 155.0.4283.45). **Con ventana (headed)**, 1280x800, factor de escala 1, pantalla a 60 Hz (el ocio da 59,9 FPS: ese es el techo). Equipo: AMD Ryzen 7 5700X, 16 hilos, 48 GB, Windows 11 (10.0.26300). Cada escenario mide 5 s tras 1 s de calentamiento. Dos ejecuciones completas coinciden en orden de magnitud (la segunda es la que se recoge). No se midió en una ventana de Wails: es Edge con Playwright, no la aplicación nativa.
+Banco: [`tests/rendimiento/fps/`](../../tests/rendimiento/fps/README.md) (movido desde `tests/piloto-dibujo/` en T016). 1.000 tablas de 4 campos en cuadrícula (sin distribución automática) y 3.000 relaciones bezier. Medición con Playwright y `requestAnimationFrame` sobre Microsoft Edge 156.0.4314.56 (el motor de WebView2; el runtime de WebView2 instalado es el 155.0.4283.45). **Con ventana (headed)**, 1280x800, factor de escala 1, pantalla a 60 Hz (el ocio da 59,9 FPS: ese es el techo). Equipo: AMD Ryzen 7 5700X, 16 hilos, 48 GB, Windows 11 (10.0.26300). Cada escenario mide 5 s tras 1 s de calentamiento. Dos ejecuciones completas coinciden en orden de magnitud (la segunda es la que se recoge). No se midió en una ventana de Wails: es Edge con Playwright, no la aplicación nativa.
 
 FPS medios (entre paréntesis, el peor segundo):
 
@@ -69,7 +69,7 @@ Lectura:
 
 ## R-009 · FPS con niveles de detalle
 
-Segunda medición del banco HALL-005 (`tests/piloto-dibujo`), para que el promotor decida T003 con la regla de D-005-2 (**≥ 45 FPS**). No elige alternativa.
+Segunda medición del banco HALL-005 (`tests/rendimiento/fps`, antes `tests/piloto-dibujo`), para que el promotor decida T003 con la regla de D-005-2 (**≥ 45 FPS**). No elige alternativa.
 
 **Qué cambia respecto a R-008.** Se añaden variantes con los niveles de detalle por zoom de RF-054 (006) y RNF-072 (017). Por debajo de zoom 0,4 cada tabla se dibuja esquemática (cabecera con nombre, sin campos) y las relaciones son líneas rectas sin marcadores ni animación; por encima, el dibujo de R-008. Variantes nuevas: `xyflow-detalle` (nodos con contenido condicional a `useViewport().current.zoom` mediante un booleano derivado, y aristas de tipo `straight` bajo el umbral), `xyflow-detalle-visibles` (lo anterior con `onlyRenderVisibleElements`), `konva-detalle` (sin eventos, campos ocultos y relaciones rectas bajo el umbral, sin recorte) y `konva-detalle-recorte` (lo anterior con recorte propio). En konva se mantuvieron `listening: false` y `perfectDrawEnabled(false)` (recomendados por la documentación); no se probó `cache()`.
 

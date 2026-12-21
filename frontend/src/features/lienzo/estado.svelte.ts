@@ -27,6 +27,8 @@ export class EstadoLienzo {
   /** Nº de reorganizaciones aplicadas; la interfaz lo usa para la confirmación transitoria. */
   aplicadas = $state(0);
   #tokenResolver = 0;
+  /** Las operaciones se encadenan: cada una necesita la revisión visual que dejó la anterior. */
+  #cola: Promise<unknown> = Promise.resolve();
   #operacion: string | null = null;
 
   constructor(
@@ -96,17 +98,41 @@ export class EstadoLienzo {
     }
   }
 
+  #encolar<T>(f: () => Promise<T>): Promise<T> {
+    const r = this.#cola.then(f, f);
+    this.#cola = r.catch(() => {});
+    return r;
+  }
+
   /** Aplica cambios al complemento y recarga el estado derivado. */
-  async aplicar(cambios: Parameters<PuertosLienzo["aplicar"]>[0]["cambios"], grupo: string, escena: EscenaDTO | null): Promise<boolean> {
-    if (cambios.length === 0) return true;
-    const ok = await this.#intentar(async () => {
-      await this.puertos.aplicar({ documentoId: this.documentoId, revisionVisualBase: this.revisionVisual, cambios, grupo });
+  aplicar(cambios: Parameters<PuertosLienzo["aplicar"]>[0]["cambios"], grupo: string, escena: EscenaDTO | null): Promise<boolean> {
+    if (cambios.length === 0) return Promise.resolve(true);
+    return this.#encolar(async () => {
+      const ok = await this.#intentar(async () => {
+        await this.puertos.aplicar({ documentoId: this.documentoId, revisionVisualBase: this.revisionVisual, cambios, grupo });
+      });
+      await this.cargar(escena, !ok); // si falla (p. ej. revisión obsoleta) también se resincroniza
+      return ok;
     });
-    await this.cargar(escena, !ok); // si falla (p. ej. revisión obsoleta) también se resincroniza
-    return ok;
+  }
+
+  /** Muestra ya las posiciones nuevas; Go las confirma (o las corrige) al recargar. */
+  #adelantar(movs: Movimiento[]): void {
+    if (!this.complemento) return;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- índice local de un solo uso
+    const porId = new Map(movs.map((m) => [m.id, m]));
+    const elementos = this.complemento.elementos.map((e) => {
+      const m = porId.get(e.id);
+      if (!m) return e;
+      porId.delete(e.id);
+      return { ...e, x: m.x, y: m.y };
+    });
+    for (const m of porId.values()) elementos.push({ id: m.id, x: m.x, y: m.y, fijado: false, ajustes: {} });
+    this.complemento = { ...this.complemento, elementos };
   }
 
   mover(movs: Movimiento[], escena: EscenaDTO | null): Promise<boolean> {
+    this.#adelantar(movs);
     return this.aplicar(
       movs.map((m) => ({ tipo: "posicion" as const, elementoId: m.id, x: m.x, y: m.y })),
       "mover",
@@ -122,32 +148,34 @@ export class EstadoLienzo {
     );
   }
 
-  async quitarAjuste(elementoId: string, propiedad: string, escena: EscenaDTO | null): Promise<boolean> {
-    const ok = await this.#intentar(async () => {
-      await this.puertos.quitarAjuste(this.documentoId, elementoId, propiedad);
-    });
-    await this.cargar(escena, !ok);
-    return ok;
+  quitarAjuste(elementoId: string, propiedad: string, escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.quitarAjuste(this.documentoId, elementoId, propiedad));
   }
 
-  async deshacer(escena: EscenaDTO | null): Promise<boolean> {
-    const ok = await this.#intentar(async () => {
-      await this.puertos.deshacer(this.documentoId);
-    });
-    await this.cargar(escena, !ok);
-    return ok;
+  deshacer(escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.deshacer(this.documentoId));
   }
 
-  async rehacer(escena: EscenaDTO | null): Promise<boolean> {
-    const ok = await this.#intentar(async () => {
-      await this.puertos.rehacer(this.documentoId);
+  rehacer(escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.rehacer(this.documentoId));
+  }
+
+  #operar(escena: EscenaDTO | null, f: () => Promise<unknown>): Promise<boolean> {
+    return this.#encolar(async () => {
+      const ok = await this.#intentar(async () => {
+        await f();
+      });
+      await this.cargar(escena, !ok);
+      return ok;
     });
-    await this.cargar(escena, !ok);
-    return ok;
   }
 
   /** Reorganiza: calcula en Go y aplica al momento (UI-DEC-011 B). */
-  async reorganizar(
+  reorganizar(s: Pick<SolicitudDistribucionDTO, "modo" | "alcance">, revision: number, escena: EscenaDTO | null): Promise<boolean> {
+    return this.#encolar(() => this.#reorganizar(s, revision, escena));
+  }
+
+  async #reorganizar(
     s: Pick<SolicitudDistribucionDTO, "modo" | "alcance">,
     revision: number,
     escena: EscenaDTO | null,

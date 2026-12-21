@@ -85,9 +85,20 @@
 
   const snap = $derived<[number, number] | undefined>(cuadricula ? [cuadricula, cuadricula] : undefined);
 
-  function alSeleccionar({ nodes: ns, edges: es }: { nodes: Node[]; edges: Edge[] }) {
-    seleccion.fijar([...ns.map((n) => n.id), ...es.map((e) => e.id)]);
+  // La selección de @xyflow solo pasa a la nuestra por gestos del usuario (clic,
+  // arrastre o caja de selección): `onselectionchange` también se dispara al
+  // reconstruir los nodos desde nuestra selección y no debe devolvérnosla vacía.
+  let enCaja = false;
+  let ultimaCaja: string[] = [];
+  function alCambiarSeleccion({ nodes: ns, edges: es }: { nodes: Node[]; edges: Edge[] }) {
+    ultimaCaja = [...ns.map((n) => n.id), ...es.map((e) => e.id)];
+    if (enCaja) seleccion.fijar(ultimaCaja);
   }
+  function elegir(id: string, suma: boolean) {
+    if (suma) seleccion.alternar(id);
+    else seleccion.fijar([id]);
+  }
+  const suma = (e: MouseEvent | TouchEvent) => "ctrlKey" in e && (e.ctrlKey || e.shiftKey);
 
   function alSoltar({ nodes: movidos }: { nodes: Node[] }) {
     const movs = movidos
@@ -134,7 +145,18 @@
     selectionOnDrag
     panOnDrag={[1, 2]}
     multiSelectionKey={["Control", "Shift"]}
-    onselectionchange={alSeleccionar}
+    onselectionchange={alCambiarSeleccion}
+    onselectionstart={() => (enCaja = true)}
+    onselectionend={() => {
+      enCaja = false;
+      seleccion.fijar(ultimaCaja);
+    }}
+    onnodeclick={({ node, event }) => elegir(node.id, suma(event))}
+    onedgeclick={({ edge, event }) => elegir(edge.id, suma(event))}
+    onpaneclick={() => seleccion.limpiar()}
+    onnodedragstart={({ targetNode }) => {
+      if (targetNode && !seleccion.tiene(targetNode.id)) seleccion.fijar([targetNode.id]);
+    }}
     onnodedragstop={alSoltar}
     proOptions={{ hideAttribution: true }}
   >

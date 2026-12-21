@@ -195,9 +195,9 @@ tasks:
       - task: test:licencias
       - task: verify:paquete
 
-  piloto:dibujo:
-    summary: Piloto HALL-005 (005 T002), desechable. Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/. No forma parte de ninguna puerta.
-    dir: tests/piloto-dibujo
+  rendimiento:fps:
+    summary: Banco HALL-005 (005 T016). Mide FPS de navegación y zoom con @xyflow y konva (1.000 tablas, 3.000 relaciones) en Microsoft Edge. Requiere npm ci en frontend/ y la máquina en reposo. No forma parte de ninguna puerta.
+    dir: tests/rendimiento/fps
     cmds:
       - node construir.mjs
       - node medir.mjs

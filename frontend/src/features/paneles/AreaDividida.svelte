@@ -13,8 +13,11 @@
     vistas: Record<VistaId, Snippet>;
     /** Nombre accesible de cada vista. */
     nombres: Record<VistaId, string>;
+    /** Vistas sin contenido que mostrar: su panel se pliega sin desmontar el resto (el editor no debe recrearse). */
+    ocultas?: readonly VistaId[];
   }
-  let { disposicion, nodo, vistas, nombres }: Props = $props();
+  let { disposicion, nodo, vistas, nombres, ocultas = [] }: Props = $props();
+  const oculto = (n: Nodo): boolean => (n.tipo === "panel" ? n.vistas.every((v) => ocultas.includes(v)) : oculto(n.a) && oculto(n.b));
   const t = usarTraductor().t;
   let caja = $state<HTMLElement>();
 
@@ -53,11 +56,19 @@
     </div>
   </div>
 {:else}
-  <div class="division" class:division--v={nodo.direccion === "vertical"} bind:this={caja} style:--ratio={nodo.ratio}>
-    <div class="division__a"><AreaDividida {disposicion} nodo={nodo.a} {vistas} {nombres} /></div>
+  <div
+    class="division"
+    class:division--v={nodo.direccion === "vertical"}
+    class:division--solo-a={oculto(nodo.b)}
+    class:division--solo-b={oculto(nodo.a)}
+    bind:this={caja}
+    style:--ratio={nodo.ratio}
+  >
+    <div class="division__a"><AreaDividida {disposicion} nodo={nodo.a} {vistas} {nombres} {ocultas} /></div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       class="division__sep"
+      hidden={oculto(nodo.a) || oculto(nodo.b)}
       role="separator"
       tabindex="0"
       aria-orientation={nodo.direccion === "horizontal" ? "vertical" : "horizontal"}
@@ -75,7 +86,7 @@
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
       }}
     ></div>
-    <div class="division__b"><AreaDividida {disposicion} nodo={nodo.b} {vistas} {nombres} /></div>
+    <div class="division__b"><AreaDividida {disposicion} nodo={nodo.b} {vistas} {nombres} {ocultas} /></div>
   </div>
 {/if}
 
@@ -118,6 +129,20 @@
   .division--v {
     grid-template-columns: none;
     grid-template-rows: calc(var(--ratio) * 100% - var(--space-1) / 2) var(--space-1) 1fr;
+  }
+  .division--solo-a {
+    grid-template-columns: 1fr 0 0;
+  }
+  .division--solo-b {
+    grid-template-columns: 0 0 1fr;
+  }
+  .division--v.division--solo-a {
+    grid-template-columns: none;
+    grid-template-rows: 1fr 0 0;
+  }
+  .division--v.division--solo-b {
+    grid-template-columns: none;
+    grid-template-rows: 0 0 1fr;
   }
   .division__a,
   .division__b {

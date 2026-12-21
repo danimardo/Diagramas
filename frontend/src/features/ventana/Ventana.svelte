@@ -245,6 +245,7 @@
   const i18n = usarTraductor();
   const t = i18n.t;
   const foco = usarGestorFoco();
+  const ocultas = $derived<("codigo" | "lienzo")[]>(hayLienzo ? [] : ["lienzo"]);
   const NOMBRES_VISTAS = $derived({ codigo: t("paneles.vista.codigo"), lienzo: t("paneles.vista.lienzo") });
 
   type Actividad = "explorador" | "buscar" | "estructura" | "conexiones" | "cambios";
@@ -601,7 +602,7 @@
         {/key}
       {/snippet}
       {#snippet vistaLienzo()}
-        {#if vistaEscena}
+        {#if vistaEscena && hayLienzo}
           <Lienzo vista={vistaEscena} onIrAlError={irARango}>
             {#snippet escena(e)}
               {#if estadoLienzo}
@@ -611,15 +612,18 @@
           </Lienzo>
         {/if}
       {/snippet}
-      {#if estadoLienzo && hayLienzo}
+      {#if estadoLienzo}
         <div class="doc doc--paneles">
-          <BarraPaneles {disposicion} onGuardado={guardarPaneles} />
+          <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
+          <div class="doc__barra" hidden={!hayLienzo}>
+            <BarraPaneles {disposicion} onGuardado={guardarPaneles} />
+          </div>
           <div class="doc__area">
             {#if disposicion.maximizado}
               {@const maximo = disposicion.paneles.find((p) => p.id === disposicion.maximizado)}
-              {#if maximo}<AreaDividida {disposicion} nodo={maximo} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} />{/if}
+              {#if maximo}<AreaDividida {disposicion} nodo={maximo} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} {ocultas} />{/if}
             {:else}
-              <AreaDividida {disposicion} nodo={disposicion.raiz} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} />
+              <AreaDividida {disposicion} nodo={disposicion.raiz} vistas={{ codigo: vistaCodigo, lienzo: vistaLienzo }} nombres={NOMBRES_VISTAS} {ocultas} />
             {/if}
           </div>
         </div>
@@ -749,7 +753,19 @@
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
   .doc--paneles {
-    grid-template-rows: auto minmax(0, 1fr);
+    position: relative;
+  }
+  .doc__barra {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-6);
+    z-index: 10;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .doc__barra[hidden] {
+    display: none;
   }
   .doc__area {
     min-height: 0;

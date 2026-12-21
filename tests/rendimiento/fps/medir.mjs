@@ -41,7 +41,7 @@ function procesosPesados() {
   } catch { return { error: "tasklist no disponible" }; }
 }
 
-const req = createRequire(join(aqui, "..", "..", "frontend", "package.json"));
+const req = createRequire(join(aqui, "..", "..", "..", "frontend", "package.json"));
 const pw = await import(pathToFileURL(req.resolve("playwright-core")).href);
 const chromium = pw.chromium ?? pw.default.chromium;
 
