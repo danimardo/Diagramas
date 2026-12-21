@@ -62,6 +62,8 @@
   let avisosExtra = $state<string[]>([]);
   let progreso = $state<ProgresoExportacionDTO | null>(null);
   let tarea: string | null = null;
+  // Los avisos pueden llegar antes que la respuesta que dice el id de la tarea.
+  let adelantados: ProgresoExportacionDTO[] = [];
 
   const sinProyecto = $derived(Boolean(documento && !documento.proyectoId));
   const bloqueado = (f: Formato) => {
@@ -88,14 +90,21 @@
 
   onMount(() =>
     puertos.exportacion.alProgreso((p) => {
-    if (tarea && p.tareaId === tarea) {
-      progreso = p;
-      if (p.terminada) {
-        trabajando = false;
-        tarea = null;
-      }
+    if (tarea === null) {
+      if (trabajando) adelantados.push(p);
+      return;
     }
+    aplicar(p);
   }));
+
+  function aplicar(p: ProgresoExportacionDTO) {
+    if (p.tareaId !== tarea) return;
+    progreso = p;
+    if (p.terminada) {
+      trabajando = false;
+      tarea = null;
+    }
+  }
 
   async function examinar() {
     const r = await dialogos.elegirCarpeta();
@@ -160,6 +169,7 @@
     trabajando = true;
     const r = await puertos.exportacion.exportar(p.planId, { sobrescribir });
     tarea = r.tareaId;
+    for (const p of adelantados.splice(0)) aplicar(p);
     plan = null;
   }
 

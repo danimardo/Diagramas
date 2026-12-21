@@ -65,7 +65,7 @@ description: "Tareas de 011 Intercambio y exportación"
 ### Consolidados, plantillas y tema (RF-032, RF-033, RF-036, RF-042, RF-053)
 
 - [x] T010 [P] [US1] Crear las tres plantillas incluidas en `internal/export/plantillas/`, validadas con campos desconocidos rechazados. Según `data-model.md`: `Plantilla.logotipo` es una ruta relativa y `Plantilla.autor` lo escribe la persona.
-- [ ] T011 [US1] Implementar los consolidados en PDF, HTML autónomo sin recursos externos y Markdown con carpeta de imágenes:
+- [x] T011 [US1] Implementar los consolidados en PDF, HTML autónomo sin recursos externos y Markdown con carpeta de imágenes:
   - portada, índice enlazado, secciones por carpeta y numeración;
   - secciones de error que sustituyen a los gráficos fallidos;
   - el tema claro por defecto, independiente del editor.
@@ -81,7 +81,7 @@ description: "Tareas de 011 Intercambio y exportación"
   - `--dry-run` sin archivos;
   - error sin revelar contenido (CA-PERFIL-01).
 - [x] T013 [US1] Implementar `internal/profiles/` hasta pasar T012.
-- [ ] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/exportacion.go` (`ExportacionService`), con escritura en temporal y renombrado, los estados de RF-118 y la superficie de [servicios.md](contracts/servicios.md). `ResultadoExportacion.estado` y `ResultadoExportacion.omisiones` según `data-model.md`.
+- [x] T014 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/exportacion.go` (`ExportacionService`), con escritura en temporal y renombrado, los estados de RF-118 y la superficie de [servicios.md](contracts/servicios.md). `ResultadoExportacion.estado` y `ResultadoExportacion.omisiones` según `data-model.md`.
 
 ### Draw.io (RF-067)
 
@@ -106,8 +106,8 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ### Interfaz
 
-- [ ] T022 [US1] Implementar en `frontend/src/features/exportacion/` Exportar (UI-SCR-006) y Publicación (UI-SCR-021), y en `frontend/src/features/importacion/` la Revisión de importación (UI-SCR-022).
-- [ ] T023 [US1] Escribir y pasar UI-TEST-053 a UI-TEST-058 en `tests/e2e/intercambio.spec.ts`.
+- [x] T022 [US1] Implementar en `frontend/src/features/exportacion/` Exportar (UI-SCR-006) y Publicación (UI-SCR-021), y en `frontend/src/features/importacion/` la Revisión de importación (UI-SCR-022).
+- [x] T023 [US1] Escribir y pasar UI-TEST-053 a UI-TEST-058 en `tests/e2e/intercambio.spec.ts`.
 
 ---
 

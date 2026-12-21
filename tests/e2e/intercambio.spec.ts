@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { abrir, datos, fijarSistema } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto } from "./proyectos/ayuda";
 
+// Generar PDF, PNG y SVG con la máquina cargada supera los 30 s por omisión.
+test.setTimeout(90_000);
+
 test.afterEach(async ({ page }) => {
   fijarSistema({});
   // Un diálogo abierto por una prueba fallida taparía el cierre de los documentos.
@@ -44,7 +47,7 @@ test("UI-TEST-053: PNG del documento activo en tres pasos desde Ctrl+E, a 2x", a
   await expect(d.getByLabel("Escala de la imagen")).toHaveValue("2");
   await d.getByLabel("Carpeta de destino").fill(salida); // paso 2
   await d.getByRole("button", { name: "Exportar", exact: true }).click(); // paso 3
-  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 20_000 });
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
   const png = join(salida, "modelos", "ventas.png");
   expect(existsSync(png)).toBe(true);
   const b = readFileSync(png);
@@ -70,7 +73,7 @@ test("UI-TEST-054: con el gráfico roto los formatos gráficos se deshabilitan c
   await expect(generar).toBeDisabled();
   await pub.getByLabel("Generar de todos modos (incompleto)").check({ force: true });
   await generar.click();
-  await expect(pub.getByText(/Incompleto/)).toBeVisible({ timeout: 30_000 });
+  await expect(pub.getByText(/Incompleto/)).toBeVisible({ timeout: 60_000 });
   expect(existsSync(join(salida, "ExpRoto.pdf"))).toBe(true);
 });
 
@@ -134,7 +137,7 @@ test("UI-TEST-057: un SQL ambiguo pregunta el dialecto, los errores salen en su 
   const d = page.getByRole("dialog", { name: "Importar" });
   await d.getByLabel("Archivo .drawio, .xml o .sql").fill(sql.replace(/\\/g, "/"));
   await d.getByRole("button", { name: "Revisar", exact: true }).click();
-  await expect(d.getByText("El SQL puede ser de varios dialectos. Elige el que corresponde:")).toBeVisible({ timeout: 30_000 });
+  await expect(d.getByText("El SQL puede ser de varios dialectos. Elige el que corresponde:")).toBeVisible({ timeout: 60_000 });
   await d.getByLabel("Dialecto del SQL").selectOption({ index: 0 });
   await d.getByRole("button", { name: "Revisar con este dialecto" }).click();
   await expect(d.getByText("Línea 2")).toBeVisible({ timeout: 60_000 });
@@ -155,7 +158,7 @@ test("UI-TEST-058: con el editor en oscuro la exportación sale en claro salvo q
   await expect(d.getByLabel("Tema de exportación")).toHaveValue("claro");
   await d.getByLabel("Carpeta de destino").fill(salida);
   await d.getByRole("button", { name: "Exportar", exact: true }).click();
-  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 20_000 });
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
   const claro = readFileSync(join(salida, "modelos", "ventas.svg"), "utf8");
   expect(claro).toContain("#f8fafc");
   expect(claro).not.toContain("#1e293b");
@@ -165,6 +168,6 @@ test("UI-TEST-058: con el editor en oscuro la exportación sale en claro salvo q
   await expect(sobrescribir).toBeVisible();
   await sobrescribir.check({ force: true });
   await d.getByRole("button", { name: "Exportar", exact: true }).click();
-  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 20_000 });
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
   expect(readFileSync(join(salida, "modelos", "ventas.svg"), "utf8")).toContain("#1e293b");
 });

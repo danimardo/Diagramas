@@ -45,20 +45,29 @@
   let previa = $state<{ png: string; paginas: number } | null>(null);
   let pagina = $state(0);
   let tarea: string | null = null;
+  // Los avisos pueden llegar antes que la respuesta que dice el id de la tarea.
+  let adelantados: ProgresoExportacionDTO[] = [];
 
   onMount(() => {
     void puertos.exportacion.plantillas().then((p) => (plantillas = p)).catch(() => {});
   });
   onMount(() =>
     puertos.exportacion.alProgreso((p) => {
-    if (tarea && p.tareaId === tarea) {
-      progreso = p;
-      if (p.terminada) {
-        trabajando = false;
-        tarea = null;
-      }
+    if (tarea === null) {
+      if (trabajando) adelantados.push(p);
+      return;
     }
+    aplicar(p);
   }));
+
+  function aplicar(p: ProgresoExportacionDTO) {
+    if (p.tareaId !== tarea) return;
+    progreso = p;
+    if (p.terminada) {
+      trabajando = false;
+      tarea = null;
+    }
+  }
 
   $effect(() => {
     if (open && proyecto) void puertos.exportacion.perfiles(proyecto.id).then((p) => (perfiles = p)).catch(() => (perfiles = []));
@@ -139,6 +148,7 @@
     try {
       const r = await puertos.exportacion.exportar(plan.planId, { permitirParcial: permitirIncompleto, sobrescribir });
       tarea = r.tareaId;
+      for (const p of adelantados.splice(0)) aplicar(p);
     } catch (e) {
       error = texto(e);
       trabajando = false;
