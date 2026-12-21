@@ -73,7 +73,10 @@
   import type { GestorRendimiento } from "../rendimiento/rendimiento.svelte";
   import Publicar from "../exportacion/Publicar.svelte";
   import Revision from "../importacion/Revision.svelte";
+  import { usarPuertosEspacio } from "../../shared/puertos-espacio";
   import type { PuertosConexiones } from "../../shared/puertos-conexiones";
+  import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
+  import PantallaMigracion from "../migraciones/PantallaMigracion.svelte";
   import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
   import PanelConexiones from "../conexiones/PanelConexiones.svelte";
   import IndicadorEntorno from "../conexiones/IndicadorEntorno.svelte";
@@ -99,11 +102,13 @@
     alCambiarRendimiento?: ((activo: boolean) => void) | undefined;
     /** 013 · Conexiones, credenciales y autorización de producción; ausente en el arnés aislado. */
     puertosConexiones?: PuertosConexiones | undefined;
+    /** 015 · Comparación y migraciones; ausente en el arnés aislado. */
+    puertosMigraciones?: PuertosMigraciones | undefined;
     /** 014 · Importación, comparación, programación y avisos; ausente en el arnés aislado. */
     puertosIngenieria?: PuertosIngenieria | undefined;
   }
 
-  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio, rendimiento, enlace, alCambiarRendimiento, puertosConexiones, puertosIngenieria }: Props = $props();
+  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio, rendimiento, enlace, alCambiarRendimiento, puertosConexiones, puertosIngenieria, puertosMigraciones }: Props = $props();
 
   // 013 y 014: los puertos no cambian durante la vida de la ventana.
   const conexiones = (() => (puertosConexiones ? new EstadoConexiones(puertosConexiones) : null))();
@@ -120,7 +125,7 @@
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
-  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | `propiedades:${string}`;
+  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | "migracion" | `propiedades:${string}`;
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
@@ -547,7 +552,24 @@
       Boolean(espacio.ultimoError),
   );
 
+  // 015: la comparación trabaja sobre los modelos DBML del proyecto activo.
+  const puertosEspacio = usarPuertosEspacio();
+  let proyectoMigracion = $state("");
+  let revisionModelos = $state(0);
+  $effect(() =>
+    puertosEspacio.eventos.alRevision((e) => {
+      if (modelosMigracion.some((m) => m.id === e.documentoId)) revisionModelos++;
+    }),
+  );
+  const modelosMigracion = $derived((espacio.proyecto(proyectoMigracion)?.documentos ?? []).filter((d) => d.tipo === "dbml").map((d) => ({ id: d.id, nombre: d.ruta })));
+  async function abrirMigracion() {
+    if (conexiones && proyectoConexiones) await conexiones.cargar(proyectoConexiones);
+    proyectoMigracion = proyectoConexiones;
+    mostrar("migracion");
+  }
+
   function tituloPantalla(p: Pantalla): string {
+    if (p === "migracion") return t("cmpr.pantalla");
     if (p === "preferencias") return t("pref.titulo");
     if (p === "bienvenida") return t("bienvenida.titulo");
     if (p === "recuperacion") return t("recuperacion.titulo");
@@ -684,6 +706,9 @@
         />
       {:else if actividad === "cambios" && puertosIngenieria}
         {#if proyectoConexiones}
+          {#if puertosMigraciones}
+            <Button variant="secondary" onclick={() => void abrirMigracion()}>{t("cmpr.pantalla")}</Button>
+          {/if}
           <CentroAvisos puertos={puertosIngenieria} proyectoId={proyectoConexiones} onVerComparacion={() => (pedirComparacion = true)} />
         {:else}
           <p class="panel__texto">{t("av.panel.sinProyecto")}</p>
@@ -811,6 +836,23 @@
     role={pestanaActiva ? "tabpanel" : undefined}
     aria-labelledby={pestanaActiva ? `pestana-${pestanaActiva.replace(":", "-")}` : undefined}
   >
+    {#if puertosMigraciones && proyectoMigracion && pantallas.includes("migracion")}
+      <!-- 015 · Conserva la comparación y el cálculo mientras se edita en otra pestaña (RF-063o). -->
+      <div class="doc__pantalla" hidden={pestanaActiva !== "migracion"}>
+        {#key proyectoMigracion}
+          <PantallaMigracion
+            puertos={puertosMigraciones}
+            proyectoId={proyectoMigracion}
+            documentos={modelosMigracion}
+            documentoInicial={espacio.activo ?? undefined}
+            conexiones={(conexiones?.conexiones ?? []).flatMap((c) => (c.id ? [{ id: c.id, nombre: c.nombre, motor: c.motor }] : []))}
+            restringido={Boolean(distribucion?.restringido)}
+            dialogos={puertosEspacio.dialogos}
+            {revisionModelos}
+          />
+        {/key}
+      </div>
+    {/if}
     {#if pestanaActiva === "preferencias"}
       <Preferencias {estado} {estrecha} />
     {:else if pestanaActiva === "bienvenida"}
@@ -829,6 +871,8 @@
       <Recuperacion {espacio} />
     {:else if pestanaActiva === "conversion" && conversion}
       <RevisionConversion estado={conversion} onCreado={conversionCreada} onCancelar={cerrarConversion} />
+    {:else if pestanaActiva === "migracion"}
+      <!-- Se monta arriba y sigue viva al cambiar de pestaña. -->
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
       <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
     {:else if docActivo}
@@ -1051,6 +1095,12 @@
     font-weight: var(--text-overline-weight);
     text-transform: uppercase;
     color: var(--text-secondary);
+  }
+  .doc__pantalla {
+    height: 100%;
+  }
+  .doc__pantalla[hidden] {
+    display: none;
   }
   .doc__aviso-conversion {
     color: var(--text-secondary);

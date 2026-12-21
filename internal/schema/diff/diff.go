@@ -136,12 +136,21 @@ func (c cobertura) cubre(e Elemento, padre *Elemento) bool {
 type comparador struct {
 	antes, despues indice
 	cob            cobertura
+	vinculos       map[string]string
 	r              Resultado
 }
 
 // Comparar calcula las diferencias de antes a despues.
 func Comparar(antes, despues Instantanea, c Cobertura) Resultado {
-	k := &comparador{antes: indexar(antes), despues: indexar(despues), cob: cobertura{}}
+	return CompararVinculado(antes, despues, c, nil)
+}
+
+// CompararVinculado fija además los vínculos elegidos por la persona (ID
+// anterior → ID nuevo): cada uno sale como renombrado con confianza 1 y sus
+// partes se comparan entre sí. Un vínculo entre elementos que no son
+// hermanos o de distinto tipo no tiene efecto.
+func CompararVinculado(antes, despues Instantanea, c Cobertura, vinculos map[string]string) Resultado {
+	k := &comparador{antes: indexar(antes), despues: indexar(despues), cob: cobertura{}, vinculos: vinculos}
 	for _, n := range c.NoLeidas {
 		k.cob[n] = true
 	}
@@ -171,6 +180,7 @@ func (k *comparador) comparar(antes, despues []Elemento, pa, pd *Elemento, umbra
 		}
 		return clave(e)
 	}
+	antes, despues = k.fijar(antes, despues)
 	nuevos := map[string]Elemento{}
 	for _, d := range despues {
 		nuevos[emparejar(d)] = d
@@ -215,6 +225,35 @@ func (k *comparador) comparar(antes, despues []Elemento, pa, pd *Elemento, umbra
 			k.anadir(Diferencia{Tipo: Alta, Objeto: a.ID, Despues: copiar(a)})
 		}
 	}
+}
+
+// fijar resuelve los vínculos entre dos listas de hermanos y devuelve lo que
+// queda por emparejar.
+func (k *comparador) fijar(antes, despues []Elemento) (restoAntes, restoDespues []Elemento) {
+	if len(k.vinculos) == 0 {
+		return antes, despues
+	}
+	usadas := map[string]bool{}
+	for _, a := range antes {
+		i := slices.IndexFunc(despues, func(d Elemento) bool {
+			return d.ID == k.vinculos[a.ID] && d.Tipo == a.Tipo && !usadas[d.ID]
+		})
+		if i < 0 {
+			restoAntes = append(restoAntes, a)
+			continue
+		}
+		d := despues[i]
+		usadas[d.ID] = true
+		k.anadir(Diferencia{Tipo: Renombrado, Objeto: a.ID, Destino: d.ID, Antes: copiar(a), Despues: copiar(d),
+			ValorAntes: a.Nombre, ValorDespues: d.Nombre, Confianza: 1})
+		k.par(a, d)
+	}
+	for _, d := range despues {
+		if !usadas[d.ID] {
+			restoDespues = append(restoDespues, d)
+		}
+	}
+	return restoAntes, restoDespues
 }
 
 func (k *comparador) conservar(a Elemento) {

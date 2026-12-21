@@ -327,3 +327,34 @@ func TestIdentificadorDeLaDiferenciaIncluyeElAspecto(t *testing.T) {
 		t.Fatalf("baja: %+v", b)
 	}
 }
+
+// 015 T015: vincular a mano dos tablas sin parecido no pierde los cambios de
+// sus columnas; antes la pareja salía como renombrado y nada más.
+func TestVinculoFijadoComparaLasPartes(t *testing.T) {
+	antes := inst(tabla("s", "viejo", col("x", "integer", true)))
+	despues := inst(tabla("s", "nueva", col("id", "text", false)))
+	vinculos := map[string]string{"tabla:s.viejo": "tabla:s.nueva"}
+	r := CompararVinculado(antes, despues, Cobertura{}, vinculos)
+	if d := buscar(r, Renombrado, "tabla:s.viejo"); d == nil || d.Destino != "tabla:s.nueva" || d.Confianza != 1 {
+		t.Fatalf("renombrado: %+v", r.Diferencias)
+	}
+	if buscar(r, Baja, "columna:s.viejo.x") == nil || buscar(r, Alta, "columna:s.nueva.id") == nil {
+		t.Fatalf("se perdieron los cambios de columnas: %+v", r.Diferencias)
+	}
+	vinculos["columna:s.viejo.x"] = "columna:s.nueva.id"
+	r = CompararVinculado(antes, despues, Cobertura{}, vinculos)
+	if buscar(r, Renombrado, "columna:s.viejo.x") == nil || buscar(r, Baja, "columna:s.viejo.x") != nil || buscar(r, Cambio, "columna:s.nueva.id") == nil {
+		t.Fatalf("vínculo de columnas: %+v", r.Diferencias)
+	}
+	// El vínculo de la persona manda sobre la propuesta por parecido.
+	igual := inst(tabla("s", "a", col("id", "integer", false)), tabla("s", "b", col("id", "integer", false)))
+	r = CompararVinculado(inst(tabla("s", "z", col("id", "integer", false))), igual, Cobertura{}, map[string]string{"tabla:s.z": "tabla:s.b"})
+	if d := buscar(r, Renombrado, "tabla:s.z"); d == nil || d.Destino != "tabla:s.b" || d.Ambigua || buscar(r, Alta, "tabla:s.a") == nil {
+		t.Fatalf("vínculo frente a propuesta: %+v", r.Diferencias)
+	}
+	// Tipos distintos: sin efecto.
+	r = CompararVinculado(antes, despues, Cobertura{}, map[string]string{"tabla:s.viejo": "columna:s.nueva.id"})
+	if buscar(r, Baja, "tabla:s.viejo") == nil || buscar(r, Alta, "tabla:s.nueva") == nil {
+		t.Fatalf("vínculo no válido: %+v", r.Diferencias)
+	}
+}

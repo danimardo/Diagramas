@@ -104,6 +104,11 @@ export const RegistroEstado = "registro:estado";
 export const RendimientoModo = "rendimiento:modo";
 
 /**
+ * Name of the custom event "simulacion:progreso".
+ */
+export const SimulacionProgreso = "simulacion:progreso";
+
+/**
  * Name of the custom event "sistema:apariencia".
  */
 export const SistemaApariencia = "sistema:apariencia";

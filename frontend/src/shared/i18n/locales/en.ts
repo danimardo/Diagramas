@@ -11,6 +11,7 @@ import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
+import { migraciones } from "./migraciones";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
 import { distribucion } from "./distribucion";
@@ -22,6 +23,7 @@ export const en = {
   ...lienzo.en,
   ...ingenieria.en,
   ...conexiones.en,
+  ...migraciones.en,
   ...dbml.en,
   ...bpmn.en,
   ...mermaid.en,

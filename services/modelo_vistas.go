@@ -149,10 +149,13 @@ func rutaRelaciones(p *proyectoAbierto, documentoID string) string {
 // llamarse con s.mu tomado. Un archivo ilegible o de formato posterior se
 // devuelve como error y nunca se reescribe.
 func (s *ModeloService) cargarRelaciones(documentoID string) error {
+	return s.cargarRelacionesDe(s.n.proyectoDe(documentoID), documentoID)
+}
+
+func (s *ModeloService) cargarRelacionesDe(p *proyectoAbierto, documentoID string) error {
 	if _, ok := s.archivos[documentoID]; ok {
 		return nil
 	}
-	p := s.n.proyectoDe(documentoID)
 	if p == nil {
 		s.archivos[documentoID] = nil
 		return nil

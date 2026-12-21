@@ -11,6 +11,7 @@ import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
+import { migraciones } from "./migraciones";
 import { menu } from "./menu";
 import { distribucion } from "./distribucion";
 import { intercambio } from "./intercambio";
@@ -21,6 +22,7 @@ export const es = {
   ...lienzo.es,
   ...ingenieria.es,
   ...conexiones.es,
+  ...migraciones.es,
   ...dbml.es,
   ...bpmn.es,
   ...mermaid.es,

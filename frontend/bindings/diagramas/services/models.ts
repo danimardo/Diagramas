@@ -90,6 +90,18 @@ export interface AparienciaEventoDTO {
 }
 
 /**
+ * AplicacionConjuntoDTO es el resultado, o la vista previa, de aplicar un
+ * conjunto a la comparación. Pendientes: extremos ausentes o con otra
+ * estructura, que no se aplican (CA-129).
+ */
+export interface AplicacionConjuntoDTO {
+    "simulada": boolean;
+    "aplicadas": string[] | null;
+    "conflictos": ConflictoConjuntoDTO[] | null;
+    "pendientes": string[] | null;
+}
+
+/**
  * AplicacionDTO es la salida de Aplicar.
  */
 export interface AplicacionDTO {
@@ -152,12 +164,31 @@ export interface AplicarEdicionDTO {
 }
 
 /**
+ * ArbolDTO es el árbol de dependencias de una operación excluida (RF-063f).
+ */
+export interface ArbolDTO {
+    "raiz": string;
+    "ramas": RamaDTO[] | null;
+}
+
+/**
  * ArbolInversaDTO es el resultado de Explorar.
  */
 export interface ArbolInversaDTO {
     "motor": string;
     "esquemas": EsquemaArbolDTO[] | null;
     "noLeidas": string[] | null;
+}
+
+/**
+ * ArchivoGeneradoDTO es un archivo del conjunto, con su contenido para
+ * previsualizarlo antes de escribir.
+ */
+export interface ArchivoGeneradoDTO {
+    "nombre": string;
+    "orden": number;
+    "tipo": string;
+    "contenido": string;
 }
 
 /**
@@ -230,12 +261,28 @@ export interface AvisoDTO {
 }
 
 /**
+ * AvisoMigDTO es un aviso de la estrategia elegida.
+ */
+export interface AvisoMigDTO {
+    "codigo": string;
+    "operaciones": string[] | null;
+}
+
+/**
  * AvisoPoliticaDTO es un aviso informativo en texto plano (T037).
  */
 export interface AvisoPoliticaDTO {
     "tipo": string;
     "texto": string;
     "versiones"?: string;
+}
+
+/**
+ * BloqueadaSimDTO es una operación bloqueada por depender de una con error.
+ */
+export interface BloqueadaSimDTO {
+    "operacion": string;
+    "causa": string;
 }
 
 /**
@@ -285,6 +332,16 @@ export interface BorrarReglaDTO {
 export interface BusquedaProgresoEventoDTO {
     "operacionId": string;
     "encontrados": number;
+}
+
+/**
+ * CambioConjuntoDTO es un cambio disponible de la biblioteca.
+ */
+export interface CambioConjuntoDTO {
+    "origen": string;
+    "actual"?: string;
+    "nuevo"?: string;
+    "conflicto": boolean;
 }
 
 /**
@@ -439,6 +496,25 @@ export interface ColumnaDetalleDTO {
 }
 
 /**
+ * ComparacionDTO es el resultado de comparar. El alcance es siempre la
+ * estructura (RF-062b).
+ */
+export interface ComparacionDTO {
+    "id": string;
+    "origen": ResumenOrigenDTO;
+    "destino": ResumenOrigenDTO;
+    "alcance": string;
+    "diferencias": DiferenciaCmpDTO[] | null;
+    "conflictos": ConflictoDTO[] | null;
+    "tipos": ParTipoDTO[] | null;
+    "soloOrigen": string[] | null;
+    "soloDestino": string[] | null;
+    "recuento": { [_ in string]?: number } | null;
+    "sinDiferencias": boolean;
+    "informe"?: string;
+}
+
+/**
  * ComparacionInversaDTO es el resultado de Comparar. Pendientes son los
  * objetos no leídos cuya baja puede confirmar la persona a mano (D-EJ-03).
  */
@@ -446,6 +522,18 @@ export interface ComparacionInversaDTO {
     "diferencias": DiferenciaInversaDTO[] | null;
     "noLeidas": string[] | null;
     "pendientes": string[] | null;
+}
+
+/**
+ * CompararDTO pide una comparación. Con Base es a tres bandas: la
+ * importación original (base), el modelo local (Origen) y el catálogo actual
+ * (Destino).
+ */
+export interface CompararDTO {
+    "proyectoId": string;
+    "origen": OrigenDTO;
+    "destino": OrigenDTO;
+    "base"?: OrigenDTO | null;
 }
 
 /**
@@ -540,6 +628,38 @@ export interface ConexionEstadoEventoDTO {
 }
 
 /**
+ * ConfigurarDTO cambia la configuración de una migración. Los campos con
+ * puntero solo cambian si vienen; las listas son por operación: nada se
+ * autoriza en bloque.
+ */
+export interface ConfigurarDTO {
+    "proyectoId": string;
+    "migracionId": string;
+    "motor"?: string | null;
+    "version"?: string | null;
+
+    /**
+     * global, bloques o ninguna; vacía vuelve a la recomendada
+     */
+    "estrategia"?: string | null;
+    "modalidad"?: string | null;
+    "recalculoManual"?: boolean | null;
+
+    /**
+     * 3, 5, 10, 15, 30 o 60
+     */
+    "umbralSegundos"?: number | null;
+    "excluir"?: string[] | null;
+    "incluir"?: string[] | null;
+    "autorizar"?: string[] | null;
+    "revocar"?: string[] | null;
+    "confirmarRevision"?: string[] | null;
+    "revocarRevision"?: string[] | null;
+    "decidir"?: string[] | null;
+    "revocarDecision"?: string[] | null;
+}
+
+/**
  * ConfigurarMotorDTO son las rutas que la persona elige.
  */
 export interface ConfigurarMotorDTO {
@@ -587,6 +707,60 @@ export interface ConfirmarImportacionDTO {
 export interface ConfirmarInversaDTO {
     "propuestaId": string;
     "conservarDefiniciones"?: boolean;
+}
+
+/**
+ * ConflictoConjuntoDTO: el conjunto propone otro destino para un origen que
+ * ya tiene pareja (CA-062k). Nada cambia hasta elegirlo.
+ */
+export interface ConflictoConjuntoDTO {
+    "origen": string;
+    "actual": string;
+    "nuevo": string;
+}
+
+/**
+ * ConflictoDTO es un conflicto a tres bandas.
+ */
+export interface ConflictoDTO {
+    "id": string;
+    "objeto": string;
+    "aspecto": string;
+    "base": string;
+    "local": string;
+    "remoto": string;
+    "resolucion": string;
+    "manual"?: string;
+}
+
+/**
+ * ConjuntoDTO es un conjunto de correspondencias.
+ */
+export interface ConjuntoDTO {
+    "id": string;
+    "nombre": string;
+    "ubicacion": string;
+    "modo": string;
+    "version": number;
+    "correspondencias": CorrespondenciaDTO[] | null;
+    "excepciones": CorrespondenciaDTO[] | null;
+    "cambios": CambioConjuntoDTO[] | null;
+}
+
+/**
+ * ConjuntoGeneradoDTO es el resultado de Generar. Si no hay SQL principal
+ * generable, NadaGenerable es verdadero con el código MIG-NADA-GENERABLE, el
+ * informe y el archivo de revisión, y los archivos anteriores se conservan
+ * (RF-ACL-067): el resultado lleva el informe, por eso no es un error.
+ */
+export interface ConjuntoGeneradoDTO {
+    "id": string;
+    "escrito": boolean;
+    "ruta"?: string;
+    "archivos": ArchivoGeneradoDTO[] | null;
+    "nadaGenerable": boolean;
+    "codigo"?: string;
+    "generadoEn": string;
 }
 
 /**
@@ -671,6 +845,64 @@ export interface CorreccionDTO {
 }
 
 /**
+ * CorrespondenciaDTO es una correspondencia.
+ */
+export interface CorrespondenciaDTO {
+    "diferenciaId"?: string;
+    "origen": ExtremoCorrDTO;
+    "destino": ExtremoCorrDTO;
+    "confianza": number;
+    "nivel": string;
+    "estado": string;
+
+    /**
+     * Marcada: se propone ya marcada (desde 0,85).
+     */
+    "marcada"?: boolean;
+}
+
+/**
+ * CorrespondenciasDTO opera sobre las correspondencias de una comparación.
+ * Acciones: listar, confirmar, pendiente, enlazar (origen y destino) y
+ * excepcion (conjunto, origen y destino).
+ */
+export interface CorrespondenciasDTO {
+    "proyectoId": string;
+    "comparacionId": string;
+    "accion": string;
+    "diferenciaId"?: string;
+    "origen"?: string;
+    "destino"?: string;
+    "conjuntoId"?: string;
+
+    /**
+     * Nombre y Ubicacion (proyecto o biblioteca), con «guardar».
+     */
+    "nombre"?: string;
+    "ubicacion"?: string;
+
+    /**
+     * Origenes en conflicto que la persona acepta cambiar, con «aplicar»;
+     * Simular muestra el efecto sin cambiar nada.
+     */
+    "origenes"?: string[] | null;
+    "simular"?: boolean;
+}
+
+/**
+ * CorrespondenciasResultadoDTO es el resultado de Correspondencias.
+ */
+export interface CorrespondenciasResultadoDTO {
+    "propuestas": CorrespondenciaDTO[] | null;
+    "conjuntos": ConjuntoDTO[] | null;
+
+    /**
+     * Aplicacion solo viene con la acción «aplicar».
+     */
+    "aplicacion"?: AplicacionConjuntoDTO | null;
+}
+
+/**
  * CrearConversionDTO añade la huella del informe aceptado (T022, R1-13).
  */
 export interface CrearConversionDTO {
@@ -732,6 +964,26 @@ export interface DiagnosticoDTO {
     "rango"?: RangoDTO | null;
     "parametros"?: { [_ in string]?: string } | null;
     "documentoId": string;
+}
+
+/**
+ * DiferenciaCmpDTO es una diferencia estructural.
+ */
+export interface DiferenciaCmpDTO {
+    "id": string;
+    "tipo": string;
+    "elementoTipo": string;
+    "objeto": string;
+    "nombre": string;
+    "tabla"?: string;
+    "aspecto"?: string;
+    "valorAntes"?: string;
+    "valorDespues"?: string;
+    "destino"?: string;
+    "confianza"?: number;
+    "nivel"?: string;
+    "estado"?: string;
+    "origen"?: string;
 }
 
 /**
@@ -938,6 +1190,15 @@ export interface EntradaRegistroDTO {
 }
 
 /**
+ * ErrorSimDTO es un error estructural de la simulación.
+ */
+export interface ErrorSimDTO {
+    "operacion": string;
+    "codigo": string;
+    "parametros"?: { [_ in string]?: string } | null;
+}
+
+/**
  * EscenaDTO es la escena vigente u obsoleta de una revisión.
  */
 export interface EscenaDTO {
@@ -1092,6 +1353,15 @@ export interface ExplorarInversaDTO {
 }
 
 /**
+ * ExportarConjuntoDTO exporta un conjunto sin credenciales.
+ */
+export interface ExportarConjuntoDTO {
+    "proyectoId": string;
+    "conjuntoId": string;
+    "ruta": string;
+}
+
+/**
  * ExportarDDLDTO pide el SQL de un documento DBML.
  */
 export interface ExportarDDLDTO {
@@ -1114,6 +1384,14 @@ export interface ExportarDTO {
 export interface ExportarDrawioDTO {
     "documentoId": string;
     "ruta": string;
+}
+
+/**
+ * ExtremoCorrDTO es un extremo de una correspondencia.
+ */
+export interface ExtremoCorrDTO {
+    "nombre": string;
+    "huella": string;
 }
 
 /**
@@ -1153,6 +1431,15 @@ export interface FiltroRegistrosDTO {
     "hasta"?: string;
     "pagina"?: number;
     "tamano"?: number;
+}
+
+/**
+ * GenerarDTO genera los archivos. Con la ruta vacía solo previsualiza.
+ */
+export interface GenerarDTO {
+    "proyectoId": string;
+    "migracionId": string;
+    "ruta"?: string;
 }
 
 /**
@@ -1217,6 +1504,16 @@ export interface ImportacionPropuestaDTO {
     "sentenciasNoInterpretadas": SentenciaNoInterpretadaDTO[] | null;
     "errores": IncidenciaImportacionDTO[] | null;
     "avisos": IncidenciaImportacionDTO[] | null;
+}
+
+/**
+ * ImportarConjuntoDTO importa un conjunto y lo contrasta con una comparación.
+ */
+export interface ImportarConjuntoDTO {
+    "proyectoId": string;
+    "comparacionId"?: string;
+    "ruta": string;
+    "ubicacion": string;
 }
 
 /**
@@ -1306,6 +1603,49 @@ export interface LinajeInversaDTO {
  */
 export interface MenuAccionEventoDTO {
     "accion": string;
+}
+
+/**
+ * MigracionDTO es una migración con su estado de preparación.
+ */
+export interface MigracionDTO {
+    "id": string;
+    "proyectoId": string;
+    "comparacionId": string;
+    "documento": string;
+    "motor": string;
+    "version": string;
+    "estrategia": string;
+    "estrategiaElegida": boolean;
+    "modalidad": string;
+    "recomendacion": RecomendacionDTO;
+    "avisos": AvisoMigDTO[] | null;
+    "operaciones": OperacionMigDTO[] | null;
+    "arboles": { [_ in string]?: ArbolDTO } | null;
+    "simulacion"?: SimulacionDTO | null;
+    "simulacionDescartada": boolean;
+    "causaObsoleta"?: string;
+    "modoRecalculo": string;
+
+    /**
+     * FactorRecalculo explica un modo manual: preferencia, tablas, columnas,
+     * relaciones, operaciones, profundidad o duracion.
+     */
+    "factorRecalculo"?: string;
+
+    /**
+     * TareaID de la simulación en curso.
+     */
+    "tareaId"?: string;
+    "recalculoManual": boolean;
+    "umbralSegundos": number;
+    "secciones": SeccionDTO[] | null;
+    "generarHabilitado": boolean;
+    "motivoGenerar"?: string;
+    "instantaneaAnterior": boolean;
+    "instantanea"?: string;
+    "ultimoConjunto"?: string;
+    "pendientes": string[] | null;
 }
 
 /**
@@ -1474,6 +1814,49 @@ export interface OperacionGraficaDTO {
 }
 
 /**
+ * OperacionMigDTO es una operación con su estado.
+ */
+export interface OperacionMigDTO {
+    "id": string;
+    "tipo": string;
+    "objeto": string;
+    "riesgo": string;
+    "reversibilidad": string;
+    "destructiva": boolean;
+
+    /**
+     * incluida, excluida o revision-manual
+     */
+    "estado": string;
+    "motivo"?: string;
+    "bloqueo"?: string;
+    "decision"?: string;
+    "dependencias": string[] | null;
+    "autorizada": boolean;
+    "transaccion"?: string;
+}
+
+/**
+ * OrigenDTO identifica un origen de comparación.
+ *   - documento: el modelo de un documento (y su revisión);
+ *   - vista: una vista guardada de un documento;
+ *   - conexion: el catálogo de una conexión de 013 (solo lectura);
+ *   - importacion: la importación original guardada en el proyecto.
+ */
+export interface OrigenDTO {
+    "tipo": string;
+    "documentoId"?: string;
+    "vistaId"?: string;
+    "conexionId"?: string;
+    "revision"?: number | null;
+
+    /**
+     * Motor declara el dialecto de un modelo sin dialecto propio.
+     */
+    "motor"?: string;
+}
+
+/**
  * PaginaPrevisualizadaDTO lleva el PNG en base64.
  */
 export interface PaginaPrevisualizadaDTO {
@@ -1487,6 +1870,19 @@ export interface PaginaPrevisualizadaDTO {
 export interface PaqueteDTO {
     "archivos": ArchivoPaqueteDTO[] | null;
     "errores": number;
+}
+
+/**
+ * ParTipoDTO es la clase de un tipo entre motores.
+ */
+export interface ParTipoDTO {
+    "tabla": string;
+    "columna": string;
+    "tipoOrigen": string;
+    "tipoDestino": string;
+    "clase": string;
+    "motivo"?: string;
+    "ambigua"?: boolean;
 }
 
 /**
@@ -1644,6 +2040,16 @@ export interface PreferenciasDTO {
 }
 
 /**
+ * PrepararDTO prepara una migración a partir de una comparación.
+ */
+export interface PrepararDTO {
+    "proyectoId": string;
+    "comparacionId": string;
+    "motor": string;
+    "version": string;
+}
+
+/**
  * PrevisualizacionDTO es el texto de un punto, sin restaurarlo.
  */
 export interface PrevisualizacionDTO {
@@ -1783,6 +2189,15 @@ export interface ProyectoRefDTO {
 }
 
 /**
+ * PublicarDTO publica una excepción del proyecto en la biblioteca.
+ */
+export interface PublicarDTO {
+    "proyectoId": string;
+    "conjuntoId": string;
+    "origen": string;
+}
+
+/**
  * PuntoDTO es un punto del historial.
  */
 export interface PuntoDTO {
@@ -1820,6 +2235,15 @@ export interface QuitarAjusteDTO {
 }
 
 /**
+ * RamaDTO es una rama del árbol de dependencias afectadas.
+ */
+export interface RamaDTO {
+    "operacion": string;
+    "requisito": string;
+    "ramas": RamaDTO[] | null;
+}
+
+/**
  * RangoDTO en unidades UTF-16 de la revisión.
  */
 export interface RangoDTO {
@@ -1838,6 +2262,17 @@ export interface RecienteDTO {
     "ultimoUso": string;
     "disponible": boolean;
     "motivo"?: string;
+}
+
+/**
+ * RecomendacionDTO es la estrategia transaccional recomendada con su motivo.
+ */
+export interface RecomendacionDTO {
+    "estrategia": string;
+    "motivo": string;
+    "compatibles": string[] | null;
+    "incompatibles": string[] | null;
+    "inciertas": string[] | null;
 }
 
 /**
@@ -1871,6 +2306,14 @@ export interface RefComplementoDTO {
  */
 export interface RefDocumentoDTO {
     "documentoId": string;
+}
+
+/**
+ * RefMigracionDTO identifica una migración del proyecto.
+ */
+export interface RefMigracionDTO {
+    "proyectoId": string;
+    "migracionId": string;
 }
 
 /**
@@ -1993,6 +2436,16 @@ export interface RenombrarDTO {
 export interface ResolverAvisoDTO {
     "id": string;
     "motivo": string;
+}
+
+/**
+ * ResolverConflictosDTO resuelve conflictos, uno o varios (selección múltiple).
+ */
+export interface ResolverConflictosDTO {
+    "comparacionId": string;
+    "conflictos": string[] | null;
+    "resolucion": string;
+    "manual"?: string;
 }
 
 /**
@@ -2135,6 +2588,16 @@ export interface ResultadoInversaDTO {
 }
 
 /**
+ * ResumenOrigenDTO describe un origen comparado.
+ */
+export interface ResumenOrigenDTO {
+    "etiqueta": string;
+    "motor"?: string;
+    "version"?: string;
+    "instantanea"?: string;
+}
+
+/**
  * RevisionDTO es la revisión resultante.
  */
 export interface RevisionDTO {
@@ -2162,6 +2625,22 @@ export interface RutaDTO {
 }
 
 /**
+ * SeccionDTO es una sección de la preparación con su estado (UI-DEC-020).
+ */
+export interface SeccionDTO {
+    /**
+     * destino, operaciones, estrategia, simulacion o generacion
+     */
+    "id": string;
+
+    /**
+     * completa, pendiente o bloqueada
+     */
+    "estado": string;
+    "motivo"?: string;
+}
+
+/**
  * SeleccionLienzoDTO es la selección de una de las dos ventanas.
  */
 export interface SeleccionLienzoDTO {
@@ -2183,6 +2662,36 @@ export interface SentenciaNoInterpretadaDTO {
  */
 export interface SesionDTO {
     "pestanas": PestanaSesionDTO[] | null;
+}
+
+/**
+ * SimulacionDTO es la última simulación completada (RF-063i).
+ */
+export interface SimulacionDTO {
+    "vigente": boolean;
+    "completadaEn": string;
+    "correctas": string[] | null;
+    "errores": ErrorSimDTO[] | null;
+    "bloqueadas": BloqueadaSimDTO[] | null;
+    "advertencias": string[] | null;
+    "tablasAntes": number;
+    "tablasDespues": number;
+    "columnasAntes": number;
+    "columnasDespues": number;
+}
+
+/**
+ * SimulacionProgresoEventoDTO es la carga de EventoSimulacionProgreso.
+ */
+export interface SimulacionProgresoEventoDTO {
+    "tareaId": string;
+    "migracionId": string;
+
+    /**
+     * en-curso, lenta, completada o cancelada
+     */
+    "estado": string;
+    "progreso": number;
 }
 
 /**
@@ -2262,6 +2771,13 @@ export interface TareaExportacionDTO {
 }
 
 /**
+ * TareaSimulacionDTO identifica una simulación en curso.
+ */
+export interface TareaSimulacionDTO {
+    "tareaId": string;
+}
+
+/**
  * ValorResueltoDTO es el valor efectivo de una propiedad con su origen
  * (`vista`, `manual`, `regla`, `estilo`, `tipo` o `tema`).
  */
@@ -2294,6 +2810,21 @@ export interface VentanaLienzoDTO {
     "soloLectura": boolean;
     "seleccion": string[] | null;
     "origen": string;
+}
+
+/**
+ * VincularDTO incorpora un conjunto de la biblioteca (copia o vínculo) o
+ * acepta los cambios elegidos de un vínculo.
+ */
+export interface VincularDTO {
+    "proyectoId": string;
+    "conjuntoId": string;
+
+    /**
+     * copia, vinculo o aceptar
+     */
+    "modo": string;
+    "origenes"?: string[] | null;
 }
 
 /**
@@ -2356,4 +2887,14 @@ export interface VistaResumenDTO {
      * Tablas de la composición aceptada, para «ir a la vista que las contiene» (RF-055a).
      */
     "tablas": string[] | null;
+}
+
+/**
+ * VistasDTO compara dos vistas del mismo modelo (RF-062a).
+ */
+export interface VistasDTO {
+    "proyectoId": string;
+    "documentoId": string;
+    "vistaA": string;
+    "vistaB": string;
 }

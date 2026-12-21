@@ -42,6 +42,8 @@ var exentas = map[string]string{
 	// ni conectar con bases externas.
 	"ActualizacionService.FijarPreferencias": "preferencias de actualización: la actualización es la salida del modo restringido",
 	"AplicacionService.FijarMenu":            "estado del menú",
+	"VentanaLienzoService.FijarDocumento":    "qué documento muestra la otra ventana: no modifica nada",
+	"VentanaLienzoService.FijarSeleccion":    "selección visible en la otra ventana: no modifica nada",
 	"AvisosService.BorrarExclusion":          "ajuste local de los avisos",
 	"AvisosService.BorrarRegla":              "ajuste local de los avisos",
 	"AvisosService.GuardarRegla":             "ajuste local de los avisos",

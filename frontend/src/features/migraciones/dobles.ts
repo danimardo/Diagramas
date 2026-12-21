@@ -1,0 +1,180 @@
+// Dobles en memoria de los puertos de 015 (arnés aislado y pruebas de
+// componente). Reproducen lo que decide Go: destructivas excluidas, simulación
+// obligatoria con riesgo alto, simulación obsoleta al cambiar el destino.
+import type { ComparacionCmp, ConfigurarMig, Conjunto, Correspondencia, Migracion, OperacionMig, ProgresoSimulacion } from "../../shared/contratos-migraciones";
+import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
+
+export interface Dobles {
+  puertos: PuertosMigraciones;
+  enlaces: { origen: string; destino: string }[];
+  generaciones: string[];
+  /** Emite un estado de la simulación «t1» como haría el servicio. */
+  progreso(estado: string): void;
+  /** Con todo bloqueado, Generar devuelve solo informe y revisión. */
+  bloquearTodo(): void;
+}
+
+const op = (id: string, tipo: string, objeto: string, p: Partial<OperacionMig> = {}): OperacionMig => ({
+  id, tipo, objeto, riesgo: "bajo", reversibilidad: "reversible", destructiva: false, estado: "incluida", dependencias: [], autorizada: false, ...p,
+});
+
+export const COMPARACION: ComparacionCmp = {
+  id: "cmp-1",
+  alcance: "estructura",
+  diferencias: [
+    { id: "d1", tipo: "alta", elementoTipo: "tabla", objeto: "tabla:public.nueva", nombre: "nueva" },
+    { id: "d2", tipo: "baja", elementoTipo: "tabla", objeto: "tabla:public.viejo", nombre: "viejo" },
+    { id: "d3", tipo: "cambio", elementoTipo: "columna", objeto: "columna:public.t.x", nombre: "x", aspecto: "tipo", valorAntes: "integer", valorDespues: "bigint" },
+    { id: "d4", tipo: "baja", elementoTipo: "columna", objeto: "columna:public.t.nombre", tabla: "tabla:public.t", nombre: "nombre" },
+    { id: "d5", tipo: "alta", elementoTipo: "columna", objeto: "columna:public.t.name", tabla: "tabla:public.t", nombre: "name" },
+  ],
+  conflictos: [],
+  soloOrigen: [],
+  soloDestino: [],
+  sinDiferencias: false,
+};
+
+export function crearDobles(): Dobles {
+  let simulado = false;
+  let excluidas = new Set<string>(["op-baja"]);
+  let autorizadas = new Set<string>();
+  let motor = "postgres";
+  let todoBloqueado = false;
+  let escuchas: ((p: ProgresoSimulacion) => void)[] = [];
+  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bloquearTodo: () => (todoBloqueado = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
+
+  const estado = (): Migracion => {
+    const ops: OperacionMig[] = [
+      op("op-crear", "crear-tabla", "tabla:public.nueva", { riesgo: "alto", reversibilidad: "reversible" }),
+      op("op-baja", "borrar-tabla", "tabla:public.viejo", {
+        riesgo: "critico", reversibilidad: "irreversible", destructiva: true, estado: excluidas.has("op-baja") && !autorizadas.has("op-baja") ? "excluida" : "incluida", autorizada: autorizadas.has("op-baja"),
+      }),
+      op("op-dep", "crear-foranea", "foranea:public.nueva.fk", { dependencias: ["op-crear"], estado: excluidas.has("op-crear") ? "revision-manual" : "incluida", motivo: excluidas.has("op-crear") ? "depende-de:op-crear" : undefined }),
+    ].map((o) => (o.id === "op-crear" && excluidas.has("op-crear") ? { ...o, estado: "excluida" as const } : o));
+    const habilitado = simulado;
+    return {
+      id: "mig-1", proyectoId: "p1", motor, version: "16", estrategia: "global", modalidad: "unico",
+      recomendacion: { estrategia: "global", motivo: "todas-transaccionales" }, avisos: [], operaciones: ops,
+      arboles: excluidas.has("op-crear") ? { "op-crear": { raiz: "op-crear", ramas: [{ operacion: "op-dep", requisito: "op-crear", ramas: [] }] } } : {},
+      simulacion: simulado ? { vigente: !motorCambiado, completadaEn: "2026-12-21T12:00:00Z", correctas: ["op-crear"], errores: [], bloqueadas: [], advertencias: [] } : null,
+      simulacionDescartada: false,
+      secciones: [
+        { id: "destino", estado: "completa" }, { id: "operaciones", estado: "completa" }, { id: "estrategia", estado: "completa" },
+        { id: "simulacion", estado: simulado && !motorCambiado ? "completa" : "pendiente", motivo: simulado ? undefined : "sin-simular" },
+        { id: "generacion", estado: habilitado && !motorCambiado ? "completa" : "bloqueada" },
+      ],
+      generarHabilitado: (habilitado && !motorCambiado) || todoBloqueado,
+      motivoGenerar: (habilitado && !motorCambiado) || todoBloqueado ? undefined : motorCambiado ? "MIG-SIMULACION-OBSOLETA" : "MIG-SIMULACION-REQUERIDA",
+      instantaneaAnterior: false, pendientes: [], modoRecalculo: manual ? "manual" : "automatico", factorRecalculo: manual ? "preferencia" : undefined, umbralSegundos: umbral,
+    };
+  };
+  let motorCambiado = false;
+  let manual = false;
+  let umbral = 10;
+  // Como el servicio: vincular convierte la baja y el alta en un renombrado.
+  const vinculos = new Map<string, string>();
+  let conjuntos: Conjunto[] = [];
+  const nombre = (id: string) => id.replace(/^[a-z]+:/, "");
+  const comparacion = (): ComparacionCmp => ({
+    ...COMPARACION,
+    diferencias: COMPARACION.diferencias.flatMap((x) => {
+      if ([...vinculos.values()].includes(x.objeto)) return [];
+      const destino = vinculos.get(x.objeto);
+      return [destino ? { ...x, id: `ren-${x.id}`, tipo: "renombrado" as const, destino } : x];
+    }),
+  });
+  const propuestas = (): Correspondencia[] =>
+    [...vinculos].map(([o, dst]) => ({
+      diferenciaId: `ren-${COMPARACION.diferencias.find((x) => x.objeto === o)?.id}`,
+      origen: { nombre: nombre(o), huella: "h" }, destino: { nombre: nombre(dst), huella: "h" }, confianza: 1, nivel: "alta" as const, estado: "confirmada",
+    }));
+  d.puertos = {
+    comparacion: {
+      comparar: async () => comparacion(),
+      resolver: async () => comparacion(),
+      correspondencias: async (x) => {
+        const c = conjuntos.find((y) => y.id === x.conjuntoId);
+        let aplicacion;
+        if (x.accion === "enlazar" && x.origen && x.destino) {
+          vinculos.set(x.origen, x.destino);
+          d.enlaces.push({ origen: x.origen, destino: x.destino });
+        } else if (x.accion === "pendiente") {
+          for (const o of [...vinculos.keys()]) if (`ren-${COMPARACION.diferencias.find((y) => y.objeto === o)?.id}` === x.diferenciaId) vinculos.delete(o);
+        } else if (x.accion === "guardar") {
+          conjuntos.push({ id: `cj-${conjuntos.length + 1}`, nombre: x.nombre ?? "", ubicacion: x.ubicacion === "biblioteca" ? "biblioteca" : "proyecto", modo: "copia", version: 1, correspondencias: propuestas(), excepciones: [], cambios: [] });
+        } else if (x.accion === "eliminar") {
+          conjuntos = conjuntos.filter((y) => y !== c);
+        } else if (x.accion === "excepcionar" && c) {
+          c.excepciones = [{ origen: { nombre: x.origen ?? "", huella: "h" }, destino: { nombre: x.destino ?? "", huella: "h" }, confianza: 1, nivel: "alta", estado: "confirmada" }];
+        } else if (x.accion === "aplicar" && c) {
+          aplicacion = { simulada: Boolean(x.simular), aplicadas: [] as string[], conflictos: [] as { origen: string; actual: string; nuevo: string }[], pendientes: [] as string[] };
+          for (const k of c.correspondencias) {
+            const o = COMPARACION.diferencias.find((y) => nombre(y.objeto) === k.origen.nombre)?.objeto ?? "";
+            const dst = COMPARACION.diferencias.find((y) => nombre(y.objeto) === k.destino.nombre)?.objeto ?? "";
+            const actual = vinculos.get(o);
+            if (actual && actual !== dst && !x.origenes?.includes(k.origen.nombre)) aplicacion.conflictos.push({ origen: k.origen.nombre, actual: nombre(actual), nuevo: k.destino.nombre });
+            else {
+              aplicacion.aplicadas.push(k.origen.nombre);
+              if (!x.simular) vinculos.set(o, dst);
+            }
+          }
+        }
+        return structuredClone({ propuestas: propuestas(), conjuntos, ...(aplicacion ? { aplicacion } : {}) });
+      },
+      vincular: async (_p, id, modo) => {
+        const c = conjuntos.find((y) => y.id === id)!;
+        const n: Conjunto = { ...structuredClone(c), id: `cj-${conjuntos.length + 1}`, ubicacion: "proyecto", modo };
+        conjuntos.push(n);
+        return n;
+      },
+      publicar: async (_p, id) => {
+        const c = conjuntos.find((y) => y.id === id)!;
+        c.excepciones = [];
+        return c;
+      },
+      exportar: async () => undefined,
+      importar: async () => conjuntos[0]!,
+    },
+    migraciones: {
+      preparar: async () => estado(),
+      configurar: async (_p, _m, c: ConfigurarMig) => {
+        if (c.recalculoManual !== undefined) manual = c.recalculoManual;
+        if (c.umbralSegundos !== undefined) umbral = c.umbralSegundos;
+        c.excluir?.forEach((i) => excluidas.add(i));
+        c.incluir?.forEach((i) => excluidas.delete(i));
+        c.autorizar?.forEach((i) => autorizadas.add(i));
+        c.revocar?.forEach((i) => autorizadas.delete(i));
+        if (c.motor && c.motor !== motor) {
+          motor = c.motor;
+          motorCambiado = simulado;
+        }
+        return estado();
+      },
+      simular: async () => {
+        simulado = true;
+        motorCambiado = false;
+        d.progreso("en-curso");
+        queueMicrotask(() => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: "completada", progreso: 1 })));
+        return "t1";
+      },
+      cancelarSimulacion: async () => undefined,
+      obtener: async () => estado(),
+      descartarSimulacion: async () => estado(),
+      generar: async (_p, _m, ruta) => {
+        d.generaciones.push(ruta);
+        if (todoBloqueado) {
+          return { id: "c1", escrito: false, archivos: [{ nombre: "informe.md", orden: 1, tipo: "informe", contenido: "" }, { nombre: "revision-manual.sql", orden: 2, tipo: "revision-manual", contenido: "" }], nadaGenerable: true, codigo: "MIG-NADA-GENERABLE" };
+        }
+        return { id: "c1", escrito: Boolean(ruta), ruta, archivos: [{ nombre: "001-migracion.sql", orden: 1, tipo: "principal", contenido: "CREATE TABLE nueva ();" }, { nombre: "informe.md", orden: 2, tipo: "informe", contenido: "" }], nadaGenerable: false };
+      },
+      alProgreso: (cb) => {
+        escuchas.push(cb);
+        return () => (escuchas = escuchas.filter((x) => x !== cb));
+      },
+    },
+  };
+  void excluidas; void autorizadas;
+  excluidas = new Set(["op-baja"]);
+  autorizadas = new Set();
+  return d;
+}

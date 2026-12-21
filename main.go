@@ -62,6 +62,7 @@ func init() {
 	application.RegisterEvent[services.RecuperacionPendienteEventoDTO](services.EventoRecuperacionPendiente)
 	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
+	application.RegisterEvent[services.SimulacionProgresoEventoDTO](services.EventoSimulacionProgreso)
 	application.RegisterEvent[services.EscenaListaEventoDTO](services.EventoEscenaLista)
 	application.RegisterEvent[services.BusquedaProgresoEventoDTO](services.EventoBusquedaProgreso)
 	application.RegisterEvent[services.RendimientoModoEventoDTO](services.EventoRendimientoModo)
@@ -233,6 +234,10 @@ func ejecutar() error {
 		}
 	}
 
+	// 015: comparación y migraciones. Solo leen; nunca ejecutan SQL.
+	d.Migraciones = &services.DependenciasMigraciones{Origen: services.OrigenesMigraciones(d), Emisor: em,
+		DirBiblioteca: filepath.Join(ent.rutas.Datos, "correspondencias")}
+
 	// 016: política firmada y GuardaPolitica (RF-074, RF-130, RF-131).
 	politica, err := abrirPolitica(ent, reg)
 	if err != nil {
@@ -285,6 +290,8 @@ func ejecutar() error {
 		application.NewService(c.Rendimiento),
 		application.NewService(c.Exportacion),
 		application.NewService(c.VentanaLienzo),
+		application.NewService(c.Comparacion),
+		application.NewService(c.Migraciones),
 	}
 	op := application.Options{
 		Name:        "Diagramas",

@@ -54,3 +54,13 @@ Resultado: 371 `equivalente`, 75 `con-perdida` y 34 `sin-correspondencia`. De la
 ## Decisión que se pide
 
 Aprobar, aprobar con cambios o rechazar cada punto de arriba (basta responder con los números). Aprobado esto, T002 se marca y se desbloquean T006, T007, T010 y T018. T001 se marca como cumplida al preparar los datos y las fuentes; las filas `sin verificar` quedan señaladas y no se han inventado.
+
+## Autorización del promotor para implementar antes de la revisión (21-12-2026)
+
+El promotor autorizó implementar ya sobre estas tablas, antes de su revisión. **T002 sigue abierta**: esto no aprueba ninguna fila. Alcance:
+
+- Solo las filas `verificado` se aplican de forma automática.
+- Las filas `sin verificar` BLOQUEAN la operación: pasa a revisión manual con aviso y motivo visibles.
+- Las filas ambiguas o con pérdida exigen una decisión explícita de la persona; nunca se eligen solas.
+- Las tablas se leen como datos embebidos, de modo que una corrección del promotor no exige cambiar código.
+- Sin ninguna comprobación contra servidores reales de las tablas de tipos. La sintaxis del DDL generado sí se ha validado en bases desechables (T011).

@@ -1,6 +1,7 @@
 package migrations
 
 import (
+	"diagramas/internal/migrations/emit"
 	"errors"
 	"fmt"
 	"slices"
@@ -12,7 +13,7 @@ var ErrOperacionNoValida = errors.New("operación no válida")
 
 // TipoClaveDiferida es el tipo de la operación que el orden añade para crear
 // una clave foránea después de las tablas de un ciclo.
-const TipoClaveDiferida = "crear-clave-foranea"
+const TipoClaveDiferida = emit.CrearForanea
 
 // Dependencia de una operación respecto de otra del mismo conjunto. Una
 // dependencia a un identificador que no está en el conjunto se da por
@@ -33,6 +34,19 @@ type Operacion struct {
 	// DependenciasDesconocidas indica que no se pudieron determinar todas
 	// las dependencias (rutinas, desencadenantes, vistas opacas).
 	DependenciasDesconocidas bool
+
+	// Campos de riesgo y emisión (T006 a T010).
+	Riesgo         Riesgo
+	Reversibilidad Reversibilidad
+	Destructiva    bool
+	Detalle        Detalle
+	// Bloqueo no vacío indica que la operación no se puede aplicar sola
+	// (tipo sin verificar o sin correspondencia): va a revisión manual y la
+	// persona no puede autorizarla desde la aplicación.
+	Bloqueo string
+	// Decision no vacía indica que exige una decisión explícita de la
+	// persona (pérdida o ambigüedad); sin ella va a revisión manual.
+	Decision string
 }
 
 // MotivoRevision explica por qué una operación va al archivo de revisión manual.

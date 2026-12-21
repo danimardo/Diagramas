@@ -31,6 +31,7 @@ declare module "@wailsio/runtime" {
             "recuperacion:pendiente": services$0.RecuperacionPendienteEventoDTO;
             "registro:estado": services$0.RegistroEventoDTO;
             "rendimiento:modo": services$0.RendimientoModoEventoDTO;
+            "simulacion:progreso": services$0.SimulacionProgresoEventoDTO;
             "sistema:apariencia": services$0.AparienciaEventoDTO;
             "ventana:cerrar": services$0.CerrarVentanaEventoDTO;
         }

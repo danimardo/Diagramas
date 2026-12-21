@@ -26,6 +26,7 @@
   import { EnlaceLienzo } from "./features/paneles/enlace.svelte";
   import { fijarRendimiento, GestorRendimiento } from "./features/rendimiento/rendimiento.svelte";
   import type { PuertosConexiones } from "./shared/puertos-conexiones";
+  import type { PuertosMigraciones } from "./shared/puertos-migraciones";
   import type { PuertosIngenieria } from "./shared/puertos-ingenieria";
 
   interface Props {
@@ -57,9 +58,11 @@
     puertosConexiones?: PuertosConexiones | undefined;
     /** 014 · Ingeniería inversa y avisos; ausente en el arnés aislado. */
     puertosIngenieria?: PuertosIngenieria | undefined;
+    /** 015 · Comparación y migraciones; ausente en el arnés aislado. */
+    puertosMigraciones?: PuertosMigraciones | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosEdicion, puertosConversion, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo, puertosConexiones, puertosIngenieria }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosEdicion, puertosConversion, puertosMermaid, puertosIntercambio, puertosRendimiento, puertosVentanaLienzo, puertosConexiones, puertosIngenieria, puertosMigraciones }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -132,5 +135,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {puertosConexiones} {puertosIngenieria} {rendimiento} {enlace} alCambiarRendimiento={(a) => (enRendimiento = a)} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {puertosConexiones} {puertosIngenieria} {puertosMigraciones} {rendimiento} {enlace} alCambiarRendimiento={(a) => (enRendimiento = a)} />
 {/if}

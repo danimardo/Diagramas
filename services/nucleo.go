@@ -502,6 +502,28 @@ func (n *Nucleo) documentoDeProyecto(ruta string) (AbrirDTO, bool) {
 	return AbrirDTO{}, false
 }
 
+// rutaEnProyecto localiza el archivo de un documento del proyecto. Uno
+// vinculado exige su ruta local y el permiso de lectura.
+func (n *Nucleo) rutaEnProyecto(ctx context.Context, p *proyectoAbierto, documentoID string) (projects.Documento, string, error) {
+	for _, doc := range p.m.Documentos {
+		if doc.ID != documentoID {
+			continue
+		}
+		if !doc.Vinculado {
+			return doc, filepath.Join(p.raiz, filepath.FromSlash(doc.Ruta)), nil
+		}
+		local, ok, err := n.vinculos.Ruta(ctx, doc.ID)
+		if err != nil || !ok {
+			return doc, "", validation.Nuevo(documents.CodigoNoEncontrado, map[string]string{"motivo": "vinculo-pendiente"})
+		}
+		if !n.confianza.Permite(ctx, p.id, local, trust.Lectura) {
+			return doc, "", validation.Nuevo(documents.CodigoSinPermiso, map[string]string{"motivo": "recurso-externo"})
+		}
+		return doc, local, nil
+	}
+	return projects.Documento{}, "", validation.Nuevo(documents.CodigoNoEncontrado, nil)
+}
+
 // abrirDocumento sigue la referencia del contrato.
 func (n *Nucleo) abrirDocumento(ctx context.Context, ref AbrirDTO) (documents.Instantanea, error) {
 	switch {
@@ -537,25 +559,9 @@ func (n *Nucleo) abrirDocumento(ctx context.Context, ref AbrirDTO) (documents.In
 		if err != nil {
 			return documents.Instantanea{}, err
 		}
-		var doc *projects.Documento
-		for i := range p.m.Documentos {
-			if p.m.Documentos[i].ID == ref.DocumentoID {
-				doc = &p.m.Documentos[i]
-			}
-		}
-		if doc == nil {
-			return documents.Instantanea{}, validation.Nuevo(documents.CodigoNoEncontrado, nil)
-		}
-		ruta := filepath.Join(p.raiz, filepath.FromSlash(doc.Ruta))
-		if doc.Vinculado {
-			local, ok, errVinculo := n.vinculos.Ruta(ctx, doc.ID)
-			if errVinculo != nil || !ok {
-				return documents.Instantanea{}, validation.Nuevo(documents.CodigoNoEncontrado, map[string]string{"motivo": "vinculo-pendiente"})
-			}
-			if !n.confianza.Permite(ctx, p.id, local, trust.Lectura) {
-				return documents.Instantanea{}, validation.Nuevo(documents.CodigoSinPermiso, map[string]string{"motivo": "recurso-externo"})
-			}
-			ruta = local
+		doc, ruta, err := n.rutaEnProyecto(ctx, p, ref.DocumentoID)
+		if err != nil {
+			return documents.Instantanea{}, err
 		}
 		inst, err := n.docs.AbrirComo(doc.ID, ruta, doc.Tipo)
 		if err != nil {
