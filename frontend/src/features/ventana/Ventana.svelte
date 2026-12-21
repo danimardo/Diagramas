@@ -36,6 +36,12 @@
   import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
+  import { usarPuertosEdicion } from "../../shared/puertos-edicion";
+  import { EstadoEdicion } from "../edicion/edicion.svelte";
+  import InspectorEdicion from "../edicion/InspectorEdicion.svelte";
+  import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
+  import { EstadoHistorial } from "../historial/historial.svelte";
+  import PanelHistorial from "../historial/PanelHistorial.svelte";
   import { GestorDbml } from "../dbml/gestor.svelte";
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import InspectorDbml from "../dbml/InspectorDbml.svelte";
@@ -121,6 +127,30 @@
   const puertosModelo = usarPuertosModelo();
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // 010 · Edición bidireccional: renombrado, operaciones con su motivo, revisión
+  // de diferencias (UI-SCR-008) y pestaña Historial del panel inferior (UI-SCR-020).
+  const puertosEdicion = usarPuertosEdicion();
+  const edicion = puertosEdicion ? new EstadoEdicion(puertosEdicion) : null;
+  const historial = puertosEdicion ? new EstadoHistorial(puertosEdicion) : null;
+  let historialAbierto = $state(false);
+  let pestanaInferior = $state<"problemas" | "historial">("problemas");
+  const hayHistorial = $derived(Boolean(historial && docActivo && historialAbierto));
+  const panelInferiorVisible = $derived(hayPanelEscena || hayHistorial);
+  const pestanaInferiorActiva = $derived(hayHistorial && (pestanaInferior === "historial" || !hayPanelEscena) ? "historial" : "problemas");
+  function alternarHistorial() {
+    historialAbierto = !historialAbierto;
+    if (historialAbierto) pestanaInferior = "historial";
+  }
+  /** Nombre visible de un documento, abierto o solo conocido por su proyecto. */
+  function nombreDocumento(id: string): string {
+    const d = espacio.documento(id);
+    if (d) return espacio.etiqueta(d);
+    for (const pr of espacio.proyectos) {
+      const x = pr.documentos.find((y) => y.id === id);
+      if (x) return x.ruta.split("/").pop() ?? x.ruta;
+    }
+    return id;
+  }
   const CLAVE_PANELES = "diagramas.paneles.v1";
   const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
   function guardarPaneles() {
@@ -340,6 +370,12 @@
   };
 
   function alTeclear(e: KeyboardEvent) {
+    // F2 sobre el elemento seleccionado del lienzo abre el renombrado en línea (UI-SCR-008, T2).
+    if (e.key === "F2" && !e.ctrlKey && !e.altKey && !e.shiftKey && edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1) {
+      e.preventDefault();
+      edicion.pedirRenombrar();
+      return;
+    }
     if (!e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (!e.shiftKey && e.key === ",") {
@@ -424,7 +460,7 @@
   class="ds-workbench"
   class:ds-workbench--sin-lateral={!lateralVisible}
   class:ds-workbench--sin-inspector={!inspectorVisible}
-  class:ds-workbench--sin-inferior={!hayPanelEscena}
+  class:ds-workbench--sin-inferior={!panelInferiorVisible}
   data-region-contrato="ventana"
 >
   <nav class="ds-workbench__actividades ds-glass-inline" aria-label={t("region.actividades")} use:region={{ id: "actividades", orden: 1 }} data-region="UI-REG-002">
@@ -711,6 +747,9 @@
   <aside class="ds-workbench__inspector ds-glass-inline" aria-label={t("region.inspector")} hidden={!inspectorVisible} data-region="UI-REG-008">
     {#if estadoLienzo && vistaEscena?.escena}
       <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
+      {#if edicion && docActivo}
+        <InspectorEdicion estado={edicion} {estadoLienzo} escena={vistaEscena.escena} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} nombreDe={nombreDocumento} />
+      {/if}
       {#if estadoDbml}<InspectorDbml dbml={estadoDbml} soloLectura={docActivo?.soloLectura ?? false} />{/if}
       {#if lenguajeActivo === "bpmn"}<InspectorBpmn escena={vistaEscena.escena} diagnosticos={vistaEscena.diagnosticos} seleccion={estadoLienzo.seleccion} />{/if}
     {:else}
@@ -718,9 +757,23 @@
     {/if}
   </aside>
 
-  <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden={!hayPanelEscena} data-region="UI-REG-009">
-    {#if hayPanelEscena && vistaEscena && docActivo}
-      <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
+  <section class="ds-workbench__inferior ds-glass-inline" aria-label={t("region.panelInferior")} hidden={!panelInferiorVisible} data-region="UI-REG-009">
+    {#if hayHistorial}
+      <div class="inferior__pestanas" role="tablist" aria-label={t("inferior.pestanas")}>
+        {#if hayPanelEscena}
+          <button type="button" role="tab" id="inferior-problemas" aria-selected={pestanaInferiorActiva === "problemas"} aria-controls="inferior-contenido" onclick={() => (pestanaInferior = "problemas")}>{t("inferior.problemas")}</button>
+        {/if}
+        <button type="button" role="tab" id="inferior-historial" aria-selected={pestanaInferiorActiva === "historial"} aria-controls="inferior-contenido" onclick={() => (pestanaInferior = "historial")}>{t("historial.pestana")}</button>
+      </div>
+    {/if}
+    {#if pestanaInferiorActiva === "historial" && historial && docActivo}
+      <div id="inferior-contenido" role={hayHistorial ? "tabpanel" : undefined} aria-labelledby="inferior-historial" class="inferior__contenido">
+        <PanelHistorial estado={historial} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} />
+      </div>
+    {:else if hayPanelEscena && vistaEscena && docActivo}
+      <div id="inferior-contenido" role={hayHistorial ? "tabpanel" : undefined} aria-labelledby="inferior-problemas" class="inferior__contenido">
+        <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
+      </div>
     {:else}
       <p class="panel__texto">{t("inferior.vacio")}</p>
     {/if}
@@ -728,6 +781,9 @@
 
   <footer class="ds-workbench__estado" aria-label={t("region.estado")} use:region={{ id: "estado", orden: 5 }} data-region="UI-REG-010">
     <div class="ds-workbench__estado-fin" role="status">
+      {#if historial && docActivo}
+        <button type="button" class="estado__historial" aria-pressed={historialAbierto} title={t("historial.region")} onclick={alternarHistorial}>{t("historial.abrir")}</button>
+      {/if}
       {#if distribucion?.restringido}
         <span class="estado__indicador" data-indicador="restringido" title={t("politica.motivo")}><Icon name="lock" />{t("politica.restringido.titulo")}</span>
       {/if}
@@ -749,6 +805,9 @@
   </footer>
 </div>
 
+{#if edicion}
+  <DialogoDiferencias estado={edicion} nombreDe={nombreDocumento} />
+{/if}
 <AvisoDuplicado duplicado={espacio.duplicado} onSoloLectura={() => void espacio.abrirEnSoloLectura()} onCancelar={() => espacio.cancelarDuplicado()} />
 <AcercaDe
   bind:open={pedirAcerca}
@@ -814,6 +873,34 @@
     font-weight: var(--text-overline-weight);
     text-transform: uppercase;
     color: var(--text-secondary);
+  }
+  .inferior__pestanas {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) 0;
+  }
+  .inferior__pestanas button,
+  .estado__historial {
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .inferior__pestanas button[aria-selected="true"],
+  .estado__historial[aria-pressed="true"] {
+    color: var(--text-primary);
+    border-bottom-color: var(--interactive-primary);
+  }
+  .inferior__pestanas button:focus-visible,
+  .estado__historial:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+  }
+  .inferior__contenido {
+    block-size: 100%;
+    min-block-size: 0;
   }
   .panel__texto {
     margin: 0;

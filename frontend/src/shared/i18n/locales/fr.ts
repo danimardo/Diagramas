@@ -4,6 +4,7 @@ import { editor } from "./editor";
 import { escena } from "./escena";
 import { bpmn } from "./bpmn";
 import { mermaid } from "./mermaid";
+import { edicion } from "./edicion";
 import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { ingenieria } from "./ingenieria";
@@ -20,6 +21,7 @@ export const fr = {
   ...dbml.fr,
   ...bpmn.fr,
   ...mermaid.fr,
+  ...edicion.fr,
   ...menu.fr,
   ...distribucion.fr,
   ...intercambio.fr,
