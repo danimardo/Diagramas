@@ -1,4 +1,4 @@
-package projects
+package vinculos
 
 import (
 	"os"
@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"diagramas/internal/projects"
 	"diagramas/internal/storage"
 	"diagramas/internal/validation"
 )
@@ -22,7 +23,7 @@ func TestVinculosLocales(t *testing.T) {
 	t.Cleanup(func() { _ = b.Cerrar() })
 	v := NuevosVinculos(b.DB())
 
-	m, _ := LeerManifiesto(leerVentas(t))
+	m, _ := projects.LeerManifiesto(leerVentas(t))
 	id, err := m.AgregarDocumento("", "mermaid", true)
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +42,7 @@ func TestVinculosLocales(t *testing.T) {
 	if err = os.WriteFile(externo, []byte("graph TD"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err = v.Fijar(ctx, id, "relativa/flujo.mmd"); !validation.Es(err, CodigoRutaNoValida) {
+	if err = v.Fijar(ctx, id, "relativa/flujo.mmd"); !validation.Es(err, projects.CodigoRutaNoValida) {
 		t.Fatalf("la ruta local es absoluta: %v", err)
 	}
 	if err = v.Fijar(ctx, id, externo); err != nil {
@@ -71,4 +72,13 @@ func TestVinculosLocales(t *testing.T) {
 
 func containsFold(s, sub string) bool {
 	return strings.Contains(strings.ToLower(s), strings.ToLower(sub))
+}
+
+func leerVentas(t *testing.T) []byte {
+	t.Helper()
+	datos, err := os.ReadFile("../../../tests/fixtures/proyectos/ventas/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return datos
 }

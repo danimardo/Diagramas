@@ -1,4 +1,8 @@
-package projects
+// Package vinculos guarda en la base local del equipo (SQLite) la ruta de los
+// documentos vinculados de un proyecto (RF-098). Está separado de
+// internal/projects para que la lectura del manifiesto no arrastre
+// database/sql: la CLI (012 T021) no puede depender de él.
+package vinculos
 
 import (
 	"context"
@@ -8,6 +12,7 @@ import (
 	"path/filepath"
 
 	"diagramas/internal/ids"
+	"diagramas/internal/projects"
 	"diagramas/internal/validation"
 )
 
@@ -34,7 +39,7 @@ func noDisponibles(err error) error {
 // Fijar guarda o relocaliza la ruta absoluta del archivo vinculado.
 func (v *Vinculos) Fijar(ctx context.Context, documentoID, rutaLocal string) error {
 	if !filepath.IsAbs(rutaLocal) || !ids.Valido(documentoID) {
-		return rutaNoValida("vinculo")
+		return validation.Nuevo(projects.CodigoRutaNoValida, map[string]string{"motivo": "vinculo"})
 	}
 	tx, err := v.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -72,7 +77,7 @@ func (v *Vinculos) Quitar(ctx context.Context, documentoID string) error {
 
 // Pendientes devuelve los documentos vinculados sin ruta local en este
 // equipo o con el destino roto: hay que relocalizarlos (RF-021).
-func (v *Vinculos) Pendientes(ctx context.Context, m *Manifiesto) ([]string, error) {
+func (v *Vinculos) Pendientes(ctx context.Context, m *projects.Manifiesto) ([]string, error) {
 	var pendientes []string
 	for _, d := range m.Documentos {
 		if !d.Vinculado {
