@@ -9,7 +9,7 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
   - **Salidas.** Escribe PDF, SVG y PNG y rasteriza sin navegador.
   - **Fuentes.** Carga fuentes desde bytes incrustados y las incrusta en subconjunto en PDF y SVG.
   - **Pendiente de comprobar.** La documentación consultada no muestra la lectura de SVG como entrada. La licencia queda por comprobar en el piloto.
-- **Decisión propuesta. Pendiente del promotor (D-011-1).** Dibujar las salidas desde la escena de 003, que ya tiene la geometría, con un único `Pintor` en Go sobre tdewolff/canvas:
+- **Decisión del promotor (21-12-2026, D-011-1 y T002): pintor propio en Go sobre `golang.org/x/image`** (BSD-3: `vector` para rasterizar y `font/sfnt` para los glifos), con escritores propios de SVG y PDF e incrustación de TrueType. No se incorpora tdewolff/canvas por sus licencias transitivas (LGPL-2.1 de fribidi y `scanx` sin licencia, R-007) ni hay auxiliar Rust. Dibujar las salidas desde la escena de 003, que ya tiene la geometría, con un único `Pintor` en Go:
   - **Formatos.** PDF, PNG y SVG; JPEG con `image/jpeg` de la biblioteca estándar.
   - **Mermaid.** Su escena se obtiene del SVG (R-004 de 009). La salida SVG reutiliza directamente el SVG determinista de mermaid; las demás salidas pasan por la escena.
   - **Piloto.** Comparar con la vista del lienzo con un umbral de diferencia de píxeles fijado en el piloto, y medir la memoria con D-003-1.
@@ -116,8 +116,20 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 - **Técnicamente cumple** para PDF y SVG: salidas vectoriales con fuentes incrustadas, sin navegador, rápidas y dentro de la memoria de D-003-1. El PNG a escala exige el aviso de memoria de RF-041 y un tope.
 - **Licencia: dudosa para incorporar por delegación.** La regla delegada (T002) obliga a detenerse: el paquete raíz arrastra sin opción `benoitkugler/textprocessing` con LGPL-2.1 enlazada estáticamente, un módulo sin licencia (`srwiley/scanx`), datos de fuentes con GUST Font License y la licencia de Knuth. **No se incorpora**; T002 queda pendiente del promotor (ver la decisión en [ejecucion.md](ejecucion.md)).
-- **Alternativas para el promotor.**
+- **Alternativas para el promotor (resuelto el 21-12-2026: opción C, ver R-008).**
   - **A.** Aceptar tdewolff/canvas con su grafo y documentar en `NOTICE` la LGPL-2.1 (el código de Diagramas es abierto, lo que facilita la sustitución del componente que exige la LGPL), la GUST y la de Knuth.
   - **B.** Mantener el auxiliar Rust aprobado (svg2pdf, resvg) como dice `docs/versiones.md`.
   - **C.** Pintor propio en Go sobre `golang.org/x/image` (BSD): `vector` para rasterizar, `font/sfnt` para glifos, y escritores propios de SVG y PDF con incrustación de TrueType. Más código propio, sin licencias nuevas.
   - **D.** Pedir al autor que separe `canvas/text` de fribidi o hacer una copia adaptada (MIT) sin LaTeX ni fribidi; exige mantenimiento.
+
+## R-008 · Pintor propio en Go (T004, T005, T027)
+
+Decisión del promotor del 21-12-2026: opción C de R-007. No se incorpora tdewolff/canvas ni el auxiliar Rust (svg2pdf, resvg); este último deja de ser la alternativa de reserva.
+
+- **Dependencia.** `golang.org/x/image` v0.45.0, ya en `go.mod` (la usan el codificador WebP y sus pruebas). Licencia BSD-3-Clause; `vector` y `font/sfnt` solo importan la biblioteca estándar, `x/image` y `golang.org/x/text` (BSD-3, ya en el grafo de `go.mod`) según `go list -deps`. Ninguna otra dependencia nueva.
+- **Fuentes.** `x/image` no decodifica WOFF2, así que `internal/export/fuentes/` guarda las tres fuentes latinas (Inter 400 y 600, JetBrains Mono 400) en TrueType, convertidas sin cambios de glifos con fontTools (`flavor = None`); se retiran los WOFF2. Todas tienen `OS/2.fsType = 0` (instalable); el pintor lee ese campo y se niega a incrustar una fuente con la licencia restringida (`EXP-FUENTE-NO-INCRUSTABLE`). Los caracteres fuera del subconjunto latino se dibujan como `.notdef` y generan el aviso `EXP-GLIFO-AUSENTE`.
+- **PDF.** Escritor propio (PDF 1.7, sin compresión de objetos): páginas con contenido comprimido con Flate, texto real con `Type0` y `CIDFontType2` (Identity-H), la fuente incrustada completa (no hay subconjunto, de modo que se respeta también el bit de «sin subconjuntos»), `ToUnicode` para buscar y copiar, anchuras en `/W`, título y autor como cadenas UTF-16BE hexadecimales (sin escapes que fallar) y enlaces internos. Sin fecha, sin `/ID` y sin aleatoriedad: la salida es idéntica byte a byte.
+- **SVG.** Escritor propio: trazados `<path>`, texto `<text>` y las fuentes usadas en `@font-face` con `data:font/ttf;base64` (tipo estándar, a diferencia del piloto), con kerning y ligaduras desactivados para que Edge y el pintor coincidan. Para Mermaid la salida SVG sigue siendo su SVG determinista.
+- **PNG y JPEG.** Rasterizador propio sobre `vector.Rasterizer`: relleno con regla de no cero, trazo construido en Go (uniones de inglete, redondas y biseladas, remates y guiones) y glifos desde `sfnt.LoadGlyph`. PNG con canal alfa; JPEG al 95 % sobre blanco. Antes de dibujar se aplican el aviso y el tope de memoria de RF-041 (`DimensionesImagen`).
+- **Verificación con lectores independientes** (2026-12-21): PyMuPDF extrae el texto, el título y rasteriza el PDF; la diferencia con el PNG propio queda por debajo del umbral de R-007 (1 %); Microsoft Edge rasteriza el SVG y también queda por debajo. Ambas pruebas se omiten si el equipo no tiene PyMuPDF o Edge.
+- **Límites.** Sin cursiva ni negrita de JetBrains Mono (se aproximan con el peso regular y avisan con `EXP-FUENTE-APROXIMADA`); sin degradados ni filtros (el lector SVG de T029 ya los aproxima o los omite); sin kerning. La comparación con el lienzo de 005 sigue pendiente de que exista el lienzo.

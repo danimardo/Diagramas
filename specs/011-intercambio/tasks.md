@@ -22,25 +22,25 @@ description: "Tareas de 011 Intercambio y exportación"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Piloto del pintor (D-011-1) en `tests/piloto-pintor/`:
-  - comprobar la licencia de tdewolff/canvas;
+- [x] T001 Piloto del pintor (D-011-1) en `tests/piloto-pintor/`:
+  - comprobar la licencia de tdewolff/canvas (resultado: LGPL-2.1 y un módulo sin licencia en su grafo);
   - dibujar escenas del corpus a PDF, PNG y SVG con Inter y JetBrains Mono incrustadas;
   - comparar con el lienzo y fijar el umbral de diferencia de píxeles;
   - medir la memoria con D-003-1.
 
   Registrar el resultado en `specs/011-intercambio/research.md`.
 
-  **Estado (20-12-2026):** hecho salvo la comparación con el lienzo, pendiente porque 005 aún no tiene lienzo; umbral propuesto en [R-007](research.md). Licencia, escenas, fuentes y memoria registradas.
-- [ ] T002 Reserva humana: confirmar la incorporación de tdewolff/canvas con el resultado de T001 y fijar su versión en `docs/versiones.md`.
-  **Estado (20-12-2026):** detenida por la regla delegada; pendiente del promotor. El grafo transitivo incluye LGPL-2.1, GUST, Knuth y un módulo sin licencia ([R-007](research.md)). No se añade a `go.mod`.
+  **Estado (21-12-2026):** cerrada. Licencia, escenas, fuentes y memoria en [R-007](research.md); el piloto motivó la decisión del promotor de escribir un pintor propio ([R-008](research.md)). La comparación con el lienzo de 005 sigue pendiente de que exista el lienzo; mientras tanto el pintor se compara con lectores independientes (PyMuPDF y Edge).
+- [x] T002 Reserva humana: confirmar la incorporación de tdewolff/canvas con el resultado de T001 y fijar su versión en `docs/versiones.md`.
+  **Estado (21-12-2026):** resuelta por decisión del promotor: **no se incorpora tdewolff/canvas** (LGPL-2.1 de fribidi y `scanx` sin licencia en su grafo, [R-007](research.md)). Se escribe un pintor propio sobre `golang.org/x/image` ([R-008](research.md)); sin auxiliar Rust.
 - [x] T003 [P] Crear en `tests/corpus/intercambio/` el corpus de Draw.io (comprimido, sin comprimir y hostil) y de SQL por dialecto (CREATE, ALTER, INSERT, bloques `$$` y una sentencia inválida).
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T004 Escribir en rojo en `internal/export/pintor_test.go` las pruebas del `Pintor` desde la escena de 003: PDF, PNG, JPEG al 95 % con fondo blanco y SVG, con proporciones, canal alfa y fuentes incrustadas (CA-041 y DS-003).
-- [ ] T005 Implementar `internal/export/pintor.go` sobre tdewolff/canvas e `image/jpeg`, hasta pasar T004. Mermaid reutiliza su SVG determinista para la salida SVG.
+- [x] T004 Escribir en rojo en `internal/export/pintor_test.go` las pruebas del `Pintor` desde la escena de 003: PDF, PNG, JPEG al 95 % con fondo blanco y SVG, con proporciones, canal alfa y fuentes incrustadas (CA-041 y DS-003).
+- [x] T005 Implementar `internal/export/pintor.go` (con `raster.go`, `pdf.go`, `svgout.go` y `tipografias.go`) como **pintor propio** sobre `golang.org/x/image` e `image/jpeg` (decisión del promotor del 21-12-2026, sustituye a tdewolff/canvas), hasta pasar T004. Mermaid reutiliza su SVG determinista para la salida SVG.
 - [x] T006 [P] Escribir en rojo en `internal/export/webp/webp_test.go` las pruebas del codificador WebP sin pérdida (D-011-2): conformidad con un decodificador de referencia y canal alfa.
 - [x] T007 Implementar el codificador WebP limitado al modo sin pérdida en `internal/export/webp/`, hasta pasar T006.
 
@@ -142,7 +142,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
 - [x] T026 Antes de T014: el caso de uso de exportación (temporal, estados de RF-118) vive en `internal/exporting` con prueba primero; `services/exportacion.go` solo adapta. 012 depende de esta tarea (R2-02).
-- [ ] T027 Tras el piloto T001: registrar en `research.md` y `docs/versiones.md` que tdewolff/canvas sustituye al auxiliar Rust aprobado (svg2pdf y resvg), que queda como alternativa si el piloto falla (R2-07).
+- [x] T027 Tras el piloto T001: registrar en `research.md` y `docs/versiones.md` que el **pintor propio sobre `golang.org/x/image`** sustituye al auxiliar Rust aprobado (svg2pdf y resvg) y que tdewolff/canvas queda descartada (decisión del promotor del 21-12-2026; R2-07).
+  **Estado (21-12-2026):** registrado en [R-008](research.md) y en `docs/versiones.md`.
 - [ ] T028 Con T020: prueba en rojo con identificadores hostiles por dialecto (comillas, `;`, saltos de línea, `--`, `]]`, longitud) en el DDL y en sus comentarios y cabecera (R2-09).
   **Estado (20-12-2026):** hecho para la cabecera, los comentarios y el entrecomillado de los cinco dialectos en Go; falta repetirlo sobre la salida de @dbml/core cuando exista.
 - [x] T029 Antes de T014: lector SVG propio en `internal/exporting/svg` (trazados, texto, formas básicas y transformaciones) para PDF y PNG de Mermaid; piloto con el SVG de 009 (R2-29).
