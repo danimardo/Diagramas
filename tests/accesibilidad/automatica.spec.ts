@@ -5,7 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, abrirPreferencias, fijarSistema } from "../e2e/ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "../e2e/proyectos/ayuda";
@@ -14,8 +14,10 @@ test.setTimeout(90_000);
 
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
-async function revisar(page: Page, pantalla: string) {
-  const r = await new AxeBuilder({ page }).options({ runOnly: { type: "tag", values: ETIQUETAS }, rules: { "target-size": { enabled: true } } }).analyze();
+async function revisar(page: Page, pantalla: string, incluir?: string) {
+  const axe = new AxeBuilder({ page });
+  if (incluir) axe.include(incluir);
+  const r = await axe.options({ runOnly: { type: "tag", values: ETIQUETAS }, rules: { "target-size": { enabled: true } } }).analyze();
   const resumen = r.violations.map((v) => ({ regla: v.id, impacto: v.impact, criterios: v.tags.filter((t) => /^wcag\d{3,}$/.test(t)), nodos: v.nodes.map((n) => `${n.target.join(" ")} · ${n.failureSummary?.split("\n").slice(1, 3).join(" ").trim()}`) }));
   await test.info().attach(`axe-${pantalla}.json`, { body: JSON.stringify({ violaciones: resumen, incompletas: r.incomplete.map((x) => x.id), superadas: r.passes.map((x) => x.id) }, null, 2), contentType: "application/json" });
   expect.soft(resumen, pantalla).toEqual([]);
@@ -148,6 +150,27 @@ for (const tema of ["claro", "oscuro"] as const) {
       await page.getByRole("button", { name: "Convertir a…" }).click();
       await expect(page.getByRole("menuitem", { name: "Mermaid" })).toBeVisible();
       await revisar(page, "menú de conversión desde .seq");
+    });
+
+    test("Estructura BPMN en árbol", async ({ page }) => {
+      const nombre = `Bpmn${tema}`;
+      const p = copiaProyecto(nombre);
+      const manifiesto = join(p.carpeta, "manifest.json");
+      const m = JSON.parse(readFileSync(manifiesto, "utf8"));
+      copyFileSync(join(__dirname, "..", "corpus", "bpmn", "pedido.bpmn"), join(p.carpeta, "modelos", "pedido.bpmn"));
+      m.documentos.push({ ...m.documentos[0], id: randomUUID(), ruta: "modelos/pedido.bpmn", tipo: "bpmn" });
+      writeFileSync(manifiesto, JSON.stringify(m, null, 2));
+      await abrirCarpeta(page, p.carpeta);
+      await conceder(page, nombre, { escritura: true });
+      await proyectoEnArbol(page, nombre).getByRole("button", { name: /^pedido\.bpmn/ }).click();
+      await expect(editor(page)).toBeVisible();
+      await page.getByRole("button", { name: "Estructura del diagrama" }).click();
+      const arbol = page.getByRole("tree", { name: "Estructura del diagrama" });
+      await arbol.getByRole("treeitem", { level: 2 }).first().focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(arbol.getByRole("treeitem", { level: 3 }).first()).toBeVisible();
+      // Solo el panel: el desplazamiento del editor de un BPMN largo (`.cm-scroller` sin contenido enfocable) es de 004.
+      await revisar(page, "estructura BPMN en árbol", '[data-testid="estructura"]');
     });
 
     test("Revisión de una conversión", async ({ page }) => {

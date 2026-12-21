@@ -57,10 +57,9 @@ test("UI-TEST-045: dos carriles, eventos y compuertas se distinguen por forma y 
   // El inspector anuncia el tipo con texto.
   await nodo(page, "¿Hay existencias?").locator(".nodo__cab").click();
   await expect(inspector(page).getByTestId("tipo-bpmn")).toHaveText("Tipo: Compuerta exclusiva");
-  // La vista estructurada (005) lista los elementos de primer nivel con su tipo y su nombre.
-  // Procesos › carriles › elementos anidados no está en el árbol genérico de 005: queda como propuesta en ejecucion.md.
+  // La vista estructurada (008) anida participantes › carriles › elementos › flujos y anuncia tipo y nombre.
   await page.getByRole("button", { name: "Estructura del diagrama" }).click();
-  await expect(page.getByRole("tree", { name: "Estructura del diagrama" }).getByRole("treeitem", { level: 1 }).first()).toHaveAccessibleName(/participante Tienda/);
+  await expect(page.getByRole("tree", { name: "Estructura del diagrama" }).getByRole("treeitem", { level: 1 }).first()).toHaveAccessibleName(/^Participante Tienda, \d+ elementos/);
   await page.getByRole("button", { name: "Explorador" }).click();
 
   // Mover el carril con el teclado lleva a sus hijos el mismo desplazamiento.
@@ -119,4 +118,50 @@ test("UI-TEST-047: con un scriptTask y una importación remota el inspector dice
   expect(peticiones.filter((u) => u.includes("127.0.0.1:9"))).toEqual([]);
   expect(await page.evaluate(() => (globalThis as { marcaEjecutada?: boolean }).marcaEjecutada)).toBeUndefined();
   expect(readFileSync(p.destino).equals(antes)).toBe(true);
+});
+
+test("UI-TEST-045 (estructura): el árbol anida participante › carriles › elementos › flujos, se recorre con teclado y se sincroniza con el lienzo", async ({ page }) => {
+  await abrirProceso(page, `Arbol${randomUUID().slice(0, 4)}`, "pedido.bpmn");
+  await page.getByRole("button", { name: "Estructura del diagrama" }).click();
+  const arbol = page.getByRole("tree", { name: "Estructura del diagrama" });
+  const raiz = arbol.getByRole("treeitem", { level: 1 });
+  await expect(raiz).toHaveCount(1);
+  await expect(raiz).toHaveAttribute("aria-expanded", "true");
+  const carriles = arbol.getByRole("treeitem", { level: 2 });
+  await expect(carriles).toHaveCount(2);
+  await expect(carriles.first()).toHaveAccessibleName(/^Carril Ventas, \d+ elementos/);
+  await expect(carriles.first()).toHaveAttribute("aria-posinset", "1");
+  await expect(carriles.first()).toHaveAttribute("aria-setsize", "2");
+
+  // Solo con teclado: abrir el carril, bajar al primer elemento y abrir sus flujos.
+  await carriles.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(carriles.first()).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("ArrowRight");
+  const inicio = arbol.getByRole("treeitem", { name: /^Evento de inicio Pedido recibido/ });
+  await expect(inicio).toBeFocused();
+  await expect(inicio).toHaveAttribute("aria-level", "3");
+  await page.keyboard.press("ArrowRight"); // abre los flujos del elemento
+  await expect(inicio).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("ArrowRight"); // baja al primero
+  const flujo = arbol.getByRole("treeitem", { name: /^Flujo de secuencia: Pedido recibido → / });
+  await expect(flujo).toBeFocused();
+  await expect(flujo).toHaveAttribute("aria-level", "4");
+  await page.keyboard.press("ArrowLeft");
+  await expect(inicio).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(raiz).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(arbol.getByRole("treeitem").last()).toBeFocused();
+
+  // Árbol → lienzo: Intro selecciona el elemento y el lienzo lo marca.
+  await inicio.focus();
+  await page.keyboard.press("Enter");
+  await expect(inicio).toHaveAttribute("aria-selected", "true");
+  await expect(nodo(page, "Pedido recibido")).toHaveClass(/selected/);
+  // Lienzo → árbol: seleccionar otro elemento abre su carril y lo marca en el árbol.
+  await nodo(page, "Enviado").locator(".nodo__cab").click();
+  const enviado = arbol.getByRole("treeitem", { name: /^Evento de fin Enviado/ });
+  await expect(enviado).toHaveAttribute("aria-selected", "true");
+  await expect(inicio).toHaveAttribute("aria-selected", "false");
 });

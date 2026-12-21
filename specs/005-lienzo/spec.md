@@ -66,7 +66,7 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 
 ### A-13 · Vista estructurada
 
-- **RF-105**. Ofrecer, para cada diagrama, una vista estructurada alternativa al lienzo: lista jerárquica de elementos y sus relaciones, operable por teclado y legible con lector de pantalla. Seleccionar en ella selecciona en el lienzo y en el código, y a la inversa. Es la vista que recorre [RNF-070](../017-validacion/spec.md).
+- **RF-105**. Ofrecer, para cada diagrama, una vista estructurada alternativa al lienzo: lista jerárquica de elementos y sus relaciones, operable por teclado y legible con lector de pantalla. Seleccionar en ella selecciona en el lienzo y en el código, y a la inversa. Es la vista que recorre [RNF-070](../017-validacion/spec.md). En los lenguajes con jerarquía en la escena (BPMN, 008) la vista es un árbol anidado por `padre` (procesos › carriles › elementos › flujos, en orden de recorrido) con el patrón de árbol de ARIA (flechas, Inicio, Fin, abrir y cerrar; nivel, posición y estado anunciados) y sigue siendo usable con miles de elementos; los demás lenguajes conservan su lista.
 - **CA-105 · EV-105**. Con Narrador de Windows y sin ratón, recorrer un diagrama de 50 tablas en la vista estructurada, llegar a una relación, oír sus dos extremos y su cardinalidad, y seleccionarla: el lienzo la destaca.
 
 ### Decisiones de preparación aplicables
