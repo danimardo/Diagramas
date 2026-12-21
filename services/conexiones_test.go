@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -215,13 +216,19 @@ func TestConexionesServicioCiclo(t *testing.T) {
 func TestConexionesEntradasHostiles(t *testing.T) {
 	p := nuevaPruebaConexiones(t)
 	cat := p.s.Categorias()[0].ID
-	for _, j := range []string{
-		`{"nombre":"x","ambito":"global","motor":"postgres","parametros":{"servidor":"h","opciones":{"password":"x"}},"categoriaId":"` + cat + `"}`,
-		`{"nombre":"x","ambito":"global","motor":"postgres","parametros":{"servidor":"h;PWD=x"},"categoriaId":"` + cat + `"}`,
-		`{"nombre":"x","ambito":"global","motor":"otro","parametros":{"servidor":"h"},"categoriaId":"` + cat + `"}`,
+	// P-EJ-01: la frontera conserva el código específico del parámetro.
+	for _, c := range []struct{ j, codigo string }{
+		{`{"nombre":"x","ambito":"global","motor":"postgres","parametros":{"servidor":"h","opciones":{"password":"x"}},"categoriaId":"` + cat + `"}`, connectors.CodigoParametroProhibido},
+		{`{"nombre":"x","ambito":"global","motor":"postgres","parametros":{"servidor":"h","opciones":{"sslmode":"inventado"}},"categoriaId":"` + cat + `"}`, connectors.CodigoOpcionNoAdmitida},
+		{`{"nombre":"x","ambito":"global","motor":"postgres","parametros":{"servidor":"h;PWD=x"},"categoriaId":"` + cat + `"}`, connections.CodigoNoValida},
+		{`{"nombre":"x","ambito":"global","motor":"otro","parametros":{"servidor":"h"},"categoriaId":"` + cat + `"}`, connectors.CodigoMotorDesconocido},
 	} {
-		if _, err := p.s.Guardar(decodificarDTO[ConexionDTO](t, j)); codigoDe(err) != connections.CodigoNoValida {
-			t.Errorf("aceptó %s: %v", j, err)
+		_, err := p.s.Guardar(decodificarDTO[ConexionDTO](t, c.j))
+		if codigoDe(err) != c.codigo {
+			t.Errorf("%s: código %q, esperado %q", c.j, codigoDe(err), c.codigo)
+		}
+		if v, ok := errors.AsType[*validation.Error](err); !ok || v.Parametros["campo"] != "parametros" || strings.Contains(err.Error(), "PWD") {
+			t.Errorf("%s: campo o contenido inesperado: %v", c.j, err)
 		}
 	}
 	var x ConexionDTO
@@ -283,5 +290,40 @@ func TestConexionesComprobacionAutomatica(t *testing.T) { // RF-CRED-06, RF-CONE
 	}
 	if act, _ := p.s.Actividad(FiltroActividadDTO{ConexionID: id}); len(act) != 1 {
 		t.Fatalf("actividad registrada: %d", len(act))
+	}
+}
+
+// 013 T020: la interfaz necesita leer el estado de la autorización (UI-DEC-017,
+// «Suspendidas: la conexión cambió») sin crearla ni cambiarla.
+func TestConexionesLeerAutorizacion(t *testing.T) {
+	p := nuevaPruebaConexiones(t)
+	cats := p.s.Categorias()
+	g, err := p.s.Guardar(decodificarDTO[ConexionDTO](t, `{"nombre":"P","ambito":"global","motor":"postgres",
+		"parametros":{"servidor":"db.local","usuario":"u"},"categoriaId":"`+cats[3].ID+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := g.Conexion.ID
+	a, err := p.s.Autorizacion("A", id)
+	if err != nil || a.Vigente || a.Motivo != "sin-autorizacion" || a.Horarios == nil || a.Proximas == nil {
+		t.Fatalf("sin autorizar: %+v %v", a, err)
+	}
+	if _, err = p.s.Autorizacion("A", "no-existe"); codigoDe(err) != connections.CodigoNoEncontrada {
+		t.Fatalf("conexión inexistente: %v", err)
+	}
+	if _, err = p.s.Autorizar("A", id, []string{"cada 1440 min"}, "Europe/Madrid"); err != nil {
+		t.Fatal(err)
+	}
+	if a, _ = p.s.Autorizacion("A", id); !a.Vigente || a.Zona != "Europe/Madrid" || len(a.Horarios) != 1 {
+		t.Fatalf("autorizada: %+v", a)
+	}
+	// Un cambio sensible (otro servidor) la invalida y la lectura lo muestra.
+	cambio := g.Conexion
+	cambio.Parametros.Servidor = "otro.local"
+	if _, err = p.s.Guardar(cambio); err != nil {
+		t.Fatal(err)
+	}
+	if a, _ = p.s.Autorizacion("A", id); a.Vigente || a.Motivo != "huella-cambiada" {
+		t.Fatalf("tras el cambio: %+v", a)
 	}
 }
