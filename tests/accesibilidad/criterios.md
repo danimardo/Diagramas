@@ -2,7 +2,7 @@
 
 Cumple `ComprobacionAccesibilidad` de [data-model.md](../../specs/017-validacion/data-model.md): una fila por criterio WCAG 2.2 AA de RF-134 (15) y de D-017-4 (7), con su tipo de comprobación, el recorrido, el lector y el resultado. Es la base de CA-134 y de T016 y T017.
 
-**Estado de esta versión (21-12-2026): ningún criterio está superado.** La columna «Resultado» es `No ejecutado` en todas las filas: la herramienta automática no está fijada (T001), no existe la integración en Playwright (T016) ni se han hecho los recorridos con Narrador y NVDA (T017, reserva humana). Un criterio solo pasa a `Superado` con la evidencia enlazada en su fila.
+**Estado de esta versión (21-12-2026): ningún criterio está superado.** T001 y T016 están hechas: axe-core 4.14.1 se ejecuta con `wails3 task test:accesibilidad` sobre Bienvenida, Preferencias, documento (editor, lienzo, inspector), Buscar y Exportar, en los dos temas, sin violaciones. Eso cubre solo la parte automática. Un criterio pasa a `Superado` cuando también consten los recorridos con Narrador y NVDA (T017, reserva humana), con la evidencia enlazada en su fila.
 
 ## Cómo se completa
 
@@ -23,6 +23,26 @@ Herramienta: **axe-core** integrado con `@axe-core/playwright`, solo en pruebas.
 | `axe-core` | 4.14.1 | MPL-2.0 | registro npm; reglas en <https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md> |
 
 Consideraciones para quien decida: MPL-2.0 es compatible con Apache-2.0 para una dependencia solo de pruebas que no se distribuye (CON-015; registrar en `docs/versiones.md` y en el inventario de licencias); `@playwright/test` ya está fijado en 1.66.0 (`frontend/package.json`) y habría que comprobar su compatibilidad con `@axe-core/playwright`; la regla `target-size` (2.5.8) está **desactivada por defecto** y debe habilitarse con la etiqueta `wcag22aa`. No se ha instalado nada.
+
+## Resultado automático (T016, 21-12-2026)
+
+Comando: `wails3 task test:accesibilidad`. Base: server build en Microsoft Edge. Seis casos (tres recorridos por dos temas), 0 violaciones.
+
+| Criterio | Reglas de axe-core evaluadas sin violaciones | Límite |
+|---|---|---|
+| 1.1.1 | Ninguna aplicable en estas pantallas (`image-alt` no encontró imágenes) | Nombre del lienzo: manual |
+| 1.3.1 | `aria-required-children`, `aria-required-parent`, `list`, `listitem` | |
+| 1.4.3 | `color-contrast` | Algunos nodos quedaron «incompletos» (la herramienta no pudo decidir): revisión manual |
+| 1.4.4 | `meta-viewport` | Poco representativa en escritorio |
+| 2.1.1 | `scrollable-region-focusable` | |
+| 2.4.3, 2.4.7 | Ninguna con las etiquetas WCAG usadas | Manual |
+| 2.4.6 | `label`, `form-field-multiple-labels` | |
+| 2.5.8 | `target-size` (habilitada) | |
+| 4.1.2 | `button-name`, `select-name`, `aria-roles`, `aria-allowed-attr`, `aria-valid-attr`, `aria-valid-attr-value`, `nested-interactive` | Algunos nodos «incompletos» |
+
+Defectos encontrados y corregidos: la lista de pestañas contenía los botones de cerrar (1.3.1) y el botón «Palabra completa» del buscador no incluía en su nombre el texto visible (2.5.3).
+
+Pantallas sin cubrir: conexiones, comparación, migraciones, historial, conversión y centro de avisos; se añaden cuando se monten.
 
 ## Criterios de RF-134
 
@@ -67,4 +87,4 @@ Consideraciones para quien decida: MPL-2.0 es compatible con Apache-2.0 para una
 
 ## Recuento
 
-22 criterios: 10 `ambas`, 12 `manual`, 0 `automatica`. Ninguno superado. T016 (integración de la herramienta) y T017 (recorridos) siguen abiertas.
+22 criterios: 10 `ambas`, 12 `manual`, 0 `automatica`. Ninguno superado. T017 (recorridos) sigue abierta.

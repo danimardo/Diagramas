@@ -120,6 +120,7 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | @testing-library/svelte, @testing-library/jest-dom | 5.4.2, 8.0.0 | MIT | |
 | jsdom | 31.3.0 | MIT | Entorno de Vitest. |
 | @playwright/test | 1.66.0 en lugar de 1.66.1 | Apache-2.0 | TST-001 contra la *server build*. Decidido por delegación el 19-12-2026: @playwright/test 1.66.1 depende de playwright 1.66.1, que el registro aún no publica (`npm error notarget`). Se usa el canal `msedge` del Edge instalado, sin descargar navegadores. |
+| @axe-core/playwright y axe-core | 4.14.1 | MPL-2.0 | 017 T001 (D-017-5). Solo pruebas; no se distribuye. Autorizado por el promotor el 21-12-2026. Fuente: registro npm y https://github.com/dequelabs/axe-core-npm. |
 | @stryker-mutator/core y vitest-runner | 10.2.0 | Apache-2.0 | TST-003, piloto no bloqueante. |
 | golangci-lint | v2.16.0 | GPL-3.0 | Herramienta de desarrollo; no se distribuye. |
 | gremlins | v0.9.2 | Apache-2.0 | TST-003, piloto no bloqueante. |

@@ -196,6 +196,9 @@ func (s *RenderizadoService) Solicitar(x SolicitudEscenaDTO) (OperacionDTO, erro
 	if *x.Revision != vigente {
 		return OperacionDTO{}, validation.Nuevo(diagrams.CodigoRevisionDesconocida, nil)
 	}
+	s.n.mu.Lock()
+	s.n.lenguajes[x.DocumentoID] = diagrams.Lenguaje(x.Lenguaje)
+	s.n.mu.Unlock()
 	id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{
 		DocumentoID: x.DocumentoID, Revision: vigente, Lenguaje: diagrams.Lenguaje(x.Lenguaje), Fuente: texto,
 		Opciones: diagrams.Opciones{Tema: x.Opciones.Tema, Detalle: x.Opciones.Detalle, VistaGuardadaID: x.Opciones.VistaGuardadaID},

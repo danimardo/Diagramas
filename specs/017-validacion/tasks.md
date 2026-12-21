@@ -20,7 +20,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Reserva humana (D-017-5): fijar en `docs/versiones.md` la versión de la herramienta automática de accesibilidad, con su fuente.
+- [x] T001 Reserva humana (D-017-5): fijar en `docs/versiones.md` la versión de la herramienta automática de accesibilidad, con su fuente.
 - [ ] T002 Reserva humana (D-017-3): preparar el equipo de referencia y registrar sus datos según `data-model.md` (`EquipoMedida`).
 - [x] T003 Escribir en rojo en `tests/rendimiento/generador/generador_test.go` la prueba de determinismo del generador: la misma semilla produce los mismos modelos. Debe cubrir los tamaños de `EscenarioReferencia.tamaños` de `data-model.md` para DBML, secuencias, BPMN y Mermaid (D-017-1).
 - [x] T004 Implementar el generador en `tests/rendimiento/generador/` hasta pasar T003.
@@ -49,12 +49,12 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 
 ### Modo de rendimiento (RNF-072)
 
-- [ ] T009 [US1] Implementar en `frontend/src/features/rendimiento/`:
+- [x] T009 [US1] Implementar en `frontend/src/features/rendimiento/`:
   - el envío de muestras de FPS como máximo una vez por segundo;
   - el indicador UI-REG-010 con su motivo, anunciado una sola vez;
   - paneles opacos;
   - carga progresiva con patrón y texto.
-- [ ] T010 [US1] Escribir y pasar UI-TEST-051 y UI-TEST-052 en `tests/e2e/rendimiento.spec.ts`, incluido CA-072 con 5.000 tablas y 15.000 relaciones.
+- [x] T010 [US1] Escribir y pasar UI-TEST-051 y UI-TEST-052 en `tests/e2e/rendimiento.spec.ts`, incluido CA-072 con 5.000 tablas y 15.000 relaciones.
 
 ### Arnés de medida (RNF-071)
 
@@ -73,7 +73,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 ### Accesibilidad (RNF-070, RF-134)
 
 - [x] T015 [US1] Crear la matriz de criterios en `tests/accesibilidad/criterios.md`, según `data-model.md` (`ComprobacionAccesibilidad.tipo`): la lista de RF-134 más los de D-017-4, cada uno con su comprobación automática o manual.
-- [ ] T016 [US1] Integrar la herramienta de T001 en Playwright en `tests/accesibilidad/` y registrar el resultado por criterio automatizable.
+- [x] T016 [US1] Integrar la herramienta de T001 en Playwright en `tests/accesibilidad/` y registrar el resultado por criterio automatizable.
 - [ ] T017 [US1] Reserva humana: recorridos con Narrador y NVDA sin ratón. Cubren la vista estructurada, las propiedades y relaciones, el centro de avisos (CA-070a) y el entorno activo con alto contraste (CA-070b). El resultado se anota en `tests/accesibilidad/criterios.md`.
 
 ### Paquete instalado y paridad

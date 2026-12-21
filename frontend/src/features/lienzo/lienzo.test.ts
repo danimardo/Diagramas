@@ -8,7 +8,7 @@ import { FalloDominio } from "../../shared/puertos";
 import type { PuertosLienzo } from "../../shared/puertos-lienzo";
 import { EstadoLienzo } from "./estado.svelte";
 import { describir, nivelPorZoom, registrarNiveles, registrarTipoNodo, seDibujaDentro, tipoNodo } from "./extensiones";
-import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, limitesDe, type Caja } from "./geometria";
+import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, elementoEn, limitesDe, type Caja } from "./geometria";
 import { aCss, estiloDe } from "./estilo";
 import { Seleccion } from "./seleccion.svelte";
 
@@ -262,5 +262,19 @@ describe("mover un contenedor arrastra a sus hijos (008 T007)", () => {
   it("deja igual el movimiento de un elemento que no es contenedor", () => {
     const m = [{ id: "t1", x: 28, y: 20 }];
     expect(acompanarContenedores(m, cajas, padres, contenedores, new Set())).toEqual(m);
+  });
+});
+
+describe("elemento de un rango de texto (017)", () => {
+  const elementos = [
+    { id: "tabla:a", rango: { desde: 0, hasta: 50 } },
+    { id: "columna:a.x", rango: { desde: 10, hasta: 20 } },
+    { id: "tabla:b", rango: { desde: 60, hasta: 90 } },
+    { id: "sin-rango" },
+  ];
+  it("elige el más concreto que lo contiene entero", () => {
+    expect(elementoEn({ elementos }, { desde: 12, hasta: 15 })).toBe("columna:a.x");
+    expect(elementoEn({ elementos }, { desde: 5, hasta: 15 })).toBe("tabla:a");
+    expect(elementoEn({ elementos }, { desde: 45, hasta: 65 })).toBeUndefined();
   });
 });

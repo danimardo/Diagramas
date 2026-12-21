@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"diagramas/internal/diagrams"
 	"diagramas/internal/performance"
 	"diagramas/internal/validation"
 )
@@ -71,7 +72,11 @@ type RendimientoService struct {
 
 // NuevoRendimiento crea el servicio.
 func NuevoRendimiento(d *Dependencias) *RendimientoService {
-	return &RendimientoService{d: d, docs: map[string]*performance.Monitor{}}
+	s := &RendimientoService{d: d, docs: map[string]*performance.Monitor{}}
+	if n := nucleo(d); n != nil {
+		n.rendimiento.Store(s)
+	}
+	return s
 }
 
 func validarDocumentoRendimiento(id string) error {
@@ -190,6 +195,44 @@ func FijarTamanoRendimiento(s *RendimientoService, documentoID string, t perform
 		s.emitir(documentoID, modo)
 	}
 	return nil
+}
+
+// tamanoDeEscena cuenta las magnitudes de RNF-071 y D-017-1 por el tipo de
+// los identificadores de la escena. Notas, grupos y demás adornos no cuentan.
+func tamanoDeEscena(e *diagrams.Escena, l diagrams.Lenguaje) performance.Tamano {
+	n := map[string]int{}
+	for _, x := range e.Elementos {
+		n[x.ID.Tipo()]++
+	}
+	rels := len(e.Relaciones)
+	switch l {
+	case diagrams.LenguajeDBML:
+		return performance.Tamano{Tablas: n["tabla"], Columnas: n["columna"], Relaciones: rels}
+	case diagrams.LenguajeSecuencias:
+		return performance.Tamano{Participantes: n["participante"], Mensajes: rels, Fragmentos: n["fragmento"]}
+	case diagrams.LenguajeBPMN:
+		return performance.Tamano{Carriles: n["carril"], Elementos: len(e.Elementos) - n["carril"] - n["proceso"] - n["participante"], Flujos: rels}
+	case diagrams.LenguajeMermaid:
+		return performance.Tamano{Nodos: len(e.Elementos), Aristas: rels}
+	}
+	return performance.Tamano{}
+}
+
+// informarTamano pasa el tamaño de la escena recién terminada a su monitor.
+func (n *Nucleo) informarTamano(doc, operacionID string) {
+	s := n.rendimiento.Load()
+	if s == nil {
+		return
+	}
+	r, _, err := n.escenas.Resultado(operacionID)
+	if err != nil || r.Escena == nil {
+		return
+	}
+	n.mu.Lock()
+	l := n.lenguajes[doc]
+	n.mu.Unlock()
+	// El modo es una ayuda: si no hay sitio para más monitores, la escena se dibuja igual.
+	_ = FijarTamanoRendimiento(s, doc, tamanoDeEscena(r.Escena, l), n.op.Reloj.Ahora())
 }
 
 // OlvidarRendimiento libera el estado de un documento cerrado.

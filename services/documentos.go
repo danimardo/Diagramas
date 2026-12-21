@@ -439,7 +439,11 @@ func (n *Nucleo) cerrar(id string) {
 	n.mu.Lock()
 	delete(n.planes, id)
 	delete(n.docProyecto, id)
+	delete(n.lenguajes, id)
 	n.mu.Unlock()
+	if r := n.rendimiento.Load(); r != nil {
+		OlvidarRendimiento(r, id)
+	}
 }
 
 // guardarVarios comprueba todos antes de escribir ninguno (RF-014, RF-019)

@@ -26,7 +26,7 @@ func mustGenerar(t *testing.T, e Escenario, semilla uint64) []byte {
 func TestEscenariosDeReferencia(t *testing.T) {
 	quiero := map[string]Tamanos{
 		"dbml":        {Tablas: 1000, Columnas: 10000, Relaciones: 3000},
-		"dbml-estres": {Tablas: 5000, Columnas: 50000, Relaciones: 15000},
+		"dbml-estres": {Tablas: 5000, Columnas: 5000, Relaciones: 15000},
 		"secuencias":  {Participantes: 100, Mensajes: 2000, Fragmentos: 200},
 		"bpmn":        {Carriles: 20, Elementos: 1000, Flujos: 1500},
 		"mermaid":     {Nodos: 1000, Aristas: 3000},

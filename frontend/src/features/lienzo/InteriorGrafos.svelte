@@ -2,15 +2,19 @@
   // 005 · Parte del motor de grafos que necesita el contexto de @xyflow/svelte:
   // minimapa operable con flechas (PAR-015) y centrado en el elemento pedido.
   import { MiniMap, useSvelteFlow } from "@xyflow/svelte";
+  import { untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import type { Caja } from "./geometria";
   import type { Seleccion } from "./seleccion.svelte";
 
   interface Props {
     seleccion: Seleccion;
+    /** Caja del nodo que dibuja un elemento, esté o no cargado (017). */
+    cajaDe: (id: string) => Caja | undefined;
     minimapa: boolean;
     movimientoReducido: boolean;
   }
-  let { seleccion, minimapa, movimientoReducido }: Props = $props();
+  let { seleccion, cajaDe, minimapa, movimientoReducido }: Props = $props();
   const t = usarTraductor().t;
   const flujo = useSvelteFlow();
   const duracion = $derived(movimientoReducido ? 0 : 200);
@@ -33,8 +37,11 @@
   $effect(() => {
     const r = seleccion.revelar;
     if (!r) return;
-    const n = flujo.getNode(r.id);
-    if (n) void flujo.setCenter(n.position.x + (n.width ?? 160) / 2, n.position.y + (n.height ?? 72) / 2, { duration: duracion });
+    untrack(() => {
+      const c = cajaDe(r.id);
+      // Sin zoom, @xyflow salta al máximo: se conserva el actual si se lee bien.
+      if (c) void flujo.setCenter(c.x + c.ancho / 2, c.y + c.alto / 2, { duration: duracion, zoom: Math.max(flujo.getViewport().zoom, 0.5) });
+    });
   });
 </script>
 

@@ -3,7 +3,7 @@
   // aplica tema, efectos e idioma a <html> (RF-069, RF-092, RF-093, RF-094).
   import { onMount } from "svelte";
   import Ventana from "./features/ventana/Ventana.svelte";
-  import { aplicarAtributos } from "./shared/apariencia";
+  import { aplicarAtributos, conEfectosReducidos } from "./shared/apariencia";
   import { crearEstado } from "./shared/estado.svelte";
   import { crearGestorFoco, fijarGestorFoco } from "./shared/focus";
   import { crearTraductor, fijarTraductor } from "./shared/i18n/index.svelte";
@@ -19,6 +19,8 @@
   import type { PuertosMenu } from "./shared/puertos-menu";
   import type { PuertosDistribucion } from "./shared/puertos-distribucion";
   import type { PuertosIntercambio } from "./shared/puertos-intercambio";
+  import type { PuertosRendimiento } from "./shared/puertos-rendimiento";
+  import { fijarRendimiento, GestorRendimiento } from "./features/rendimiento/rendimiento.svelte";
 
   interface Props {
     puertos: Puertos;
@@ -37,9 +39,11 @@
     puertosDistribucion?: PuertosDistribucion | undefined;
     /** 011 · Exportar, publicar e importar. */
     puertosIntercambio?: PuertosIntercambio | undefined;
+    /** 017 · Modo de rendimiento; ausente en el arnés aislado. */
+    puertosRendimiento?: PuertosRendimiento | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio, puertosRendimiento }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -55,6 +59,11 @@
   if (pm) fijarPuertosModelo(pm);
   const pmm = (() => puertosMermaid)();
   if (pmm) fijarPuertosMermaid(pmm);
+  const pren = (() => puertosRendimiento)();
+  const rendimiento = pren ? new GestorRendimiento(pren) : undefined;
+  if (rendimiento) fijarRendimiento(rendimiento);
+  /** Documento cuyo lienzo está a la vista: su modo decide los efectos de la ventana. */
+  let enRendimiento = $state(false);
   const espacio = crearEspacio(pe);
   const escena = new EstadoEscena(pesc);
   const estado = crearEstado(p);
@@ -69,13 +78,14 @@
   });
 
   $effect(() => {
-    aplicarAtributos(document.documentElement, estado.atributos);
+    aplicarAtributos(document.documentElement, conEfectosReducidos(estado.atributos, enRendimiento));
   });
 
   onMount(() => {
     foco.conectar();
     const liberar = [
       espacio.conectar(),
+      rendimiento?.conectar() ?? (() => {}),
       p.sistema.alCambiarApariencia(() => void estado.refrescarSistema()),
       p.sistema.alCambiarRegistro((e) => estado.fijarRegistro(e)),
     ];
@@ -99,5 +109,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {rendimiento} alCambiarRendimiento={(a) => (enRendimiento = a)} />
 {/if}

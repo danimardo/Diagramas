@@ -36,3 +36,8 @@ export function aplicarAtributos(raiz: HTMLElement, a: Atributos): void {
   if (a.movimiento) raiz.dataset.motion = a.movimiento;
   else delete raiz.dataset.motion;
 }
+
+/** 017 · En modo de rendimiento el vidrio pasa a opaco; el resto no cambia. */
+export function conEfectosReducidos(a: Atributos, rendimiento: boolean): Atributos {
+  return rendimiento && a.efectos === null ? { ...a, efectos: "lite" } : a;
+}

@@ -197,6 +197,10 @@ type Nucleo struct {
 	guardando      sync.Mutex
 	// guarda es GuardaPolitica de 016 (RF-130). Nil permite todo.
 	guarda atomic.Pointer[policy.Guarda]
+	// rendimiento recibe el tamaño de cada escena (017); nil si no se registra.
+	rendimiento atomic.Pointer[RendimientoService]
+	// lenguajes es el de la última escena pedida por documento (con mu).
+	lenguajes map[string]diagrams.Lenguaje
 }
 
 // NuevoNucleo crea el núcleo de 002.
@@ -205,7 +209,7 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 		op.Reloj = clock.Sistema()
 	}
 	n := &Nucleo{op: op, proyectos: map[string]*proyectoAbierto{}, docProyecto: map[string]string{},
-		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}}
+		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}, lenguajes: map[string]diagrams.Lenguaje{}}
 	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
 	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
 	n.diario = recovery.Nuevo(op.Base, n.hist, op.Reloj, recovery.Opciones{Escribir: n.escribirInstantanea})
@@ -215,6 +219,7 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 	n.sesion = session.Nuevo(op.Base)
 	n.escenas = rendering.Nuevo(op.Motores...)
 	n.escenas.AlTerminar(func(doc string, rev int64, opID string) {
+		n.informarTamano(doc, opID)
 		n.emitir(EventoEscenaLista, EscenaListaEventoDTO{DocumentoID: doc, Revision: rev, OperacionID: opID})
 	})
 	n.copias = backups.Nuevas(op.Base, backups.Opciones{Reloj: op.Reloj, Credenciales: op.Credenciales, Parametros: op.Parametros})

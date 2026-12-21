@@ -15,6 +15,11 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 | 21-12-2026 | T015 | — (documento) | `tests/accesibilidad/criterios.md`: 22 criterios (10 `ambas`, 12 `manual`), todos `No ejecutado` | No se ejecutó ninguna comprobación. Las reglas de axe-core están marcadas como «confirmada» (`image-alt`, `aria-valid-attr`, `target-size`) o «por confirmar». |
 | 21-12-2026 | T019 (preliminar) | Lectura del inventario de `specs/001-infraestructura/spec.md` | [inventario-par-preliminar.md](inventario-par-preliminar.md): 38 filas, todas «Contrastada» | T019 **no** se marca. Faltan ejecuciones sobre el paquete instalado (T018). El plan cita 31 filas y hay 38. |
 | 21-12-2026 | T001, T002, T012, T017, T018, T020 | — | **Reservas humanas, sin tocar** | En T001 se propone herramienta, versión y licencia en `tests/accesibilidad/criterios.md` (axe-core y `@axe-core/playwright` 4.14.1, MPL-2.0, verificado con `npm view`). |
+| 21-12-2026 | T009 (rojo) | `go vet ./services` y `npx vitest run src/features/rendimiento` | FAIL: `undefined: tamanoDeEscena`; no se resuelve `./medidor` | Motivo esperado. Los componentes Svelte se escribieron junto a su e2e, sin ejecutarla antes en rojo. |
+| 21-12-2026 | T009, T010 | `go test -race -run 'Rendimiento|Tamano|Renderizado' ./services`, `npx vitest run src`, `npx playwright test … rendimiento` | ok; Vitest 340; e2e 3 de 3 | La escena terminada informa de su tamaño a `RendimientoService`; cerrar el documento libera su monitor. CA-072: 5.000 tablas, 15.000 relaciones, carga detenida, búsqueda de una tabla sin dibujar y carga reanudada hasta 5.000. No es una medida de rendimiento. |
+| 21-12-2026 | T003 (corrección) | `go test ./tests/rendimiento/...` | ok | El escenario `dbml-estres` tenía 50.000 columnas y no cabía en el tope de 25.000 elementos de 003 (PLN-002). Pasa a 5.000. Sustituye a D-EJ-01. |
+| 21-12-2026 | T001, T016 | `wails3 task test:accesibilidad` (mismo comando de Playwright) | 6 de 6, 0 violaciones | axe-core autorizado por el promotor el 21-12-2026. Dos defectos corregidos; detalle en `tests/accesibilidad/criterios.md`. Se añade a `verify`. |
+| 21-12-2026 | T010 (defecto de 006) | `go test -run 'Duplicados|Estres' ./internal/languages/dbml` antes y después | Antes: `REN-MOTOR-FALLO (tiempo-maximo)` a los 30 s. Después: ok en 12,6 s | La primera pasada completa de e2e falló en UI-TEST-052: con el equipo cargado, `@dbml/core` superaba el plazo por tres comprobaciones cuadráticas. `motores/js/entradas/indices-dbml.js` las sustituye por índices sin modificar la biblioteca. Los duplicados se rechazan con los mismos códigos y rangos. |
 
 ## Decisiones por delegación
 
@@ -24,6 +29,9 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 - **D-EJ-04 · Motivo fijo mientras dura el modo.** El motivo es el del momento de la activación; si después el tamaño supera el límite o deja de superarlo no cambia el motivo ni se vuelve a avisar (el aviso se hace una sola vez). El tamaño por encima del límite impide desactivar; al volver por debajo, desactiva la regla de 10 s a 50 FPS.
 - **D-EJ-05 · Tamaño por una función de paquete.** El contrato solo define `Estado` y `Muestras`, pero la activación por tamaño necesita el tamaño del modelo. Se añadió `services.FijarTamanoRendimiento(s, documentoID, tamaño, ahora)` como función del paquete (no método) para que Wails no la exponga al frontend. Quien conozca el modelo (003 o 005) debe llamarla; esa integración queda fuera de mi zona.
 - **D-EJ-06 · Estado en memoria con tope.** El servicio guarda un monitor por documento (máximo 256, VAL-003) sin persistir; `services.OlvidarRendimiento` lo libera al cerrar el documento.
+- **D-EJ-07 · Cuándo se mide la fluidez.** Solo mientras se navega (rueda o arrastre) y hasta un segundo después. En reposo no se piden cuadros, para no gastar energía ni activar el modo por carga ajena.
+- **D-EJ-08 · Carga por zonas.** Por encima de 1.000 nodos entran 250 por cuadro, de arriba abajo. Un modelo grande se abre por su esquina superior izquierda al 50 % y no se aleja por debajo del 20 %: encuadrarlo entero dibujaría todos los nodos a la vez.
+- **D-EJ-09 · Ir a un resultado.** Buscar selecciona y centra el elemento en el lienzo solo si la escena corresponde a la revisión del texto.
 
 ## Propuestas fuera de zona
 

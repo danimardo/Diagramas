@@ -12,6 +12,8 @@
   import MenuBarra from "./MenuBarra.svelte";
   import type { Decoraciones } from "./motor";
   import { motorPara } from "./motores";
+  import { MedidorFps } from "../rendimiento/medidor";
+  import { usarRendimiento } from "../rendimiento/rendimiento.svelte";
 
   interface Props {
     estado: EstadoLienzo;
@@ -137,6 +139,26 @@
     }
   }
 
+  // 017 · Muestras de FPS mientras se navega por el lienzo (RNF-072).
+  const rendimiento = usarRendimiento();
+  const medidor = rendimiento ? new MedidorFps((m) => void rendimiento.enviar(escena.documentoId, m)) : undefined;
+  onMount(() => () => medidor?.parar());
+  function medirFluidez(nodo: HTMLElement) {
+    if (!medidor) return;
+    const gesto = () => medidor.actividad();
+    const arrastre = (e: PointerEvent) => {
+      if (e.buttons !== 0) medidor.actividad();
+    };
+    nodo.addEventListener("wheel", gesto, { passive: true, capture: true });
+    nodo.addEventListener("pointermove", arrastre, { passive: true, capture: true });
+    return {
+      destroy() {
+        nodo.removeEventListener("wheel", gesto, { capture: true });
+        nodo.removeEventListener("pointermove", arrastre, { capture: true });
+      },
+    };
+  }
+
   const Motor = $derived(motor.componente);
   const calculando = $derived(estado.reorganizacion === "calculando");
 </script>
@@ -164,7 +186,7 @@
     {:else if estado.error}<span data-estado="error" data-codigo={estado.error.codigo}>{t("lienzo.error", { codigo: estado.error.codigo })}</span>{/if}
   </div>
 
-  <div class="visual__motor" data-movimiento-reducido={movimientoReducido ? "1" : "0"}>
+  <div class="visual__motor" use:medirFluidez data-movimiento-reducido={movimientoReducido ? "1" : "0"}>
     <Motor
       {lenguaje}
       {escena}

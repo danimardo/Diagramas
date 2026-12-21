@@ -34,12 +34,12 @@ type Escenario struct {
 }
 
 // Escenarios devuelve los escenarios de referencia: el de RNF-071, el de
-// estrés de CA-072 (con diez columnas por tabla) y los equivalentes de
+// estrés de CA-072 (una columna por tabla: 25.000 elementos, el tope de 003, PLN-002) y los equivalentes de
 // D-017-1 para secuencias, BPMN y Mermaid.
 func Escenarios() []Escenario {
 	return []Escenario{
 		{ID: "dbml", Lenguaje: "dbml", Semilla: 1701, Tablas: 1000, Columnas: 10000, Relaciones: 3000},
-		{ID: "dbml-estres", Lenguaje: "dbml", Semilla: 1702, Tablas: 5000, Columnas: 50000, Relaciones: 15000},
+		{ID: "dbml-estres", Lenguaje: "dbml", Semilla: 1702, Tablas: 5000, Columnas: 5000, Relaciones: 15000},
 		{ID: "secuencias", Lenguaje: "secuencias", Semilla: 1703, Participantes: 100, Mensajes: 2000, Fragmentos: 200},
 		{ID: "bpmn", Lenguaje: "bpmn", Semilla: 1704, Carriles: 20, Elementos: 1000, Flujos: 1500},
 		{ID: "mermaid", Lenguaje: "mermaid", Semilla: 1705, Nodos: 1000, Aristas: 3000},

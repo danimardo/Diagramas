@@ -29,6 +29,7 @@
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
+  import { elementoEn } from "../lienzo/geometria";
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
@@ -56,6 +57,8 @@
   import { EstadoDistribucion } from "../actualizacion/distribucion.svelte";
   import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
   import Exportar from "../exportacion/Exportar.svelte";
+  import IndicadorRendimiento from "../rendimiento/Indicador.svelte";
+  import type { GestorRendimiento } from "../rendimiento/rendimiento.svelte";
   import Publicar from "../exportacion/Publicar.svelte";
   import Revision from "../importacion/Revision.svelte";
 
@@ -69,9 +72,12 @@
     puertosDistribucion?: PuertosDistribucion | undefined;
     /** 011 · Exportar, publicar e importar; ausente en el arnés aislado. */
     puertosIntercambio?: PuertosIntercambio | undefined;
+    /** 017 · Modo de rendimiento por documento; ausente en el arnés aislado. */
+    rendimiento?: GestorRendimiento | undefined;
+    alCambiarRendimiento?: ((activo: boolean) => void) | undefined;
   }
 
-  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio }: Props = $props();
+  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio, rendimiento, alCambiarRendimiento }: Props = $props();
 
   // 016 · Estado de la política y del actualizador (los puertos no cambian).
   const distribucion = (() => (puertosDistribucion ? new EstadoDistribucion(puertosDistribucion) : null))();
@@ -89,6 +95,8 @@
   const claveDoc = (id: string) => `doc:${id}`;
   const docActivo = $derived(pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined);
   const proyectoActivo = $derived(docActivo ? espacio.proyecto(docActivo.proyectoId) : undefined);
+
+  const idsPestanas = $derived([...pantallas.map((p) => `pestana-${p.replace(":", "-")}`), ...espacio.documentos.map((d) => `pestana-doc-${d.id}`)].join(" "));
 
   // 003 · Escena del documento activo. El lenguaje sale del tipo del documento
   // (decidido por delegación: plantuml se dibuja como secuencias). Se pide una
@@ -117,6 +125,14 @@
   const puertosLienzo = usarPuertosLienzo();
   const gestorLienzo = puertosLienzo ? new GestorLienzo(puertosLienzo) : null;
   const estadoLienzo = $derived(docActivo && gestorLienzo ? gestorLienzo.de(docActivo.id) : undefined);
+  // 017 · El modo lo decide Go; la ventana lo consulta al activar el documento
+  // y al llegar una escena, y pasa los paneles a opacos mientras dure.
+  const modoActivo = $derived(rendimiento?.de(docActivo?.id) ?? { activo: false });
+  $effect(() => {
+    const id = docActivo?.id;
+    if (id && vistaEscena?.escena) untrack(() => void rendimiento?.consultar(id));
+  });
+  $effect(() => alCambiarRendimiento?.(modoActivo.activo));
   // 006 · Vista ER de los documentos DBML (niveles, exploración y vistas guardadas).
   const puertosModelo = usarPuertosModelo();
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
@@ -161,11 +177,24 @@
     return d ? espacio.etiqueta(d) : g.documentoId;
   }
 
+  /** 017 · El lienzo muestra el elemento del resultado aunque no esté dibujado (UI-TEST-052). */
+  function revelarEnLienzo(r: { desde: number; hasta: number }) {
+    const e = vistaEscena?.escena;
+    if (!e || !estadoLienzo || pedidas[e.documentoId] !== e.revision) return;
+    const id = elementoEn(e, r);
+    if (!id) return;
+    estadoLienzo.seleccion.fijar([id]);
+    estadoLienzo.seleccion.pedirRevelar(id);
+  }
+
   /** Abre el documento del resultado y coloca la selección en la coincidencia. */
   function irAResultado(g: GrupoBusqueda, c: Coincidencia) {
     const activo = docActivo?.id === g.documentoId;
     espacio.recordarSeleccion(g.documentoId, c.rango.desde, c.rango.hasta);
-    if (activo) editor?.irA(c.rango);
+    if (activo) {
+      editor?.irA(c.rango);
+      revelarEnLienzo(c.rango);
+    }
     else if (espacio.documento(g.documentoId)) {
       espacio.activo = g.documentoId;
       pestanaActiva = claveDoc(g.documentoId);
@@ -572,7 +601,10 @@
   </div>
 
   <div class="ds-workbench__pestanas ds-glass-inline" data-region="UI-REG-004" hidden={pantallas.length === 0 && espacio.documentos.length === 0} use:region={{ id: "pestanas", orden: 3 }}>
-    <div class="ds-doctabs" role="tablist" aria-label={t("region.pestanas")}>
+    <!-- Los botones de cerrar no pueden ser hijos de la lista (WCAG 1.3.1): la
+         lista solo posee las pestañas. -->
+    <div role="tablist" aria-label={t("region.pestanas")} aria-owns={idsPestanas}></div>
+    <div class="ds-doctabs">
       {#each pantallas as p (p)}
         {@const nombre = tituloPantalla(p)}
         <div class="ds-doctab" role="presentation">
@@ -734,6 +766,7 @@
       {#if distribucion}
         <IndicadorActualizacion estado={distribucion} />
       {/if}
+      <IndicadorRendimiento modo={modoActivo} />
       {#if docActivo?.soloLectura}
         <span class="estado__indicador" data-indicador="solo-lectura"><Icon name="lock" />{t("estado.soloLectura", { motivo: t(motivoClave(docActivo.motivo)) })}</span>
       {/if}

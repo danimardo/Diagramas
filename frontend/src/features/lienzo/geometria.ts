@@ -152,3 +152,18 @@ export function limitesDe(cajas: readonly Caja[]): Limites {
     alto: Math.max(...cajas.map((c) => c.y + c.alto)) - y,
   };
 }
+
+interface ConRango {
+  id: string;
+  rango?: { desde: number; hasta: number } | undefined;
+}
+
+/** Elemento más concreto cuya definición contiene el rango de texto (017, búsqueda). */
+export function elementoEn(escena: { elementos: readonly ConRango[] }, r: { desde: number; hasta: number }): string | undefined {
+  let mejor: ConRango | undefined;
+  for (const e of escena.elementos) {
+    if (!e.rango || e.rango.desde > r.desde || e.rango.hasta < r.hasta) continue;
+    if (!mejor || e.rango.hasta - e.rango.desde < mejor.rango!.hasta - mejor.rango!.desde) mejor = e;
+  }
+  return mejor?.id;
+}

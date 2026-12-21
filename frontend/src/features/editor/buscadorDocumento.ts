@@ -70,7 +70,8 @@ function crearPanel(t: Traducir): (view: EditorView) => Panel {
       b.type = "button";
       b.className = "cm-buscador__opcion";
       b.setAttribute("aria-pressed", "false");
-      b.setAttribute("aria-label", t(clave));
+      // El nombre contiene el texto visible (WCAG 2.5.3).
+      b.setAttribute("aria-label", `${t(clave)}: ${texto}`);
       b.title = t(clave);
       b.textContent = texto;
       return b;
