@@ -76,11 +76,11 @@ description: "Tareas de 013 Conectores"
 
 ### Interfaz
 
-- [ ] T020 [US1] Implementar en `frontend/src/features/conexiones/`:
+- [x] T020 [US1] Implementar en `frontend/src/features/conexiones/`:
   - la autorización de producción (UI-SCR-026) con las tres próximas ejecuciones y la casilla obligatoria;
   - las credenciales (UI-SCR-027), solo por acción de la persona;
   - el panel Datos con la actividad.
-- [ ] T021 [US1] Escribir y pasar UI-TEST-065 a UI-TEST-070 en `tests/e2e/conexiones.spec.ts`.
+- [x] T021 [US1] Escribir y pasar UI-TEST-065 a UI-TEST-070 en `tests/e2e/conexiones.spec.ts`. UI-TEST-065, 066, 067, 069 (conectividad) y 070 van contra el Go real; UI-TEST-068 y las clases de fallo restantes de UI-TEST-069 van en `tests/aislado/conexiones.spec.ts` con puertos falsos (D-EJ-15).
 
 ---
 

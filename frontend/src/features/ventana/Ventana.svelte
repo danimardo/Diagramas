@@ -2,7 +2,7 @@
   // Ventana base (T038): regiones del contrato visual (docs/ui/arquitectura-visual.md),
   // estado vacío UI-EST-002, banda de avisos e indicador de depuración (LOG-002).
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import { Alert, Button, Icon, type NombreIcono } from "../../design-system";
+  import { Alert, Button, Dialog, Icon, type NombreIcono } from "../../design-system";
   import { usarGestorFoco } from "../../shared/focus";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
@@ -58,6 +58,14 @@
   import Exportar from "../exportacion/Exportar.svelte";
   import Publicar from "../exportacion/Publicar.svelte";
   import Revision from "../importacion/Revision.svelte";
+  import type { PuertosConexiones } from "../../shared/puertos-conexiones";
+  import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
+  import PanelConexiones from "../conexiones/PanelConexiones.svelte";
+  import IndicadorEntorno from "../conexiones/IndicadorEntorno.svelte";
+  import { EstadoConexiones } from "../conexiones/estado.svelte";
+  import CentroAvisos from "../avisos/CentroAvisos.svelte";
+  import Comparacion from "../ingenieria-inversa/Comparacion.svelte";
+  import { IndicadorAvisos } from "../ingenieria-inversa/indicador.svelte";
 
   interface Props {
     estado: EstadoVentana;
@@ -69,9 +77,18 @@
     puertosDistribucion?: PuertosDistribucion | undefined;
     /** 011 · Exportar, publicar e importar; ausente en el arnés aislado. */
     puertosIntercambio?: PuertosIntercambio | undefined;
+    /** 013 · Conexiones, credenciales y autorización de producción; ausente en el arnés aislado. */
+    puertosConexiones?: PuertosConexiones | undefined;
+    /** 014 · Importación, comparación, programación y avisos; ausente en el arnés aislado. */
+    puertosIngenieria?: PuertosIngenieria | undefined;
   }
 
-  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio }: Props = $props();
+  let { estado, espacio, escena, puertosMenu, puertosDistribucion, puertosIntercambio, puertosConexiones, puertosIngenieria }: Props = $props();
+
+  // 013 y 014: los puertos no cambian durante la vida de la ventana.
+  const conexiones = (() => (puertosConexiones ? new EstadoConexiones(puertosConexiones) : null))();
+  const indicadorAvisos = (() => (puertosIngenieria ? new IndicadorAvisos(puertosIngenieria) : null))();
+  onMount(() => indicadorAvisos?.conectar());
 
   // 016 · Estado de la política y del actualizador (los puertos no cambian).
   const distribucion = (() => (puertosDistribucion ? new EstadoDistribucion(puertosDistribucion) : null))();
@@ -317,6 +334,14 @@
   let pedirPublicar = $state(false);
   let pedirImportar = $state(false);
   const proyectoPublicable = $derived(proyectoActivo ?? espacio.proyectos[0]);
+  const proyectoConexiones = $derived(proyectoPublicable?.id ?? "");
+  const avisosPendientes = $derived(indicadorAvisos?.total(proyectoConexiones) ?? 0);
+  $effect(() => {
+    const id = proyectoConexiones;
+    if (indicadorAvisos && id) void indicadorAvisos.leer(id);
+  });
+  // «Ver comparación» de un aviso: la comparación es del documento DBML activo.
+  let pedirComparacion = $state(false);
   // El gráfico del documento activo no está disponible si no hay escena
   // vigente o esta trae errores (RF-053).
   const motivoSinGrafico = $derived.by(() => {
@@ -439,6 +464,7 @@
           onclick={() => elegirActividad(a.id)}
         >
           <Icon name={a.icono} />
+          {#if a.id === "cambios" && avisosPendientes > 0}<span class="ds-activitybar__insignia" data-indicador="avisos">{avisosPendientes}</span>{/if}
         </button>
       {/each}
       <div class="ds-activitybar__fin">
@@ -502,6 +528,21 @@
         <Buscar bind:this={buscar} {busqueda} documentoId={docActivo?.id} nombreDe={nombreDeGrupo} onIr={irAResultado} />
       {:else if actividad === "estructura" && estadoLienzo}
         <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} />
+      {:else if actividad === "conexiones" && conexiones && puertosConexiones}
+        <PanelConexiones
+          estado={conexiones}
+          puertos={puertosConexiones}
+          ingenieria={puertosIngenieria}
+          proyectoId={proyectoConexiones}
+          restringido={Boolean(distribucion?.restringido)}
+          onImportado={(r) => void espacio.abrirDocumento({ documentoId: r.documento.id })}
+        />
+      {:else if actividad === "cambios" && puertosIngenieria}
+        {#if proyectoConexiones}
+          <CentroAvisos puertos={puertosIngenieria} proyectoId={proyectoConexiones} onVerComparacion={() => (pedirComparacion = true)} />
+        {:else}
+          <p class="panel__texto">{t("av.panel.sinProyecto")}</p>
+        {/if}
       {:else}
         <p class="panel__texto">{t("panel.noDisponible")}</p>
       {/if}
@@ -740,6 +781,12 @@
       {#if estado.registro === "suspendido"}
         <span class="estado__indicador"><Icon name="triangle-alert" />{t("estado.registroSuspendido")}</span>
       {/if}
+      {#if conexiones}
+        <IndicadorEntorno estado={conexiones} />
+      {/if}
+      {#if avisosPendientes > 0}
+        <span class="estado__indicador" data-indicador="avisos-cambio"><Icon name="git-compare" />{t("av.indicador", { n: avisosPendientes })}</span>
+      {/if}
       {#if estado.depuracion}
         <span class="estado__indicador" title={t("estado.depuracionAyuda")} data-indicador="depuracion">
           <Icon name="info" />{t("estado.depuracion")}
@@ -783,6 +830,15 @@
     restringido={Boolean(distribucion?.restringido)}
     onCreado={(documentoId) => void espacio.abrirDocumento({ documentoId })}
   />
+{/if}
+{#if puertosIngenieria}
+  <Dialog bind:open={pedirComparacion} title={t("cmp.titulo")} closeLabel={t("comun.cancelar")} size="lg">
+    {#if docActivo && docActivo.tipo === "dbml"}
+      <Comparacion puertos={puertosIngenieria} documentoId={docActivo.id} revision={docActivo.revision} />
+    {:else}
+      <p class="panel__texto">{t("av.comparacion.sinDocumento")}</p>
+    {/if}
+  </Dialog>
 {/if}
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
@@ -867,6 +923,18 @@
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-body-sm-size);
+  }
+  .ds-activitybar__insignia {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: var(--space-4);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--surface-button-primary);
+    color: var(--surface-raised);
+    font-size: var(--text-overline-size);
+    line-height: var(--text-body-sm-leading);
   }
   .estado__indicador {
     display: inline-flex;

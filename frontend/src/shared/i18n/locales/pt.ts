@@ -6,6 +6,7 @@ import { bpmn } from "./bpmn";
 import { mermaid } from "./mermaid";
 import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
+import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
@@ -17,6 +18,7 @@ export const pt = {
   ...escena.pt,
   ...lienzo.pt,
   ...ingenieria.pt,
+  ...conexiones.pt,
   ...dbml.pt,
   ...bpmn.pt,
   ...mermaid.pt,

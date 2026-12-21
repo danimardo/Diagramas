@@ -19,6 +19,8 @@
   import type { PuertosMenu } from "./shared/puertos-menu";
   import type { PuertosDistribucion } from "./shared/puertos-distribucion";
   import type { PuertosIntercambio } from "./shared/puertos-intercambio";
+  import type { PuertosConexiones } from "./shared/puertos-conexiones";
+  import type { PuertosIngenieria } from "./shared/puertos-ingenieria";
 
   interface Props {
     puertos: Puertos;
@@ -37,9 +39,13 @@
     puertosDistribucion?: PuertosDistribucion | undefined;
     /** 011 · Exportar, publicar e importar. */
     puertosIntercambio?: PuertosIntercambio | undefined;
+    /** 013 · Conexiones; ausente en el arnés aislado. */
+    puertosConexiones?: PuertosConexiones | undefined;
+    /** 014 · Ingeniería inversa y avisos; ausente en el arnés aislado. */
+    puertosIngenieria?: PuertosIngenieria | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid, puertosIntercambio, puertosConexiones, puertosIngenieria }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -99,5 +105,5 @@
 </script>
 
 {#if estado.cargado}
-  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} />
+  <Ventana {estado} {espacio} {escena} {puertosMenu} {puertosDistribucion} {puertosIntercambio} {puertosConexiones} {puertosIngenieria} />
 {/if}

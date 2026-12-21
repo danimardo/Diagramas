@@ -90,6 +90,9 @@ const es = {
   "av.resolucion.incorporado": "Incorporado",
   "av.resolucion.descartado": "Descartado",
   "av.error": "No se pudo completar la acción ({codigo}).",
+  "av.indicador": "{n} cambios de esquema pendientes",
+  "av.panel.sinProyecto": "Abre un proyecto para ver los avisos de cambios de esquema.",
+  "av.comparacion.sinDocumento": "Abre el documento DBML importado para ver su comparación con la base de datos.",
 };
 
 const en: typeof es = {
@@ -182,6 +185,9 @@ const en: typeof es = {
   "av.resolucion.incorporado": "Incorporated",
   "av.resolucion.descartado": "Dismissed",
   "av.error": "The action could not be completed ({codigo}).",
+  "av.indicador": "{n} schema changes pending",
+  "av.panel.sinProyecto": "Open a project to see schema change notices.",
+  "av.comparacion.sinDocumento": "Open the imported DBML document to see its comparison with the database.",
 };
 
 const fr: typeof es = {
@@ -274,6 +280,9 @@ const fr: typeof es = {
   "av.resolucion.incorporado": "Incorporé",
   "av.resolucion.descartado": "Ignoré",
   "av.error": "L'action n'a pas pu être menée à bien ({codigo}).",
+  "av.indicador": "{n} changements de schéma en attente",
+  "av.panel.sinProyecto": "Ouvrez un projet pour voir les avis de changement de schéma.",
+  "av.comparacion.sinDocumento": "Ouvrez le document DBML importé pour voir sa comparaison avec la base de données.",
 };
 
 const pt: typeof es = {
@@ -366,6 +375,9 @@ const pt: typeof es = {
   "av.resolucion.incorporado": "Incorporado",
   "av.resolucion.descartado": "Descartado",
   "av.error": "Não foi possível concluir a ação ({codigo}).",
+  "av.indicador": "{n} alterações de esquema pendentes",
+  "av.panel.sinProyecto": "Abra um projeto para ver os avisos de alterações de esquema.",
+  "av.comparacion.sinDocumento": "Abra o documento DBML importado para ver a comparação com o banco de dados.",
 };
 
 export const ingenieria = { es, en, pt, fr };

@@ -98,6 +98,7 @@ export type Exclusion = z.infer<typeof exclusionDTO>;
 export type Contadores = z.infer<typeof contadoresDTO>;
 export type ComprobacionEstado = z.infer<typeof comprobacionEstadoDTO>;
 export type Importancia = Aviso["importancia"];
+export type Proxima = z.infer<typeof proximaDTO>;
 
 export interface PerfilImportacion {
   esquemas?: string[];

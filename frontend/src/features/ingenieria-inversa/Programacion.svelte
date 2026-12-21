@@ -11,9 +11,13 @@
     puertos: PuertosIngenieria;
     proyectoId: string;
     conexionId: string;
+    /** Clase de producción: las comprobaciones exigen autorización explícita (013, UI-DEC-017). */
+    produccion?: boolean;
+    /** Se llama tras programar, con el estado y los datos programados. */
+    onProgramada?: (estado: ProgramacionEstado, datos: { intervaloMinutos: number; zona: string; alAbrir: boolean }) => void;
   }
 
-  let { puertos, proyectoId, conexionId }: Props = $props();
+  let { puertos, proyectoId, conexionId, produccion = false, onProgramada }: Props = $props();
   const t = usarTraductor().t;
 
   let intervalo = $state("60");
@@ -22,17 +26,18 @@
   let estado = $state<ProgramacionEstado | null>(null);
   let error = $state<string | null>(null);
 
-  async function ejecutar(accion: () => Promise<ProgramacionEstado>) {
+  async function ejecutar(accion: () => Promise<ProgramacionEstado>, programada = false) {
     try {
       estado = await accion();
       error = null;
+      if (programada) onProgramada?.(estado, { intervaloMinutos: Number(intervalo) || 0, zona: zona.trim(), alAbrir });
     } catch (e) {
       error = e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO";
     }
   }
 
   const programar = () =>
-    ejecutar(() => puertos.inversa.programar(proyectoId, conexionId, { intervaloMinutos: Number(intervalo) || 0, zona: zona.trim(), alAbrir, produccion: false }));
+    ejecutar(() => puertos.inversa.programar(proyectoId, conexionId, { intervaloMinutos: Number(intervalo) || 0, zona: zona.trim(), alAbrir, produccion }), true);
 </script>
 
 <section class="programacion" aria-label={t("ing.prog.titulo")}>
