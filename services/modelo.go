@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"diagramas/internal/diagrams"
 	"diagramas/internal/documents"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/models"
 	"diagramas/internal/policy"
 	"diagramas/internal/schema/relations"
 	"diagramas/internal/validation"
@@ -110,12 +112,17 @@ type ModeloService struct {
 	decisiones map[string]map[string]relations.Estado
 	logicas    map[string][]relations.Relacion
 	ultimas    map[string]map[string]relations.Sugerencia
+	// archivos conserva lo leído de relaciones/<documento>.json (y, con ello,
+	// lo desconocido que hay que devolver al escribir); su presencia indica
+	// que el documento ya se cargó.
+	archivos map[string]*models.Relaciones
 }
 
 // NuevoModelo crea el servicio.
 func NuevoModelo(d *Dependencias) *ModeloService {
 	s := &ModeloService{n: nucleo(d), decisiones: map[string]map[string]relations.Estado{},
-		logicas: map[string][]relations.Relacion{}, ultimas: map[string]map[string]relations.Sugerencia{}}
+		logicas: map[string][]relations.Relacion{}, ultimas: map[string]map[string]relations.Sugerencia{},
+		archivos: map[string]*models.Relaciones{}}
 	if d != nil {
 		s.an = d.ModeloDBML
 	}
@@ -146,8 +153,11 @@ func (s *ModeloService) esquema(documentoID string, revision *int64) (relations.
 	}
 	e := m.Esquema()
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err = s.cargarRelaciones(documentoID); err != nil {
+		return relations.Esquema{}, err
+	}
 	e.Relaciones = append(e.Relaciones, s.logicas[documentoID]...)
-	s.mu.Unlock()
 	return e, nil
 }
 
@@ -197,17 +207,25 @@ func (s *ModeloService) DecidirSugerencia(x DecisionSugerenciaDTO) (SugerenciaDT
 	if err != nil {
 		return SugerenciaDTO{}, err
 	}
+	logicas := slices.Clone(s.logicas[x.DocumentoID])
 	if nueva.Estado == relations.Aceptada {
-		r, err := relations.Aceptar(sg)
-		if err != nil {
-			return SugerenciaDTO{}, err
+		r, errA := relations.Aceptar(sg)
+		if errA != nil {
+			return SugerenciaDTO{}, errA
 		}
-		s.logicas[x.DocumentoID] = append(s.logicas[x.DocumentoID], r)
+		logicas = append(logicas, r)
 	}
-	if s.decisiones[x.DocumentoID] == nil {
-		s.decisiones[x.DocumentoID] = map[string]relations.Estado{}
+	decisiones := maps.Clone(s.decisiones[x.DocumentoID])
+	if decisiones == nil {
+		decisiones = map[string]relations.Estado{}
 	}
-	s.decisiones[x.DocumentoID][x.ID] = nueva.Estado
+	decisiones[x.ID] = nueva.Estado
+	// Primero el disco: si falla, la memoria sigue igual que el archivo.
+	if err = s.persistirRelaciones(x.DocumentoID, logicas, decisiones); err != nil {
+		return SugerenciaDTO{}, err
+	}
+	s.logicas[x.DocumentoID] = logicas
+	s.decisiones[x.DocumentoID] = decisiones
 	s.ultimas[x.DocumentoID][x.ID] = nueva
 	return sugerenciaDTO(nueva), nil
 }
@@ -222,6 +240,15 @@ func (s *ModeloService) Explorar(x ExploracionDTO) (ExploracionPreviaDTO, error)
 	tipos := make([]relations.TipoRelacion, len(x.Tipos))
 	for i, t := range x.Tipos {
 		tipos[i] = relations.TipoRelacion(t)
+	}
+	if slices.Contains(x.Tipos, string(relations.Sugerida)) {
+		s.mu.Lock()
+		for _, sg := range relations.Sugerir(e, s.decisiones[x.DocumentoID]) {
+			if sg.Estado == relations.Propuesta {
+				e.Relaciones = append(e.Relaciones, sg.Relacion)
+			}
+		}
+		s.mu.Unlock()
 	}
 	r, err := relations.Explorar(e, relations.Exploracion{
 		Origen: x.Origen, Profundidad: x.Profundidad, Direccion: relations.Direccion(x.Direccion), Tipos: tipos, Esquemas: x.Esquemas,
