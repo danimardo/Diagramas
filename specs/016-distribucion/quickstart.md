@@ -17,3 +17,13 @@ Fase 1 del [plan](plan.md). La instalación y la actualización se prueban en Wi
 | 11 | Solo CLI | Instalación sin red; versión beta; dos claves | Política incluida; código 4; rotación aceptada. | CA-131 |
 | 12 | Vigilancia | Simulación documentada | Alerta, repetición y ausencia detectadas. | CA-086 |
 | 13 | Interfaz | Playwright | UI-TEST de actualización, registros, diagnóstico y novedades. | ui-spec |
+
+## Guion de la prueba real del instalador (T019)
+
+Preparado, **no ejecutado**: `tests/instalador/Probar-Instalador.ps1` (reserva humana; la ejecuta el coordinador con el promotor).
+
+- Comprobar sin instalar: `pwsh -File tests/instalador/Probar-Instalador.ps1 -SoloPlan`. Aborta con código 3 si hay instalación, acceso directo, procesos o datos en `%APPDATA%\Diagramas` o `%LOCALAPPDATA%\Diagramas`.
+- Ejecutar de verdad, desde una consola **sin elevar**: `pwsh -File tests/instalador/Probar-Instalador.ps1 -Confirmo EJECUTAR-PRUEBA-REAL` (compila dos instaladores con el NSIS portable; `-Instaladores <carpeta>` reutiliza una compilación).
+- Cubre: instalación completa y solo CLI, casilla del PATH, actualización con una conversión larga, restauración del ejecutable anterior, desinstalación con borradores y reinstalación conservando los datos.
+- Guarda el PATH del usuario (valor y tipo) y el estado antes de empezar, lo restaura al final aunque falle y escribe `.local/informes/instalador-<fecha>.md` sin nombre de usuario ni de equipo. Si queda algún residuo, sale con código 4 y conserva la carpeta de trabajo.
+- Manual: pantalla del desinstalador, casilla del PATH en la ventana, aviso visible de restauración en los cuatro idiomas, y repetir con una cuenta estándar si la actual es administradora.
