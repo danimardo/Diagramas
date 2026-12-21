@@ -241,3 +241,15 @@ func TestValidarCadaCampoEnSuLimite(t *testing.T) {
 		mal(c, campo+" de una excepción")
 	}
 }
+
+func TestPublicarAnadeSustituyePorOrigenYSubeLaVersion(t *testing.T) {
+	b := biblioteca(3, conf("a", "x"))
+	Publicar(&b, conf("b", "y"))
+	if len(b.Correspondencias) != 2 || b.Version != 4 || b.Correspondencias[1].Origen.Nombre != "b" {
+		t.Fatalf("alta: %+v", b)
+	}
+	Publicar(&b, conf("a", "z"))
+	if len(b.Correspondencias) != 2 || b.Version != 5 || b.Correspondencias[0].Destino.Nombre != "z" || b.Correspondencias[1].Destino.Nombre != "y" {
+		t.Fatalf("sustitución: %+v", b)
+	}
+}

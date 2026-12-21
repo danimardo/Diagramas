@@ -79,3 +79,21 @@ func TestTraducirSinTablasConMotoresDistintosNoFalla(t *testing.T) {
 		t.Fatalf("%+v", o)
 	}
 }
+
+func TestVariosArchivosConEstrategiaGlobalAgrupaPorBloquesYSinTransaccionNoEnvuelve(t *testing.T) {
+	// Dos índices (compatibles en PostgreSQL 16): con «ninguna» no hay BEGIN; con «global» o «bloques» cada archivo envuelve lo suyo.
+	ops := []Operacion{indice("i1", "ix1"), indice("i2", "ix2")}
+	for est, envuelve := range map[Estrategia]bool{EstrategiaNinguna: false, EstrategiaBloques: true, EstrategiaGlobal: true} {
+		e := entrada(t, sql.PostgreSQL, ops...)
+		e.Modalidad, e.Estrategia = ModalidadVarios, est
+		g, err := Generar(e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, a := range archivo(g, ArchivoPrincipal) {
+			if strings.Contains(a.Contenido, "BEGIN;") != envuelve {
+				t.Errorf("%s: envolver = %v esperado, archivo:\n%s", est, envuelve, a.Contenido)
+			}
+		}
+	}
+}
