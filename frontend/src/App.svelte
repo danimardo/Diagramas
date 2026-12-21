@@ -13,6 +13,7 @@
   import { fijarPuertosEscena, type PuertosEscena } from "./shared/puertos-escena";
   import { fijarPuertosEditor, type PuertosEditor } from "./shared/puertos-editor";
   import { fijarPuertosLienzo, type PuertosLienzo } from "./shared/puertos-lienzo";
+  import { fijarPuertosMermaid, type PuertosMermaid } from "./shared/puertos-mermaid";
   import { fijarPuertosModelo, type PuertosModelo } from "./shared/puertos-modelo";
   import { EstadoEscena } from "./features/escena/escena.svelte";
   import type { PuertosMenu } from "./shared/puertos-menu";
@@ -27,13 +28,15 @@
     puertosLienzo?: PuertosLienzo | undefined;
     /** 006 · Sugerencias, exploración y vistas guardadas del modelo DBML; ausente en el arnés aislado. */
     puertosModelo?: PuertosModelo | undefined;
+    /** 009 · Familia del documento Mermaid; ausente en el arnés aislado. */
+    puertosMermaid?: PuertosMermaid | undefined;
     /** Barra de menú nativa (001 T053); ausente en la server build y en el arnés aislado. */
     puertosMenu?: PuertosMenu | undefined;
     /** 016 · Acerca de, diagnóstico, política y actualizaciones. */
     puertosDistribucion?: PuertosDistribucion | undefined;
   }
 
-  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo }: Props = $props();
+  let { puertos, puertosEspacio, puertosEscena, puertosMenu, puertosEditor, puertosDistribucion, puertosLienzo, puertosModelo, puertosMermaid }: Props = $props();
 
   // Los puertos se fijan una vez al montar; no cambian durante la vida de la ventana.
   const p = (() => puertos)();
@@ -47,6 +50,8 @@
   if (pl) fijarPuertosLienzo(pl);
   const pm = (() => puertosModelo)();
   if (pm) fijarPuertosModelo(pm);
+  const pmm = (() => puertosMermaid)();
+  if (pmm) fijarPuertosMermaid(pmm);
   const espacio = crearEspacio(pe);
   const escena = new EstadoEscena(pesc);
   const estado = crearEstado(p);

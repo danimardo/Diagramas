@@ -40,6 +40,7 @@
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import InspectorDbml from "../dbml/InspectorDbml.svelte";
   import InspectorBpmn from "../bpmn/InspectorBpmn.svelte";
+  import EtiquetaFamilia from "../mermaid/EtiquetaFamilia.svelte";
   import { registrarBpmn } from "../bpmn/registro";
   import PanelEscena from "../escena/PanelEscena.svelte";
   import type { EstadoEscena } from "../escena/escena.svelte";
@@ -634,7 +635,10 @@
       {#if estadoLienzo}
         <div class="doc doc--paneles">
           <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
-          <div class="doc__barra" hidden={!hayLienzo}>
+          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid"}>
+            {#if lenguajeActivo === "mermaid"}
+              <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
+            {/if}
             <BarraPaneles {disposicion} onGuardado={guardarPaneles} />
           </div>
           <div class="doc__area">
@@ -777,6 +781,8 @@
     position: relative;
   }
   .doc__barra {
+    display: flex;
+    align-items: center;
     position: absolute;
     top: var(--space-1);
     right: var(--space-6);

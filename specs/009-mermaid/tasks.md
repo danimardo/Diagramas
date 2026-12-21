@@ -48,13 +48,13 @@ description: "Tareas de 009 Mermaid"
 - [x] T009 [US1] Piloto por familia de rangos y escena (R-004): rangos de los analizadores, geometría del SVG y `idPrefix` fijo. Registrar en `research.md` las familias de solo visualización. *Informe en R-006 de `research.md`.*
 - [x] T010 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004, con la delegación de `sequenceDiagram` en 007 y las capacidades por familia según T009.
 - [x] T011 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de D-009-2 en `internal/languages/mermaid/matriz.go`: estilos y etiquetas admitidos; mover y redimensionar deshabilitados con el motivo «Mermaid calcula la distribución».
-- [ ] T012 [US1] Mostrar la etiqueta de familia en la barra del documento y escribir y pasar UI-TEST-048 a UI-TEST-050 en `tests/e2e/mermaid.spec.ts`. *Abierta (20-12-2026): UI-TEST-048 exige que la escena se dibuje, y el dibujo es de 005, que aún no existe; además la etiqueta necesita que el servicio de estado de documento exponga la familia (contrato del adaptador). Hecho como apoyo: textos MMD- en los cuatro idiomas y matriz con sus motivos.*
+- [x] T012 [US1] Mostrar la etiqueta de familia en la barra del documento y escribir y pasar UI-TEST-048 a UI-TEST-050 en `tests/e2e/mermaid.spec.ts`. *Hecha (21-12-2026): la familia sale de la matriz de capacidades de `EdicionService.Capacidades` (sin método nuevo) y de los diagnósticos MMD-FAMILIA-*; UI-TEST-048 a 050 pasan en navegador contra la server build.*
 
 ---
 
 ## Fase 4: Cierre
 
-- [ ] T013 Ejecutar los 34 ejemplos del corpus sin red (CA-114) y `wails3 task verify`. *Abierta (20-12-2026): el corpus completo (33 familias, zenuml y los inseguros) pasa en `go test` con el anfitrión sin API de red y un monitor local sin accesos, pero no con el equipo desconectado; `wails3 task verify` no puede pasar entero en esta copia (5 fallos conocidos de `tests/watchers/exclusiones.test.ts` y UI-TEST-009, que también falla en la base d8526aa). Repetir tras T012 en la integración.*
+- [ ] T013 Ejecutar los 34 ejemplos del corpus sin red (CA-114) y `wails3 task verify`. *Abierta (21-12-2026, tras T012: los 34 ejemplos se abren en UI-TEST-048 y UI-TEST-049 sin ninguna petición externa; falta `wails3 task verify`, que ejecuta el coordinador). Nota del 20-12-2026: el corpus completo (33 familias, zenuml y los inseguros) pasa en `go test` con el anfitrión sin API de red y un monitor local sin accesos, pero no con el equipo desconectado; `wails3 task verify` no puede pasar entero en esta copia (5 fallos conocidos de `tests/watchers/exclusiones.test.ts` y UI-TEST-009, que también falla en la base d8526aa). Repetir tras T012 en la integración.*
 
 ## Dependencias y orden
 

@@ -73,7 +73,7 @@ export function elementoDe(escena: EscenaDTO, d: DiagnosticoDTO): string | undef
  * contenedores que también lo contienen (RF-113).
  */
 export function ejecutablesPorElemento(escena: EscenaDTO, diagnosticos: readonly DiagnosticoDTO[]): Map<string, DiagnosticoDTO[]> {
-  const salida = new Map<string, DiagnosticoDTO[]>(); // eslint-disable-line svelte/prefer-svelte-reactivity -- cálculo puro
+  const salida = new Map<string, DiagnosticoDTO[]>();  
   for (const d of diagnosticos) {
     if (d.codigo !== CODIGO_NO_SE_EJECUTA) continue;
     const id = elementoDe(escena, d);
