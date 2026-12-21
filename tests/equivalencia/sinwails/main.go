@@ -1,8 +1,9 @@
 // Binario de prueba sin Wails para la equivalencia de 003 (T016, RF-103).
 //
-// La CLI de 012 aún no existe. Este programa hace su papel en la prueba: solo
-// usa internal/ (planificador, anfitrión JS y los motores de DBML, secuencias, Mermaid y BPMN), sin services ni
-// Wails, y produce la escena de cada archivo del corpus por el mismo camino
+// Este programa hace en la prueba el papel de la CLI de 012: solo usa
+// internal/ (la composición de internal/composicion, que comparte con la CLI:
+// planificador, anfitrión JS y los motores de DBML, secuencias, Mermaid y
+// BPMN), sin services ni Wails, y produce la escena de cada archivo del corpus por el mismo camino
 // que RenderizadoService (rendering.Planificador → diagrams.Motor). Escribe
 // en stdout una lista JSON de forma.Resultado. No forma parte del producto.
 //
@@ -10,24 +11,17 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"time"
 
-	"diagramas/internal/diagrams"
+	"diagramas/internal/composicion"
 	"diagramas/internal/engines/js"
-	"diagramas/internal/languages/bpmn"
-	"diagramas/internal/languages/dbml"
-	"diagramas/internal/languages/mermaid"
-	"diagramas/internal/languages/sequence/adaptador"
-	"diagramas/internal/rendering"
 	"diagramas/tests/equivalencia/forma"
 )
-
-const esperaMaxima = time.Minute
 
 func main() {
 	if err := ejecutar(os.Args[1:], os.Stdout); err != nil {
@@ -40,30 +34,12 @@ func ejecutar(archivos []string, salida io.Writer) error {
 	if len(archivos) == 0 {
 		return errors.New("uso: sinwails ARCHIVO [ARCHIVO]")
 	}
-	anf := js.Nuevo(js.Opciones{BuscarEnPATH: true})
-	defer func() { _ = anf.Cerrar() }()
-	an, err := dbml.NuevoAnalizador(anf)
+	// Los mismos motores que registra main.go, compuestos sin Wails.
+	motores, err := composicion.Abrir(composicion.Opciones{JS: js.Opciones{BuscarEnPATH: true}})
 	if err != nil {
-		return fmt.Errorf("analizador DBML: %w", err)
+		return err
 	}
-	mm, err := mermaid.NuevoAnalizador(anf)
-	if err != nil {
-		return fmt.Errorf("analizador Mermaid: %w", err)
-	}
-	ab, err := bpmn.NuevoAnalizador(anf)
-	if err != nil {
-		return fmt.Errorf("analizador BPMN: %w", err)
-	}
-	// Los mismos motores que registra main.go.
-	plan := rendering.Nuevo(adaptador.NuevoMotor(), dbml.NuevoMotor(an), mermaid.NuevoMotor(mm), bpmn.NuevoMotor(ab))
-	defer plan.Cerrar()
-	listo := make(chan string, 1)
-	plan.AlTerminar(func(_ string, _ int64, op string) {
-		select {
-		case listo <- op:
-		default: // el bucle de espera también consulta periódicamente
-		}
-	})
+	defer motores.Cerrar()
 
 	resultados := make([]forma.Resultado, 0, len(archivos))
 	for i, ruta := range archivos {
@@ -75,13 +51,7 @@ func ejecutar(archivos []string, salida io.Writer) error {
 		if err != nil {
 			return err
 		}
-		doc := fmt.Sprintf("doc-%d", i)
-		plan.FijarRevision(doc, forma.Revision)
-		id, err := plan.Solicitar(diagrams.SolicitudEscena{DocumentoID: doc, Revision: forma.Revision, Lenguaje: l, Fuente: forma.Texto(ruta, fuente)})
-		if err != nil {
-			return fmt.Errorf("%s: %w", ruta, err)
-		}
-		r, err := esperar(plan, listo, id)
+		r, err := motores.EscenaDe(context.Background(), fmt.Sprintf("doc-%d", i), forma.Revision, l, forma.Texto(ruta, fuente))
 		if err != nil {
 			return fmt.Errorf("%s: %w", ruta, err)
 		}
@@ -94,28 +64,4 @@ func ejecutar(archivos []string, salida io.Writer) error {
 	enc := json.NewEncoder(salida)
 	enc.SetEscapeHTML(false)
 	return enc.Encode(resultados)
-}
-
-// esperar al aviso de la operación. Un resultado sin escena (fuente no
-// válida) no se aplica a la revisión vigente con escena y no avisa, así que
-// también se consulta el resultado periódicamente.
-func esperar(plan *rendering.Planificador, listo <-chan string, id string) (diagrams.ResultadoEscena, error) {
-	limite := time.After(esperaMaxima)
-	tic := time.NewTicker(20 * time.Millisecond)
-	defer tic.Stop()
-	for {
-		select {
-		case <-listo:
-		case <-tic.C:
-		case <-limite:
-			return diagrams.ResultadoEscena{}, errors.New("la escena no llegó a tiempo")
-		}
-		r, terminada, err := plan.Resultado(id)
-		if err != nil {
-			return diagrams.ResultadoEscena{}, err
-		}
-		if terminada {
-			return r, nil
-		}
-	}
 }
