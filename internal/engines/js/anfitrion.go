@@ -90,7 +90,7 @@ type Opciones struct {
 
 // Localizar devuelve el ejecutable de Node, por este orden: la opción Node,
 // la variable DIAGRAMAS_NODE (solo en desarrollo y pruebas: la compilación con
-// -tags produccion la ignora), un node(.exe) junto al ejecutable de la
+// -tags production la ignora), un node(.exe) junto al ejecutable de la
 // aplicación (el Node empaquetado) y, solo con BuscarEnPATH, el PATH.
 func Localizar(op Opciones) (string, error) {
 	if op.Node != "" {

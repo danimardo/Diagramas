@@ -1,4 +1,4 @@
-//go:build produccion
+//go:build production
 
 package js
 

@@ -145,7 +145,7 @@ func TestReproducibilidadEntrePerfiles(t *testing.T) {
 }
 
 // 012 · decisión del 21-12-2026: DIAGRAMAS_NODE solo vale en desarrollo y
-// pruebas. La CLI publicada (-tags produccion) la ignora y exige el Node
+// pruebas. La CLI publicada (-tags production) la ignora y exige el Node
 // incluido junto al ejecutable; sin él, los motores no abren.
 func TestVariableNodeIgnoradaEnProduccion(t *testing.T) {
 	p := nuevoPerfil(t)
@@ -154,9 +154,9 @@ func TestVariableNodeIgnoradaEnProduccion(t *testing.T) {
 	if s := correr(t, desarrollo, p, nil, "export", entrada, "--out", filepath.Join(t.TempDir(), "d"), "--format", "svg", "--json"); s.codigo != 0 {
 		t.Fatalf("desarrollo con DIAGRAMAS_NODE: %d %s %s", s.codigo, s.stdout, s.stderr)
 	}
-	produccion := construirCon(t, "", "produccion")
+	publicada := construirCon(t, "", "production")
 	out := filepath.Join(t.TempDir(), "p")
-	s := correr(t, produccion, p, nil, "export", entrada, "--out", out, "--format", "svg", "--json")
+	s := correr(t, publicada, p, nil, "export", entrada, "--out", out, "--format", "svg", "--json")
 	if s.codigo != 1 || informe(t, s).Resultados[0].Estado != "fallido" {
 		t.Fatalf("producción debía ignorar DIAGRAMAS_NODE: %d %s %s", s.codigo, s.stdout, s.stderr)
 	}

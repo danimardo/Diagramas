@@ -342,7 +342,7 @@ func TestLocalizar(t *testing.T) {
 			t.Fatalf("variable: %q, %v", got, err)
 		}
 	} else if err == nil {
-		// Versión publicada (-tags produccion): la variable se ignora.
+		// Versión publicada (-tags production): la variable se ignora.
 		t.Fatalf("la compilación de producción no debe obedecer %s: %q", VariableNode, got)
 	}
 	t.Setenv(VariableNode, "")
