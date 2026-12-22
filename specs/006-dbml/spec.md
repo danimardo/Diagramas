@@ -55,6 +55,7 @@ Opción C aprobada en la revisión transversal. Amplía ACL-012.
 
 - **RF-055c**. Guardar la exploración como vista estática de la revisión capturada o como vista dinámica vinculada al modelo actual. Conservar en ambas la tabla de origen, profundidad, dirección, filtros, distribución y personalizaciones. La estática conserva la estructura capturada. En la dinámica, previsualizar las diferencias antes de incorporar cambios estructurales.
 - **CA-055e**. Guardar la misma exploración en ambas modalidades. Proponer una nueva tabla relacionada dentro del filtro y otra fuera de él. Comprobar que la vista dinámica anticipa solo la incorporación de la primera y que la estática conserva la composición original tras aceptar el cambio.
+- Renombrar y borrar vistas guardadas: [RF-061c](../014-ingenieria-inversa/spec.md) (aprobado por el promotor el 22-12-2026).
 
 ### Decisiones de preparación aplicables
 

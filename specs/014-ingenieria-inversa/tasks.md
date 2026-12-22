@@ -129,3 +129,9 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T020 Con T010: los intervalos combinan reloj monótono y de pared, detectan saltos y se recalculan al reanudar; prueba con reloj simulado con salto (R2-30).
 - [x] T021 Con T014: la notificación de Windows requiere AppUserModelID y acceso directo, que crea el instalador de 016 (T012); declarar la dependencia (R2-31).
 - [x] T022 En `plan.md`: registrar como complejidad el analizador propio de `SELECT` por dialecto y su alternativa más simple descartada (R2-37).
+
+## Renombrar y borrar vistas guardadas (promotor, 22-12-2026)
+
+- [ ] T023 Prueba primero (TST-002). `ModeloService.RenombrarVista` y `BorrarVista` según RF-061c, CA-061g, CA-061h y [el contrato de 006](../006-dbml/contracts/servicios.md): solo lectura, modo restringido, documento sin abrir y fallo de escritura sin pérdida (`services/modelo_vistas_gestion_test.go`).
+- [ ] T024 Prueba primero (TST-002). Explorador: F2, Supr, botones y diálogos de UI-DEC-021; actualización del árbol y del selector de vista; textos en es, en, pt y fr (Vitest).
+- [ ] T025 E2E de UI-TEST-083 contra la server build y revisión automática de accesibilidad de los dos diálogos.
