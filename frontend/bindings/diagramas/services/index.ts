@@ -326,6 +326,7 @@ export type {
     VentanaDTO,
     VentanaLienzoDTO,
     VincularDTO,
+    VistaCambioDTO,
     VistaExploradorDTO,
     VistaGuardadaDTO,
     VistaGuardadaIDDTO,

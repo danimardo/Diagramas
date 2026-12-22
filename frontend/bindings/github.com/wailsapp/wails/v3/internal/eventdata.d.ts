@@ -27,6 +27,7 @@ declare module "@wailsio/runtime" {
             "lienzo:complemento": services$0.ComplementoCambioDTO;
             "lienzo:ventana": services$0.VentanaLienzoDTO;
             "menu:accion": services$0.MenuAccionEventoDTO;
+            "modelo:vista": services$0.VistaCambioDTO;
             "politica:estado": services$0.EstadoPoliticaDTO;
             "recuperacion:pendiente": services$0.RecuperacionPendienteEventoDTO;
             "registro:estado": services$0.RegistroEventoDTO;

@@ -76,6 +76,7 @@ func init() {
 	application.RegisterEvent[services.ProgresoExportacionDTO](services.EventoExportacion)
 	application.RegisterEvent[services.VentanaLienzoDTO](services.EventoVentanaLienzo)
 	application.RegisterEvent[services.ComplementoCambioDTO](services.EventoComplementoCambio)
+	application.RegisterEvent[services.VistaCambioDTO](services.EventoVistaCambio)
 }
 
 // emisor adapta el gestor de eventos de Wails a services.Emisor.

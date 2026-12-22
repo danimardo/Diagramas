@@ -430,6 +430,24 @@ describe("vistas borradas o renombradas fuera de la barra (014 T024, RF-061c)", 
     expect(e.vistaActiva).toBe("v0");
     expect(e.vistas[0]?.nombre).toBe("Después");
   });
+
+  it("si releer los nombres falla, conserva la lista y el aviso siguiente la recupera", async () => {
+    let nombre = "Antes";
+    let falla = false;
+    const vistas = vi.fn(async () => {
+      if (falla) throw new Error("sin respuesta");
+      return [{ id: "v0", nombre, modalidad: "estatica" as const, desactualizada: false, tablas: [] }];
+    });
+    const { e } = estado(puertos({ vistas }));
+    await e.cargar(escenaCiclo());
+    nombre = "Después";
+    falla = true;
+    await e.vistaModificada("v0", false);
+    expect(e.vistas[0]?.nombre).toBe("Antes");
+    falla = false;
+    await e.vistaModificada("v0", false);
+    expect(e.vistas[0]?.nombre).toBe("Después");
+  });
 });
 
 describe("sugerencias (RF-055)", () => {

@@ -2892,6 +2892,15 @@ export interface VincularDTO {
 }
 
 /**
+ * VistaCambioDTO es la carga de modelo:vista.
+ */
+export interface VistaCambioDTO {
+    "documentoId": string;
+    "vistaId": string;
+    "borrada": boolean;
+}
+
+/**
  * VistaExploradorDTO identifica una vista sin exigir la revisión del
  * documento, que puede estar sin abrir.
  */

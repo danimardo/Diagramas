@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -262,4 +263,47 @@ func TestModeloVistasGuardadasDeUnDocumentoNuncaAbierto(t *testing.T) {
 	if n := s.nombres(t); len(n) != 2 || n[a] == "" || n[b] == "" {
 		t.Fatalf("listado: %v", n)
 	}
+}
+
+// RF-061c con el lienzo en otra ventana (005 RF-017): renombrar y borrar avisan
+// a las demás vistas de la interfaz; un rechazo no avisa.
+func TestModeloVistaRenombrarYBorrarAvisan(t *testing.T) {
+	s, a, _ := dosVistas(t)
+	antes := s.em.cuenta(EventoVistaCambio)
+	if err := s.m.RenombrarVista(RenombrarVistaDTO{DocumentoID: s.doc.ID, VistaID: a, Nombre: " "}); err == nil {
+		t.Fatal("debía rechazarse")
+	}
+	if n := s.em.cuenta(EventoVistaCambio); n != antes {
+		t.Fatalf("un rechazo no avisa: %d", n-antes)
+	}
+	if err := s.m.RenombrarVista(RenombrarVistaDTO{DocumentoID: s.doc.ID, VistaID: a, Nombre: "Otra"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.em.ultimo(EventoVistaCambio); got != (VistaCambioDTO{DocumentoID: s.doc.ID, VistaID: a}) {
+		t.Errorf("renombrar: %+v", got)
+	}
+	if err := s.m.BorrarVista(VistaExploradorDTO{DocumentoID: s.doc.ID, VistaID: a}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.em.ultimo(EventoVistaCambio); got != (VistaCambioDTO{DocumentoID: s.doc.ID, VistaID: a, Borrada: true}) {
+		t.Errorf("borrar: %+v", got)
+	}
+	antes = s.em.cuenta(EventoVistaCambio)
+	if err := s.m.BorrarVista(VistaExploradorDTO{DocumentoID: s.doc.ID, VistaID: a}); err == nil {
+		t.Fatal("ya estaba borrada")
+	}
+	if n := s.em.cuenta(EventoVistaCambio); n != antes {
+		t.Errorf("un borrado fallido no avisa: %d", n-antes)
+	}
+}
+
+func (e *emisorEventos) ultimo(nombre string) any {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for i, x := range slices.Backward(e.eventos) {
+		if x == nombre {
+			return e.datos[i]
+		}
+	}
+	return nil
 }
