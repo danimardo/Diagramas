@@ -182,3 +182,30 @@ test("UI-TEST-088: en solo lectura las operaciones de la columna aparecen deshab
   }
   await expect(inspector(page).getByRole("textbox", { name: "Tipo de dato" })).toBeDisabled();
 });
+
+test("UI-TEST-089: renombrar una columna referenciada muestra la referencia en las diferencias y la actualiza; un nombre repetido se explica", async ({ page }) => {
+  await abrirModelo(page, "ColumnaReferenciada", VENTAS);
+  await elegirColumna(page, "clientes", "nombre");
+  await page.keyboard.press("F2");
+  const repetido = inspector(page).getByRole("textbox", { name: "Nuevo nombre de clientes.nombre" });
+  await repetido.fill("id");
+  await repetido.press("Enter");
+  await expect(inspector(page).getByText("Ya existe un elemento con ese nombre.").first()).toBeVisible();
+  await repetido.press("Escape");
+
+  await elegirColumna(page, "clientes", "id");
+  await page.keyboard.press("F2");
+  const campo = inspector(page).getByRole("textbox", { name: "Nuevo nombre de clientes.id" });
+  await campo.fill("codigo");
+  await campo.press("Enter");
+  const dialogo = page.getByRole("dialog", { name: "Renombrar clientes.id → codigo" });
+  // La definición y la referencia de la otra tabla, una línea por cambio.
+  await expect(dialogo.getByRole("listitem")).toHaveText(["id codigo", "id codigo"]);
+  // Que la referencia siga apuntando a la columna no afecta a otra tabla.
+  await expect(dialogo.getByTestId("tablas-afectadas")).toHaveCount(0);
+  await expect(editor(page)).toContainText("ref: > clientes.id");
+  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios$/ }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(editor(page)).toContainText("codigo integer [pk]");
+  await expect(editor(page)).toContainText("cliente_id integer [ref: > clientes.codigo]");
+});

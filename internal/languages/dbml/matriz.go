@@ -127,7 +127,7 @@ func FinDeLinea(s string) string {
 type Resultado struct {
 	Cambios []Cambio
 	// RequiereConfirmacion: la interfaz muestra las diferencias y pide
-	// confirmación antes de aplicar (borrados).
+	// confirmación antes de aplicar (borrados y renombrado con menciones).
 	RequiereConfirmacion bool
 	// SoloComplemento: la operación no cambia la fuente.
 	SoloComplemento bool
@@ -372,6 +372,8 @@ func Editar(fuente string, m *Modelo, op Edicion) (Resultado, error) {
 		r.Cambios = e.renombrarTabla(op)
 	case OpRenombrarColumna:
 		r.Cambios = e.renombrarColumna(op)
+		// Con menciones fuera de la definición se muestran las diferencias.
+		r.RequiereConfirmacion = len(r.Cambios) > 1
 	case OpCambiarTipo:
 		r.Cambios = e.cambiarTipo(op)
 	case OpCambiarNulabilidad:
@@ -444,7 +446,11 @@ func (e *editor) renombrarColumna(op Edicion) []Cambio {
 	if e.err != nil {
 		return nil
 	}
-	return []Cambio{e.cambio(i+loc[2], i+loc[3], identificador(op.Nombre))}
+	def := e.cambio(i+loc[2], i+loc[3], identificador(op.Nombre))
+	t := e.tabla(op.Tabla)
+	cambios := append(e.menciones(e.columna(t, op.Columna), op.Nombre), def)
+	slices.SortFunc(cambios, func(a, b Cambio) int { return a.Desde - b.Desde })
+	return cambios
 }
 
 func (e *editor) cambiarTipo(op Edicion) []Cambio {
@@ -660,7 +666,7 @@ func (e *editor) borrar(op Edicion) []Cambio {
 			return nil
 		}
 		bloque[0], bloque[1] = e.lineaCompleta(e.bytes(c.Rango))
-		reciben := e.tablasConColumna(c)
+		reciben := e.m.TablasConColumna(c)
 		arrastre = e.indicesCon(reciben, c.Nombre)
 		usa := func(x Extremo) bool { return reciben[x.Tabla] && slices.Contains(x.Columnas, c.Nombre) }
 		afecta = func(r Relacion) bool { return usa(r.Origen) || usa(r.Destino) }

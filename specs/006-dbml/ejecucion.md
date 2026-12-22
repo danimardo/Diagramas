@@ -121,3 +121,32 @@ Base `b3b4b49`, rama `dbml-columnas`, Windows x64. Sin cambios en Go ni en los b
 - Tras renombrar, la selección no pasa al nombre nuevo (igual que en las tablas); hay que volver a elegir la columna.
 - Con el detalle «resumen» de modelos muy grandes no hay columnas en la escena y no se pueden seleccionar.
 - Sin recorrido con Narrador ni ventana nativa.
+
+## Renombrar columnas referenciadas (22-12-2026)
+
+Defecto anotado en los límites de RF-055h. Base `1dcc9fa`, rama `dbml-renombrar-ref`, Windows x64. Sin extensión `bug` instalada: se registra aquí.
+
+**Rojo.** `go test ./internal/editing -run Renombrar` con `dbml_referencias_test.go` antes de tocar el código: fallaron las 11 variantes de mención, el caso de `TablePartial`, el de la fuente con errores (`EDI-VERIFICACION-FALLIDA`) y el nombre repetido (mensaje genérico).
+
+**Verde.**
+
+- `go test ./internal/... ./services` y `go test -fuzz FuzzEditar -fuzztime 30s`: sin fallos.
+- `golangci-lint run ./...`, también con `--build-tags server`: 0 incidencias.
+- `wails3 task build:server` y Playwright con `dbml-columnas.spec.ts`, `edicion.spec.ts` y `dbml.spec.ts`: 16 de 16, con UI-TEST-089 nueva.
+- No se ejecutó `wails3 task verify`.
+
+**Decisiones para revisar.**
+
+- Se actualizan los extremos de `Ref` (cortas, largas, en línea y compuestas) y las entradas de `indexes` de las tablas que reciben la columna, también con esquema, alias, comillas y `TablePartial`.
+- Si cambia algo además de la definición, se muestran las diferencias antes de aplicar (CA-FUENTE-01). Sin menciones se aplica directamente, como antes.
+- Que una referencia de otra tabla siga apuntando a la columna no la cuenta como afectada. El aviso de RF-055f queda para las tablas cuyas columnas o índices cambian por un `TablePartial` compartido.
+- El renombrado de tabla en un solo documento y sin ambigüedades se aplica sin diálogo; el de columna con menciones sí lo muestra, porque cambia líneas ajenas a la seleccionada.
+- El nombre ya usado en cualquiera de las tablas que reciben la columna se rechaza con `EDI-NOMBRE-DUPLICADO`.
+
+**Límites.**
+
+- Las expresiones entre acentos graves (`indexes`, `check`, `default`) no se actualizan y @dbml/core no las valida: el renombrado se acepta y la expresión conserva el nombre anterior.
+- Una columna nombrada en `records` sigue sin poder renombrarse (`EDI-VERIFICACION-FALLIDA`); la fuente no cambia.
+- Solo se actualiza el documento que se edita, no otros documentos del proyecto.
+- El botón del diálogo cuenta documentos, no líneas («Aplicar 1 cambios»); es anterior a este cambio.
+- Sin recorrido con ventana nativa.

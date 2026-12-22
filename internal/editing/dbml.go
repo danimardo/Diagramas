@@ -70,6 +70,9 @@ func (e *EditorDBML) Proponer(ctx context.Context, f languages.Fuente, _ *diagra
 	if err != nil {
 		return CambiosDocumento{}, err
 	}
+	if columnaRepetida(m, ed) {
+		return CambiosDocumento{}, ambiguaDuplicado()
+	}
 	r, err := dbml.Editar(f.Texto, m, ed)
 	if err != nil {
 		return CambiosDocumento{}, traducirError(err)
@@ -97,6 +100,56 @@ func (e *EditorDBML) Proponer(ctx context.Context, f languages.Fuente, _ *diagra
 		}
 	}
 	return CambiosDocumento{Cambios: r.Cambios, Regeneracion: r.RequiereConfirmacion, TablasAfectadas: tablasAfectadas(m, m2, ed)}, nil
+}
+
+// columnaRepetida indica si el nombre nuevo de una columna ya lo usa otra en
+// alguna de las tablas que reciben la definición.
+func columnaRepetida(m *dbml.Modelo, ed dbml.Edicion) bool {
+	if ed.Operacion != dbml.OpRenombrarColumna || ed.Nombre == ed.Columna {
+		return false
+	}
+	reciben := tablasQueReciben(m, ed)
+	return slices.ContainsFunc(m.Tablas, func(t dbml.Tabla) bool { return reciben[t.ID] && tieneColumna(&t, ed.Nombre) })
+}
+
+func tablasQueReciben(m *dbml.Modelo, ed dbml.Edicion) map[diagrams.ID]bool {
+	if t, ok := m.Tabla(ed.Tabla); ok {
+		if i := slices.IndexFunc(t.Columnas, func(c dbml.Columna) bool { return c.Nombre == ed.Columna }); i >= 0 {
+			return m.TablasConColumna(&t.Columnas[i])
+		}
+	}
+	return nil
+}
+
+// relacionesConservadas exige que tras renombrar una columna cada relación
+// siga uniendo las mismas columnas, ya con el nombre nuevo.
+func relacionesConservadas(antes, despues *dbml.Modelo, ed dbml.Edicion) bool {
+	reciben := tablasQueReciben(antes, ed)
+	clave := func(r dbml.Relacion, renombrar bool) string {
+		partes := []string{r.Cardinalidad}
+		for _, x := range []dbml.Extremo{r.Origen, r.Destino} {
+			partes = append(partes, string(x.Tabla))
+			for _, c := range x.Columnas {
+				if renombrar && reciben[x.Tabla] && c == ed.Columna {
+					c = ed.Nombre
+				}
+				partes = append(partes, c)
+			}
+		}
+		return strings.Join(partes, "\x00")
+	}
+	quedan := map[string]int{}
+	for _, r := range despues.Relaciones {
+		quedan[clave(r, false)]++
+	}
+	for _, r := range antes.Relaciones {
+		k := clave(r, true)
+		if quedan[k] == 0 {
+			return false
+		}
+		quedan[k]--
+	}
+	return true
 }
 
 // sondaParcial es la tabla que se añade para contar las columnas de un parcial.
@@ -334,7 +387,7 @@ func comprobarDBML(antes, despues *dbml.Modelo, ed dbml.Edicion) bool {
 	}
 	switch ed.Operacion {
 	case dbml.OpRenombrarColumna:
-		return tieneColumna(td, ed.Nombre) && len(td.Columnas) == len(ta.Columnas)
+		return tieneColumna(td, ed.Nombre) && len(td.Columnas) == len(ta.Columnas) && relacionesConservadas(antes, despues, ed)
 	case dbml.OpCrearColumna:
 		return tieneColumna(td, ed.Nombre) && len(td.Columnas) == len(ta.Columnas)+1
 	case dbml.OpBorrarColumna:
@@ -586,6 +639,9 @@ func (e *EditorDBML) proponerParcial(ctx context.Context, f string, diags []diag
 		return CambiosDocumento{}, err
 	}
 	ed.FinDeLinea = dbml.FinDeLinea(f)
+	if columnaRepetida(m, ed) {
+		return CambiosDocumento{}, ambiguaDuplicado()
+	}
 	// Renombrar en una fuente que no se puede comprobar entera solo es seguro
 	// si nada fuera de la tabla puede nombrar el elemento.
 	if anterior := nombreAnterior(m, ed); anterior != "" && nombreFuera(f, bloque.ini, bloque.fin, anterior) {
