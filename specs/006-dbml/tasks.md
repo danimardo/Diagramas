@@ -105,7 +105,7 @@ Flujo: reproducir en rojo, corregir y repetir el caso. Evidencia en `ejecucion.m
 
 Numeración desde T030 para no chocar con las correcciones que se preparan en paralelo.
 
-- [ ] T030 [US1] Prueba en rojo (Vitest y Playwright) de RF-055g: selección, inspector de columna, vista estructurada y UI-TEST-085 a UI-TEST-088.
-- [ ] T031 [US1] RF-055g: selección de columnas en el lienzo y en la vista estructurada, sin mover ni estilar la columna (UI-DEC-022).
-- [ ] T032 [US1] RF-055g: operaciones de columna en el inspector (renombrar, tipo, nulabilidad, borrar), con textos en es, en, pt y fr.
-- [ ] T033 [US1] Extremo a extremo y accesibilidad de UI-TEST-085 a UI-TEST-088; evidencia en `ejecucion.md`.
+- [x] T030 [US1] Prueba en rojo (Vitest y Playwright) de RF-055g: selección, inspector de columna, vista estructurada y UI-TEST-085 a UI-TEST-088.
+- [x] T031 [US1] RF-055g: selección de columnas en el lienzo y en la vista estructurada, sin mover ni estilar la columna (UI-DEC-022).
+- [x] T032 [US1] RF-055g: operaciones de columna en el inspector (renombrar, tipo, nulabilidad, borrar), con textos en es, en, pt y fr.
+- [x] T033 [US1] Extremo a extremo y accesibilidad de UI-TEST-085 a UI-TEST-088; evidencia en `ejecucion.md`.
