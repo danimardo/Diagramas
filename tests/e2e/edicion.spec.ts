@@ -79,6 +79,9 @@ const panelInferior = (page: Page) => page.locator("[data-region='UI-REG-009']")
 
 async function abrirDeProyecto(page: Page, nombre: string, doc: string) {
   await page.getByRole("treeitem").filter({ has: page.getByText(nombre, { exact: true }) }).getByRole("button", { name: new RegExp(`^${doc}`) }).click();
+  // La apertura es asíncrona y el editor anterior sigue en pantalla hasta que
+  // Go responde: sin esta espera, lo que se escriba cae en el otro documento.
+  await expect(page.getByRole("textbox", { name: `Texto de ${doc}` })).toBeVisible();
 }
 
 test("UI-TEST-040 y escenario 1: editar en código y en lienzo, previsualizar, Escape y restaurar deja el estado abandonado como versión recuperable", async ({ page }) => {

@@ -84,6 +84,22 @@ const (
 	esperaRenombrar   = 300 * time.Millisecond
 )
 
+// RenombrarConReintento sustituye destino por origen y reintenta, con el tope
+// de T033, solo mientras el fallo sea transitorio (compartición, bloqueo o
+// acceso denegado). Devuelve el último error; el temporal es del llamador.
+func RenombrarConReintento(s Sistema, esperar func(time.Duration), origen, destino string) error {
+	var err error
+	for i := range intentosRenombrar {
+		if err = s.Renombrar(origen, destino); err == nil || !bloqueado(err) {
+			break
+		}
+		if i < intentosRenombrar-1 {
+			esperar(esperaRenombrar)
+		}
+	}
+	return err
+}
+
 func errorDeEscritura(err error) error {
 	switch {
 	case sinEspacio(err):
@@ -272,15 +288,7 @@ func (a *Almacen) escribir(ctx context.Context, d *documento, ruta string, esper
 			return conflicto(actual)
 		}
 	}
-	for i := range intentosRenombrar {
-		if err = a.op.Sistema.Renombrar(tmp, ruta); err == nil || !bloqueado(err) {
-			break
-		}
-		if i < intentosRenombrar-1 {
-			a.op.Esperar(esperaRenombrar)
-		}
-	}
-	if err != nil {
+	if err = RenombrarConReintento(a.op.Sistema, a.op.Esperar, tmp, ruta); err != nil {
 		// Se conservan el temporal y el original para recuperar (T033).
 		if bloqueado(err) {
 			return fallo(validation.Nuevo(CodigoSinPermiso, map[string]string{"motivo": "destino-bloqueado"}))
