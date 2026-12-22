@@ -63,3 +63,7 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 - **Búsqueda de BPMN en el arnés:** antes de las mejoras, `busqueda` fallaba por plazo (30 s) en BPMN con la GPU saturada; ahora responde en 226-245 ms. No se investigó otra causa.
 - **`Taskfile.yml`:** añadir `node --test motores/js/entradas/claves-dbml.test.mjs` a `verify:quick` (no es mi zona).
 - **Contrato/UI de 005:** documentar la vista panorámica en `ui-spec.md` de 005 (estado «panorámica» del lienzo).
+
+## Límite conocido aceptado (22-12-2026)
+
+- **Editor (RNF-071, ≤ 100 ms).** Con 1.000 tablas (texto de 342 KB), algunas pulsaciones tardan 250-450 ms. `AplicarCambios` tarda 14-22 ms; la causa del resto no está identificada y la medida no se ha hecho con el equipo en reposo y 4 núcleos. El promotor lo acepta como límite conocido en proyectos muy grandes. La cifra del requisito no cambia y en ese caso queda sin cumplir.
