@@ -10,6 +10,10 @@ Implementa `Motor` de [003](../../003-renderizado/contracts/escena.md) y `Lengua
 
 `editing.EditorDBML.Proponer` compara el modelo anterior y el propuesto. Si cambian las columnas de una tabla distinta de la editada, o desaparecen relaciones distintas de la borrada, devuelve sus nombres (`esquema.nombre` fuera de `public`) en `CambiosDocumento.TablasAfectadas`, en el orden de la fuente. La `PropuestaEdicionDTO` los publica en `tablasAfectadas[]` con `requiereRevision: true`. `Aplicar` exige `confirmarAfectadas: true` cuando la lista no está vacía; sin él devuelve `EDI-REQUIERE-CONFIRMACION`, no cambia la fuente y conserva la propuesta. Borrar la última columna de un `TablePartial` devuelve `EDI-NO-ADMITIDA` con motivo `parcial-sin-columnas`.
 
+### Borrados (RF-055g)
+
+Borrar una columna incluye en los cambios los índices que la nombran, y borrar una tabla, sus entradas de `TableGroup`. La pérdida de índices de otra tabla también cuenta para `tablasAfectadas[]`. Borrar la única columna de una tabla devuelve `EDI-NO-ADMITIDA` con motivo `tabla-sin-columnas`.
+
 ## ModeloService
 
 | Método | Entrada | Salida | Errores |

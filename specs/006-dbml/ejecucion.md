@@ -49,9 +49,32 @@ Aprobada por el promotor. Base `6f0cf89`, rama `defectos-edicion-dbml`, Windows 
 - La confirmación es un indicador (`confirmarAfectadas`) sobre una propuesta ligada a su revisión; Go no puede comprobar que la persona leyó el aviso.
 - D4 a D7 siguen sin corregir.
 
+## Corrección de D4 a D7 (22-12-2026)
+
+Aprobada por el promotor. Base `b3b4b49`, rama `dbml-menores`, Windows x64.
+
+**Rojo.** Con `matriz_defectos_test.go` y `dbml_menores_test.go` antes de tocar el código, `go test ./internal/languages/dbml ./internal/editing` falló en: ajustes y tipo de `int[]` (y `int[][]` rechazado como tipo); índice y entradas de grupo sin borrar; única columna sin rechazo (`nil` en `dbml.Editar`, `EDI-VERIFICACION-FALLIDA` en el servicio); `pk,` con coma suelta; y `y int` con final LF en una fuente CRLF.
+
+**Verde.** `go test ./internal/... ./services`: todo en verde salvo `connectors/sqlite` `TestTiempoAgotado`, ajeno al cambio, que pasó 3 de 3 al repetirlo aislado. `go test -fuzz FuzzEditar -fuzztime 30s` sin hallazgos; `golangci-lint run ./...` sin incidencias, también con `--build-tags server`; `npx vitest run src/features/edicion src/shared/i18n` 41 de 41; `npx eslint` de esas carpetas y `npx svelte-check --fail-on-warnings` sin incidencias. No se ejecutó `wails3 task verify`.
+
+**Decisiones.**
+
+- D4: `[]` o `[n]` pegados al tipo forman parte de él, también al cambiar el tipo. Separado por un espacio, @dbml/core lo lee como ajustes vacíos y así se sigue tratando.
+- D5: el índice que nombra la columna borrada se borra entero; quitar solo la columna endurecería una restricción compuesta. Los bloques `indexes` y los `TableGroup` vacíos compilan y se conservan.
+- D5: si la columna está en un `TablePartial`, el arrastre (índices y relaciones) alcanza a todas las tablas que la reciben, no a las que tienen una columna propia homónima. Las que pierden índices cuentan como afectadas (RF-055f).
+- D5: la única columna de una tabla se rechaza (`EDI-NO-ADMITIDA`, motivo `tabla-sin-columnas`), aunque venga de un parcial.
+- D6: una referencia contenida en una columna es en línea, aunque su `ref:` empiece línea. El bloque de ajustes se reescribe en una sola línea, como ya se decidió para la matriz.
+- D7: las inserciones usan el final de línea mayoritario de la fuente; la edición parcial (RF-052) toma el de la fuente entera.
+
+**Límites.**
+
+- El texto de `tabla-sin-columnas` en los cuatro idiomas es el único cambio de interfaz. No se ejecutó ningún recorrido de extremo a extremo.
+- Los bloques `records` no se han revisado: si nombran lo borrado, la verificación debería rechazar la propuesta (no comprobado).
+- Quitar una `ref:` de unos ajustes con comentarios puede llevarse el comentario contiguo (se ve en las diferencias) o rechazarse.
+
 ## Defectos hallados al reforzar las pruebas (22-12-2026)
 
-D1 a D3 están corregidos (sección anterior); D4 a D7 no. «Servicio» es `editing.EditorDBML.Proponer`, que vuelve a analizar la propuesta.
+D1 a D7 están corregidos (secciones anteriores). «Servicio» es `editing.EditorDBML.Proponer`, que vuelve a analizar la propuesta.
 
 | Id | Fuente y operación | Resultado |
 |---|---|---|

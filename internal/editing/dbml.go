@@ -165,8 +165,17 @@ func columnasSinPosicion(t *dbml.Tabla) []dbml.Columna {
 	return out
 }
 
+// indicesSinPosicion copia los índices sin sus rangos.
+func indicesSinPosicion(t *dbml.Tabla) []dbml.Indice {
+	out := slices.Clone(t.Indices)
+	for i := range out {
+		out[i].Rango = nil
+	}
+	return out
+}
+
 // tablasAfectadas devuelve las tablas distintas de la editada a las que la
-// propuesta cambia las columnas, y las que pierden una relación distinta de
+// propuesta cambia las columnas o los índices, y las que pierden una relación distinta de
 // la borrada: ocurre cuando la definición está en un TablePartial compartido.
 func tablasAfectadas(antes, despues *dbml.Modelo, ed dbml.Edicion) []string {
 	afectada := map[diagrams.ID]bool{}
@@ -175,7 +184,8 @@ func tablasAfectadas(antes, despues *dbml.Modelo, ed dbml.Edicion) []string {
 		if t.ID == ed.Tabla {
 			continue
 		}
-		if d, ok := despues.Tabla(t.ID); ok && !reflect.DeepEqual(columnasSinPosicion(t), columnasSinPosicion(d)) {
+		if d, ok := despues.Tabla(t.ID); ok && (!reflect.DeepEqual(columnasSinPosicion(t), columnasSinPosicion(d)) ||
+			!reflect.DeepEqual(indicesSinPosicion(t), indicesSinPosicion(d))) {
 			afectada[t.ID] = true
 		}
 	}
@@ -575,6 +585,7 @@ func (e *EditorDBML) proponerParcial(ctx context.Context, f string, diags []diag
 	if err != nil {
 		return CambiosDocumento{}, err
 	}
+	ed.FinDeLinea = dbml.FinDeLinea(f)
 	// Renombrar en una fuente que no se puede comprobar entera solo es seguro
 	// si nada fuera de la tabla puede nombrar el elemento.
 	if anterior := nombreAnterior(m, ed); anterior != "" && nombreFuera(f, bloque.ini, bloque.fin, anterior) {
