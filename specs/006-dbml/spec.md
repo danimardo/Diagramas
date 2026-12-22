@@ -64,6 +64,13 @@ Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-0
 - **RF-055f**. Antes de aplicar una edición gráfica que cambie también otras tablas porque la definición está en un `TablePartial` compartido (`~nombre`), avisar de qué otras tablas se verán afectadas y pedir confirmación. Vale para renombrar, retipar y borrar una columna, para cambiar su nulabilidad o su nota y para borrar una relación declarada en el parcial. La comprobación se hace en Go y ningún camino aplica la propuesta sin confirmación. Cancelar no cambia la fuente. Rechazar, con explicación, el borrado de la última columna de un `TablePartial`.
 - **CA-055f · EV-055f**. Con `TablePartial t` usado en las tablas `a` y `b`, renombrar, retipar o borrar una columna de `t` desde `a`: antes de aplicar se nombra `b` y se pide confirmación. Cancelar deja la fuente byte a byte igual; confirmar cambia el parcial. Aplicar sin confirmación se rechaza sin cambios. Si `b` define su propia columna con ese nombre, no se avisa de `b`. Borrar la única columna de `t` se rechaza.
 
+### Borrados que arrastran otros elementos
+
+Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-006-2 (RF-116 de 010).
+
+- **RF-055g**. Al borrar una columna, borrar también, enteros, los índices que la nombran. Al borrar una tabla, quitar sus entradas de los `TableGroup`, que se conservan aunque queden vacíos. Todo ello se muestra en las diferencias antes de aplicar. Rechazar, con explicación, el borrado de la única columna de una tabla.
+- **CA-055g · EV-055g**. Borrar una columna de un índice compuesto y una tabla incluida en un grupo: las diferencias muestran el índice o la entrada que desaparece y, al aceptar, la fuente compila. Borrar la única columna de una tabla se rechaza con su motivo y la fuente no cambia.
+
 ### Decisiones de preparación aplicables
 
 | Decisión | Aplicación en 006 |

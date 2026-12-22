@@ -109,6 +109,18 @@ type Edicion struct {
 	Origen       Extremo
 	Destino      Extremo
 	Cardinalidad string
+	// FinDeLinea de las inserciones; vacío, el de la fuente. Lo indica quien
+	// edita un fragmento de una fuente mayor.
+	FinDeLinea string
+}
+
+// FinDeLinea devuelve «\r\n» si la mayoría de las líneas de s acaban así y
+// «\n» en otro caso.
+func FinDeLinea(s string) string {
+	if crlf := strings.Count(s, "\r\n"); crlf > strings.Count(s, "\n")-crlf {
+		return "\r\n"
+	}
+	return "\n"
 }
 
 // Resultado de una edición: los cambios no se solapan.
@@ -127,10 +139,10 @@ func noValida(campo string) error {
 
 var (
 	reIdentSimple = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	reTipoDato    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*(\(\s*[0-9]+(\s*,\s*[0-9]+)*\s*\))?(\[\])?$`)
+	reTipoDato    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*(\(\s*[0-9]+(\s*,\s*[0-9]+)*\s*\))?(\[[0-9]*\])*$`)
 	identPat      = `(?:"(?:[^"\\]|\\.)*"|[\p{L}\p{N}_]+)`
 	reCabecera    = regexp.MustCompile(`^(?i:table)\s+(` + identPat + `)(?:\s*\.\s*(` + identPat + `))?`)
-	reColumna     = regexp.MustCompile(`^(` + identPat + `)\s+((?:"(?:[^"\\]|\\.)*"|[^\s\[("])+(?:\s*\([^)]*\))?)`)
+	reColumna     = regexp.MustCompile(`^(` + identPat + `)\s+((?:"(?:[^"\\]|\\.)*"|[^\s\[("])+(?:\s*\([^)]*\))?(?:\[[0-9]*\])*)`)
 	reRefLinea    = regexp.MustCompile(`^(?i:ref)\b`)
 )
 
@@ -513,26 +525,27 @@ func (e *editor) crearTabla(op Edicion) []Cambio {
 		e.fallo("tabla")
 		return nil
 	}
+	nl := finDeLinea(e.f, op)
 	var b strings.Builder
 	if e.f != "" && !strings.HasSuffix(e.f, "\n") {
-		b.WriteString("\n")
+		b.WriteString(nl)
 	}
 	if e.f != "" {
-		b.WriteString("\n")
+		b.WriteString(nl)
 	}
 	b.WriteString("Table ")
 	if op.Esquema != "" && op.Esquema != esquemaPorDefecto {
 		b.WriteString(identificador(op.Esquema) + ".")
 	}
-	b.WriteString(identificador(op.Nombre) + " {\n")
+	b.WriteString(identificador(op.Nombre) + " {" + nl)
 	for _, c := range op.Columnas {
 		if !columnaNuevaValida(c) {
 			e.fallo("columnas")
 			return nil
 		}
-		b.WriteString("  " + lineaColumna(c) + "\n")
+		b.WriteString("  " + lineaColumna(c) + nl)
 	}
-	b.WriteString("}\n")
+	b.WriteString("}" + nl)
 	return []Cambio{e.cambio(len(e.f), len(e.f), b.String())}
 }
 
@@ -563,14 +576,15 @@ func (e *editor) crearColumna(op Edicion) []Cambio {
 			sangria = e.f[a:ci]
 		}
 	}
+	nl := finDeLinea(e.f, op)
 	a := cierre
 	for a > i && (e.f[a-1] == ' ' || e.f[a-1] == '\t') {
 		a--
 	}
 	if e.f[a-1] == '\n' {
-		return []Cambio{e.cambio(a, a, sangria+lineaColumna(c)+"\n")}
+		return []Cambio{e.cambio(a, a, sangria+lineaColumna(c)+nl)}
 	}
-	return []Cambio{e.cambio(cierre, cierre, "\n"+sangria+lineaColumna(c)+"\n")}
+	return []Cambio{e.cambio(cierre, cierre, nl+sangria+lineaColumna(c)+nl)}
 }
 
 func (e *editor) referencia(x Extremo) string {
@@ -606,18 +620,21 @@ func (e *editor) crearRelacion(op Edicion) []Cambio {
 	if e.err != nil {
 		return nil
 	}
+	nl := finDeLinea(e.f, op)
 	prefijo := ""
 	if e.f != "" && !strings.HasSuffix(e.f, "\n") {
-		prefijo = "\n"
+		prefijo = nl
 	}
-	return []Cambio{e.cambio(len(e.f), len(e.f), prefijo+"Ref: "+o+" "+signo+" "+d+"\n")}
+	return []Cambio{e.cambio(len(e.f), len(e.f), prefijo+"Ref: "+o+" "+signo+" "+d+nl)}
 }
 
-// borrar elimina el objeto y, para que la fuente siga compilando, las
-// relaciones que lo nombran: las Ref de línea propia se borran enteras y las
-// referencias en línea se quitan de los ajustes de su columna.
+// borrar elimina el objeto y, para que la fuente siga compilando, lo que lo
+// nombra: las relaciones (las Ref de línea propia se borran enteras y las
+// referencias en línea se quitan de los ajustes de su columna), los índices de
+// una columna y las entradas de grupo de una tabla (RF-055g).
 func (e *editor) borrar(op Edicion) []Cambio {
 	var bloque [2]int
+	var arrastre [][2]int // índices y entradas de grupo
 	afecta := func(Relacion) bool { return false }
 	switch op.Operacion {
 	case OpBorrarTabla:
@@ -626,6 +643,7 @@ func (e *editor) borrar(op Edicion) []Cambio {
 			return nil
 		}
 		bloque[0], bloque[1] = e.lineaCompleta(e.bytes(t.Rango))
+		arrastre = e.entradasDeGrupo(t)
 		afecta = func(r Relacion) bool { return r.Origen.Tabla == t.ID || r.Destino.Tabla == t.ID }
 	case OpBorrarColumna:
 		t := e.tabla(op.Tabla)
@@ -636,8 +654,15 @@ func (e *editor) borrar(op Edicion) []Cambio {
 		if e.err != nil {
 			return nil
 		}
+		if len(t.Columnas) == 1 {
+			// DBML no admite una tabla sin columnas.
+			e.err = validation.Nuevo(CodigoEdicionNoAdmitida, map[string]string{"motivo": "tabla-sin-columnas"})
+			return nil
+		}
 		bloque[0], bloque[1] = e.lineaCompleta(e.bytes(c.Rango))
-		usa := func(x Extremo) bool { return x.Tabla == t.ID && slices.Contains(x.Columnas, c.Nombre) }
+		reciben := e.tablasConColumna(c)
+		arrastre = e.indicesCon(reciben, c.Nombre)
+		usa := func(x Extremo) bool { return reciben[x.Tabla] && slices.Contains(x.Columnas, c.Nombre) }
 		afecta = func(r Relacion) bool { return usa(r.Origen) || usa(r.Destino) }
 	case OpBorrarRelacion:
 		i := slices.IndexFunc(e.m.Relaciones, func(r Relacion) bool { return r.ID == op.Relacion })
@@ -652,6 +677,13 @@ func (e *editor) borrar(op Edicion) []Cambio {
 	if bloque[0] >= 0 {
 		cambios = append(cambios, e.cambio(bloque[0], bloque[1], ""))
 	}
+	for _, x := range arrastre {
+		if x[0] >= bloque[0] && x[1] <= bloque[1] {
+			continue // se va con el bloque
+		}
+		a, b := e.entrada(x[0], x[1])
+		cambios = append(cambios, e.cambio(a, b, ""))
+	}
 	enLinea := map[diagrams.ID][][2]int{} // columna → rangos en bytes de las referencias que se quitan
 	columnas := map[diagrams.ID]*Columna{}
 	for _, r := range e.m.Relaciones {
@@ -662,15 +694,17 @@ func (e *editor) borrar(op Edicion) []Cambio {
 		if bloque[0] >= 0 && i >= bloque[0] && j <= bloque[1] {
 			continue // se va con el bloque
 		}
-		if reRefLinea.MatchString(e.f[i:j]) && e.inicioDeLinea(i) {
+		// Dentro de una columna es una referencia en línea, aunque su «ref:»
+		// empiece una línea de unos ajustes repartidos en varias.
+		c := e.columnaQueContiene(i, j)
+		if c == nil {
+			if !reRefLinea.MatchString(e.f[i:j]) {
+				e.fallo("relacion")
+				return nil
+			}
 			a, b := e.lineaCompleta(i, j)
 			cambios = append(cambios, e.cambio(a, b, ""))
 			continue
-		}
-		c := e.columnaQueContiene(i, j)
-		if c == nil {
-			e.fallo("relacion")
-			return nil
 		}
 		columnas[c.ID] = c
 		enLinea[c.ID] = append(enLinea[c.ID], [2]int{i, j})
@@ -688,21 +722,6 @@ func (e *editor) borrar(op Edicion) []Cambio {
 	}
 	slices.SortFunc(cambios, func(a, b Cambio) int { return a.Desde - b.Desde })
 	return cambios
-}
-
-// inicioDeLinea indica si antes de i en su línea solo hay espacios: una Ref
-// de línea propia, no una referencia en línea dentro de unos ajustes.
-func (e *editor) inicioDeLinea(i int) bool {
-	for a := i; a > 0; a-- {
-		switch e.f[a-1] {
-		case '\n':
-			return true
-		case ' ', '\t':
-		default:
-			return false
-		}
-	}
-	return true
 }
 
 func (e *editor) columnaQueContiene(i, j int) *Columna {
