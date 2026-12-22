@@ -27,6 +27,7 @@ type Editor interface {
 - **Revisión previa.** Las demás pasan por UI-SCR-008.
 - **Deshacer conjunto.** Decisión del promotor del 21-12-2026 (T010). `DeshacerOperacion` revierte la operación en todos sus documentos, también si se aplicó en varios grupos, o en ninguno. Si un documento cambió después, informa de cuál y no toca nada.
 - **Ámbito `proyecto`.** Carga en memoria los documentos del proyecto que no estaban abiertos. Los que no se pueden leer salen en `noLeidos[{documentoId, motivo}]` y la propuesta pasa por revisión.
+- **Tablas afectadas (RF-055f de [006](../../006-dbml/spec.md), 22-12-2026).** `PropuestaEdicionDTO` incluye `tablasAfectadas[]`; si no está vacía, `Aplicar` exige `confirmarAfectadas: true` en su entrada y sin él devuelve `EDI-REQUIERE-CONFIRMACION` sin cambios.
 - **Punto recuperable.** Aplicar un renombrado crea antes un punto `previo-a-operacion` en cada documento (RF-049).
 - **Caducidad.** Una propuesta caduca si cambia la revisión de alguno de sus documentos.
 
