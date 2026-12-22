@@ -222,7 +222,7 @@ describe("DialogoDiferencias", () => {
   });
 });
 
-// 006 RF-055g · Columnas DBML en la sección «Edición».
+// 006 RF-055h · Columnas DBML en la sección «Edición».
 const COLUMNAS_DBML = [
   { lenguaje: "dbml", operacion: "mover", estado: "admitida" },
   { lenguaje: "dbml", operacion: "estilo", estado: "admitida" },
@@ -245,7 +245,7 @@ function montarColumna(opts: { soloLectura?: boolean; pk?: boolean; nulable?: bo
   return { p, estado, id };
 }
 
-describe("InspectorEdicion · columnas (RF-055g)", () => {
+describe("InspectorEdicion · columnas (RF-055h)", () => {
   it("nombra la columna y no ofrece mover ni estilo", async () => {
     montarColumna();
     expect(await screen.findByRole("button", { name: "Borrar columna" })).toBeEnabled();

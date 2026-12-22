@@ -57,7 +57,7 @@ for (const tema of ["claro", "oscuro"] as const) {
       await revisar(page, "documento");
       await page.locator(".svelte-flow__node").first().click();
       await revisar(page, "documento con selección");
-      // 006 RF-055g: la columna seleccionada, su inspector y la vista estructurada.
+      // 006 RF-055h: la columna seleccionada, su inspector y la vista estructurada.
       await page.locator(".svelte-flow__node .nodo__cab").first().click();
       await page.locator(".svelte-flow__node [data-columna]").first().click();
       await expect(page.getByRole("textbox", { name: "Tipo de dato" })).toBeVisible();

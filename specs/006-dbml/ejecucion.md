@@ -65,7 +65,7 @@ D1 a D3 están corregidos (sección anterior); D4 a D7 no. «Servicio» es `edit
 
 `wails3 task verify` sobre f5e8295 en copia limpia (22-12-2026): rc=0; Vitest 465/465, e2e 98/98, aislado 29/29, accesibilidad 18/18.
 
-## RF-055g · Selección y edición de columnas desde la interfaz (22-12-2026, T030 a T033)
+## RF-055h · Selección y edición de columnas desde la interfaz (22-12-2026, T030 a T033)
 
 Base `b3b4b49`, rama `dbml-columnas`, Windows x64. Sin cambios en Go ni en los bindings.
 

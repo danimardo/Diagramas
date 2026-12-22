@@ -83,7 +83,7 @@ export function construirArbol(escena: EscenaDTO, modo: ModoEstructura): NodoArb
   return modo === "jerarquia" ? construirJerarquia(escena) : construirLista(escena);
 }
 
-/** En DBML cada tabla contiene sus relaciones y después sus columnas, en el orden de la fuente (006 RF-055g). */
+/** En DBML cada tabla contiene sus relaciones y después sus columnas, en el orden de la fuente (006 RF-055h). */
 function construirLista(escena: EscenaDTO): NodoArbol[] {
   const columnas = new Map<string, NodoArbol[]>();
   for (const e of escena.elementos) {

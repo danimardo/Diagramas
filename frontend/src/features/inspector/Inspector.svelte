@@ -27,7 +27,7 @@
 
   const ids = $derived(estado.seleccion.ids.slice(0, MAX));
   const revision = $derived(estado.revisionVisual);
-  // Una columna se dibuja con el estilo de su tabla (006 RF-055g).
+  // Una columna se dibuja con el estilo de su tabla (006 RF-055h).
   const soloColumnas = $derived(ids.length > 0 && ids.every((id) => escena?.elementos.find((e) => e.id === id)?.tipo === "columna"));
 
   $effect(() => {

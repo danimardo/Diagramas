@@ -224,7 +224,7 @@
     else seleccion.fijar([id]);
   }
   const suma = (e: MouseEvent | TouchEvent) => "ctrlKey" in e && (e.ctrlKey || e.shiftKey);
-  // 006 RF-055g · La primera pulsación selecciona la tabla, como siempre; con ella (o una de
+  // 006 RF-055h · La primera pulsación selecciona la tabla, como siempre; con ella (o una de
   // sus columnas) ya seleccionada, pulsar una fila selecciona esa columna.
   function filaPulsada(nodo: string, objetivo: EventTarget | null): string | undefined {
     const dentro = seleccion.tiene(nodo) || (estructura.hijos.get(nodo)?.some((h) => seleccion.tiene(h.id)) ?? false);

@@ -10,7 +10,7 @@ Implementa `Motor` de [003](../../003-renderizado/contracts/escena.md) y `Lengua
 
 `editing.EditorDBML.Proponer` compara el modelo anterior y el propuesto. Si cambian las columnas de una tabla distinta de la editada, o desaparecen relaciones distintas de la borrada, devuelve sus nombres (`esquema.nombre` fuera de `public`) en `CambiosDocumento.TablasAfectadas`, en el orden de la fuente. La `PropuestaEdicionDTO` los publica en `tablasAfectadas[]` con `requiereRevision: true`. `Aplicar` exige `confirmarAfectadas: true` cuando la lista no está vacía; sin él devuelve `EDI-REQUIERE-CONFIRMACION`, no cambia la fuente y conserva la propuesta. Borrar la última columna de un `TablePartial` devuelve `EDI-NO-ADMITIDA` con motivo `parcial-sin-columnas`.
 
-### Operaciones sobre columnas desde la interfaz (RF-055g)
+### Operaciones sobre columnas desde la interfaz (RF-055h)
 
 La interfaz usa `EdicionService.Proponer` con `elementoId` de la columna de la escena y `tipo`: `renombrar-columna` (`parametros.nombre`), `cambiar-tipo` (`parametros.tipo`), `cambiar-nulabilidad` (`parametros.nulable`, `"true"` o `"false"`) o `borrar-columna`. El tipo y la nulabilidad vigentes se leen de `ModeloService.DetalleTablas`. No hay métodos ni DTO nuevos.
 

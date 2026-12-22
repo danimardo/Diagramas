@@ -1,4 +1,4 @@
-// 006 · UI-TEST-085 a UI-TEST-088 (RF-055g, UI-DEC-022) contra la server build
+// 006 · UI-TEST-085 a UI-TEST-088 (RF-055h, UI-DEC-022) contra la server build
 // con el Go real: seleccionar columnas y editarlas desde la pantalla.
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";

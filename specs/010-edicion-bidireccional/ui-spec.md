@@ -37,7 +37,7 @@ Esquemas: [historial](design/wireframes/historial.md) y [renombrado](design/wire
 - **T3.** Lo que la matriz de RF-116 admite se aplica al momento y la fuente se actualiza con la edición mínima. Lo que no admite aparece deshabilitado con su motivo en la información emergente y en el inspector. Con la escena obsoleta, los cambios gráficos no vinculables se deshabilitan con «La vista está obsoleta: corrige la fuente» y la edición textual sigue disponible (RF-ACL-075).
 - **Grupos de cambios.** Si una operación afecta a varios elementos o documentos, UI-SCR-008 muestra los grupos con su estado: aplicable, bloqueado con motivo o independiente. Solo se aplican los seguros con confirmación; un grupo que falla se revierte y se informa (RF-089).
 
-Las columnas DBML son seleccionables y usan esta misma sección «Edición» (RF-055g y UI-DEC-022 de [006](../006-dbml/ui-spec.md)).
+Las columnas DBML son seleccionables y usan esta misma sección «Edición» (RF-055h y UI-DEC-022 de [006](../006-dbml/ui-spec.md)).
 
 ## Componentes
 

@@ -272,7 +272,7 @@ describe("Estructura de BPMN (árbol jerárquico, 008)", () => {
   });
 });
 
-describe("Estructura · columnas DBML (RF-055g)", () => {
+describe("Estructura · columnas DBML (RF-055h)", () => {
   it("cada tabla contiene sus relaciones y después sus columnas, seleccionables con teclado", async () => {
     const sel = new Seleccion();
     render(Proveedor, { props: { componente: Estructura, props: { escena, seleccion: sel, lenguaje: "dbml" } } });

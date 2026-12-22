@@ -17,7 +17,7 @@ export interface Descripcion {
   subtitulo?: string;
   /** Líneas de detalle (por ejemplo, los campos de una tabla). */
   lineas?: readonly string[];
-  /** Elemento de cada línea, en el mismo orden, si la línea se puede seleccionar (006 RF-055g). */
+  /** Elemento de cada línea, en el mismo orden, si la línea se puede seleccionar (006 RF-055h). */
   ids?: readonly string[];
 }
 

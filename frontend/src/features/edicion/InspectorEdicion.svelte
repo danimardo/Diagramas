@@ -33,7 +33,7 @@
   const ids = $derived(estadoLienzo.seleccion.ids);
   const elemento = $derived(ids.length === 1 ? escena.elementos.find((e) => e.id === ids[0]) : undefined);
 
-  // Una columna se nombra con su tabla (006 RF-055g).
+  // Una columna se nombra con su tabla (006 RF-055h).
   const esColumna = $derived(elemento?.tipo === "columna");
   const nombreElemento = $derived.by(() => {
     if (!elemento) return "";
