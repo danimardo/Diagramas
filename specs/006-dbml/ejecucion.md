@@ -150,3 +150,5 @@ Defecto anotado en los límites de RF-055h. Base `1dcc9fa`, rama `dbml-renombrar
 - Solo se actualiza el documento que se edita, no otros documentos del proyecto.
 - El botón del diálogo cuenta documentos, no líneas («Aplicar 1 cambios»); es anterior a este cambio.
 - Sin recorrido con ventana nativa.
+
+`wails3 task verify` sobre ba6b62d en copia limpia (22-12-2026), con todo integrado: rc=0; Vitest 482/482, e2e 105/105, aislado 29/29, accesibilidad 18/18.
