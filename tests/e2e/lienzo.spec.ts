@@ -347,3 +347,44 @@ test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, desha
   await expect(page.locator(".svelte-flow__node")).toHaveCount(4, { timeout: 15_000 });
   await expect.poll(posicion).toBe(movida);
 });
+
+test("RF-107: una recarga del complemento que llega tarde no deshace en pantalla un movimiento ya guardado", async ({ page }) => {
+  const p = await abrirLienzo(page, "RecargaTardia", (doc) => {
+    writeFileSync(doc, CUATRO);
+    writeFileSync(`${doc}.diagramas.json`, JSON.stringify({ formato: 1, posiciones: { ...SOLAPADAS.posiciones, "tabla:public.lineas": { x: 0, y: 400 } } }));
+  });
+  const posicion = () => nodo(page, "lineas").evaluate((n) => (n as HTMLElement).style.transform);
+  await expect.poll(posicion).toBe("translate(0px, 400px)");
+
+  // Se retienen las respuestas de ComplementoService.Obtener (con lo que Go tenía al pedirlas).
+  const OBTENER = '"methodID":1201593746';
+  let retener = true;
+  let soltar = () => {};
+  const puerta = new Promise<void>((s) => (soltar = s));
+  const retenidas: Promise<void>[] = [];
+  await page.route("**/wails/runtime*", async (ruta) => {
+    if (!retener || !(ruta.request().postData() ?? "").replace(/\s/g, "").includes(OBTENER)) return ruta.continue();
+    const respuesta = await ruta.fetch();
+    const entregada = puerta.then(() => ruta.fulfill({ response: respuesta }));
+    retenidas.push(entregada);
+    await entregada;
+  });
+
+  // Una escena nueva (cambio en el texto) recarga el complemento.
+  await editor(page).locator(".cm-line").first().click();
+  await page.keyboard.press("Home");
+  await page.keyboard.type("Table extra {\n  id int\n}\n");
+  await expect(nodo(page, "extra")).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => retenidas.length).toBeGreaterThan(0);
+  retener = false;
+
+  await nodo(page, "lineas").click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect.poll(() => (JSON.parse(readFileSync(`${p.documento}.diagramas.json`, "utf8")) as typeof SOLAPADAS).posiciones["tabla:public.lineas"].y).toBe(480);
+  await expect.poll(posicion).toBe("translate(0px, 480px)");
+
+  soltar();
+  await Promise.all(retenidas);
+  await page.evaluate(() => new Promise((s) => requestAnimationFrame(() => requestAnimationFrame(s))));
+  expect(await posicion()).toBe("translate(0px, 480px)");
+});
