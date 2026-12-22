@@ -109,3 +109,9 @@ Numeración desde T030 para no chocar con las correcciones que se preparan en pa
 - [x] T031 [US1] RF-055h: selección de columnas en el lienzo y en la vista estructurada, sin mover ni estilar la columna (UI-DEC-022).
 - [x] T032 [US1] RF-055h: operaciones de columna en el inspector (renombrar, tipo, nulabilidad, borrar), con textos en es, en, pt y fr.
 - [x] T033 [US1] Extremo a extremo y accesibilidad de UI-TEST-085 a UI-TEST-088; evidencia en `ejecucion.md`.
+
+## Renombrados y diálogo de diferencias (promotor, 22-12-2026)
+
+- [x] T034 [US1] RF-055i: avisar de las expresiones que usan la columna renombrada y exigir confirmación (`internal/editing`, `services/edicion.go`, diálogo), con UI-TEST-090.
+- [x] T035 [US1] El botón del diálogo de diferencias cuenta los cambios listados y concuerda en número (UI-TEST-091).
+- [x] T036 [US1] Renombrar una tabla incluida en un `TableGroup` actualiza las entradas del grupo (RF-049).
