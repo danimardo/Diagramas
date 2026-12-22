@@ -190,6 +190,7 @@ export type {
     ExportarDDLDTO,
     ExportarDTO,
     ExportarDrawioDTO,
+    ExpresionAfectadaDTO,
     ExtremoCorrDTO,
     ExtremoDTO,
     FiltroActividadDTO,

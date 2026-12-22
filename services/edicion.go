@@ -68,7 +68,8 @@ type AplicarEdicionDTO struct {
 	PropuestaID string   `json:"propuestaId"`
 	Ocurrencias []int    `json:"ocurrencias,omitempty"`
 	Grupos      []string `json:"grupos,omitempty"`
-	// ConfirmarAfectadas confirma las tablasAfectadas de la propuesta.
+	// ConfirmarAfectadas confirma las tablasAfectadas y las
+	// expresionesAfectadas de la propuesta.
 	ConfirmarAfectadas bool `json:"confirmarAfectadas,omitempty"`
 }
 
@@ -146,6 +147,15 @@ type PropuestaEdicionDTO struct {
 	RequiereRevision bool                   `json:"requiereRevision"`
 	// TablasAfectadas: otras tablas que el cambio modifica (RF-055f de 006).
 	TablasAfectadas []string `json:"tablasAfectadas"`
+	// ExpresionesAfectadas: expresiones que siguen usando el nombre anterior
+	// de una columna y no se reescriben (RF-055i de 006).
+	ExpresionesAfectadas []ExpresionAfectadaDTO `json:"expresionesAfectadas"`
+}
+
+// ExpresionAfectadaDTO es una expresión y la tabla o parcial donde está.
+type ExpresionAfectadaDTO struct {
+	Origen    string `json:"origen"`
+	Expresion string `json:"expresion"`
 }
 
 // ResultadoGrupoDTO informa de un grupo aplicado, omitido, fallido o revertido.
@@ -349,6 +359,10 @@ func propuestaDTO(p editing.Propuesta) PropuestaEdicionDTO {
 		TablasAfectadas: append([]string{}, p.TablasAfectadas...),
 		Documentos:      make([]CambiosPropuestosDTO, 0, len(p.Documentos)), Ocurrencias: make([]OcurrenciaDTO, 0, len(p.Ocurrencias)),
 		Grupos: make([]GrupoCambiosDTO, 0, len(p.Grupos)), NoLeidos: make([]NoLeidoDTO, 0, len(p.NoLeidos))}
+	out.ExpresionesAfectadas = make([]ExpresionAfectadaDTO, 0, len(p.ExpresionesAfectadas))
+	for _, x := range p.ExpresionesAfectadas {
+		out.ExpresionesAfectadas = append(out.ExpresionesAfectadas, ExpresionAfectadaDTO{Origen: x.Origen, Expresion: x.Expresion})
+	}
 	for _, x := range p.NoLeidos {
 		out.NoLeidos = append(out.NoLeidos, NoLeidoDTO{DocumentoID: x.DocumentoID, Motivo: x.Motivo})
 	}
