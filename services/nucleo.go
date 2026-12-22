@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -344,24 +345,45 @@ func (n *Nucleo) proyectoDe(docID string) *proyectoAbierto {
 	return n.proyectos[n.docProyecto[docID]]
 }
 
+// proyectoConDocumento devuelve el proyecto abierto que declara el documento,
+// esté o no abierto el documento (vistas guardadas desde el explorador).
+func (n *Nucleo) proyectoConDocumento(docID string) *proyectoAbierto {
+	if p := n.proyectoDe(docID); p != nil {
+		return p
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, p := range n.proyectos {
+		if slices.ContainsFunc(p.m.Documentos, func(d projects.Documento) bool { return d.ID == docID }) {
+			return p
+		}
+	}
+	return nil
+}
+
 // restringir aplica el modo de solo lectura de un documento de proyecto:
 // formato posterior o proyecto sin escritura concedida (RF-022, RF-080).
 func (n *Nucleo) restringir(ctx context.Context, p *proyectoAbierto, docID string) {
-	motivo := ""
+	motivo := n.motivoRestriccion(ctx, p)
+	_ = n.docs.FijarSoloLectura(docID, motivo != "", motivo) // el documento está abierto
+}
+
+// motivoRestriccion dice por qué no se puede escribir en el proyecto, o "".
+func (n *Nucleo) motivoRestriccion(ctx context.Context, p *proyectoAbierto) string {
 	n.mu.Lock()
 	recuperando := n.enRecuperacion[p.id]
 	n.mu.Unlock()
 	switch {
 	case recuperando:
-		motivo = "recuperacion"
+		return "recuperacion"
 	case p.copia:
-		motivo = "copia-duplicada"
+		return "copia-duplicada"
 	case p.soloLectura:
-		motivo = "formato-posterior"
+		return "formato-posterior"
 	case !n.confianza.Permite(ctx, p.id, trust.RecursoProyecto, trust.Escritura):
-		motivo = "proyecto-ajeno"
+		return "proyecto-ajeno"
 	}
-	_ = n.docs.FijarSoloLectura(docID, motivo != "", motivo) // el documento está abierto
+	return ""
 }
 
 // preparar crea el planificador y el estado de partida del deshacer.

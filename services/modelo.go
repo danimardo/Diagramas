@@ -116,6 +116,8 @@ type ModeloService struct {
 	// lo desconocido que hay que devolver al escribir); su presencia indica
 	// que el documento ya se cargó.
 	archivos map[string]*models.Relaciones
+	// vistasMu serializa las escrituras de vistas guardadas (014 RF-061c).
+	vistasMu sync.Mutex
 }
 
 // NuevoModelo crea el servicio.

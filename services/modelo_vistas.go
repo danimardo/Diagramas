@@ -339,6 +339,8 @@ func (s *ModeloService) GuardarVista(x VistaGuardadaDTO) (VistaGuardadaIDDTO, er
 	if err != nil {
 		return VistaGuardadaIDDTO{}, err
 	}
+	s.vistasMu.Lock()
+	defer s.vistasMu.Unlock()
 	id := ids.Nuevo()
 	datos, err := aVista(x, id).Serializar()
 	if err != nil {
@@ -382,7 +384,7 @@ func (s *ModeloService) GuardarVista(x VistaGuardadaDTO) (VistaGuardadaIDDTO, er
 
 // leerVista busca la vista en el manifiesto del documento y la lee.
 func (s *ModeloService) leerVista(documentoID, vistaID string) (*proyectoAbierto, *models.VistaGuardada, string, error) {
-	p := s.n.proyectoDe(documentoID)
+	p := s.n.proyectoConDocumento(documentoID)
 	if p == nil {
 		return nil, nil, "", validation.Nuevo(CodigoVistaSinProyecto, nil)
 	}
@@ -533,7 +535,7 @@ type VistaNombreDTO struct {
 // documento, así que sirve para uno sin abrir. Las ilegibles no se listan ni se tocan.
 func (s *ModeloService) VistasGuardadas(x DocumentoVistasDTO) ([]VistaNombreDTO, error) {
 	out := []VistaNombreDTO{}
-	p := s.n.proyectoDe(x.DocumentoID)
+	p := s.n.proyectoConDocumento(x.DocumentoID)
 	if p == nil {
 		return out, nil
 	}
@@ -600,6 +602,8 @@ func (s *ModeloService) AceptarDiferenciasVista(x VistaRefDTO) (VistaGuardadaDTO
 	if err != nil {
 		return VistaGuardadaDTO{}, err
 	}
+	s.vistasMu.Lock()
+	defer s.vistasMu.Unlock()
 	_, v, abs, err := s.leerVista(x.DocumentoID, x.VistaID)
 	if err != nil {
 		return VistaGuardadaDTO{}, err

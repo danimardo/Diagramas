@@ -2476,6 +2476,15 @@ export interface RenombrarDTO {
 }
 
 /**
+ * RenombrarVistaDTO es el nombre nuevo de una vista.
+ */
+export interface RenombrarVistaDTO {
+    "documentoId": string;
+    "vistaId": string;
+    "nombre": string;
+}
+
+/**
  * ResolverAvisoDTO cierra un aviso con su motivo.
  */
 export interface ResolverAvisoDTO {
@@ -2870,6 +2879,15 @@ export interface VincularDTO {
      */
     "modo": string;
     "origenes"?: string[] | null;
+}
+
+/**
+ * VistaExploradorDTO identifica una vista sin exigir la revisión del
+ * documento, que puede estar sin abrir.
+ */
+export interface VistaExploradorDTO {
+    "documentoId": string;
+    "vistaId": string;
 }
 
 /**
