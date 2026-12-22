@@ -61,10 +61,39 @@ func nombreDe(s string) string {
 	return s
 }
 
+// entradaGrupo es una entrada de un TableGroup en bytes: entera y el token
+// con el nombre de la tabla, que no existe si la entrada usa su alias.
+type entradaGrupo struct {
+	entera, nombre [2]int
+	porAlias       bool
+}
+
+// NombresEnGrupos localiza en bytes los tokens de los TableGroup que escriben
+// el nombre de la tabla: los que un renombrado debe actualizar (RF-049). Las
+// entradas con alias no cambian.
+func NombresEnGrupos(fuente string, m *Modelo, t *Tabla) [][2]int {
+	e := &editor{f: fuente, m: m}
+	var out [][2]int
+	for _, x := range e.gruposCon(t) {
+		if !x.porAlias {
+			out = append(out, x.nombre)
+		}
+	}
+	return out
+}
+
 // entradasDeGrupo localiza en bytes las entradas que nombran la tabla, por su
 // nombre o su alias. Los grupos se conservan aunque queden vacíos.
 func (e *editor) entradasDeGrupo(t *Tabla) [][2]int {
 	var out [][2]int
+	for _, x := range e.gruposCon(t) {
+		out = append(out, x.entera)
+	}
+	return out
+}
+
+func (e *editor) gruposCon(t *Tabla) []entradaGrupo {
+	var out []entradaGrupo
 	for _, g := range e.m.Grupos {
 		if !slices.Contains(g.Tablas, t.ID) {
 			continue
@@ -88,10 +117,17 @@ func (e *editor) entradasDeGrupo(t *Tabla) [][2]int {
 				if x[4] >= 0 {
 					segundo = nombreDe(frag[x[4]:x[5]])
 				}
-				porNombre := x[4] < 0 && (t.Alias != "" && primero == t.Alias || t.Esquema == esquemaPorDefecto && primero == t.Nombre)
-				if porNombre || x[4] >= 0 && primero == t.Esquema && segundo == t.Nombre {
-					out = append(out, [2]int{i + x[0], i + x[1]})
+				entrada := entradaGrupo{entera: [2]int{i + x[0], i + x[1]}, nombre: [2]int{i + x[2], i + x[3]}}
+				switch {
+				case x[4] < 0 && t.Alias != "" && primero == t.Alias:
+					entrada.porAlias = true
+				case x[4] < 0 && t.Esquema == esquemaPorDefecto && primero == t.Nombre:
+				case x[4] >= 0 && primero == t.Esquema && segundo == t.Nombre:
+					entrada.nombre = [2]int{i + x[4], i + x[5]}
+				default:
+					continue
 				}
+				out = append(out, entrada)
 			}
 		}
 	}
