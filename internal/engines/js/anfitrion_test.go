@@ -326,8 +326,7 @@ func TestProcesoQueMuere(t *testing.T) {
 	}
 	ejecutarEco(t, a)
 	// Muerte en reposo: la siguiente petición relanza el proceso.
-	a.matarParaPrueba()
-	time.Sleep(100 * time.Millisecond)
+	a.matarYEsperar(t)
 	ejecutarEco(t, a)
 }
 
@@ -424,6 +423,25 @@ func TestAdaptadorMotor(t *testing.T) {
 	}
 }
 
+// matarYEsperar simula una caída en reposo y espera a que el anfitrión la haya
+// recogido: matar solo la pide, y bajo carga el proceso tarda en terminar. Una
+// pausa fija no lo garantiza y la petición siguiente fallaría.
+func (a *Anfitrion) matarYEsperar(t *testing.T) {
+	t.Helper()
+	a.mu.Lock()
+	p := a.procVisible
+	a.mu.Unlock()
+	if p == nil {
+		t.Fatal("no hay proceso que matar")
+	}
+	p.matar()
+	select {
+	case <-p.fin:
+	case <-time.After(30 * time.Second):
+		t.Fatal("el proceso no terminó")
+	}
+}
+
 // matarParaPrueba simula una caída del proceso sin tomar el turno.
 func (a *Anfitrion) matarParaPrueba() {
 	a.mu.Lock()
@@ -445,8 +463,7 @@ func TestPID(t *testing.T) {
 	if primero <= 0 {
 		t.Fatalf("PID() con proceso = %d", primero)
 	}
-	a.matarParaPrueba()
-	time.Sleep(100 * time.Millisecond)
+	a.matarYEsperar(t)
 	ejecutarEco(t, a)
 	if p := a.PID(); p <= 0 || p == primero {
 		t.Fatalf("PID() tras relanzar = %d (antes %d)", p, primero)
