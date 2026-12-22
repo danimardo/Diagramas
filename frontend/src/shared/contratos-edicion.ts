@@ -77,6 +77,8 @@ export const propuestaEdicionDTO = z.object({
   requiereRevision: z.boolean(),
   /** Otras tablas que el cambio modifica (RF-055f de 006): aplicar exige confirmarlas. */
   tablasAfectadas: z.array(z.string()).nullable().transform((v) => v ?? []),
+  /** Expresiones que siguen usando el nombre anterior de una columna (RF-055i de 006): aplicar exige confirmarlas. */
+  expresionesAfectadas: z.array(z.object({ origen: z.string(), expresion: z.string() })).nullable().transform((v) => v ?? []),
 });
 export type PropuestaEdicionDTO = z.infer<typeof propuestaEdicionDTO>;
 

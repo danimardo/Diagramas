@@ -159,7 +159,7 @@ test("UI-TEST-041 y escenario 3: renombrar una tabla referenciada en tres docume
   const comentario = dialogo.getByRole("checkbox", { name: /Clientes de la tienda: clientes/ });
   await expect(comentario).toBeDisabled();
   await expect(comentario).toHaveAccessibleDescription(/No se cambia: es texto libre/);
-  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios$/ }).click();
+  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios?$/ }).click();
   await expect(dialogo).toBeHidden();
 
   await expect(inspector(page).getByTestId("edicion-informe")).toContainText("Cambios aplicados en 2 documentos.");

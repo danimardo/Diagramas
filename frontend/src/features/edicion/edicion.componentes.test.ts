@@ -159,7 +159,7 @@ describe("DialogoDiferencias", () => {
     const primera = within(dialogo).getAllByRole("checkbox")[0]!;
     await waitFor(() => expect(primera).toHaveFocus());
     await fireEvent.click(within(dialogo).getAllByRole("checkbox")[1]!);
-    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambios" }));
+    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambio" }));
     await waitFor(() => expect(puertos.aplicar).toHaveBeenCalledWith("p1", { ocurrencias: [0] }));
   });
 
@@ -200,7 +200,7 @@ describe("DialogoDiferencias", () => {
     expect(grupos).toHaveTextContent("Aplicable");
     expect(grupos).toHaveTextContent("Bloqueado");
     expect(grupos).toHaveTextContent("Bloqueado: el documento es de solo lectura.");
-    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambios" }));
+    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambio" }));
     await waitFor(() => expect(estado.informe?.omitidos).toEqual([{ grupoId: "g2", documentos: ["b.dbml"], motivo: "solo-lectura", codigo: undefined }]));
     expect(estado.informe?.aplicados).toBe(1);
   });
@@ -217,8 +217,35 @@ describe("DialogoDiferencias", () => {
     expect(aviso).toHaveTextContent("Este cambio afecta también a otras tablas que comparten la definición:");
     expect(within(aviso).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["pedidos", "ventas.lineas"]);
     expect(puertos.aplicar).not.toHaveBeenCalled();
-    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambios" }));
+    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambio" }));
     await waitFor(() => expect(puertos.aplicar).toHaveBeenCalledWith("p1", { confirmarAfectadas: true }));
+  });
+
+  it("UI-TEST-090: muestra las expresiones que no se reescriben y confirma al aplicar", async () => {
+    const propuesta = propuestaVacia({
+      requiereRevision: true,
+      expresionesAfectadas: [{ origen: "clientes", expresion: "edad > 0" }],
+      documentos: [{ documentoId: "d1", revisionBase: 1, regeneracion: false, diferencias: [{ desde: 0, hasta: 1, antes: "x", despues: "y" }] }],
+    });
+    const { puertos } = await montarDialogo(propuesta);
+    const dialogo = await screen.findByRole("dialog", { name: "Renombrar clientes → cuentas" });
+    const aviso = within(dialogo).getByRole("alert");
+    expect(aviso).toHaveTextContent("Estas expresiones usan el nombre anterior y no se reescriben:");
+    expect(within(aviso).getByRole("listitem")).toHaveTextContent("clientes: edad > 0");
+    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambio" }));
+    await waitFor(() => expect(puertos.aplicar).toHaveBeenCalledWith("p1", { confirmarAfectadas: true }));
+  });
+
+  it("UI-TEST-091: sin ocurrencias ni grupos el botón cuenta los cambios listados, no los documentos", async () => {
+    const d = { desde: 0, hasta: 1, antes: "x", despues: "y" };
+    const { puertos } = await montarDialogo(propuestaVacia({
+      requiereRevision: true,
+      documentos: [{ documentoId: "d1", revisionBase: 1, regeneracion: false, diferencias: [d, { ...d, desde: 2, hasta: 3 }, { ...d, desde: 4, hasta: 5 }] }],
+    }));
+    const dialogo = await screen.findByRole("dialog", { name: "Renombrar clientes → cuentas" });
+    expect(within(dialogo).queryByRole("alert")).toBeNull();
+    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 3 cambios" }));
+    await waitFor(() => expect(puertos.aplicar).toHaveBeenCalledWith("p1", {}));
   });
 });
 
