@@ -18,6 +18,14 @@ Borrar una columna incluye en los cambios los índices que la nombran, y borrar 
 
 La interfaz usa `EdicionService.Proponer` con `elementoId` de la columna de la escena y `tipo`: `renombrar-columna` (`parametros.nombre`), `cambiar-tipo` (`parametros.tipo`), `cambiar-nulabilidad` (`parametros.nulable`, `"true"` o `"false"`) o `borrar-columna`. El tipo y la nulabilidad vigentes se leen de `ModeloService.DetalleTablas`. No hay métodos ni DTO nuevos.
 
+### Expresiones que usan una columna renombrada (RF-055i)
+
+En `renombrar-columna`, `editing.EditorDBML.Proponer` busca el nombre anterior en las expresiones entre acentos graves y las devuelve en `CambiosDocumento.ExpresionesAfectadas`, en el orden de la fuente y sin reescribirlas. La `PropuestaEdicionDTO` las publica en `expresionesAfectadas[]` (`origen`: tabla o `~parcial`; `expresion`: texto en una línea, sin los acentos graves) con `requiereRevision: true`, aunque solo cambie la definición. `Aplicar` exige `confirmarAfectadas: true` si `tablasAfectadas[]` o `expresionesAfectadas[]` no están vacías; sin él devuelve `EDI-REQUIERE-CONFIRMACION`, no cambia la fuente y conserva la propuesta.
+
+### Renombrado de tablas incluidas en un `TableGroup` (RF-049)
+
+Las entradas de `TableGroup` que nombran la tabla son ocurrencias inequívocas de `EdicionService.Renombrar`. Las escritas con el alias no cambian.
+
 ## ModeloService
 
 | Método | Entrada | Salida | Errores |
