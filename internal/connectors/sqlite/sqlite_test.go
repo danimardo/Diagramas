@@ -240,9 +240,11 @@ func TestFallosClasificados(t *testing.T) {
 
 func TestTiempoAgotado(t *testing.T) {
 	ruta := crear(t, "DELETE")
-	ctx, cancelar := context.WithTimeout(t.Context(), time.Nanosecond)
+	// Plazo ya vencido al crear el contexto: queda cancelado en el acto. Con un
+	// plazo de 1 ns y una espera, la cancelación la hace un temporizador que
+	// bajo carga puede no haber corrido todavía y la lectura acaba bien.
+	ctx, cancelar := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
 	defer cancelar()
-	time.Sleep(time.Millisecond)
 	_, fallo := Nuevo().LeerCatalogo(ctx, conexion(ruta), nil, connectors.Filtro{})
 	contratotest.ComprobarFallo(t, fallo, connectors.ClaseTiempoDeEspera, "")
 }

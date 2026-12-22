@@ -273,3 +273,92 @@ describe("mover un contenedor arrastra a sus hijos (008 T007)", () => {
     expect(acompanarContenedores(m, cajas, padres, contenedores, new Set())).toEqual(m);
   });
 });
+
+describe("EstadoLienzo con movimientos en cola y un puerto lento", () => {
+  // Doble de Go: guarda posiciones y revisión, y no confirma cada cambio hasta `soltar()`.
+  function lento() {
+    const posiciones = new Map<string, { x: number; y: number }>();
+    const espera: ((fallo: boolean) => void)[] = [];
+    let rev = 0;
+    const p = puertos({
+      obtener: () =>
+        Promise.resolve({
+          documentoId: "doc",
+          revisionVisual: rev,
+          elementos: [...posiciones].map(([id, v]) => ({ id, ...v, fijado: false, ajustes: {} })),
+          reglas: [],
+          estilos: [],
+        }),
+      aplicar: (s) =>
+        new Promise((bien, mal) => {
+          espera.push((fallo) => {
+            if (fallo || s.revisionVisualBase !== rev) return mal(new FalloDominio({ codigo: "CMP-REVISION-OBSOLETA" }));
+            for (const c of s.cambios) if (c.tipo === "posicion") posiciones.set(c.elementoId!, { x: c.x!, y: c.y! });
+            bien({ revisionVisual: ++rev });
+          });
+        }),
+    });
+    const soltar = async (fallo = false) => {
+      await vi.waitFor(() => expect(espera.length).toBeGreaterThan(0));
+      espera.shift()!(fallo);
+    };
+    return { p, posiciones, soltar, cambioExterno: (id: string, x: number, y: number) => (posiciones.set(id, { x, y }), ++rev) };
+  }
+  const y = (e: EstadoLienzo, id = "tabla:b") => e.cajas(escena).get(id)!.y;
+  /** Como el teclado: el paso siguiente sale de lo que se ve. */
+  const bajar = (e: EstadoLienzo) => e.mover([{ id: "tabla:b", x: 200, y: y(e) + 80 }], escena);
+
+  it("no retrocede al confirmarse un cambio mientras quedan otros en cola", async () => {
+    const { p, posiciones, soltar } = lento();
+    const e = new EstadoLienzo(p, "doc");
+    await e.cargar(escena);
+    const a = bajar(e);
+    const b = bajar(e);
+    expect(y(e)).toBe(180);
+    await soltar();
+    await a;
+    expect(y(e)).toBe(180); // antes volvía a 100
+    const c = bajar(e);
+    await soltar();
+    await soltar();
+    await Promise.all([b, c]);
+    expect(y(e)).toBe(260);
+    expect(posiciones.get("tabla:b")).toEqual({ x: 200, y: 260 });
+    expect(e.error).toBeNull();
+  });
+
+  it("un cambio que falla no deja su posición y los siguientes se conservan", async () => {
+    const { p, soltar } = lento();
+    const e = new EstadoLienzo(p, "doc");
+    await e.cargar(escena);
+    const a = e.mover([{ id: "tabla:a", x: 8, y: 8 }], escena);
+    const b = bajar(e);
+    await soltar(true);
+    expect(await a).toBe(false);
+    expect(e.cajas(escena).get("tabla:a")?.y).toBe(20);
+    expect(y(e)).toBe(100);
+    await soltar(true);
+    expect(await b).toBe(false);
+    expect(y(e)).toBe(20);
+    expect(e.error?.codigo).toBe("CMP-REVISION-OBSOLETA");
+  });
+
+  it("deshacer en cola y una recarga externa respetan lo pendiente y acaban en lo que dice Go", async () => {
+    const { p, soltar, cambioExterno } = lento();
+    const e = new EstadoLienzo(p, "doc");
+    await e.cargar(escena);
+    const a = bajar(e);
+    const d = e.deshacer(escena);
+    // Otra ventana cambia el complemento antes de que se confirme el movimiento.
+    const revision = cambioExterno("tabla:a", 400, 400);
+    const s = e.sincronizar(revision);
+    await e.cargar(escena);
+    expect(y(e)).toBe(100);
+    expect(y(e, "tabla:a")).toBe(400);
+    await soltar(); // revisión obsoleta: se rechaza y se resincroniza
+    expect(await a).toBe(false);
+    await Promise.all([d, s]);
+    expect(y(e)).toBe(20);
+    expect(y(e, "tabla:a")).toBe(400);
+  });
+});
