@@ -66,6 +66,35 @@ Tabla del diagrama (componente de 005 con niveles de 006), trazos de relación c
 
 UX-NAV-002, UX-INT-005, UX-INT-003, UX-DATA-005, UX-A11Y-003, UX-A11Y-005, UX-VIS-002.
 
+## Aviso de tablas afectadas (RF-055f)
+
+Comportamiento aprobado por el promotor el 22-12-2026. Reutiliza el diálogo de diferencias de 010 (UI-SCR-008), sin pantalla nueva. Si la propuesta incluye tablas afectadas, encima de las diferencias aparece el aviso «Este cambio afecta también a otras tablas que comparten la definición:» con la lista de nombres y el diálogo pide confirmación con «Aplicar». «Cancelar» o Escape no cambian la fuente. El aviso es texto, se anuncia al abrir el diálogo y no depende del color. La interfaz solo presenta la lista que calcula Go.
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-084 | RF-055f | Renombrar una columna de un parcial compartido muestra las otras tablas; cancelar no cambia la fuente y aplicar cambia el parcial. |
+
+UI-TEST-084 se verifica como prueba de componente del diálogo; el recorrido completo desde la pantalla es UI-TEST-087 (UI-DEC-022).
+
+## UI-DEC-022 · Selección y edición de columnas
+
+Comportamiento aprobado por el promotor el 22-12-2026 (RF-055h). Las decisiones de interacción son del implementador, pendientes de revisión del promotor. Sin pantalla nueva.
+
+- **A · Lista de columnas en el inspector de la tabla**, con edición en cada fila. Cabe mal con muchas columnas y crea una segunda forma de seleccionar.
+- **B · La columna es un elemento seleccionable más** (elegida). En el lienzo, la primera pulsación selecciona la tabla, como hasta ahora; con la tabla o una de sus columnas seleccionada, pulsar una fila selecciona esa columna (Ctrl o Mayús suman). También se selecciona en la vista estructurada, donde cada tabla contiene sus relaciones y después sus columnas. El inspector reutiliza la sección «Edición»: «Renombrar (F2)» y «Borrar columna», un campo «Tipo de dato» con «Cambiar tipo», y el estado de nulabilidad con un botón para cambiarlo.
+- La fila seleccionada del lienzo se marca con contorno y fondo, no solo con color. El inspector nombra la columna como `tabla.columna`.
+- Con una columna seleccionada no se ofrecen mover, redimensionar ni estilo: la columna se dibuja dentro de su tabla.
+- La clave primaria no admite cambiar la nulabilidad: el botón se deshabilita con su motivo.
+- Con el detalle «resumen» de un modelo muy grande, o a un nivel de zoom que no muestra columnas, la selección se hace en la vista estructurada.
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-085 | RF-055h | Pulsar una tabla la selecciona; pulsar después la fila de una columna selecciona la columna, la marca y muestra sus operaciones. |
+| UI-TEST-086 | RF-055h | Solo con teclado: desde la vista estructurada, renombrar, cambiar tipo y nulabilidad y borrar una columna con diferencias; «Deshacer» la recupera. |
+| UI-TEST-087 | RF-055f, RF-055h | Renombrar desde la pantalla una columna de un `TablePartial` compartido nombra las otras tablas; cancelar no cambia la fuente y aplicar cambia el parcial. |
+| UI-TEST-088 | RF-055h | En un documento de solo lectura, las operaciones de la columna aparecen deshabilitadas con su motivo. |
+| UI-TEST-089 | RF-055h, RF-049 | Renombrar una columna referenciada muestra la referencia en las diferencias y la actualiza sin avisar de tablas afectadas; un nombre de columna repetido se explica como duplicado. |
+
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.

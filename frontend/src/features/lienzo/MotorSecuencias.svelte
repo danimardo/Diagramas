@@ -1,0 +1,209 @@
+<script lang="ts">
+  // 005 · Motor de dibujo de secuencias sobre konva (canvas). Las secuencias
+  // tienen disposición propia (participantes en fila, mensajes en el orden del
+  // texto), así que aquí solo se selecciona, se hace zoom y se desplaza; no se
+  // mueven elementos (`admiteMover = false`).
+  import type Konva from "konva";
+  import { onDestroy, onMount } from "svelte";
+  import { CAPA_MENSAJES, capaDe, estiloMensaje, formaDe, rotuloDe, seCruzan, zoomInicial, type Extension } from "./secuencia";
+  import type { PropsMotor } from "./motor";
+  import { usarTraductor } from "../../shared/i18n/index.svelte";
+
+  let { escena, cajas, estilos, seleccion, movimientoReducido }: PropsMotor = $props();
+  const t = usarTraductor().t;
+
+  let contenedor: HTMLDivElement;
+  let K: typeof Konva | undefined;
+  let stage: Konva.Stage | undefined;
+  let capa: Konva.Layer | undefined;
+  let observador: ResizeObserver | undefined;
+  let listo = $state(false);
+  let dibujados: { grupo: Konva.Group; ext: Extension }[] = [];
+
+  function css(nombre: string, porOmision: string): string {
+    return getComputedStyle(contenedor).getPropertyValue(nombre).trim() || porOmision;
+  }
+  function resolver(valor: string | undefined, porOmision: string): string {
+    if (!valor) return porOmision;
+    const m = /^var\((--[a-z0-9-]+)\)$/.exec(valor);
+    return m?.[1] ? css(m[1], porOmision) : valor;
+  }
+
+  function dibujar() {
+    if (!K || !stage || !capa) return;
+    capa.destroyChildren();
+    dibujados = [];
+    const sel = new Set(seleccion.ids);
+    const colorRel = css("--border-strong", css("--border", "#6A6E76"));
+    const foco = css("--focus", "#2B5FA8");
+    const colorTexto = css("--text-primary", "#111");
+    const colorBorde = css("--border", "#999");
+    const fondo = css("--surface-raised", "#fff");
+    const orden = escena.elementos.map((e, i) => ({ e, i, capa: capaDe(e.tipo) })).sort((a, b) => a.capa - b.capa || a.i - b.i);
+    let pendientes = true;
+    for (const { e, capa: n } of orden) {
+      if (pendientes && n > CAPA_MENSAJES) {
+        dibujarMensajes(sel, colorRel, foco);
+        pendientes = false;
+      }
+      const c = cajas.get(e.id);
+      if (!c) continue;
+      const est = estilos.get(e.id);
+      const elegido = sel.has(e.id);
+      const forma = formaDe(e.tipo);
+      const rotulo = rotuloDe(e.tipo, e.etiqueta);
+      const trazo = elegido ? foco : resolver(est?.borde, forma === "linea" ? colorRel : colorBorde);
+      const grosor = elegido ? 3 : (est?.grosor ?? 1);
+      const g = new K.Group({ x: c.x, y: c.y, id: e.id });
+      if (forma === "linea") {
+        g.add(new K.Line({ points: [0, 0, c.ancho, c.alto], stroke: trazo, strokeWidth: grosor, dash: [6, 4], hitStrokeWidth: 10 }));
+      } else if (forma === "texto") {
+        // El fondo separa el texto de las líneas de vida que cruza.
+        g.add(new K.Rect({ width: c.ancho, height: c.alto, fill: resolver(est?.relleno, css("--surface-sunken", "#fff")), strokeEnabled: elegido, stroke: foco, strokeWidth: 2 }));
+      } else {
+        // Un contenedor solo se rellena si la persona le puso un color propio.
+        const propio = est?.relleno && est.relleno !== "var(--surface-raised)";
+        const relleno = forma === "contenedor" && !propio ? undefined : resolver(est?.relleno, fondo);
+        g.add(new K.Rect({ width: c.ancho, height: c.alto, ...(relleno ? { fill: relleno } : {}), stroke: trazo, strokeWidth: grosor, cornerRadius: 4 }));
+      }
+      if (rotulo) {
+        const centrado = forma === "bloque" || forma === "texto";
+        g.add(
+          new K.Text({
+            text: rotulo,
+            ...(centrado ? { width: c.ancho, height: c.alto, align: "center", verticalAlign: "middle" } : { x: 8, y: 5 }),
+            fill: resolver(est?.texto, colorTexto),
+            fontSize: 13,
+            // En un contenedor sin relleno, el rótulo es lo que se pulsa.
+            listening: !centrado,
+          }),
+        );
+      }
+      g.on("click tap", (ev) => alElegir(e.id, ev.evt.ctrlKey || ev.evt.shiftKey));
+      capa.add(g);
+      dibujados.push({ grupo: g, ext: { x0: c.x, y0: c.y, x1: c.x + c.ancho, y1: c.y + c.alto } });
+    }
+    if (pendientes) dibujarMensajes(sel, colorRel, foco);
+    recortar();
+    capa.batchDraw();
+  }
+
+  /** Oculta lo que queda fuera de la vista: el coste depende de lo visible, no del tamaño de la secuencia. */
+  function recortar() {
+    if (!stage) return;
+    const z = stage.scaleX();
+    const m = 20 / z; // trazos, puntas y rótulos sobresalen de su caja
+    const vista = { x0: -stage.x() / z - m, y0: -stage.y() / z - m, x1: (stage.width() - stage.x()) / z + m, y1: (stage.height() - stage.y()) / z + m };
+    for (const d of dibujados) {
+      const v = seCruzan(d.ext, vista);
+      if (d.grupo.visible() !== v) d.grupo.visible(v);
+    }
+  }
+
+
+  function dibujarMensajes(sel: ReadonlySet<string>, color: string, foco: string) {
+    if (!K || !capa) return;
+    for (const r of escena.relaciones) {
+      const a = cajas.get(r.origen);
+      const b = cajas.get(r.destino);
+      const pts = r.puntos.length >= 2 ? r.puntos : a && b ? [a, b].map((c) => ({ x: c.x + c.ancho / 2, y: c.y + c.alto / 2 })) : [];
+      if (pts.length < 2) continue;
+      const elegido = sel.has(r.id);
+      const stroke = elegido ? foco : color;
+      const strokeWidth = elegido ? 3 : 1.5;
+      const { discontinuo, puntas } = estiloMensaje(r.estilo, pts);
+      const g = new K.Group({ id: r.id });
+      g.add(new K.Line({ points: pts.flatMap((p) => [p.x, p.y]), stroke, strokeWidth, hitStrokeWidth: 10, ...(discontinuo ? { dash: [6, 4] } : {}) }));
+      for (const p of puntas) g.add(new K.Line({ points: p.puntos, stroke, strokeWidth, ...(p.rellena ? { closed: true, fill: stroke } : {}), listening: false }));
+      g.on("click tap", (ev) => alElegir(r.id, ev.evt.ctrlKey || ev.evt.shiftKey));
+      capa.add(g);
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      dibujados.push({ grupo: g, ext: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } });
+    }
+  }
+
+  function alElegir(id: string, suma: boolean) {
+    if (suma) seleccion.alternar(id);
+    else seleccion.fijar([id]);
+  }
+
+  function ajustar() {
+    if (!stage) return;
+    stage.width(contenedor.clientWidth || 600);
+    stage.height(contenedor.clientHeight || 400);
+    recortar();
+    stage.batchDraw();
+  }
+
+  function encuadrar() {
+    if (!stage) return;
+    const caja = escena.limites;
+    const z = zoomInicial(caja, { ancho: stage.width(), alto: stage.height() });
+    stage.scale({ x: z, y: z });
+    stage.position({ x: 20 - caja.x * z, y: 20 - caja.y * z });
+  }
+
+  onMount(() => {
+    let vivo = true;
+    void import("konva").then((m) => {
+      if (!vivo) return;
+      K = m.default;
+      stage = new K.Stage({ container: contenedor, width: contenedor.clientWidth || 600, height: contenedor.clientHeight || 400, draggable: true });
+      capa = new K.Layer();
+      stage.add(capa);
+      stage.on("wheel", (ev) => {
+        ev.evt.preventDefault();
+        if (!stage) return;
+        const vieja = stage.scaleX();
+        const p = stage.getPointerPosition();
+        if (!p) return;
+        const nueva = Math.min(4, Math.max(0.05, ev.evt.deltaY < 0 ? vieja * 1.1 : vieja / 1.1));
+        const origen = { x: (p.x - stage.x()) / vieja, y: (p.y - stage.y()) / vieja };
+        stage.scale({ x: nueva, y: nueva });
+        stage.position({ x: p.x - origen.x * nueva, y: p.y - origen.y * nueva });
+        recortar();
+      });
+      stage.on("dragmove", recortar);
+      stage.on("click tap", (ev) => {
+        if (ev.target === stage) seleccion.limpiar();
+      });
+      observador = new ResizeObserver(ajustar);
+      observador.observe(contenedor);
+      encuadrar();
+      listo = true;
+    });
+    return () => {
+      vivo = false;
+    };
+  });
+  onDestroy(() => {
+    observador?.disconnect();
+    stage?.destroy();
+  });
+
+  $effect(() => {
+    void [escena, cajas, estilos, seleccion.ids, listo];
+    if (listo) dibujar();
+  });
+
+  $effect(() => {
+    const r = seleccion.revelar;
+    const c = r && cajas.get(r.id);
+    if (!c || !stage) return;
+    const z = stage.scaleX();
+    stage.position({ x: stage.width() / 2 - (c.x + c.ancho / 2) * z, y: stage.height() / 2 - (c.y + c.alto / 2) * z });
+    recortar();
+    void movimientoReducido;
+  });
+</script>
+
+<div class="secuencias" bind:this={contenedor} role="img" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"}></div>
+
+<style>
+  .secuencias {
+    width: 100%;
+    height: 100%;
+    background: var(--surface-sunken);
+  }
+</style>

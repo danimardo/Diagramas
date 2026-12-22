@@ -1,0 +1,7 @@
+@startuml
+actor Cliente as C
+participant "Tienda web" as W
+participant A
+C -> W : Confirmar
+W -> B : Implícito
+@enduml

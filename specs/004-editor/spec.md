@@ -70,6 +70,9 @@ Escenarios propuestos, pendientes de contraste con la versión etiquetada según
 | PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. |
 | PAR-010 | HU-004 | Errores en línea | Localizar un error y retirar el aviso al corregirlo. |
 | PAR-011 | HU-004 | Vista previa | Mostrar solo el resultado de la revisión vigente. |
+| PAR-036 | HU-004 | Búsqueda de tablas | Buscar una tabla por nombre y llevarla a la vista. |
+| PAR-037 | HU-004 | Autocompletado DBML | Sugerir palabras clave, tablas y columnas al escribir DBML. |
+| PAR-038 | HU-004 | Plegado DBML | Plegar y desplegar bloques de tablas, enumeraciones y grupos en el editor. |
 
 ## Diseño de interacción
 

@@ -23,9 +23,9 @@ description: "Tareas de 010 Edición bidireccional"
 
 ## Fase 1: Base de la funcionalidad
 
-- [ ] T001 Escribir en rojo en `internal/editing/editor_test.go` la prueba de contrato de la interfaz `Editor` (`Capacidades`, `Proponer` y `Fragmentos`) con un adaptador de prueba, según [servicios.md](contracts/servicios.md).
-- [ ] T002 Definir la interfaz `Editor` y el registro de capacidades en `internal/editing/`, hasta pasar T001. Según `data-model.md`: `Capacidad.estado` y `Capacidad.motivo`.
-- [ ] T003 Conectar los adaptadores de 006, 007, 008 y 009 al registro de capacidades con sus matrices aprobadas.
+- [x] T001 Escribir en rojo en `internal/editing/editor_test.go` la prueba de contrato de la interfaz `Editor` (`Capacidades`, `Proponer` y `Fragmentos`) con un adaptador de prueba, según [servicios.md](contracts/servicios.md).
+- [x] T002 Definir la interfaz `Editor` y el registro de capacidades en `internal/editing/`, hasta pasar T001. Según `data-model.md`: `Capacidad.estado` y `Capacidad.motivo`.
+- [x] T003 Conectar los adaptadores de 006, 007, 008 y 009 al registro de capacidades con sus matrices aprobadas.
 
 ---
 
@@ -37,48 +37,48 @@ description: "Tareas de 010 Edición bidireccional"
 
 ### Propuestas de un documento (RF-116, CA-FUENTE-01)
 
-- [ ] T004 [P] [US1] Escribir en rojo en `internal/editing/propuesta_test.go` las pruebas de las propuestas:
+- [x] T004 [P] [US1] Escribir en rojo en `internal/editing/propuesta_test.go` las pruebas de las propuestas:
   - sin efectos hasta aplicar;
   - reanálisis y comprobación de la escena antes de aplicar;
   - caducidad si cambia `PropuestaEdicion.documentos.revisionBase` (`data-model.md`);
   - regeneración marcada con diferencias, y cancelar conserva los bytes.
   - `OperacionGrafica.tipo` validada contra la matriz y `OperacionGrafica.revision` (`data-model.md`).
-- [ ] T005 [US1] Implementar `EdicionService.Proponer`, `Aplicar` y `Descartar` en `internal/editing/` y `services/edicion.go`, hasta pasar T004.
+- [x] T005 [US1] Implementar `EdicionService.Proponer`, `Aplicar` y `Descartar` en `internal/editing/` y `services/edicion.go`, hasta pasar T004.
 
 ### Historial compartido (RF-011, RF-012)
 
-- [ ] T006 [P] [US1] Escribir en rojo en `internal/editing/historial_test.go` la prueba del historial compartido:
+- [x] T006 [P] [US1] Escribir en rojo en `internal/editing/historial_test.go` la prueba del historial compartido:
   - mover 20 tablas o renombrar con referencias se deshace en un paso en ambas vistas;
   - deshacer 5 de 10 y editar deja el rehacer vacío y el estado de 10 recuperable como `previo-a-operacion`;
   - `EntradaHistorial.origen` según `data-model.md`.
-- [ ] T007 [US1] Implementar `HistorialService.Entradas` sobre el deshacer de 002 y la pestaña Historial (UI-SCR-020) en `frontend/src/features/historial/`, hasta pasar T006.
+- [x] T007 [US1] Implementar `HistorialService.Entradas` sobre el deshacer de 002 y la pestaña Historial (UI-SCR-020) en `frontend/src/features/historial/`, hasta pasar T006.
 
 ### Edición parcial y escena obsoleta (RF-052, RF-ACL-075)
 
-- [ ] T008 [US1] Escribir en rojo y después implementar en `internal/editing/parcial.go` la edición parcial: con 200 tablas y una relación inválida, editar otra tabla sin reescribir el fragmento erróneo. Con la escena obsoleta, solo se admiten operaciones sin ambigüedad (CA-052 y CA-ACL-075).
+- [x] T008 [US1] Escribir en rojo y después implementar en `internal/editing/parcial.go` la edición parcial: con 200 tablas y una relación inválida, editar otra tabla sin reescribir el fragmento erróneo. Con la escena obsoleta, solo se admiten operaciones sin ambigüedad (CA-052 y CA-ACL-075).
 
 ### Renombrado multidocumento (RF-049)
 
-- [ ] T009 [P] [US1] Escribir en rojo en `internal/editing/renombrado_test.go` la prueba de clasificación de ocurrencias. Según `data-model.md`, `Ocurrencia.clase` es `inequivoca`, `ambigua` o `texto-libre`. Las ambiguas no se pueden seleccionar, y comentarios y homónimos no cambian.
-- [ ] T010 [US1] Implementar `EdicionService.Renombrar` como operación multidocumento de 002, con diario y un deshacer conjunto, hasta pasar T009.
+- [x] T009 [P] [US1] Escribir en rojo en `internal/editing/renombrado_test.go` la prueba de clasificación de ocurrencias. Según `data-model.md`, `Ocurrencia.clase` es `inequivoca`, `ambigua` o `texto-libre`. Las ambiguas no se pueden seleccionar, y comentarios y homónimos no cambian.
+- [x] T010 [US1] Implementar `EdicionService.Renombrar` como operación multidocumento de 002, con diario y un deshacer conjunto, hasta pasar T009.
 
 ### Grupos de cambios (RF-089)
 
-- [ ] T011 [P] [US1] Escribir en rojo en `internal/editing/grupos_test.go` la prueba con 50 documentos, dos conflictos y uno de solo lectura. Ningún grupo deja referencias rotas, los bloqueados se informan y un grupo que falla se revierte. `GrupoCambios.estado` según `data-model.md`.
-- [ ] T012 [US1] Implementar los grupos de cambios en `internal/editing/grupos.go` hasta pasar T011.
+- [x] T011 [P] [US1] Escribir en rojo en `internal/editing/grupos_test.go` la prueba con 50 documentos, dos conflictos y uno de solo lectura. Ningún grupo deja referencias rotas, los bloqueados se informan y un grupo que falla se revierte. `GrupoCambios.estado` según `data-model.md`.
+- [x] T012 [US1] Implementar los grupos de cambios en `internal/editing/grupos.go` hasta pasar T011.
 
 ### Interfaz y matrices
 
-- [ ] T013 [US1] Implementar en `frontend/src/features/edicion/` el renombrado en línea, el estado de las operaciones deshabilitadas con su motivo y la revisión de UI-SCR-008.
-- [ ] T014 [US1] Escribir y pasar por lenguaje la prueba de las matrices: el mínimo común (con la excepción de Mermaid de RF-116) y las operaciones no admitidas deshabilitadas (CA-116). Ubicación: `tests/integracion/matrices_test.go`.
-- [ ] T015 [US1] Escribir y pasar UI-TEST-040 a UI-TEST-044 en `tests/e2e/edicion.spec.ts`.
+- [x] T013 [US1] Implementar en `frontend/src/features/edicion/` el renombrado en línea, el estado de las operaciones deshabilitadas con su motivo y la revisión de UI-SCR-008.
+- [x] T014 [US1] Escribir y pasar por lenguaje la prueba de las matrices: el mínimo común (con la excepción de Mermaid de RF-116) y las operaciones no admitidas deshabilitadas (CA-116). Ubicación: `tests/integracion/matrices_test.go`.
+- [x] T015 [US1] Escribir y pasar UI-TEST-040 a UI-TEST-044 en `tests/e2e/edicion.spec.ts`.
 
 ---
 
 ## Fase 3: Cierre
 
 - [ ] T016 Reserva humana: recorrido con Narrador del renombrado y del historial, con evidencia.
-- [ ] T017 Ejecutar Gremlins sobre la clasificación de ocurrencias y los grupos (TST-003) y `wails3 task verify`.
+- [x] T017 Ejecutar Gremlins sobre la clasificación de ocurrencias y los grupos (TST-003) y `wails3 task verify`.
 
 ## Dependencias y orden
 
@@ -104,5 +104,5 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T018 Antes de T005: prueba en rojo de superficie y contrato de `EdicionService` en `services/edicion_test.go` (R1-20).
-- [ ] T019 En el plan: los 100 ms cubren solo el cálculo de cambios; la revalidación completa sigue el presupuesto de RNF-071. Actualizar `plan.md` y la prueba de T006 (R1-27).
+- [x] T018 Antes de T005: prueba en rojo de superficie y contrato de `EdicionService` en `services/edicion_test.go` (R1-20).
+- [x] T019 En el plan: los 100 ms cubren solo el cálculo de cambios; la revalidación completa sigue el presupuesto de RNF-071. Actualizar `plan.md` y la prueba de T006 (R1-27).

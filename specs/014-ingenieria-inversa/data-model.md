@@ -4,7 +4,7 @@ Fase 1 del [plan](plan.md). Las entidades de tablas, columnas y relaciones son l
 
 | Entidad | Campos | Reglas |
 |---|---|---|
-| Importacion | id, conexionId, instante (UTC), perfil, objetos[], partesNoLeidas[], definicionesConservadas (booleano) | Es la referencia de la siguiente comparación. |
+| Importacion | id, conexionId, instante (UTC), perfil, objetos[], partesNoLeidas[], definicionesConservadas (booleano) | Es la referencia de la siguiente comparación. Se guarda **en el proyecto** (carpeta o paquete `.diagramas`) en `ingenieria/<documentoId>.json` (formato `diagramas.importacion`, versión 1), con nombres, estructura y, si se pidió, definiciones. Nunca guarda credenciales, cadena de conexión, servidor ni usuario: de la conexión solo el `conexionId` local. Sin proyecto abierto, en solo lectura o en una copia duplicada, queda en la cuenta (D-EJ-16). |
 | PerfilImportacion | esquemas, nombres, tipos, dependencias {sentido, profundidad}, exclusiones | En el proyecto; sin credenciales. |
 | Linaje | origen (columna u objeto), destino, transformacion (`proyeccion`, `agregacion`, `conversion`, `filtro`, `union` o `indeterminado`) | Sin texto de expresiones. |
 | Diferencia | id, objeto, tipo (`alta`, `cambio`, `baja` o `renombrado`), antes?, despues?, confianza? | Resultado de `internal/schema/diff`. |

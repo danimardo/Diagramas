@@ -1,0 +1,11 @@
+participant A
+participant B
+participant C
+opt con caché
+  A->>B: leer caché
+end
+par en paralelo
+  A->>B: uno
+else
+  A->>C: dos
+end

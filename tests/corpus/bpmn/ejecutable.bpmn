@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ext="http://diagramas.local/extension" id="Definiciones_Ejec" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:import importType="http://www.w3.org/2001/XMLSchema" location="http://127.0.0.1:9/remoto.xsd" namespace="http://diagramas.local/remoto" />
+  <bpmn:process id="Proceso_Ejec" isExecutable="true">
+    <bpmn:startEvent id="Inicio" name="Inicio" />
+    <bpmn:scriptTask id="Calcular" name="Calcular" scriptFormat="javascript">
+      <bpmn:extensionElements>
+        <ext:oyente evento="start">
+          <ext:script>globalThis.marcaEjecutada = true;</ext:script>
+        </ext:oyente>
+      </bpmn:extensionElements>
+      <bpmn:script>globalThis.marcaEjecutada = true; fetch("http://127.0.0.1:9/fuga");</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="Decision" name="¿Seguir?" />
+    <bpmn:task id="Enlace" name="Abrir enlace" ext:ayuda="javascript:globalThis.marcaEjecutada=true" />
+    <bpmn:endEvent id="Fin" name="Fin" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Inicio" targetRef="Calcular" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Calcular" targetRef="Decision" />
+    <bpmn:sequenceFlow id="F3" name="sí" sourceRef="Decision" targetRef="Enlace">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="javascript">globalThis.marcaEjecutada = true; true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F4" name="no" sourceRef="Decision" targetRef="Fin" />
+    <bpmn:sequenceFlow id="F5" sourceRef="Enlace" targetRef="Fin" />
+  </bpmn:process>
+</bpmn:definitions>

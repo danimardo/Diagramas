@@ -16,11 +16,15 @@ Cada entrada indica decisión, motivo y alternativas. Las marcadas **Pendiente d
 - **Decisión.** Supuesto de trabajo: Wails 3.1.0 ignora los campos desconocidos. Primera tarea de implementación de 001: piloto que llama a un método con un DTO con un campo extra y registra el comportamiento real. Si los ignora, los métodos expuestos que deban rechazarlos reciben el DTO tipado y además una comprobación en el servicio: el adaptador TypeScript envía solo los campos del tipo generado y Go valida el contenido. Si la prueba demuestra que la extensión no llega a Go, se documenta que el rechazo de VAL-002 en bindings se garantiza por el tipo generado y por las pruebas de superficie, y se anota en el contrato.
 - **Alternativa descartada.** Recibir `json.RawMessage` en todos los métodos y decodificar con `DisallowUnknownFields`: rechaza con certeza, pero pierde los tipos generados que exige el principio III. Se reserva como respaldo si el piloto muestra que un campo extra altera el resultado.
 
+- **Resultado del piloto (19-12-2026, T005).** Comprobado en el código de Wails 3.1.0 (`pkg/application/bindings.go`, `BoundMethod.Call`): cada argumento se decodifica con `json.Unmarshal`, que ignora los campos desconocidos. Decisión por delegación: los DTO de entrada implementan `UnmarshalJSON` con un `json.Decoder` y `DisallowUnknownFields` sobre un tipo alias. Así se conserva el tipo generado (principio III) y Go rechaza el campo extra con `VAL-CAMPO-DESCONOCIDO`. El contrato mantiene «rechazar» (R1-28).
+
 ## R-003 · Instancia única (VAL-006)
 
 - **Hallazgo.** Wails v3 ofrece `SingleInstanceOptions` con `UniqueID`, `EncryptionKey` opcional (AES-256-GCM), `OnSecondInstanceLaunch` y `AdditionalData`. La función recibe `SecondInstanceData` con `Args`, `WorkingDir` y `AdditionalData`.
 - **Decisión.** Activar la instancia única con un `UniqueID` estable del producto. `OnSecondInstanceLaunch` entrega `Args` y `WorkingDir` a un validador Go puro de `internal/` que aplica VAL-006: rutas existentes, legibles y de tipo admitido; relativas resueltas desde `WorkingDir`; el resto se descarta y se registra por código, sin ruta. En 001 no hay tipos de documento admitidos todavía: el validador se construye con la lista vacía y 002 la amplía. Después restaura y enfoca la ventana principal.
 - **Pendiente de piloto.** Comportamiento en Windows con la ventana minimizada y con la primera instancia en cierre. `EncryptionKey`: no aporta frente a otro proceso del mismo usuario y su clave tendría que vivir en el binario; no se usa.
+
+- **Resultado del piloto (19-12-2026, T006).** En el código de Wails 3.1.0 (`pkg/application/single_instance.go`), `SingleInstanceOptions` tiene `UniqueID`, `OnSecondInstanceLaunch(SecondInstanceData)`, `AdditionalData`, `ExitCode` y `EncryptionKey`. `SecondInstanceData` lleva `Args`, `WorkingDir` y `AdditionalData`. Se usa `UniqueID = "app.diagramas.escritorio"` sin clave de cifrado. El caso de la primera instancia minimizada o en cierre se comprueba en el recorrido nativo de T042.
 
 ## R-004 · *Server build* para extremo a extremo (TST-001)
 
@@ -28,10 +32,14 @@ Cada entrada indica decisión, motivo y alternativas. Las marcadas **Pendiente d
 - **Decisión.** `Host` fijo `127.0.0.1` y puerto elegido por la prueba. El directorio de datos llega por una opción de la composición, nunca por la ruta real del usuario. El código exclusivo de escritorio (instancia única, ventanas, menús) va en archivos con `//go:build !server`. La comprobación del paquete busca en el binario distribuido la marca de compilación del modo servidor y falla si aparece.
 - **Pendiente de piloto.** Qué símbolos o cadenas distinguen de forma fiable el binario de servidor en Wails 3.1.0. Se fija tras compilar ambos.
 
+- **Resultado del piloto (19-12-2026, T007).** `pkg/application/application_server.go` lleva `//go:build server`, y las opciones de servidor (`ServerOptions`) existen en todas las compilaciones. El *host* por defecto es `localhost`; en bucle local Wails rechaza con 403 los `Host` que no sean locales, y `WebSocketAllowAllOrigins` es falso por defecto (mismo origen). La comprobación del paquete busca en el binario la cadena del arranque del modo servidor; la cadena exacta se fija al compilar ambos en T026.
+
 ## R-005 · Gestor de pánicos
 
 - **Hallazgo.** `application.Options.PanicHandler` recibe `*application.PanicDetails` con `Time`, `Error`, `StackTrace` y `FullStackTrace`.
 - **Decisión.** El gestor registra un evento del catálogo con código y operación, nunca el texto del error ni la pila completa en el registro general, porque pueden contener rutas o contenido. La pila se guarda solo en depuración y se sanea con LOG-005. La interfaz muestra un error recuperable. Pendiente de piloto: si un pánico en un método de servicio llega a este gestor o se devuelve como error al frontend.
+
+- **Resultado del piloto (19-12-2026, T008).** `BoundMethod.Call` recupera el pánico de un método enlazado, llama a `PanicHandler` si existe y devuelve al frontend un `CallError` de tipo `RuntimeError` sin cerrar la aplicación. El gestor registra `PAN-CONTENIDO` con la operación y el origen, sin el texto del error.
 
 ## R-006 · Almacén de preferencias
 

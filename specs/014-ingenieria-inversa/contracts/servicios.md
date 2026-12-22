@@ -1,6 +1,6 @@
 # Contrato · Ingeniería inversa
 
-Versión 1 · 014 · [Modelo de datos](../data-model.md)
+Versión 2 · 014 · [Modelo de datos](../data-model.md)
 
 ## IngenieriaInversaService
 
@@ -12,7 +12,9 @@ Versión 1 · 014 · [Modelo de datos](../data-model.md)
 | `Comparar(documentoId)` | `DiferenciaDTO[]` con renombrados propuestos | — |
 | `AplicarDiferencias(documentoId, seleccion, renombrados)` | Revisión nueva y punto previo | `DOC-CONFLICTO` |
 | `Linaje(objetoId, sentido, profundidad)` | Grafo de linaje | — |
-| `Programar(…)`, `Pausar(…)` y `Reanudar(…)` | Próximas ejecuciones en hora local | — |
+| `Programar(…)`, `Pausar(…)` y `Reanudar(…)` | Próximas ejecuciones en hora local, con fecha y zona | `PRG-INTERVALO-NO-VALIDO`, `PRG-ZONA-NO-VALIDA`, `PRG-SIN-CALENDARIO` |
+
+`AplicarDiferencias` admite `simular` (lista lo afectado sin cambiar nada) y `bajasConfirmadas`: la baja de un objeto no leído (esquema sin permiso, categoría sin soporte) solo se aplica si la persona la confirma (D-EJ-03). `Comparar` devuelve `noLeidas` y `pendientes`. Sin importación del documento, `RI-SIN-IMPORTACION`; sin bases configuradas, `RI-NO-DISPONIBLE`.
 
 ## AvisosService
 
@@ -20,6 +22,10 @@ Versión 1 · 014 · [Modelo de datos](../data-model.md)
 |---|---|
 | `Listar(filtro)` | Avisos pendientes e historial |
 | `Resolver(id, motivo)` y `Descartar(id, modo, hasta?)` | — |
-| `Reglas()`, `GuardarRegla(r)`, `Exclusiones()` y `BorrarExclusion(id)` | — |
+| `Reglas(proyecto)`, `GuardarRegla(r)`, `BorrarRegla(id)` (añadido en la versión 2), `Exclusiones(proyecto)` y `BorrarExclusion(id)` | — |
 
 Eventos: `avisos:cambio` (contadores por proyecto) y `comprobacion:estado`.
+
+## Referencia de la importación (decisión del 21-12-2026)
+
+La referencia de cada documento importado se guarda en el proyecto, en `ingenieria/<documentoId>.json`, para que otra persona pueda comparar. Contiene nombres, estructura y, si se pidió, definiciones; nunca credenciales, cadena de conexión, servidor ni usuario. Se escribe con escritura atómica dentro de la raíz del proyecto y, en un paquete, se reempaqueta como el resto de operaciones de 002. Las programaciones y los ajustes locales siguen en la cuenta. Códigos de la referencia: `RI-REFERENCIA-NO-VALIDA` (identificador de documento que no sirve como nombre de archivo), `RI-REFERENCIA-ILEGIBLE` y `RI-REFERENCIA-POSTERIOR` (formato más nuevo: se informa y no se reescribe). Sin proyecto abierto, en solo lectura o en una copia duplicada, la referencia queda en la cuenta y el proyecto no se modifica (D-EJ-16).

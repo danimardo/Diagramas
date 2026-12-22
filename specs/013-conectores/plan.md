@@ -42,6 +42,20 @@ Documentos: [investigación](research.md), [modelo de datos](data-model.md), [co
 | IV · Seguridad | Consultas fijas; secretos fuera del proyecto y de los registros; producción autorizada. | Cumple |
 | V · Evidencia | Monitor de sentencias y secretos sembrados. | Cumple |
 
+### Comprobación de solo lectura por motor (T023, R2-20)
+
+La garantía de solo lectura se fijó con el piloto ([R-002](research.md)) y queda así. En todos los motores la barrera común es el conjunto fijo de consultas y el único punto de ejecución `connectors.Consultar`, comprobados por la prueba estática y por los monitores de sentencias de las pruebas con bases reales (etiqueta `bases`, `wails3 task test:bases`).
+
+| Motor | Sesión de solo lectura | Prueba de rechazo de escrituras |
+|---|---|---|
+| PostgreSQL | `default_transaction_read_only=on` como parámetro de arranque, aplicado después de las opciones de la persona, y transacción `READ ONLY` | `internal/connectors/postgres`: la sesión rechaza `CREATE`, `INSERT`, `DELETE` y `SET` de vuelta a escritura (`25006`); los datos no cambian |
+| MySQL y MariaDB | Transacción `READ ONLY` | `internal/connectors/mysql`: la transacción rechaza `DELETE` (`1792`); los datos no cambian |
+| SQLite | `mode=ro` o `immutable=1`, `query_only(1)` y transacción de lectura; no abre con `-wal` vivo ni diario en caliente (D-EJ-03) | `internal/connectors/sqlite`: escrituras rechazadas y directorio idéntico (nombres, fechas y SHA-256) |
+| SQL Server | Sin garantía de sesión: go-mssqldb v1.12.0 rechaza `ReadOnly` y `ApplicationIntent=ReadOnly` no protege bases normales (D-EJ-09) | Solo el conjunto fijo: monitor de Extended Events con un usuario `db_owner` |
+| ODBC | `SQL_ATTR_ACCESS_MODE` de solo lectura, orientativo según la norma (D-EJ-10) | Solo funciones de catálogo ODBC; monitores de los controladores de SQL Server y MySQL sin escrituras |
+
+En los motores sin garantía de sesión se recomienda un usuario de solo lectura (RF-121).
+
 ## Estructura
 
 ```text

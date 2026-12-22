@@ -1,0 +1,12 @@
+{
+  "name": "diagramas-motores-js",
+  "private": true,
+  "description": "Paquetes JS de producción del anfitrión de 003 (internal/engines/js). Se construyen con construir.mjs y la tarea motores:js.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@dbml/core": "13.1.1",
+    "bpmn-moddle": "10.4.0",
+    "mermaid": "13.0.0"
+  }
+}

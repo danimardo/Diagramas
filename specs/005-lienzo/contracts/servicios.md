@@ -11,23 +11,48 @@ Versión 1 · 005 · [Modelo de datos](../data-model.md)
 | `ResolverEstilo(documentoId, vistaId?, elementoId)` | — | `ValorResueltoDTO[]` con su origen | — |
 | `QuitarAjuste(documentoId, vistaId?, elementoId, propiedad)` | — | `{revisionVisual}` | — |
 
+Añadidos por delegación el 21-12-2026 (T008, T009):
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `Deshacer(documentoId)` y `Rehacer(documentoId)` | — | `{revisionVisual}` | `HIS-SIN-HISTORIAL` |
+
+Los métodos reciben un único DTO con los campos indicados (convención de `services/`). `vistaId` selecciona la capa de una vista guardada para `ajuste` y `quitar-ajuste`. Los cambios son `posicion`, `tamano`, `fijado`, `ajuste`, `quitar-ajuste`, `restablecer`, `asignar-estilo`, `definir-estilo`, `quitar-estilo`, `definir-regla` y `quitar-regla`. Errores nuevos: `CMP-SOLICITUD-NO-VALIDA`, `CMP-SOLO-LECTURA` y `CMP-ESCRITURA`. `CMP-ELEMENTO-DESCONOCIDO` se devuelve cuando el identificador no tiene la forma de RF-100; la existencia en la escena no se comprueba (el complemento conserva identificadores de elementos que ya no existen). El deshacer del complemento tiene su propio ámbito en el historial de 002 (`ambito = complemento`, `origen = lienzo`): el orden cronológico común con el código queda como propuesta para 002.
+
+**Persistencia.** El complemento se escribe junto a la fuente (`nombre.ext.diagramas.json`, RF-045) con reemplazo atómico. Posiciones en `posiciones`; tamaño, fijado, estilo asignado y ajustes manuales en `estilos[id]`; reglas, estilos reutilizables y ajustes de vista en la entrada reservada `estilos["$visual"]`. Lo desconocido se conserva. Un complemento ilegible o de formato posterior no se sobrescribe.
+
 Los cambios visuales nunca modifican la fuente y se registran en el historial de 002 con `origen = lienzo`.
 
 ## DistribucionService
 
 | Método | Entrada | Salida | Errores |
 |---|---|---|---|
-| `Distribuir(s)` | `SolicitudDistribucionDTO` | `{operacionId}` | `DIS-REVISION-OBSOLETA`, `REN-TOPE-SUPERADO` |
-| `Resultado(operacionId)` | — | `{posiciones{}, desplazamientoMedio, cruces}` | — |
-| `Aplicar(operacionId)` | — | `{revisionVisual}`, un único grupo de deshacer; en la reorganización completa, con versión previa | `DIS-YA-NO-APLICABLE` |
+| `Distribuir(s)` | `SolicitudDistribucionDTO` (`documentoId`, `revision`, `vistaId?`, `modo`, `alcance`, `seleccion[]`, `fijados[]`) | `{operacionId}` | `DIS-REVISION-OBSOLETA`, `REN-TOPE-SUPERADO` (más de 200 elementos en el alcance, RF-107a), `DIS-SOLICITUD-NO-VALIDA` |
+| `Resultado(operacionId)` | — | `{terminada, estado, codigo?, posiciones{}, desplazamientoMedio, cruces, crucesAntes}`; `estado` es `terminada`, `cancelada` o `fallida` | `REN-OPERACION-DESCONOCIDA` |
+| `Aplicar(operacionId)` | — | `{revisionVisual}`, un único grupo de deshacer; en la reorganización completa, con versión previa (etiqueta `antes-de-reorganizar`) | `DIS-YA-NO-APLICABLE` (cambió el texto o el complemento, ya aplicada, cancelada o fallida) |
 | `Cancelar(operacionId)` | — | — | — |
+
+## VentanaLienzoService (T012, 21-12-2026)
+
+Hay una sola ventana de lienzo y sigue al documento activo de la principal. Go guarda el estado compartido; no se persiste.
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `Estado()` | — | `{disponible, abierta, documentoId, lenguaje, soloLectura, seleccion[], origen}` | — |
+| `Abrir(a)` | `{titulo}` ya traducido | — | `VEN-NO-DISPONIBLE`, `VEN-SOLICITUD-NO-VALIDA` |
+| `Cerrar()` | — | — | — |
+| `FijarDocumento(documentoId)` | vacío si no hay documento activo | — | `DOC-NO-ENCONTRADO` |
+| `FijarSeleccion(s)` | `{documentoId, elementos[], origen}`; `origen` es `principal` o `lienzo` | — | `VEN-SOLICITUD-NO-VALIDA` |
+| `Escena(documentoId)` | — | `ResultadoEscenaDTO` con la última escena, sin pedir otra | `DOC-NO-ENCONTRADO` |
+
+Eventos: `lienzo:ventana` lleva el estado completo y `lienzo:complemento` lleva `{documentoId, revisionVisual}` tras cada cambio del complemento.
 
 ## Motor de distribución (Go, interno)
 
 ```text
 type Distribuidor interface {
-    Distribuir(ctx, escena, SolicitudDistribucion) (Posiciones, error)
+    Distribuir(ctx, Escena, SolicitudDistribucion) (Resultado, error)
 }
 ```
 
-Implementado sobre el anfitrión JS de 003 (D-005-1). Lo usan el escritorio y la CLI (012).
+Implementado sobre el anfitrión JS de 003 (D-005-1) en `internal/layout`; `Resultado` lleva `Posiciones`, `DesplazamientoMedio`, `Cruces` y `CrucesAntes`. Los elementos con padre (carriles, contenedores) no se distribuyen: viajan con su ancestro. Lo usan el escritorio y la CLI (012).

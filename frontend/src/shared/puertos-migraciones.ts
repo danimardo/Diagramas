@@ -1,0 +1,26 @@
+// Puertos de 015. La ventana los recibe del adaptador de Wails; las pruebas y
+// el arnés aislado pasan dobles en memoria. Ninguno ejecuta SQL.
+import type { ComparacionCmp, ConfigurarMig, Conjunto, ConjuntoGenerado, Migracion, OrigenRef, PeticionCorrespondencias, ProgresoSimulacion, ResultadoCorrespondencias } from "./contratos-migraciones";
+
+export interface PuertosMigraciones {
+  comparacion: {
+    comparar(proyectoId: string, origen: OrigenRef, destino: OrigenRef): Promise<ComparacionCmp>;
+    resolver(comparacionId: string, conflictos: string[], resolucion: string, manual?: string): Promise<ComparacionCmp>;
+    correspondencias(x: PeticionCorrespondencias): Promise<ResultadoCorrespondencias>;
+    /** Incorpora un conjunto de la biblioteca o acepta los cambios elegidos de un vínculo. */
+    vincular(proyectoId: string, conjuntoId: string, modo: "copia" | "vinculo" | "aceptar", origenes?: string[]): Promise<Conjunto>;
+    publicar(proyectoId: string, conjuntoId: string, origen: string): Promise<Conjunto>;
+    exportar(proyectoId: string, conjuntoId: string, ruta: string): Promise<void>;
+    importar(proyectoId: string, comparacionId: string, ruta: string, ubicacion: string): Promise<Conjunto>;
+  };
+  migraciones: {
+    preparar(proyectoId: string, comparacionId: string, motor: string, version: string): Promise<Migracion>;
+    configurar(proyectoId: string, migracionId: string, c: ConfigurarMig): Promise<Migracion>;
+    simular(proyectoId: string, migracionId: string): Promise<string>;
+    cancelarSimulacion(tareaId: string): Promise<void>;
+    obtener(proyectoId: string, migracionId: string): Promise<Migracion>;
+    descartarSimulacion(proyectoId: string, migracionId: string): Promise<Migracion>;
+    generar(proyectoId: string, migracionId: string, ruta: string): Promise<ConjuntoGenerado>;
+    alProgreso(cb: (p: ProgresoSimulacion) => void): () => void;
+  };
+}

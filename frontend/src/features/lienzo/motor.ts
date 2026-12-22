@@ -1,0 +1,77 @@
+// 005 · Interfaz del motor de dibujo (decisión provisional R-010 / D-005-2).
+// El resto del lienzo solo conoce este contrato: cambiar @xyflow/svelte o konva
+// por otra biblioteca consiste en escribir otro componente que cumpla
+// `PropsMotor` y registrarlo en `motores.ts`; selección, inspector, estructura
+// y barra del documento no cambian.
+import type { Component } from "svelte";
+import type { EscenaDTO } from "../../shared/contratos-escena";
+import type { Caja, Movimiento } from "./geometria";
+import type { Lenguaje } from "./extensiones";
+import type { Seleccion } from "./seleccion.svelte";
+
+export type ElementoEscena = EscenaDTO["elementos"][number];
+export type RelacionEscena = EscenaDTO["relaciones"][number];
+
+/** Propiedades visuales ya resueltas de un elemento (valores CSS o tokens). */
+export interface EstiloElemento {
+  relleno?: string;
+  borde?: string;
+  texto?: string;
+  grosor?: number;
+}
+
+/** Adornos de un nodo que añade una funcionalidad (006: nivel de detalle, previsualización, indicador). */
+export interface DecoracionNodo {
+  /** Nivel de detalle fijo; sin él manda el zoom. */
+  nivel?: string;
+  /** Candado visible: el nivel no cambia con el zoom. */
+  nivelFijado?: boolean;
+  /** Candidato de una exploración: se dibuja atenuado, con borde discontinuo y la etiqueta «Previsualización». */
+  previsualizacion?: boolean;
+  /** Lo que el lenguaje quiera pasar a `describir`. */
+  extra?: unknown;
+  /** Contador interactivo, por ejemplo «+2 relacionadas». */
+  indicador?: { texto: string; nombre: string; alActivar: () => void };
+}
+
+export interface Decoraciones {
+  nodos: ReadonlyMap<string, DecoracionNodo>;
+}
+
+export interface PropsMotor {
+  lenguaje: Lenguaje | undefined;
+  escena: EscenaDTO;
+  /** Posición y tamaño efectivos: la escena con el complemento encima. */
+  cajas: ReadonlyMap<string, Caja>;
+  fijados: ReadonlySet<string>;
+  estilos: ReadonlyMap<string, EstiloElemento>;
+  seleccion: Seleccion;
+  /** Paso de la cuadrícula magnética, o null si está desactivada. */
+  cuadricula: number | null;
+  minimapa: boolean;
+  /** Sin animación de zoom, encuadre ni reorganización (PAR-018). */
+  movimientoReducido: boolean;
+  /** false con la escena obsoleta o sin permiso de escritura. */
+  editable: boolean;
+  decoraciones?: Decoraciones | undefined;
+  /** El motor avisa al terminar de mover elementos (ya ajustados a la cuadrícula). */
+  onMover: (movimientos: Movimiento[]) => void;
+}
+
+export interface MotorDibujo {
+  id: string;
+  /** Componente Svelte que dibuja la escena. */
+  componente: Component<PropsMotor>;
+  /** El motor admite mover elementos (las secuencias, no). */
+  admiteMover: boolean;
+}
+
+/**
+ * 017 · Nivel de detalle que el motor de grafos calcula una sola vez por cambio
+ * de zoom y comparte con todos los nodos por contexto: si cada nodo leyera el
+ * zoom, cada paso de rueda recorrería todos los nodos del modelo.
+ */
+export const CONTEXTO_NIVEL = Symbol("diagramas:nivel-por-zoom");
+export interface NivelCompartido {
+  readonly valor: string;
+}

@@ -1,0 +1,14 @@
+# Puntos de extensión del lienzo · 005
+
+Para 006 a 010 y 017. Son pequeños a propósito: 005 no implementa ninguna de esas funcionalidades. Todo vive en `frontend/src/features/lienzo/`.
+
+| Necesidad | Dónde | Cómo se usa |
+|---|---|---|
+| Cambiar la biblioteca de dibujo (R-010, provisional) | [`motor.ts`](../../frontend/src/features/lienzo/motor.ts) y [`motores.ts`](../../frontend/src/features/lienzo/motores.ts) | Un motor es un componente Svelte con las `PropsMotor` (escena, cajas efectivas, fijados, estilos resueltos, selección, cuadrícula, minimapa, movimiento reducido, `onMover`). `registrarMotor(lenguaje, motor)` lo sustituye por lenguaje. Hoy: `MotorGrafos` (@xyflow/svelte) para DBML, Mermaid y BPMN; `MotorSecuencias` (konva) para secuencias, que no admite mover. |
+| Tipos de nodo por lenguaje (006 tablas, 007 participantes, 008 tareas, 009 formas) | [`extensiones.ts`](../../frontend/src/features/lienzo/extensiones.ts) | `registrarTipoNodo(lenguaje, { tipo, contenedor?, ancho?, alto?, describir?(el, hijos) })`. Sin registro, un nodo muestra su etiqueta y, como líneas, las etiquetas de sus hijos (las columnas de una tabla). |
+| Niveles de detalle por zoom (RF-054, RNF-072) | `extensiones.ts` | `registrarNiveles(lenguaje, { niveles: [{ nivel, desde }] })` y `nivelPorZoom(lenguaje, zoom)`. Por omisión: esquemático, resumen y completo. 006 puede ampliarlo a los cinco niveles. |
+| Carriles como contenedores (008) | `extensiones.ts` | `contenedor: true` en el tipo del nodo: se dibuja detrás y sus hijos (`padre`) siguen siendo nodos propios con posición absoluta. Go ya mueve los hijos con su ancestro al reorganizar (`DistribucionService`). Mover un contenedor a mano **no** arrastra aún a sus hijos: lo resuelve 008 con `onMover`. |
+| Selección → operaciones de edición (009, 010) | [`seleccion.svelte.ts`](../../frontend/src/features/lienzo/seleccion.svelte.ts) | `EstadoLienzo.seleccion` es la única fuente de selección (lienzo, estructura, inspector). `seleccion.suscribir(ids => …)` avisa en cada cambio; 010 la convierte en `EdicionService.Proponer`. `pedirRevelar(id)` centra el lienzo en un elemento. |
+| Geometría pura (alinear, distribuir, cuadrícula) | [`geometria.ts`](../../frontend/src/features/lienzo/geometria.ts) | Funciones sin Svelte: `alinear`, `distribuirUniforme`, `desplazar`, `ajustarACuadricula`, `limitesDe`. |
+| Estilo, posición, fijado y reorganización | [`estado.svelte.ts`](../../frontend/src/features/lienzo/estado.svelte.ts) | `EstadoLienzo` por documento (`GestorLienzo.de(id)`): `mover`, `fijar`, `aplicar(cambios, grupo)`, `quitarAjuste`, `deshacer`, `rehacer`, `reorganizar`. Encola las operaciones (cada una necesita la revisión visual de la anterior). |
+| Go | `services/complemento.go`, `services/distribucion.go`, `internal/layout`, `internal/styles` | Contratos en [contracts/servicios.md](contracts/servicios.md). |

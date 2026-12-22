@@ -1,0 +1,79 @@
+# golangci-lint v2.16.0 (001 T024). Configuración de partida de
+# docs/go-buenas-practicas.md §11, ajustada al proyecto: formato con gofmt
+# (no gofumpt), etiquetas de compilación y exclusiones reales.
+version: "2"
+
+run:
+  timeout: 10m
+  tests: true
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - revive
+    - gocritic
+    - errorlint
+    - nilerr
+    - contextcheck
+    - containedctx
+    - bodyclose
+    - noctx
+    - gosec
+    - modernize
+    - intrange
+    - copyloopvar
+    - usetesting
+    - perfsprint
+    - sloglint
+    - thelper
+    - tparallel
+    - testableexamples
+    - nolintlint
+  settings:
+    errcheck:
+      check-type-assertions: true
+    errorlint:
+      errorf: true
+      asserts: true
+      comparison: true
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: receiver-naming
+        - name: context-as-argument
+        - name: error-naming
+        - name: indent-error-flow
+  exclusions:
+    generated: strict
+    paths:
+      - frontend/
+      - \.local/
+    presets:
+      - comments
+      - std-error-handling
+    rules:
+      - path: '(.+)_test\.go'
+        linters:
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    generated: strict
+    paths:
+      - frontend/

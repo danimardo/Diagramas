@@ -1,0 +1,21 @@
+# Proceso BPMN en la sintaxis textual de Diagrams v0.0.4 (PAR-007).
+# Tipos: start, end, task, user, service, script, xor, and, event.
+# Agrupar en carriles con: lane "Nombre"
+
+lane "Cliente"
+  start  inicio  "Pedido recibido"
+  task   pagar   "Pagar"
+
+lane "Ventas"
+  task   revisar "Revisar existencias"
+  xor    gw      "¿Hay existencias?"
+  task   enviar  "Enviar pedido"
+  end    hecho   "Pedido enviado"
+  end    agotado "Sin existencias"
+
+inicio -> pagar
+pagar -> revisar
+revisar -> gw
+gw -> enviar : "sí"
+gw -> agotado : "no"
+enviar -> hecho

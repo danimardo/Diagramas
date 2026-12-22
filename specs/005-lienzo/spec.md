@@ -39,6 +39,7 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 ### M-5 · Modos de distribución
 
 - **RF-107**. Distinguir tres modos. **Manual**: la persona coloca cada elemento. **Automática**: un algoritmo recoloca todo el diagrama o la selección sin tener en cuenta la disposición anterior. **Inteligente**: recoloca reduciendo cruces y longitud de conexiones, respeta los elementos fijados y minimiza el desplazamiento respecto a la disposición anterior. La reorganización completa aplica la automática o la inteligente a todo el diagrama, crea antes una versión (RF-010) y se deshace en un solo paso.
+- **RF-107a**. La distribución automática e inteligente respeta el tope de RF-104a de 003: hasta 200 tablas o nodos, provisional hasta T015. Por encima se aplica el modo de rendimiento de 017 y se avisa. Decidido por el promotor el 19-12-2026.
 - **CA-107 · EV-107**. Fijar dos tablas y aplicar la distribución inteligente: las fijadas no se mueven y el desplazamiento medio de las demás es menor que con la automática sobre la misma escena. Aplicar la reorganización completa y deshacerla en un paso.
 
 **CA-LIENZO-01 · PI-001 §7.1**. Permitir distribución manual, automática e inteligente, alineación y ajuste a cuadrícula magnética. Partir de una escena con conexiones cruzadas y una disposición conocida con menos cruces. Comprobar el ajuste de los nodos a la cuadrícula, la alineación y la reducción de cruces en ese caso. Reabrir y cotejar posiciones y estilos. En una operación parcial, mantener las coordenadas externas.
@@ -65,7 +66,7 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 
 ### A-13 · Vista estructurada
 
-- **RF-105**. Ofrecer, para cada diagrama, una vista estructurada alternativa al lienzo: lista jerárquica de elementos y sus relaciones, operable por teclado y legible con lector de pantalla. Seleccionar en ella selecciona en el lienzo y en el código, y a la inversa. Es la vista que recorre [RNF-070](../017-validacion/spec.md).
+- **RF-105**. Ofrecer, para cada diagrama, una vista estructurada alternativa al lienzo: lista jerárquica de elementos y sus relaciones, operable por teclado y legible con lector de pantalla. Seleccionar en ella selecciona en el lienzo y en el código, y a la inversa. Es la vista que recorre [RNF-070](../017-validacion/spec.md). En los lenguajes con jerarquía en la escena (BPMN, 008) la vista es un árbol anidado por `padre` (procesos › carriles › elementos › flujos, en orden de recorrido) con el patrón de árbol de ARIA (flechas, Inicio, Fin, abrir y cerrar; nivel, posición y estado anunciados) y sigue siendo usable con miles de elementos; los demás lenguajes conservan su lista.
 - **CA-105 · EV-105**. Con Narrador de Windows y sin ratón, recorrer un diagrama de 50 tablas en la vista estructurada, llegar a una relación, oír sus dos extremos y su cardinalidad, y seleccionarla: el lienzo la destaca.
 
 ### Decisiones de preparación aplicables

@@ -1,0 +1,4 @@
+@startuml
+!include C:/Windows/win.ini
+A -> B : hola
+@enduml

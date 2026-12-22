@@ -62,6 +62,14 @@ Opción C aprobada en la revisión transversal. Complementa ACL-009.
 - **RF-061b**. Compartir el estilo predeterminado del modelo. Permitir personalizar en cada vista la posición, el tamaño, los colores, los campos visibles y el nivel de detalle de cada tabla. Sincronizar automáticamente los cambios estructurales aceptados en el modelo entre las vistas vinculadas a la revisión actual. Ocultar un campo no altera su definición.
 - **CA-061c**. Mostrar la misma tabla en una vista técnica y otra de negocio. Personalizar las cinco propiedades en la segunda y comprobar que la primera conserva su presentación. Renombrar una columna visible en ambas y comprobar que el nuevo nombre aparece en las dos sin perder las personalizaciones compatibles.
 
+### Renombrar y borrar vistas guardadas
+
+Añadido aprobado por el promotor el 22-12-2026. Complementa RF-061a, RF-061b y [RF-055c](../006-dbml/spec.md).
+
+- **RF-061c**. Permitir renombrar y borrar cada vista guardada de un modelo desde el explorador de proyectos, con ratón y solo con teclado, sin necesidad de abrir su documento. El nombre nuevo sigue las reglas del nombre al crear la vista: se recortan los espacios de los extremos, no puede quedar en blanco, admite hasta 256 bytes y puede repetir el de otra vista. Renombrar cambia solo el nombre. Borrar exige una confirmación y elimina solo esa vista: ni la fuente, ni el modelo, ni las demás vistas cambian. No hay papelera ni deshacer. Si la vista borrada está abierta, sus tablas y posiciones siguen en pantalla como vista de trabajo sin guardar. En solo lectura y en modo restringido se rechazan ambas acciones.
+- **CA-061g**. Con dos vistas del mismo modelo, renombrar una desde el explorador solo con teclado y comprobar que el explorador y el selector de vista muestran el nombre nuevo y que la otra vista y la fuente no cambian. Intentar un nombre en blanco: se rechaza y se conserva el anterior.
+- **CA-061h**. Pedir el borrado de la vista abierta y cancelar: sigue igual. Confirmar: desaparece del explorador, del selector y del proyecto guardado; las tablas siguen en pantalla y la otra vista y la fuente no cambian. En un proyecto de solo lectura, ninguna de las dos acciones modifica archivos.
+
 ### Alcance de los indicadores · ACL-011
 
 - **CA-061d**. Importar Pedidos y Clientes y excluir Auditoría mediante RF-061. Mostrar solo Pedidos en una vista. Desde el indicador de [RF-055a](../006-dbml/spec.md), permitir incorporar Clientes sin volver a consultar el catálogo. Comprobar que Auditoría no se ofrece como tabla del modelo ni se importa al explorar la relación.

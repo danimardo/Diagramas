@@ -1,0 +1,35 @@
+// Cardinalidades uno a muchos, uno a uno, muchos a muchos y compuestas.
+Table autores {
+  id integer [pk]
+  pais char(2)
+}
+
+Table libros {
+  id integer [pk]
+  autor_id integer [ref: > autores.id]
+}
+
+Table perfiles {
+  autor_id integer [pk, ref: - autores.id]
+}
+
+Table etiquetas {
+  id integer [pk]
+}
+
+Table ediciones {
+  libro_id integer
+  numero integer
+  indexes {
+    (libro_id, numero) [pk]
+  }
+}
+
+Table reimpresiones {
+  libro_id integer
+  numero integer
+  fecha date
+}
+
+Ref: libros.id <> etiquetas.id
+Ref compuesta: reimpresiones.(libro_id, numero) > ediciones.(libro_id, numero)

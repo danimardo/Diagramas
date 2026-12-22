@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definiciones_1" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:collaboration id="Colaboracion_1">
+    <bpmn:participant id="Participante_Tienda" name="Tienda" processRef="Proceso_Pedido" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proceso_Pedido" isExecutable="false">
+    <bpmn:laneSet id="Carriles_1">
+      <bpmn:lane id="Carril_Ventas" name="Ventas">
+        <bpmn:flowNodeRef>Inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Revisar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Decision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Carril_Almacen" name="Almacén">
+        <bpmn:flowNodeRef>Enviar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fin_Enviado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fin_Rechazado</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Inicio" name="Pedido recibido" />
+    <bpmn:userTask id="Revisar" name="Revisar pedido" />
+    <bpmn:exclusiveGateway id="Decision" name="¿Hay existencias?" />
+    <bpmn:serviceTask id="Enviar" name="Enviar pedido" />
+    <bpmn:endEvent id="Fin_Enviado" name="Enviado" />
+    <bpmn:endEvent id="Fin_Rechazado" name="Rechazado" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Inicio" targetRef="Revisar" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Revisar" targetRef="Decision" />
+    <bpmn:sequenceFlow id="F3" name="sí" sourceRef="Decision" targetRef="Enviar" />
+    <bpmn:sequenceFlow id="F4" name="no" sourceRef="Decision" targetRef="Fin_Rechazado" />
+    <bpmn:sequenceFlow id="F5" sourceRef="Enviar" targetRef="Fin_Enviado" />
+  </bpmn:process>
+</bpmn:definitions>

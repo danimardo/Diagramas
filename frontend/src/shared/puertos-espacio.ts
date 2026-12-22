@@ -1,0 +1,106 @@
+// Puertos de 002 (proyectos, documentos, historial, recuperación y copias).
+// Van aparte de los de 001 para que cada funcionalidad tenga sus dobles.
+import { getContext, setContext } from "svelte";
+import type {
+  AbrirEvento,
+  AccesoDTO,
+  AccionConflicto,
+  CopiaDTO,
+  DecisionCierre,
+  DocumentoDTO,
+  PestanaSesionDTO,
+  EstadoAlmacen,
+  EstadoEvento,
+  PendienteDTO,
+  PrevisualizacionDTO,
+  ProyectoDTO,
+  PuntoDTO,
+  RecienteDTO,
+  RefDocumento,
+  RestauracionDTO,
+  ResultadoCierreDTO,
+  ResultadoGuardadoDTO,
+  RevisionDTO,
+  RevisionEvento,
+  SolicitudCambios,
+} from "./contratos-espacio";
+
+type Liberar = () => void;
+
+export interface PuertosEspacio {
+  documentos: {
+    abrir(ref: RefDocumento): Promise<DocumentoDTO>;
+    nuevo(tipo: string): Promise<DocumentoDTO>;
+    aplicarCambios(s: SolicitudCambios): Promise<RevisionDTO>;
+    deshacer(id: string): Promise<RevisionDTO>;
+    /** Pasa la declaración de un .bpmn de ISO-8859-1 a UTF-8; no guarda. */
+    pasarAUTF8(id: string): Promise<RevisionDTO>;
+    rehacer(id: string): Promise<RevisionDTO>;
+    guardar(id: string): Promise<ResultadoGuardadoDTO>;
+    guardarComo(id: string, destino: string): Promise<ResultadoGuardadoDTO>;
+    guardarAlcance(alcance: "todo" | "proyecto" | "ventana", id?: string, documentos?: string[]): Promise<ResultadoGuardadoDTO[]>;
+    resolverConflicto(id: string, accion: AccionConflicto, destino?: string): Promise<DocumentoDTO>;
+    cerrar(ids: string[], decision: DecisionCierre): Promise<ResultadoCierreDTO>;
+  };
+  proyectos: {
+    /** `copiaSoloLectura` confirma abrir un duplicado aislado y sin escritura (RF-015a). */
+    abrirCarpeta(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
+    abrirPaquete(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
+    convertir(proyectoId: string, destino: string): Promise<ProyectoDTO>;
+    recientes(): Promise<RecienteDTO[]>;
+    quitarReciente(clave: string): Promise<void>;
+    acceso(proyectoId: string): Promise<AccesoDTO>;
+    concederAcceso(proyectoId: string, recurso: string, lectura: boolean, escritura: boolean): Promise<AccesoDTO>;
+    relocalizar(documentoId: string, ruta: string): Promise<DocumentoDTO>;
+  };
+  historial: {
+    puntos(documentoId: string): Promise<PuntoDTO[]>;
+    crearPunto(documentoId: string, etiqueta?: string): Promise<PuntoDTO>;
+    previsualizar(puntoId: string): Promise<PrevisualizacionDTO>;
+    restaurar(puntoId: string): Promise<RevisionDTO>;
+  };
+  recuperacion: {
+    pendientes(): Promise<PendienteDTO[]>;
+    resolver(operacionId: string, accion: string): Promise<void>;
+  };
+  copias: {
+    crear(proyectoId: string, destino: string, cifrar?: boolean, contrasena?: string): Promise<CopiaDTO>;
+    listar(proyectoId: string): Promise<CopiaDTO[]>;
+    verificar(copiaId: string, contrasena?: string): Promise<void>;
+    restaurar(copiaId: string, destino: string, contrasena?: string): Promise<RestauracionDTO>;
+  };
+  sesion: {
+    guardar(pestanas: PestanaSesionDTO[]): Promise<void>;
+    cargar(): Promise<PestanaSesionDTO[]>;
+    recuperarBorrador(documentoId: string, nombre: string, tipo: string): Promise<DocumentoDTO>;
+    /** Autoriza cerrar la ventana tras resolver el diálogo de cierre (RF-007). */
+    permitirCierre(): Promise<void>;
+  };
+  eventos: {
+    alRevision(cb: (e: RevisionEvento) => void): Liberar;
+    alEstado(cb: (e: EstadoEvento) => void): Liberar;
+    alAlmacen(cb: (e: { estado: EstadoAlmacen }) => void): Liberar;
+    alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
+    alAbrir(cb: (e: AbrirEvento) => void): Liberar;
+    /** La ventana se quiso cerrar con cambios sin guardar. */
+    alCerrarVentana(cb: () => void): Liberar;
+  };
+  /** Diálogos nativos; devuelven null si se cancelan o no existen (server build). */
+  dialogos: {
+    elegirArchivo(): Promise<string | null>;
+    elegirCarpeta(): Promise<string | null>;
+    elegirDestino(nombre: string): Promise<string | null>;
+  };
+}
+
+const CLAVE = Symbol("puertos-espacio");
+
+export function fijarPuertosEspacio(p: PuertosEspacio): void {
+  setContext(CLAVE, p);
+}
+
+export function usarPuertosEspacio(): PuertosEspacio {
+  const p = getContext<PuertosEspacio | undefined>(CLAVE);
+  if (!p) throw new Error("Puertos de espacio sin fijar");
+  return p;
+}

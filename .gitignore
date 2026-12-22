@@ -14,3 +14,20 @@
 node_modules/
 dist/
 bin/
+
+# Código y construcción
+.task/
+.wails/
+frontend/dist/
+# Paquetes JS generados por `wails3 task motores:js` (006, R-006)
+/internal/engines/js/paquetes/generados/*.js
+# Inventario de licencias de terceros generado por `wails3 task licencias` (016, T016)
+/internal/licenses/generados/*
+!/internal/licenses/generados/.gitkeep
+*.syso
+test-results/
+playwright-report/
+coverage/
+.playwright-mcp/
+.stryker-tmp/
+reports/

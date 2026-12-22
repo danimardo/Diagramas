@@ -1,0 +1,262 @@
+/* ================================================================
+   Diagramas — tokens del sistema de diseño (RF-091, DS-002, DS-003).
+
+   Nombres de token heredados del sistema de diseño de origen del autor
+   (ver ./INVENTARIO.md) para que los
+   componentes derivados funcionen sin cambios. Los valores son propios:
+   paleta D «Pizarra y teja» aprobada en docs/ux/propuestas-paletas-2.html,
+   tipografía Inter y JetBrains Mono (OFL). Ningún color, logotipo ni
+   tipografía de la marca de origen.
+
+   Tema: claro por defecto; oscuro con data-theme="dark". La aplicación
+   fija data-theme desde la preferencia resuelta en Go (RF-092), así que
+   aquí no se consulta prefers-color-scheme.
+
+   Contraste comprobado por tokens.test.ts (UI-TEST-006). Si cambias un
+   valor, la prueba indica el par que deja de cumplir WCAG 2.2 AA.
+   ================================================================ */
+@import "./appearance.css";
+
+/* ---- Tema claro ---- */
+:root {
+  color-scheme: light;
+  --color-white: #FFFFFF;
+  --neutral-500: #84807A;
+
+  --surface: #F6F5F3;
+  --surface-sunken: #EEECE8;
+  --surface-raised: #FFFFFF;
+  --surface-overlay: #FFFFFF;
+  --surface-glass: color-mix(in srgb, #FFFFFF 72%, transparent);
+  --canvas: #FAF9F7;
+  --canvas-grid: #E5E2DC;
+  --canvas-relation: #6A6E76;
+
+  --text-primary: #1D1E22;
+  --text-secondary: #55565C;
+  --text-muted: #55565C;
+  --text-disabled: #84807A;
+  --border: #D8D4CD;
+  --border-subtle: color-mix(in srgb, var(--border) 55%, transparent);
+  --border-strong: #84807A;
+
+  --interactive-primary: #2F5A8A;
+  --interactive-hover: #274C75;
+  --interactive-active: #1F3D5F;
+  --focus: #2F5A8A;
+  --text-interactive: #2F5A8A;
+  --surface-button-primary: #2F5A8A;
+  --color-on-primary: #FFFFFF;
+
+  --status-success: #1D7344;
+  --status-warning: #875700;
+  --status-danger: #B3261E;
+  --status-info: #2F5A8A;
+  --status-loss: #A03E00;
+  --text-success: var(--status-success);
+  --text-warning: var(--status-warning);
+  --text-danger: var(--status-danger);
+  --text-info: var(--status-info);
+
+  --text-accent: #9E4A2A;
+  --indicator-accent: #B5532E;
+  --surface-button-accent: #B5532E;
+  --color-on-accent: #FFFFFF;
+  --accent-hover: #9E4A2A;
+  --accent-active: #873F23;
+  --border-button-accent: #9E4A2A;
+  --surface-accent-subtle: color-mix(in srgb, #B5532E 14%, var(--surface-raised));
+
+  --cat-0: #2B5FA8; --cat-1: #2E7A4C; --cat-2: #8A5A12; --cat-3: #B03A3A;
+  --cat-4: #8A3F7A; --cat-5: #4A5A6E; --cat-6: #1F6E78; --cat-7: #A14E16;
+  --cat-text: #FFFFFF;
+
+  --shadow-flat: none;
+  --shadow-raised: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 2px 8px rgba(29, 30, 34, .08);
+  --shadow-floating: 0 8px 24px rgba(29, 30, 34, .12);
+  --shadow-overlay: 0 12px 32px rgba(29, 30, 34, .14);
+  --shadow-modal: 0 16px 48px rgba(29, 30, 34, .18), 0 1px 0 rgba(255, 255, 255, .8) inset;
+  --shadow-glass: 0 16px 40px rgba(29, 30, 34, .12), 0 1px 0 rgba(255, 255, 255, .85) inset;
+  --elevation-1: var(--shadow-raised);
+  --glass-tint: #FFFFFF;
+  --glass-border: rgba(29, 30, 34, .10);
+  --glass-highlight: rgba(255, 255, 255, .6);
+  --glass-sheen: rgba(255, 255, 255, .55);
+  --glass-lowlight: rgba(29, 30, 34, .07);
+  --glass-shadow: var(--shadow-glass);
+  --overlay-backdrop: rgba(18, 20, 23, .48);
+
+  --icon-clay-light: #B9C9DC;
+  --icon-clay-base: #2F5A8A;
+  --icon-clay-shade: #1F3D5F;
+  --icon-clay-detail: #FFFFFF;
+  --icon-clay-shadow: #121417;
+}
+
+/* ---- Tema oscuro ---- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --neutral-500: #80858E;
+
+  --surface: #121417;
+  --surface-sunken: #23262B;
+  --surface-raised: #1A1D21;
+  --surface-overlay: #1A1D21;
+  --surface-glass: color-mix(in srgb, #1A1D21 72%, transparent);
+  --canvas: #15171A;
+  --canvas-grid: #26292E;
+  --canvas-relation: #989CA4;
+
+  --text-primary: #ECEBE8;
+  --text-secondary: #ADADB0;
+  --text-muted: #ADADB0;
+  --text-disabled: #80858E;
+  --border: #3A3E45;
+  --border-strong: #80858E;
+
+  --interactive-primary: #86A9D6;
+  --interactive-hover: #9DBBE0;
+  --interactive-active: #B3CCEA;
+  --focus: #86A9D6;
+  --text-interactive: #86A9D6;
+  --surface-button-primary: #86A9D6;
+  --color-on-primary: #0E1520;
+
+  --status-success: #62C38F;
+  --status-warning: #E3B45C;
+  --status-danger: #F28B82;
+  --status-info: #86A9D6;
+  --status-loss: #F2A268;
+
+  --text-accent: #E59A77;
+  --indicator-accent: #E59A77;
+  --surface-button-accent: #E59A77;
+  --color-on-accent: #0E1520;
+  --accent-hover: #EBAD90;
+  --accent-active: #F0C0A9;
+  --border-button-accent: #E59A77;
+  --surface-accent-subtle: color-mix(in srgb, #E59A77 14%, var(--surface-raised));
+
+  --cat-0: #7FA8E0; --cat-1: #6FC093; --cat-2: #D9A55A; --cat-3: #E58C8C;
+  --cat-4: #D28CC2; --cat-5: #A7B4C4; --cat-6: #62BEC6; --cat-7: #E59A6A;
+  --cat-text: #0E1116;
+
+  --shadow-raised: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 2px 8px rgba(0, 0, 0, .35);
+  --shadow-floating: 0 8px 24px rgba(0, 0, 0, .45);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, .5);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, .55), 0 1px 0 rgba(255, 255, 255, .05) inset;
+  --shadow-glass: 0 16px 40px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .06) inset;
+  --glass-tint: #1A1D21;
+  --glass-border: rgba(255, 255, 255, .08);
+  --glass-highlight: rgba(255, 255, 255, .08);
+  --glass-sheen: rgba(255, 255, 255, .06);
+  --glass-lowlight: rgba(0, 0, 0, .3);
+  --overlay-backdrop: rgba(0, 0, 0, .6);
+  /* Con texto claro sobre contenido claro, el vidrio sutil necesita más
+     cuerpo para mantener 4,5:1 (UI-DEU-004). */
+  --glass-opacity-subtle: .66;
+
+  --icon-clay-light: #B3CCEA;
+  --icon-clay-base: #86A9D6;
+  --icon-clay-shade: #4F709A;
+  --icon-clay-detail: #0E1520;
+  --icon-clay-shadow: #000000;
+}
+
+/* ---- Estructurales, invariantes por tema ---- */
+:root {
+  --space-0: 0px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-none: 0px;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 240ms;
+  --easing-standard: cubic-bezier(.2, 0, 0, 1);
+  --easing-decelerate: cubic-bezier(0, 0, .2, 1);
+
+  --focus-width: 2px;
+  --focus-offset: 3px;
+  --indicator-thickness: 3px;
+
+  --overlay-width-sm: 24rem;
+  --overlay-width-md: 32rem;
+  --overlay-width-lg: 48rem;
+
+  --z-raise: 1;
+  --z-overlay-local: 10;
+  --z-sticky: 20;
+  --z-dropdown: 30;
+  --z-tooltip: 50;
+  --z-context-menu: 60;
+  --z-toast: 100;
+  --z-modal: 200;
+
+  --target-min: 2.75rem;
+  --control-font-min: 0rem;
+
+  --glass-opacity-subtle: .55;
+  --glass-blur-subtle: 10px;
+  --glass-saturation-subtle: 120%;
+  --glass-opacity-standard: .72;
+  --glass-blur-standard: 18px;
+  --glass-saturation-standard: 140%;
+  --glass-opacity-elevated: .82;
+  --glass-blur-elevated: 26px;
+  --glass-saturation-elevated: 150%;
+  --glass-opacity-immersive: .90;
+  --glass-blur-immersive: 34px;
+  --glass-saturation-immersive: 160%;
+  --glass-sheen-mid: 42%;
+  --glass-sheen-end: 72%;
+
+  --motion-rise-distance: var(--space-2);
+  --motion-sheet-distance: 100%;
+  --motion-drawer-distance: var(--space-8);
+  --motion-pop-scale: .96;
+  --motion-press-scale: .97;
+  --motion-stagger-step: 28ms;
+
+  /* Tipografía (DS-003): Inter para la interfaz y JetBrains Mono para
+     código y nombres técnicos. Los archivos vienen de @fontsource. */
+  --font-sans: "Inter", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --text-display-1-size: 2rem; --text-display-1-leading: 1.15; --text-display-1-weight: 700;
+  --text-display-2-size: 1.75rem; --text-display-2-leading: 1.15; --text-display-2-weight: 700;
+  --text-h1-size: 1.5rem;       --text-h1-leading: 1.25; --text-h1-weight: 600;
+  --text-h2-size: 1.25rem;      --text-h2-leading: 1.3;  --text-h2-weight: 600;
+  --text-h3-size: 1.125rem;     --text-h3-leading: 1.3;  --text-h3-weight: 600;
+  --text-h4-size: 1rem;         --text-h4-leading: 1.4;  --text-h4-weight: 600;
+  --text-h5-size: 0.9375rem;    --text-h5-leading: 1.4;  --text-h5-weight: 600;
+  --text-h6-size: 0.875rem;     --text-h6-leading: 1.4;  --text-h6-weight: 600;
+  --text-subtitle-size: 0.9375rem; --text-subtitle-leading: 1.5; --text-subtitle-weight: 500;
+  --text-body-lg-size: 0.9375rem; --text-body-lg-leading: 1.5; --text-body-lg-weight: 400;
+  --text-body-size: 0.875rem;   --text-body-leading: 1.5;  --text-body-weight: 400;
+  --text-body-sm-size: 0.8125rem; --text-body-sm-leading: 1.5; --text-body-sm-weight: 400;
+  --text-caption-size: 0.75rem; --text-caption-leading: 1.5; --text-caption-weight: 400;
+  --text-overline-size: 0.75rem; --text-overline-leading: 1.4; --text-overline-weight: 600;
+  --text-label-size: 0.8125rem; --text-label-leading: 1.4; --text-label-weight: 500;
+  --text-code-size: 0.8125rem;  --text-code-leading: 1.5;  --text-code-weight: 400;
+}
+
+/* Foco visible común (RF-094, UX-A11Y-002). */
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}

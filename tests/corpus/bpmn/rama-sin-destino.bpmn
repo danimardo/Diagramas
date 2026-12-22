@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definiciones_Rama" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:process id="Proceso_Rama" isExecutable="false">
+    <bpmn:laneSet id="LS">
+      <bpmn:lane id="Carril_A" name="A">
+        <bpmn:flowNodeRef>Inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Decision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Carril_B" name="B">
+        <bpmn:flowNodeRef>Tarea</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fin</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Inicio" name="Inicio" />
+    <bpmn:exclusiveGateway id="Decision" name="¿Rama?" />
+    <bpmn:task id="Tarea" name="Tarea" />
+    <bpmn:endEvent id="Fin" name="Fin" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Inicio" targetRef="Decision" />
+    <bpmn:sequenceFlow id="F2" name="sí" sourceRef="Decision" targetRef="Tarea" />
+    <bpmn:sequenceFlow id="F3" name="no" sourceRef="Decision" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Tarea" targetRef="Fin" />
+  </bpmn:process>
+</bpmn:definitions>

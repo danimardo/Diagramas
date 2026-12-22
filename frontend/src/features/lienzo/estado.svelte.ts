@@ -1,0 +1,240 @@
+// 005 · Estado del lienzo de un documento: complemento visual (posiciones,
+// tamaño, fijados y estilos), estilos resueltos, selección y reorganización.
+// Es la única pieza que habla con los puertos de 005; los motores solo reciben
+// lo que `PropsMotor` define.
+import { SvelteMap } from "svelte/reactivity";
+import type { ComplementoDTO, ResultadoDistribucionDTO, SolicitudDistribucionDTO, ValorResueltoDTO } from "../../shared/contratos-lienzo";
+import type { EscenaDTO } from "../../shared/contratos-escena";
+import type { PuertosLienzo } from "../../shared/puertos-lienzo";
+import { FalloDominio } from "../../shared/puertos";
+import { limitesDe, type Caja, type Movimiento } from "./geometria";
+import type { EstiloElemento } from "./motor";
+import { estiloDe } from "./estilo";
+import { Seleccion } from "./seleccion.svelte";
+
+/** Más elementos que esto no se resuelven uno a uno: se dibujan con el tema (D-003-1). */
+export const MAX_RESOLVER = 200;
+
+export type EstadoReorganizacion = "inactiva" | "calculando" | "aplicada" | "fallida" | "cancelada";
+
+export class EstadoLienzo {
+  readonly seleccion = new Seleccion();
+  complemento = $state<ComplementoDTO | null>(null);
+  estilos = new SvelteMap<string, EstiloElemento>();
+  reorganizacion = $state<EstadoReorganizacion>("inactiva");
+  /** Código del último error de dominio, para mostrarlo traducido. */
+  error = $state<{ codigo: string; parametros?: Record<string, string> } | null>(null);
+  /** Nº de reorganizaciones aplicadas; la interfaz lo usa para la confirmación transitoria. */
+  aplicadas = $state(0);
+  #tokenResolver = 0;
+  /** Las operaciones se encadenan: cada una necesita la revisión visual que dejó la anterior. */
+  #cola: Promise<unknown> = Promise.resolve();
+  #operacion: string | null = null;
+  /** Posiciones pedidas que Go aún no ha contestado: ninguna recarga debe pisarlas. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- contabilidad interna; no se lee desde la interfaz
+  #porConfirmar = new Set<Movimiento[]>();
+  /** Última escena cargada, para resolver sus estilos al sincronizar. */
+  #escena: EscenaDTO | null = null;
+
+  constructor(
+    private readonly puertos: PuertosLienzo,
+    readonly documentoId: string,
+  ) {}
+
+  get revisionVisual(): number {
+    return this.complemento?.revisionVisual ?? 0;
+  }
+
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- valor derivado inmutable: se recrea entero, no se muta
+  fijados = $derived(new Set((this.complemento?.elementos ?? []).filter((e) => e.fijado).map((e) => e.id)));
+
+  /** Con `mantenerError`, recargar tras una operación no borra el error que ella dejó. */
+  async cargar(escena: EscenaDTO | null, mantenerError = false): Promise<void> {
+    this.#escena = escena;
+    const previo = this.error;
+    await this.#intentar(async () => {
+      this.complemento = await this.puertos.obtener(this.documentoId);
+      for (const movs of this.#porConfirmar) this.#adelantar(movs);
+    });
+    if (mantenerError && previo) this.error = previo;
+    await this.resolverTodo(escena);
+  }
+
+  /** Otra ventana cambió el complemento: se recarga tras lo que haya en cola, salvo que ya se tenga. */
+  sincronizar(revision: number): Promise<void> {
+    return this.#encolar(async () => {
+      if (this.complemento && this.revisionVisual !== revision) await this.cargar(this.#escena, true);
+    });
+  }
+
+  /** Posición y tamaño efectivos: el complemento manda sobre la escena. */
+  cajas(escena: EscenaDTO): Map<string, Caja> {
+    /* eslint-disable svelte/prefer-svelte-reactivity -- resultado puro recalculado en cada lectura, no se muta después */
+    const porId = new Map((this.complemento?.elementos ?? []).map((e) => [e.id, e]));
+    const m = new Map<string, Caja>();
+    for (const e of escena.elementos) {
+      const v = porId.get(e.id);
+      m.set(e.id, {
+        id: e.id,
+        x: v?.x ?? e.geometria.x,
+        y: v?.y ?? e.geometria.y,
+        ancho: v?.ancho ?? e.geometria.ancho,
+        alto: v?.alto ?? e.geometria.alto,
+      });
+    }
+    /* eslint-enable svelte/prefer-svelte-reactivity */
+    return m;
+  }
+
+  async resolverTodo(escena: EscenaDTO | null): Promise<void> {
+    if (!escena) return;
+    const token = ++this.#tokenResolver;
+    const ids = escena.elementos.slice(0, MAX_RESOLVER).map((e) => e.id);
+    const res = await Promise.all(ids.map((id) => this.puertos.resolver(this.documentoId, id).then((v) => [id, estiloDe(v)] as const, () => null)));
+    if (token !== this.#tokenResolver) return;
+    this.estilos.clear();
+    for (const r of res) if (r) this.estilos.set(r[0], r[1]);
+  }
+
+  async valoresDe(elementoId: string): Promise<ValorResueltoDTO[]> {
+    return this.puertos.resolver(this.documentoId, elementoId);
+  }
+
+  async #intentar(f: () => Promise<void>): Promise<boolean> {
+    try {
+      await f();
+      this.error = null;
+      return true;
+    } catch (e) {
+      if (e instanceof FalloDominio) this.error = e.parametros ? { codigo: e.codigo, parametros: e.parametros } : { codigo: e.codigo };
+      else this.error = { codigo: "APP-ERROR-DESCONOCIDO" };
+      return false;
+    }
+  }
+
+  #encolar<T>(f: () => Promise<T>): Promise<T> {
+    const r = this.#cola.then(f, f);
+    this.#cola = r.catch(() => {});
+    return r;
+  }
+
+  /** Aplica cambios al complemento y recarga el estado derivado. */
+  aplicar(cambios: Parameters<PuertosLienzo["aplicar"]>[0]["cambios"], grupo: string, escena: EscenaDTO | null): Promise<boolean> {
+    if (cambios.length === 0) return Promise.resolve(true);
+    const movs = cambios.flatMap((c) => (c.tipo === "posicion" ? [{ id: c.elementoId!, x: c.x!, y: c.y! }] : []));
+    this.#porConfirmar.add(movs);
+    return this.#encolar(async () => {
+      const ok = await this.#intentar(async () => {
+        await this.puertos.aplicar({ documentoId: this.documentoId, revisionVisualBase: this.revisionVisual, cambios, grupo });
+      });
+      this.#porConfirmar.delete(movs); // confirmado o rechazado: desde aquí manda lo que diga Go
+      await this.cargar(escena, !ok); // si falla (p. ej. revisión obsoleta) también se resincroniza
+      return ok;
+    });
+  }
+
+  /** Muestra ya las posiciones nuevas; Go las confirma (o las corrige) al recargar. */
+  #adelantar(movs: Movimiento[]): void {
+    if (!this.complemento) return;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- índice local de un solo uso
+    const porId = new Map(movs.map((m) => [m.id, m]));
+    const elementos = this.complemento.elementos.map((e) => {
+      const m = porId.get(e.id);
+      if (!m) return e;
+      porId.delete(e.id);
+      return { ...e, x: m.x, y: m.y };
+    });
+    for (const m of porId.values()) elementos.push({ id: m.id, x: m.x, y: m.y, fijado: false, ajustes: {} });
+    this.complemento = { ...this.complemento, elementos };
+  }
+
+  mover(movs: Movimiento[], escena: EscenaDTO | null): Promise<boolean> {
+    this.#adelantar(movs);
+    return this.aplicar(
+      movs.map((m) => ({ tipo: "posicion" as const, elementoId: m.id, x: m.x, y: m.y })),
+      "mover",
+      escena,
+    );
+  }
+
+  fijar(ids: readonly string[], fijado: boolean, escena: EscenaDTO | null): Promise<boolean> {
+    return this.aplicar(
+      ids.map((id) => ({ tipo: "fijado" as const, elementoId: id, fijado })),
+      fijado ? "fijar" : "soltar",
+      escena,
+    );
+  }
+
+  quitarAjuste(elementoId: string, propiedad: string, escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.quitarAjuste(this.documentoId, elementoId, propiedad));
+  }
+
+  deshacer(escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.deshacer(this.documentoId));
+  }
+
+  rehacer(escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.rehacer(this.documentoId));
+  }
+
+  #operar(escena: EscenaDTO | null, f: () => Promise<unknown>): Promise<boolean> {
+    return this.#encolar(async () => {
+      const ok = await this.#intentar(async () => {
+        await f();
+      });
+      await this.cargar(escena, !ok);
+      return ok;
+    });
+  }
+
+  /** Reorganiza: calcula en Go y aplica al momento (UI-DEC-011 B). */
+  reorganizar(s: Pick<SolicitudDistribucionDTO, "modo" | "alcance">, revision: number, escena: EscenaDTO | null): Promise<boolean> {
+    return this.#encolar(() => this.#reorganizar(s, revision, escena));
+  }
+
+  async #reorganizar(
+    s: Pick<SolicitudDistribucionDTO, "modo" | "alcance">,
+    revision: number,
+    escena: EscenaDTO | null,
+  ): Promise<boolean> {
+    this.reorganizacion = "calculando";
+    let resultado: ResultadoDistribucionDTO | null = null;
+    const ok = await this.#intentar(async () => {
+      const sel = this.seleccion.ids;
+      const { operacionId } = await this.puertos.distribuir({
+        documentoId: this.documentoId,
+        revision,
+        modo: s.modo,
+        alcance: s.alcance,
+        ...(s.alcance === "seleccion" ? { seleccion: [...sel] } : {}),
+        fijados: [...this.fijados],
+      });
+      this.#operacion = operacionId;
+      for (let i = 0; i < 600; i++) {
+        resultado = await this.puertos.resultadoDistribucion(operacionId);
+        if (resultado.terminada) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      if (!resultado?.terminada || resultado.estado !== "terminada") {
+        throw new FalloDominio({ codigo: resultado?.codigo ?? "REN-MOTOR-FALLO" });
+      }
+      await this.puertos.aplicarDistribucion(operacionId);
+    });
+    this.#operacion = null;
+    this.reorganizacion = ok ? "aplicada" : "fallida";
+    if (ok) this.aplicadas++;
+    await this.cargar(escena, !ok);
+    return ok;
+  }
+
+  async cancelarReorganizacion(): Promise<void> {
+    const op = this.#operacion;
+    if (op) await this.puertos.cancelarDistribucion(op).catch(() => {});
+    this.reorganizacion = "cancelada";
+  }
+
+  /** Límites de lo que se ve, para encuadrar. */
+  limites(escena: EscenaDTO) {
+    return limitesDe([...this.cajas(escena).values()]);
+  }
+}

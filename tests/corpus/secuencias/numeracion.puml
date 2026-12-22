@@ -1,0 +1,7 @@
+@startuml
+autonumber
+participant A
+participant B
+A -> B : uno
+B --> A : dos
+@enduml

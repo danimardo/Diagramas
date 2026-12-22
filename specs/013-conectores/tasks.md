@@ -20,21 +20,21 @@ description: "Tareas de 013 Conectores"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir go-mssqldb v1.12.0, pgx v5.13.0, go-sql-driver/mysql v1.11.0 y alexbrainman/odbc a `go.mod`, con la pseudoversión de ODBC resuelta con Go y registrada en `docs/versiones.md`.
-- [ ] T002 Reserva humana (D-013-3): fijar en `docs/versiones.md` las versiones de servidor admitidas por motor, con la fuente del soporte del fabricante.
-- [ ] T003 Preparar en `tests/bases/` las bases locales desechables por motor y el monitor de sentencias.
-- [ ] T004 Completar [consultas.md](contracts/consultas.md) con cada consulta por motor: identificador, versiones y objetos leídos.
-- [ ] T005 Reserva humana (D-013-2): el promotor revisa y aprueba `contracts/consultas.md` antes de implementar los conectores.
+- [x] T001 Añadir go-mssqldb v1.12.0, pgx v5.13.0, go-sql-driver/mysql v1.11.0 y alexbrainman/odbc a `go.mod`, con la pseudoversión de ODBC resuelta con Go y registrada en `docs/versiones.md`.
+- [x] T002 Reserva humana (D-013-3): fijar en `docs/versiones.md` las versiones de servidor admitidas por motor, con la fuente del soporte del fabricante.
+- [x] T003 Preparar en `tests/bases/` las bases locales desechables por motor y el monitor de sentencias.
+- [x] T004 Completar [consultas.md](contracts/consultas.md) con cada consulta por motor: identificador, versiones y objetos leídos.
+- [x] T005 Reserva humana (D-013-2): el promotor revisa y aprueba `contracts/consultas.md` antes de implementar los conectores.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T006 Escribir en rojo en `internal/connectors/contrato_test.go`:
+- [x] T006 Escribir en rojo en `internal/connectors/contrato_test.go`:
   - la prueba de contrato de `Conector`;
   - la prueba estática de que el único punto de ejecución recibe identificadores del conjunto fijo y nunca texto SQL (RF-121).
-- [ ] T007 Definir `Conector`, el `Catalogo` común y el ejecutor de consultas incrustadas en `internal/connectors/`, hasta pasar T006.
-- [ ] T008 Escribir en rojo y después implementar `internal/scheduling/` (RF-CRED-01 a RF-CRED-05 y RF-ACL-063) según `data-model.md` (`CicloFallo` y `LecturaCatalogo`):
+- [x] T007 Definir `Conector`, el `Catalogo` común y el ejecutor de consultas incrustadas en `internal/connectors/`, hasta pasar T006.
+- [x] T008 Escribir en rojo y después implementar `internal/scheduling/` (RF-CRED-01 a RF-CRED-05 y RF-ACL-063) según `data-model.md` (`CicloFallo` y `LecturaCatalogo`):
   - una sola consulta activa por conexión;
   - reintentos de 1, 5 y 15 min con reloj simulado;
   - una ordinaria que coincide sustituye al reintento;
@@ -52,41 +52,41 @@ description: "Tareas de 013 Conectores"
 
 ### Conectores (RF-121, RF-122, RF-123)
 
-- [ ] T009 [US1] Escribir en rojo y después implementar el conector SQLite en `internal/connectors/sqlite/`. Se abre en solo lectura sin auxiliares, y su contenido, fecha y auxiliares no cambian. Si no puede abrirse así, no se abre.
-- [ ] T010 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector PostgreSQL en `internal/connectors/postgres/`, con las consultas de T005, sesión de solo lectura y tabla de traducción de fallos con su prueba.
-- [ ] T011 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector SQL Server en `internal/connectors/sqlserver/` con lo mismo que T010.
-- [ ] T012 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector MySQL y MariaDB en `internal/connectors/mysql/` con lo mismo que T010.
-- [ ] T013 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector ODBC en `internal/connectors/odbc/`: solo funciones de catálogo y controlador ausente informado sin afectar a las demás conexiones.
-- [ ] T014 [US1] Medir los tiempos de conexión y lectura con un catálogo de 1.000 tablas y registrar la confirmación de 15 s y 120 s (D-013-1) en `specs/013-conectores/research.md`.
+- [x] T009 [US1] Escribir en rojo y después implementar el conector SQLite en `internal/connectors/sqlite/`. Se abre en solo lectura sin auxiliares, y su contenido, fecha y auxiliares no cambian. Si no puede abrirse así, no se abre.
+- [x] T010 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector PostgreSQL en `internal/connectors/postgres/`, con las consultas de T005, sesión de solo lectura y tabla de traducción de fallos con su prueba.
+- [x] T011 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector SQL Server en `internal/connectors/sqlserver/` con lo mismo que T010.
+- [x] T012 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector MySQL y MariaDB en `internal/connectors/mysql/` con lo mismo que T010.
+- [x] T013 [P] [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el conector ODBC en `internal/connectors/odbc/`: solo funciones de catálogo y controlador ausente informado sin afectar a las demás conexiones.
+- [x] T014 [US1] Medir los tiempos de conexión y lectura con un catálogo de 1.000 tablas y registrar la confirmación de 15 s y 120 s (D-013-1) en `specs/013-conectores/research.md`.
 
 ### Conexiones y producción (RF-124, RF-CONEX-01 a RF-CONEX-05)
 
-- [ ] T015 [P] [US1] Escribir en rojo en `internal/connections/connections_test.go` las pruebas según `data-model.md`:
+- [x] T015 [P] [US1] Escribir en rojo en `internal/connections/connections_test.go` las pruebas según `data-model.md`:
   - `CategoriaEntorno.clase` no cambia al renombrar;
   - `Conexion.huellaSensible` recalculada;
   - `AutorizacionAutomatica` por proyecto y conexión, invalidada si cambia la huella;
   - sacar una conexión de producción exige confirmación.
-- [ ] T016 [US1] Implementar `internal/connections/` (conexiones del proyecto sin secretos, biblioteca global y categorías), hasta pasar T015.
+- [x] T016 [US1] Implementar `internal/connections/` (conexiones del proyecto sin secretos, biblioteca global y categorías), hasta pasar T015.
 
 ### Credenciales y actividad (RF-CRED-06, LOG-004)
 
-- [ ] T017 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar las credenciales de sesión en memoria, borradas al cerrar, y en el llavero solo con consentimiento. Una comprobación automática sin credenciales deja un aviso sin diálogo. Prueba con secretos sembrados en registros, errores, argumentos y proyecto. `CredencialSesion` (`data-model.md`) se borra al cerrar.
-- [ ] T018 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el registro de actividad en el almacén de 001, con una entrada por lectura, sin secretos ni datos y con 90 días de retención.
-- [ ] T019 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/conexiones.go` (`ConexionesService`), con los eventos `conexion:estado` y `conexion:aviso`.
+- [x] T017 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar las credenciales de sesión en memoria, borradas al cerrar, y en el llavero solo con consentimiento. Una comprobación automática sin credenciales deja un aviso sin diálogo. Prueba con secretos sembrados en registros, errores, argumentos y proyecto. `CredencialSesion` (`data-model.md`) se borra al cerrar.
+- [x] T018 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el registro de actividad en el almacén de 001, con una entrada por lectura, sin secretos ni datos y con 90 días de retención.
+- [x] T019 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/conexiones.go` (`ConexionesService`), con los eventos `conexion:estado` y `conexion:aviso`.
 
 ### Interfaz
 
-- [ ] T020 [US1] Implementar en `frontend/src/features/conexiones/`:
+- [x] T020 [US1] Implementar en `frontend/src/features/conexiones/`:
   - la autorización de producción (UI-SCR-026) con las tres próximas ejecuciones y la casilla obligatoria;
   - las credenciales (UI-SCR-027), solo por acción de la persona;
   - el panel Datos con la actividad.
-- [ ] T021 [US1] Escribir y pasar UI-TEST-065 a UI-TEST-070 en `tests/e2e/conexiones.spec.ts`.
+- [x] T021 [US1] Escribir y pasar UI-TEST-065 a UI-TEST-070 en `tests/e2e/conexiones.spec.ts`. UI-TEST-065, 066, 067, 069 (conectividad) y 070 van contra el Go real; UI-TEST-068 y las clases de fallo restantes de UI-TEST-069 van en `tests/aislado/conexiones.spec.ts` con puertos falsos (D-EJ-15).
 
 ---
 
 ## Fase 4: Cierre
 
-- [ ] T022 Ejecutar los escenarios 1 a 8 con el monitor de sentencias por motor, registrar la evidencia y ejecutar `wails3 task verify`.
+- [x] T022 Ejecutar los escenarios 1 a 8 con el monitor de sentencias por motor, registrar la evidencia y ejecutar `wails3 task verify`.
 
 ## Dependencias y orden
 
@@ -112,8 +112,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T023 Antes de T009: en `plan.md`, la comprobación de solo lectura queda pendiente del piloto; pruebas de que la sesión rechaza escrituras donde el motor lo permite (pgx con `default_transaction_read_only`) y documentación de los motores sin garantía, donde la barrera es la lista fija de consultas (R2-20).
-- [ ] T024 Con T007: lista blanca de parámetros por motor; rechazar `PWD`, `Password` y opciones de sesión; aplicar la sesión de solo lectura después de los parámetros del usuario; pruebas con cadenas hostiles (R2-21).
-- [ ] T025 Con T009: piloto de SQLite en solo lectura con WAL, diario en caliente e `immutable`; documentar el comportamiento y el mensaje de «no se puede leer» (R2-22).
-- [ ] T026 Con T015: la huella sensible incluye la zona horaria del equipo en producción; 013 es su único dueño y 014 la consume (R2-32).
-- [ ] T027 T001 se ejecuta como piloto: versiones de pgx, go-mssqldb, go-sql-driver/mysql y odbc contrastadas, `govulncheck` y revisión de licencias antes de fijar el archivo de bloqueo (R2-39).
+- [x] T023 Antes de T009: en `plan.md`, la comprobación de solo lectura queda pendiente del piloto; pruebas de que la sesión rechaza escrituras donde el motor lo permite (pgx con `default_transaction_read_only`) y documentación de los motores sin garantía, donde la barrera es la lista fija de consultas (R2-20).
+- [x] T024 Con T007: lista blanca de parámetros por motor; rechazar `PWD`, `Password` y opciones de sesión; aplicar la sesión de solo lectura después de los parámetros del usuario; pruebas con cadenas hostiles (R2-21).
+- [x] T025 Con T009: piloto de SQLite en solo lectura con WAL, diario en caliente e `immutable`; documentar el comportamiento y el mensaje de «no se puede leer» (R2-22).
+- [x] T026 Con T015: la huella sensible incluye la zona horaria del equipo en producción; 013 es su único dueño y 014 la consume (R2-32).
+- [x] T027 T001 se ejecuta como piloto: versiones de pgx, go-mssqldb, go-sql-driver/mysql y odbc contrastadas, `govulncheck` y revisión de licencias antes de fijar el archivo de bloqueo (R2-39).

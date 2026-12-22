@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  actor C as Cliente
+  participant W as Tienda web
+  participant A as API
+  C->>W: Confirmar carrito
+  W->>+A: POST /pedidos
+  alt carrito válido
+    A-->>W: 201 Creado
+  else carrito vacío
+    A-->>W: 422
+  end
+  deactivate A
+  Note over W,A: Respuesta en menos de 1 s

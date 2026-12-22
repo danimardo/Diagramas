@@ -1,0 +1,16 @@
+<mxfile host="Diagramas">
+  <diagram id="a" name="contenido activo">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <UserObject label="Enlace" link="javascript:alert(1)" id="enlace">
+          <mxCell style="rounded=1;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="40" as="geometry" /></mxCell>
+        </UserObject>
+        <mxCell id="html" value="&lt;img src=x onerror=alert(1)&gt;&lt;script&gt;alert(2)&lt;/script&gt;" style="html=1;" vertex="1" parent="1"><mxGeometry x="0" y="60" width="120" height="40" as="geometry" /></mxCell>
+        <mxCell id="imagen" value="" style="shape=image;image=https://ejemplo.invalid/rastreo.png;" vertex="1" parent="1"><mxGeometry x="0" y="120" width="40" height="40" as="geometry" /></mxCell>
+        <mxCell id="plugin" value="" style="shape=mxgraph.plugin;" vertex="1" parent="1"><mxGeometry x="0" y="180" width="40" height="40" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

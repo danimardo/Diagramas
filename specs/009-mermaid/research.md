@@ -54,3 +54,24 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
   - **A.** En Mermaid, salvo sequence (que es de 007), el mínimo común se limita a estilos y etiquetas. Mover y redimensionar aparecen deshabilitados con el motivo «Mermaid calcula la distribución». Requiere ajustar RF-116 en la especificación de 010.
   - **B.** Dibujar las familias de grafo (flowchart, class, state y er) con el lienzo de 005 a partir del modelo de mermaid y con posiciones propias. El coste es alto y el aspecto deja de coincidir con mermaid.
 - **Recomendación. Pendiente del promotor (D-009-2).** Opción A, con la modificación de RF-116 propagada a la especificación de 010 y a CA-116.
+
+## R-006 · Piloto de rangos y escena por familia (T009)
+
+20-12-2026. Base: rama `009-mermaid`. Arnés provisional en Node (contexto `vm` sin globales, como el anfitrión) sobre el paquete de producción y `tests/corpus/mermaid/familias`; la prueba permanente es `escena_test.go`.
+
+- **Hallazgo.** mermaid 13 marca en el SVG los elementos ligados al AST con `data-id` (identificador del dibujo) y `data-ast` (identificador del nodo del AST, como `n:A`, `e:A>B`, `service:api` o `link:a->b`). `prepare()` devuelve el AST (`AstNode.id` y `range` en unidades UTF-16) y los símbolos del analizador (`symbols`: nombre, tipo, rango y papel `def` o `ref`). Con `idPrefix` fijo (el id del dibujo, `mmd`) el SVG no depende de la operación.
+- **Decisión. Decidido por delegación.** La escena se construye sin código por familia:
+  - cada elemento del SVG con `data-ast` y `data-id` es un elemento; su rango es el del nodo del AST con ese identificador;
+  - la geometría es la caja de las formas de su subárbol (`rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, `path` y la posición de `text`) con las traslaciones acumuladas; los límites, el `viewBox`;
+  - un `data-ast` de relación (`e`, `edge`, `rel`, `relation`, `link`, `transition`) cuyos dos extremos son elementos es una relación, con los puntos de su primera ruta o línea;
+  - el contenedor más cercano es el padre; la etiqueta es el texto del subárbol.
+  Las familias sin `data-ast` son de **solo visualización**: lo declaran en sus capacidades y su escena no tiene elementos.
+
+| Familia | Elementos | Relaciones | Rangos | Capacidad |
+|---|---|---|---|---|
+| flowchart, state, class, er, block, c4, architecture, requirement, usecase, agentflow, sankey, wardley | Sí | Sí | Todos | Escena con rangos |
+| mindmap, kanban, gantt, journey, gitGraph, pie, timeline, quadrantChart, radar, treemap, treeView, packet, venn, cynefin, eventmodeling, railroad, json | Sí | No (o no ligadas a extremos) | Todos | Escena con rangos |
+| sequence | — | — | — | Delegada en 007 (escena del modelo de secuencias) |
+| info, ishikawa, xychart | No | No | — | **Solo visualización** |
+
+- **Límites conocidos.** La caja es aproximada: no aplica `rotate` ni `scale`, y un elemento formado solo por texto o por una línea horizontal tiene alto o ancho cero (miembros de clase, `treeView`, puntos de `quadrantChart`). El dibujo fiel es el SVG; la escena sirve para enlazar elementos con la fuente y para las capacidades de edición (D-009-2), no para redibujar.

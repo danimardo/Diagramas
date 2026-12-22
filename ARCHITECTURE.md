@@ -80,7 +80,7 @@ Aplicar CSP restrictiva, navegación y destinos explícitos. No cargar iframes n
 
 ### Reglas de Go y su comprobación
 
-Al crear el proyecto en 001, copiar aquí la guía de buenas prácticas de Go de la biblioteca, que está fuera del repositorio en `S:\Manuales\Spec Kit\Wails\prompts\Go_buenas_practicas.md`. Ajustarla al proyecto, conservar sus identificadores y fijar en el plan las versiones de Go y golangci-lint v2, junto con el `.golangci.yml` de partida. Hasta entonces rige este resumen. Una regla que genere falsos positivos baja a revisión y se anota en el plan, nunca se desactiva en silencio.
+Al crear el proyecto en 001, copiar aquí la guía de buenas prácticas de Go de la biblioteca, que está fuera del repositorio en `S:\Manuales\Spec Kit\Wails\prompts\Go_buenas_practicas.md`. Ajustarla al proyecto, conservar sus identificadores y fijar en el plan las versiones de Go y golangci-lint v2, junto con el `.golangci.yml` de partida. Hecho en 001 T024: la guía ajustada está en [docs/go-buenas-practicas.md](docs/go-buenas-practicas.md) y la configuración en [.golangci.yml](.golangci.yml). Una regla que genere falsos positivos baja a revisión y se anota en el plan, nunca se desactiva en silencio.
 
 | Grupo | Reglas | Comprobación |
 |---|---|---|

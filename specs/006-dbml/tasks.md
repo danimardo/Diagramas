@@ -19,22 +19,22 @@ description: "Tareas de 006 DBML y entidad-relación"
 
 ## Fase 1: Preparación
 
-- [ ] T001 Añadir @dbml/core 13.1.1 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
-- [ ] T002 [P] Crear el corpus válido e inválido en `tests/corpus/dbml/`.
-- [ ] T003 Piloto de rangos: comprobar que @dbml/core devuelve los rangos de fuente que necesita la escena, y registrar el resultado en `specs/006-dbml/research.md`.
+- [x] T001 Añadir @dbml/core 13.1.1 al paquete del anfitrión JS, con la versión de `docs/versiones.md`.
+- [x] T002 [P] Crear el corpus válido e inválido en `tests/corpus/dbml/`.
+- [x] T003 Piloto de rangos: comprobar que @dbml/core devuelve los rangos de fuente que necesita la escena, y registrar el resultado en `specs/006-dbml/research.md`.
 
 ---
 
 ## Fase 2: Base de la funcionalidad
 
-- [ ] T004 Escribir en rojo en `internal/languages/dbml/modelo_test.go` las pruebas y el fuzzing de la conversión al modelo semántico:
+- [x] T004 Escribir en rojo en `internal/languages/dbml/modelo_test.go` las pruebas y el fuzzing de la conversión al modelo semántico:
   - `Tabla.id` con el formato `tabla:<esquema>.<nombre>`;
   - `Columna.nulable` y `Columna.pk`;
   - `Relacion.tipo` y rangos presentes;
   - topes de D-003-1.
 
   Según `data-model.md`.
-- [ ] T005 Implementar en `internal/languages/dbml/` la conversión del resultado de @dbml/core al modelo en Go, hasta pasar T004.
+- [x] T005 Implementar en `internal/languages/dbml/` la conversión del resultado de @dbml/core al modelo en Go, hasta pasar T004.
 
 ---
 
@@ -44,23 +44,23 @@ description: "Tareas de 006 DBML y entidad-relación"
 
 **Comprobación independiente**: escenarios 1 a 7 de la [guía](quickstart.md).
 
-- [ ] T006 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004 (símbolos, reglas y correcciones) en `internal/languages/dbml/`, con su prueba sobre el corpus.
-- [ ] T007 [P] [US1] Escribir en rojo en `internal/schema/relations/relations_test.go` las pruebas de sugerencias con motivo y de exploración con el ciclo A → B → C → A: sin duplicados, y cancelar deja la vista intacta.
+- [x] T006 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar el `Motor` de 003 y la interfaz `Lenguaje` de 004 (símbolos, reglas y correcciones) en `internal/languages/dbml/`, con su prueba sobre el corpus.
+- [x] T007 [P] [US1] Escribir en rojo en `internal/schema/relations/relations_test.go` las pruebas de sugerencias con motivo y de exploración con el ciclo A → B → C → A: sin duplicados, y cancelar deja la vista intacta.
   - Según `data-model.md`: `Sugerencia.motivo`, `Sugerencia.estado` y `Exploracion.direccion`.
   - Sin dependencia de DBML, para que lo reutilicen 014 y 015.
-- [ ] T008 [US1] Implementar `internal/schema/relations/` hasta pasar T007. Una sugerencia aceptada sigue siendo lógica: no genera clave foránea ni migración (RF-055).
-- [ ] T009 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/modelo.go` (`ModeloService`) con su prueba de superficie.
-- [ ] T010 [P] [US1] Implementar en `frontend/src/features/dbml/` los niveles de detalle con los umbrales de D-006-1 (`NivelDetalle.umbrales` y `NivelDetalle.porTabla` de `data-model.md`), sin que cambie una tabla fijada (RF-054).
-- [ ] T011 [P] [US1] Implementar en `frontend/src/features/dbml/` los indicadores de tablas ausentes, la exploración y la incorporación sin duplicar, solo con teclado (RF-055a y RF-055b).
-- [ ] T012 [US1] Implementar las vistas guardadas, estáticas y dinámicas (`VistaGuardada.modalidad` de `data-model.md`), con escenario 5 de la guía (RF-055c).
-- [ ] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de edición de D-006-2 en `internal/languages/dbml/matriz.go`, con la prueba de integración que compara la fuente (escenario 7).
-- [ ] T014 [US1] Escribir y pasar UI-TEST-024 a UI-TEST-028 en `tests/e2e/dbml.spec.ts`.
+- [x] T008 [US1] Implementar `internal/schema/relations/` hasta pasar T007. Una sugerencia aceptada sigue siendo lógica: no genera clave foránea ni migración (RF-055).
+- [x] T009 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar `services/modelo.go` (`ModeloService`) con su prueba de superficie.
+- [x] T010 [P] [US1] Implementar en `frontend/src/features/dbml/` los niveles de detalle con los umbrales de D-006-1 (`NivelDetalle.umbrales` y `NivelDetalle.porTabla` de `data-model.md`), sin que cambie una tabla fijada (RF-054).
+- [x] T011 [P] [US1] Implementar en `frontend/src/features/dbml/` los indicadores de tablas ausentes, la exploración y la incorporación sin duplicar, solo con teclado (RF-055a y RF-055b).
+- [x] T012 [US1] Implementar las vistas guardadas, estáticas y dinámicas (`VistaGuardada.modalidad` de `data-model.md`), con escenario 5 de la guía (RF-055c).
+- [x] T013 [US1] Prueba primero (TST-002): escribir en rojo la prueba de esta tarea, en el archivo `_test.go` del paquete o servicio indicado, y comprobar que falla por el motivo esperado; después, implementar la matriz de edición de D-006-2 en `internal/languages/dbml/matriz.go`, con la prueba de integración que compara la fuente (escenario 7).
+- [x] T014 [US1] Escribir y pasar UI-TEST-024 a UI-TEST-028 en `tests/e2e/dbml.spec.ts`.
 
 ---
 
 ## Fase 4: Cierre
 
-- [ ] T015 Ejecutar Gremlins sobre la conversión y las sugerencias (TST-003, sin bloquear) y `wails3 task verify`.
+- [x] T015 Ejecutar Gremlins sobre la conversión y las sugerencias (TST-003, sin bloquear) y `wails3 task verify`.
 
 ## Dependencias y orden
 
@@ -85,5 +85,27 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 **Convención de prueba primero (R1-21, R2-33, R1-38).** En las tareas con «Prueba primero (TST-002)» que no nombran el archivo, la prueba va en el `_test.go` homónimo del archivo de implementación citado (`internal/x/y.go` → `internal/x/y_test.go`; `services/z.go` → `services/z_test.go`). Sus casos son los RF, CA y UI-TEST que la tarea cita, con un caso de éxito, uno de fallo y uno de recuperación como mínimo. El fallo previo se registra en `ejecucion.md` de la funcionalidad con fecha, comando, salida y motivo esperado.
 
-- [ ] T016 Antes de T012: definir `contracts/modelo-proyecto.md` para relaciones lógicas, sugerencias rechazadas y vistas guardadas en `vistas/*.json` (versión, campos desconocidos conservados, topes) y probarlo primero en `internal/models/proyecto_test.go`; T012 lo implementa (R1-26).
-- [ ] T017 Con T006: `Tabla.id` codifica con `%XX` los caracteres `.`, `"`, `%` y espacio de esquema y nombre, y el esquema por defecto es `public`; casos en el corpus (R1-37).
+- [x] T016 Antes de T012: definir `contracts/modelo-proyecto.md` para relaciones lógicas, sugerencias rechazadas y vistas guardadas en `vistas/*.json` (versión, campos desconocidos conservados, topes) y probarlo primero en `internal/models/proyecto_test.go`; T012 lo implementa (R1-26).
+- [x] T017 Con T006: `Tabla.id` codifica con `%XX` los caracteres `.`, `"`, `%` y espacio de esquema y nombre, y el esquema por defecto es `public`; casos en el corpus (R1-37).
+
+## Paridad añadida por el promotor (19-12-2026)
+
+- [x] T018 Prueba primero (TST-002). Implementar y verificar PAR-033 (grupos de tablas), PAR-034 (enumeraciones) y PAR-035 (notas) en el modelo DBML, la escena y la vista ER. El corpus de prueba debe contener un ejemplo de cada uno.
+
+## Defectos de la edición visual (promotor, 22-12-2026)
+
+Flujo: reproducir en rojo, corregir y repetir el caso. Evidencia en `ejecucion.md`.
+
+- [x] T019 [US1] Cambiar la nulabilidad o la nota de una columna cuyo tipo lleva espacios entre comillas (`v."estado pedido"`) escribe el ajuste fuera del tipo; la verificación rechaza que cambie el tipo de una columna sin pedirlo.
+- [x] T020 [US1] Un ajuste nunca se escribe dentro de un comentario (`x int /* [ */ [pk]`).
+- [x] T021 [US1] RF-055f en Go: tablas afectadas por un `TablePartial`, confirmación obligatoria al aplicar y rechazo del borrado de su última columna (`internal/editing`, `services/edicion.go`).
+- [x] T022 [US1] RF-055f en la interfaz: aviso y confirmación en el diálogo de diferencias, con UI-TEST-084.
+
+## Edición de columnas desde la interfaz (promotor, 22-12-2026)
+
+Numeración desde T030 para no chocar con las correcciones que se preparan en paralelo.
+
+- [x] T030 [US1] Prueba en rojo (Vitest y Playwright) de RF-055h: selección, inspector de columna, vista estructurada y UI-TEST-085 a UI-TEST-088.
+- [x] T031 [US1] RF-055h: selección de columnas en el lienzo y en la vista estructurada, sin mover ni estilar la columna (UI-DEC-022).
+- [x] T032 [US1] RF-055h: operaciones de columna en el inspector (renombrar, tipo, nulabilidad, borrar), con textos en es, en, pt y fr.
+- [x] T033 [US1] Extremo a extremo y accesibilidad de UI-TEST-085 a UI-TEST-088; evidencia en `ejecucion.md`.

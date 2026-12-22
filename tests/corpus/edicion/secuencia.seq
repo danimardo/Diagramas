@@ -1,0 +1,6 @@
+# Corpus de 010: comentario que se conserva ñ😀
+participant A as Cliente
+participant B as Tienda
+// otro comentario
+A->>B: pedir
+B-->>A: confirmar

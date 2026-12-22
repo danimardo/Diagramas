@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Corpus de 010: comentario que se conserva ñ😀 -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definiciones_1" targetNamespace="http://diagramas.local/corpus">
+  <bpmn:process id="Proceso_Pedido" isExecutable="false">
+    <bpmn:startEvent id="Inicio" name="Pedido recibido" />
+    <!-- la revisión es manual -->
+    <bpmn:userTask   id="Revisar"   name="Revisar pedido" />
+    <bpmn:endEvent id="Fin" name="Fin" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Inicio" targetRef="Revisar" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Revisar" targetRef="Fin" />
+  </bpmn:process>
+</bpmn:definitions>

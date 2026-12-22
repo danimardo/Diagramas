@@ -1,0 +1,11 @@
+@startuml
+participant A
+participant B
+note over A : sobre uno
+note over A, B : sobre dos
+note left of A : a la izquierda
+note right of B
+  varias
+  líneas
+end note
+@enduml

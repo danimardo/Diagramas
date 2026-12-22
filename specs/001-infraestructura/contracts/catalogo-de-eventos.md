@@ -8,6 +8,8 @@ El catálogo es un archivo Go de `internal/logging` con una entrada por código.
 |---|---|---|---|
 | `ARR-INICIO` | información | `version`, `depuracion` | Arranque completado. |
 | `ARR-CIERRE` | información | `duracionMs` | Cierre ordenado. |
+| `ARR-PROCESO` | información | `monotonicoMs` | Inicio del proceso; instante monótono de referencia (T051, R1-35). |
+| `ARR-VENTANA-UTIL` | información | `desdeProcesoMs` | Primera vista interactiva, una vez por proceso; la usa 017 para el arranque en frío (T051). |
 | `PRF-ILEGIBLE` | error | `motivo` (código) | La base de preferencias no abre o su esquema no es válido. |
 | `PRF-RESTABLECIDA` | información | — | El usuario restablece las preferencias. |
 | `PRF-VALOR-RECHAZADO` | advertencia | `clave`, `motivo` | Un valor no admitido llega a Go. |
@@ -20,3 +22,5 @@ El catálogo es un archivo Go de `internal/logging` con una entrada por código.
 | `FRT-ERROR-NO-CONTROLADO` | error | `componente`, `codigo` | Error del frontend. |
 
 Los valores de `motivo` y `origen` son códigos cerrados, nunca texto libre. `extension` es la extensión del archivo sin el nombre.
+
+Los campos de texto que llegan de fuera, `codigoRecibido`, `clave` y `extension`, se acotan al patrón `[A-Za-z0-9._-]{1,32}`. Un valor fuera del patrón, o que no es texto, se registra como `desconocido` (T047, R1-14). Lo comprueban `TestCodigoRecibidoHostilSeAcota`, `TestCamposAcotadosHostiles` y `TestExtensionAcotada` en `internal/logging`.

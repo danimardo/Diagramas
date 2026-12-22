@@ -79,7 +79,7 @@ Esta funcionalidad entrega la base que aplican las demás. Las decisiones están
 
 ## Inventario preliminar de referencia
 
-Escenarios propuestos, todavía sin contrastar con la versión etiquetada. Versión de referencia de todas las filas: Diagrams v0.0.4 (093a4f9). Las «familias» de PAR-029 son los cuatro lenguajes: DBML y ER, secuencias, BPMN y Mermaid.
+Contrastados el 19-12-2026 por lectura estática del código de la versión etiquetada ([detalle y hallazgos](paridad-v0.0.4.md), T043). Versión de referencia de todas las filas: Diagrams v0.0.4 (093a4f9). Las «familias» de PAR-029 son los cuatro lenguajes: DBML y ER, secuencias, BPMN y Mermaid.
 
 - **RF-001a**. Contrastar cada fila con la versión de referencia antes de cerrar 001. Registrar por fila el resultado observado, la evidencia o la exclusión propuesta, y el estado. Una capacidad que solo figura en `main` o en el README se eleva a decisión humana según RF-001.
 - **CA-001a · EV-001a**. Ninguna fila queda en estado «Propuesta» al cerrar 001. Cada fila «Contrastada» enlaza su evidencia. Cada fila «Excluida» tiene un motivo y la aprobación del promotor.
@@ -88,37 +88,44 @@ Estados posibles: Propuesta, Contrastada, Verificada (con evidencia ejecutada en
 
 | ID | Responsable | Capacidad | Comprobación | Evidencia | Estado | Exclusión |
 |---|---|---|---|---|---|---|
-| PAR-001 | HU-006 | Cardinalidad ER | Comprobar ambos extremos de una relación uno a muchos tras reabrir. | — | Propuesta | — |
-| PAR-002 | HU-005 | Distribución automática | Reordenar sin perder conexiones ni mover elementos externos a la selección. | — | Propuesta | — |
-| PAR-003 | HU-007 | Secuencias | Contrastar participantes, orden de mensajes y líneas de vida. | — | Propuesta | — |
-| PAR-004 | HU-007 | Activaciones | Conservar inicio y fin de una activación al reabrir. | — | Propuesta | — |
-| PAR-005 | HU-007 | Notas | Conservar texto y participante asociado. | — | Propuesta | — |
-| PAR-006 | HU-007 | Fragmentos | Distinguir ramas alt y repeticiones loop. | — | Propuesta | — |
-| PAR-007 | HU-008 | BPMN textual | Abrir una fuente de texto y recuperar los carriles. | — | Propuesta | — |
-| PAR-008 | HU-008 | Flujo BPMN | Conservar eventos, compuertas y destinos de las ramas. | — | Propuesta | — |
-| PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. | — | Propuesta | — |
-| PAR-010 | HU-004 | Errores en línea | Localizar un error y retirar el aviso al corregirlo. | — | Propuesta | — |
-| PAR-011 | HU-004 | Vista previa | Mostrar solo el resultado de la revisión vigente. | — | Propuesta | — |
-| PAR-012 | HU-005 | Desplazamiento | Recorrer un modelo extenso sin cambiar coordenadas del modelo. | — | Propuesta | — |
-| PAR-013 | HU-005 | Zoom | Variar la escala sin modificar la fuente. | — | Propuesta | — |
-| PAR-014 | HU-005 | Encuadre | Mostrar todos los elementos tras alejarse del contenido. | — | Propuesta | — |
-| PAR-015 | HU-005 | Minimapa | Identificar el área visible y comprobar que cambia al desplazarse. | — | Propuesta | — |
-| PAR-016 | HU-005 | Relaciones bajo el puntero | Destacar conexiones y ofrecer información equivalente con teclado. | — | Propuesta | — |
-| PAR-017 | HU-005 | Selección de conexiones | Distinguir la conexión seleccionada mediante clic o teclado. | — | Propuesta | — |
-| PAR-018 | HU-005 | Animación de selección | Sustituir la animación por una señal estática con movimiento reducido. | — | Propuesta | — |
-| PAR-019 | HU-011 | Importación SQL | Leer DDL y obtener las tablas sin ejecutar sentencias. | — | Propuesta | — |
-| PAR-020 | HU-011 | Salida SQL desde DBML | Contrastar las claves del SQL generado con el esquema. | — | Propuesta | — |
-| PAR-021 | HU-011 | SVG | Abrir el archivo exportado y cotejar etiquetas. | — | Propuesta | — |
-| PAR-022 | HU-011 | PNG | Cotejar dimensiones y fondo con la configuración. | — | Propuesta | — |
-| PAR-023 | HU-011 | PDF | Comprobar que la paginación conserva el contenido. | — | Propuesta | — |
-| PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. | — | Propuesta | — |
-| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. | — | Propuesta | — |
-| PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. | — | Propuesta | — |
-| PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. | — | Propuesta | — |
-| PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. | — | Propuesta | — |
-| PAR-029 | HU-001 | Temas | Alternar claro y oscuro en cada familia sin modificar la fuente. | — | Propuesta | — |
-| PAR-030 | HU-001 | Uso local | Abrir y editar sin red ni cuenta. | — | Propuesta | — |
-| PAR-031 | HU-017 | Privacidad | Comprobar ausencia de telemetría y envío de documentos durante la edición local. | — | Propuesta | — |
+| PAR-001 | HU-006 | Cardinalidad ER | Comprobar ambos extremos de una relación uno a muchos tras reabrir. | [E-PAR-001](paridad-v0.0.4.md#par-001) | Contrastada | — |
+| PAR-002 | HU-005 | Distribución automática | Reordenar sin perder conexiones ni mover elementos externos a la selección. | [E-PAR-002](paridad-v0.0.4.md#par-002) | Contrastada | — |
+| PAR-003 | HU-007 | Secuencias | Contrastar participantes, orden de mensajes y líneas de vida. | [E-PAR-003](paridad-v0.0.4.md#par-003) | Contrastada | — |
+| PAR-004 | HU-007 | Activaciones | Conservar inicio y fin de una activación al reabrir. | [E-PAR-004](paridad-v0.0.4.md#par-004) | Contrastada | — |
+| PAR-005 | HU-007 | Notas | Conservar texto y participante asociado. | [E-PAR-005](paridad-v0.0.4.md#par-005) | Contrastada | — |
+| PAR-006 | HU-007 | Fragmentos | Distinguir ramas alt y repeticiones loop. | [E-PAR-006](paridad-v0.0.4.md#par-006) | Contrastada | — |
+| PAR-007 | HU-008 | BPMN textual | Abrir una fuente de texto y recuperar los carriles. | [E-PAR-007](paridad-v0.0.4.md#par-007) | Contrastada | — |
+| PAR-008 | HU-008 | Flujo BPMN | Conservar eventos, compuertas y destinos de las ramas. | [E-PAR-008](paridad-v0.0.4.md#par-008) | Contrastada | — |
+| PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. | [E-PAR-009](paridad-v0.0.4.md#par-009) | Contrastada | — |
+| PAR-010 | HU-004 | Errores en línea | Localizar un error y retirar el aviso al corregirlo. | [E-PAR-010](paridad-v0.0.4.md#par-010) | Contrastada | — |
+| PAR-011 | HU-004 | Vista previa | Mostrar solo el resultado de la revisión vigente. | [E-PAR-011](paridad-v0.0.4.md#par-011) | Contrastada | — |
+| PAR-012 | HU-005 | Desplazamiento | Recorrer un modelo extenso sin cambiar coordenadas del modelo. | [E-PAR-012](paridad-v0.0.4.md#par-012) | Contrastada | — |
+| PAR-013 | HU-005 | Zoom | Variar la escala sin modificar la fuente. | [E-PAR-013](paridad-v0.0.4.md#par-013) | Contrastada | — |
+| PAR-014 | HU-005 | Encuadre | Mostrar todos los elementos tras alejarse del contenido. | [E-PAR-014](paridad-v0.0.4.md#par-014) | Contrastada | — |
+| PAR-015 | HU-005 | Minimapa | Identificar el área visible y comprobar que cambia al desplazarse. | [E-PAR-015](paridad-v0.0.4.md#par-015) | Contrastada | — |
+| PAR-016 | HU-005 | Relaciones bajo el puntero | Destacar conexiones y ofrecer información equivalente con teclado. | [E-PAR-016](paridad-v0.0.4.md#par-016) | Contrastada | — |
+| PAR-017 | HU-005 | Selección de conexiones | Distinguir la conexión seleccionada mediante clic o teclado. | [E-PAR-017](paridad-v0.0.4.md#par-017) | Contrastada | — |
+| PAR-018 | HU-005 | Animación de selección | Sustituir la animación por una señal estática con movimiento reducido. | [E-PAR-018](paridad-v0.0.4.md#par-018) | Contrastada | — |
+| PAR-019 | HU-011 | Importación SQL | Leer DDL y obtener las tablas sin ejecutar sentencias. | [E-PAR-019](paridad-v0.0.4.md#par-019) | Contrastada | — |
+| PAR-020 | HU-011 | Salida SQL desde DBML | Contrastar las claves del SQL generado con el esquema. | [E-PAR-020](paridad-v0.0.4.md#par-020) | Contrastada | — |
+| PAR-021 | HU-011 | SVG | Abrir el archivo exportado y cotejar etiquetas. | [E-PAR-021](paridad-v0.0.4.md#par-021) | Contrastada | — |
+| PAR-022 | HU-011 | PNG | Cotejar dimensiones y fondo con la configuración. | [E-PAR-022](paridad-v0.0.4.md#par-022) | Contrastada | — |
+| PAR-023 | HU-011 | PDF | Comprobar que la paginación conserva el contenido. | [E-PAR-023](paridad-v0.0.4.md#par-023) | Contrastada | — |
+| PAR-024 | HU-002 | Pestañas | Cambiar de documento y recuperar su selección. | [E-PAR-024](paridad-v0.0.4.md#par-024) · Diagramas, T028 (19-12-2026): e2e `tests/e2e/proyectos/proyectos.spec.ts` «PAR-024» (selección recuperada al volver a la pestaña) | Contrastada | — |
+| PAR-025 | HU-002 | Recientes | Reabrir desde la lista y explicar si el archivo ya no existe. | [E-PAR-025](paridad-v0.0.4.md#par-025) · Diagramas, T028 (19-12-2026): e2e `proyectos.spec.ts` UI-TEST-011 (reciente movido: motivo con Quitar y Relocalizar) | Contrastada | — |
+| PAR-026 | HU-002 | Autoguardado | Activarlo y verificar el intervalo de RF-004 y el conflicto de RF-005. | [E-PAR-026](paridad-v0.0.4.md#par-026) · Diagramas, T028 (19-12-2026): e2e `tests/e2e/proyectos/guardado.spec.ts` «PAR-026» (desactivado no guarda; activado guarda tras el intervalo) y `proyectos.spec.ts` UI-TEST-008 (conflicto) | Contrastada | — |
+| PAR-027 | HU-002 | Cierre con cambios | Cancelar el cierre y conservar el trabajo. | [E-PAR-027](paridad-v0.0.4.md#par-027) · Diagramas, T028 (19-12-2026): e2e `proyectos.spec.ts` «PAR-027» (Cancelar conserva texto y estado) y UI-TEST-007 | Contrastada | — |
+| PAR-028 | HU-002 | Sesión | Reabrir ventanas y pestañas según RF-006. | [E-PAR-028](paridad-v0.0.4.md#par-028) · Diagramas, T028 (19-12-2026): e2e `proyectos.spec.ts` UI-TEST-013 y PAR-028 (pestañas, activa, selección y «Sin título» tras recargar) y Go `TestSesionRestauraPestanasYBorradores` (reinicio) | Contrastada | — |
+| PAR-029 | HU-001 | Temas | Alternar claro y oscuro en cada familia sin modificar la fuente. | [E-PAR-029](paridad-v0.0.4.md#par-029) | Contrastada | — |
+| PAR-030 | HU-001 | Uso local | Abrir y editar sin red ni cuenta. | [E-PAR-030](paridad-v0.0.4.md#par-030) | Contrastada | — |
+| PAR-031 | HU-017 | Privacidad | Comprobar ausencia de telemetría y envío de documentos durante la edición local. | [E-PAR-031](paridad-v0.0.4.md#par-031) | Contrastada | — |
+| PAR-032 | HU-007 | Fragmentos opt y par | Distinguir fragmentos opt y par y conservarlos al reabrir. | [E-PAR-032](paridad-v0.0.4.md#par-032) | Contrastada | — |
+| PAR-033 | HU-006 | Grupos de tablas | Dibujar los grupos de tablas (TableGroup) de la fuente y conservarlos al reabrir. | [E-PAR-033](paridad-v0.0.4.md#par-033) | Contrastada | — |
+| PAR-034 | HU-006 | Enumeraciones | Dibujar las enumeraciones (Enum) con sus valores y su uso en columnas. | [E-PAR-034](paridad-v0.0.4.md#par-034) | Contrastada | — |
+| PAR-035 | HU-006 | Notas adhesivas | Dibujar las notas de la fuente DBML como notas en el lienzo y conservarlas al reabrir. | [E-PAR-035](paridad-v0.0.4.md#par-035) | Contrastada | — |
+| PAR-036 | HU-004 | Búsqueda de tablas | Buscar una tabla por nombre y llevarla a la vista. | [E-PAR-036](paridad-v0.0.4.md#par-036) | Contrastada | — |
+| PAR-037 | HU-004 | Autocompletado DBML | Sugerir palabras clave, tablas y columnas al escribir DBML. | [E-PAR-037](paridad-v0.0.4.md#par-037) | Contrastada | — |
+| PAR-038 | HU-004 | Plegado DBML | Plegar y desplegar bloques de tablas, enumeraciones y grupos en el editor. | [E-PAR-038](paridad-v0.0.4.md#par-038) | Contrastada | — |
 
 ## Diseño de interacción
 

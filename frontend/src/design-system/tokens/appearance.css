@@ -1,0 +1,270 @@
+/* ================================================================
+   Diagramas — material de vidrio y movimiento.
+   Derivado del sistema de diseño del autor, sin activos de marca:
+   ver ./INVENTARIO.md.
+   Degradación (RF-093): data-effects="lite" quita translucidez y
+   desenfoque; data-effects="off" deja superficies sólidas y sin
+   animación. prefers-reduced-transparency y prefers-contrast prevalecen.
+   ================================================================ */
+.ds-glass--subtle {
+  --ds-glass-opacity: var(--glass-opacity-subtle);
+  --ds-glass-blur: var(--glass-blur-subtle);
+  --ds-glass-saturation: var(--glass-saturation-subtle);
+}
+.ds-glass--standard {
+  --ds-glass-opacity: var(--glass-opacity-standard);
+  --ds-glass-blur: var(--glass-blur-standard);
+  --ds-glass-saturation: var(--glass-saturation-standard);
+}
+.ds-glass--elevated {
+  --ds-glass-opacity: var(--glass-opacity-elevated);
+  --ds-glass-blur: var(--glass-blur-elevated);
+  --ds-glass-saturation: var(--glass-saturation-elevated);
+}
+.ds-glass--immersive {
+  --ds-glass-opacity: var(--glass-opacity-immersive);
+  --ds-glass-blur: var(--glass-blur-immersive);
+  --ds-glass-saturation: var(--glass-saturation-immersive);
+}
+/* Opaco: el aspecto del material (reflejo y canto) sin translucidez. Para
+   listas desplegables con desplazamiento propio (Combobox, MultiSelect),
+   que flotan sobre texto y no pueden llevar el desenfoque en ::before. */
+.ds-glass--opaque {
+  --ds-glass-opacity: 1;
+}
+
+/* Reflejo superior: sugiere una superficie curva. */
+.ds-glass,
+.ds-glass-inline {
+  --ds-glass-sheen-image: linear-gradient(
+    to bottom,
+    var(--glass-sheen) 0%,
+    color-mix(in srgb, var(--glass-sheen) 25%, transparent) var(--glass-sheen-mid),
+    transparent var(--glass-sheen-end)
+  );
+  --ds-glass-edges: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-lowlight);
+  --ds-glass-translucent: color-mix(
+    in srgb,
+    var(--ds-glass-tint, var(--glass-tint)) calc(var(--ds-glass-opacity, var(--glass-opacity-standard)) * 100%),
+    transparent
+  );
+}
+
+/* ---- 2a. Cristal con desenfoque (superpuestos y barras fijas) ----
+   Base sólida: es lo que se ve sin soporte de backdrop-filter o con los
+   efectos reducidos. El desenfoque vive en ::before (detrás del contenido)
+   y el canto en ::after, para no aplicar backdrop-filter al elemento. */
+.ds-glass {
+  isolation: isolate;
+  background-color: var(--ds-glass-tint, var(--glass-tint));
+  box-shadow: var(--ds-glass-shadow, var(--shadow-glass)), var(--ds-glass-edges);
+}
+:where(.ds-glass) {
+  position: relative;
+}
+.ds-glass::before,
+.ds-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ds-glass::before {
+  display: none;
+}
+.ds-glass::after {
+  display: none;
+  box-shadow: var(--ds-glass-edges);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :where(:root:not([data-effects="lite"]):not([data-effects="off"])) .ds-glass {
+    background-color: transparent;
+    box-shadow: var(--ds-glass-shadow, var(--shadow-glass));
+  }
+  :where(:root:not([data-effects="lite"]):not([data-effects="off"])) .ds-glass::before {
+    display: block;
+    background-color: var(--ds-glass-translucent);
+    background-image: var(--ds-glass-sheen-image);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur, var(--glass-blur-standard))) saturate(var(--ds-glass-saturation, var(--glass-saturation-standard)));
+    backdrop-filter: blur(var(--ds-glass-blur, var(--glass-blur-standard))) saturate(var(--ds-glass-saturation, var(--glass-saturation-standard)));
+  }
+  :where(:root:not([data-effects="lite"]):not([data-effects="off"])) .ds-glass::after {
+    display: block;
+  }
+}
+
+/* ---- 2b. Cristal en el flujo, sin desenfoque (tarjetas, lateral, cabecera) ---- */
+.ds-glass-inline {
+  background-color: var(--ds-glass-tint, var(--glass-tint));
+  box-shadow: var(--ds-glass-shadow, var(--shadow-glass)), var(--ds-glass-edges);
+}
+:where(:root:not([data-effects="off"])) .ds-glass-inline {
+  background-color: var(--ds-glass-translucent);
+  background-image: var(--ds-glass-sheen-image);
+}
+
+/* ---- 2c. Degradación ---- */
+
+/* Efectos reducidos: se pierde el desenfoque y la translucidez, se conservan
+   el reflejo y el canto, que son los que dan la forma. */
+:where(:root[data-effects="lite"]) .ds-glass,
+:where(:root[data-effects="lite"]) .ds-glass-inline {
+  background-color: var(--ds-glass-tint, var(--glass-tint));
+  background-image: var(--ds-glass-sheen-image);
+}
+
+/* Sin efectos: superficie sólida, sin reflejo ni canto. */
+:where(:root[data-effects="off"]) .ds-glass,
+:where(:root[data-effects="off"]) .ds-glass-inline {
+  background-color: var(--ds-glass-tint, var(--glass-tint));
+  background-image: none;
+  box-shadow: var(--ds-glass-shadow, var(--shadow-glass));
+}
+
+/* Nunca cristal dentro de cristal: el interior cae a sólido. */
+:is(.ds-glass, .ds-glass-inline) :is(.ds-glass, .ds-glass-inline) {
+  background-color: var(--ds-glass-tint, var(--glass-tint));
+  background-image: none;
+  box-shadow: var(--ds-glass-shadow, var(--shadow-glass));
+}
+:is(.ds-glass, .ds-glass-inline) .ds-glass::before,
+:is(.ds-glass, .ds-glass-inline) .ds-glass::after {
+  display: none;
+}
+
+/* La persona pide menos transparencia o más contraste: sólido. Prevalece
+   sobre data-effects. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .ds-glass,
+  .ds-glass-inline {
+    background-color: var(--ds-glass-tint, var(--glass-tint));
+    background-image: none;
+    box-shadow: var(--ds-glass-shadow, var(--shadow-glass));
+  }
+  .ds-glass::before,
+  .ds-glass::after {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-glass,
+  .ds-glass-inline {
+    background: Canvas;
+  }
+  .ds-glass::before,
+  .ds-glass::after {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------------------
+   3. Movimiento
+   Entradas: se aplican al montar el elemento (los superpuestos se montan
+   al abrirse). No hay animación de salida: nada espera a una animación.
+   Relleno `backwards`, nunca `both`: una animación de `transform` que se
+   queda «rellenando» al acabar hace que Chromium trate al elemento como si
+   tuviera transform, y un hijo `position: fixed` (el panel de DatePicker
+   dentro de un Dialog) pasaría a colocarse respecto a él.
+   ---------------------------------------------------------------- */
+.ds-anim-fade {
+  animation: ds-fade var(--duration-normal) var(--easing-standard) backwards;
+}
+.ds-anim-rise {
+  animation: ds-rise var(--duration-normal) var(--easing-decelerate) backwards;
+}
+.ds-anim-pop {
+  animation: ds-pop var(--duration-normal) var(--easing-emphasized) backwards;
+}
+/* Hoja inferior y paneles que entran desde un borde. */
+.ds-anim-sheet {
+  animation: ds-sheet var(--duration-slow) var(--easing-emphasized) backwards;
+}
+.ds-anim-drawer-start {
+  animation: ds-drawer-start var(--duration-slow) var(--easing-emphasized) backwards;
+}
+.ds-anim-drawer-end {
+  animation: ds-drawer-end var(--duration-slow) var(--easing-emphasized) backwards;
+}
+/* Velo de un superpuesto. */
+.ds-anim-scrim {
+  animation: ds-fade var(--duration-fast) var(--easing-standard) backwards;
+}
+
+/* Entrada escalonada de una lista: cada elemento arranca
+   --motion-stagger-step después del anterior, hasta el octavo. */
+.ds-anim-stagger > * {
+  animation: ds-rise var(--duration-normal) var(--easing-decelerate) backwards;
+}
+.ds-anim-stagger > :nth-child(2) { animation-delay: calc(var(--motion-stagger-step) * 1); }
+.ds-anim-stagger > :nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.ds-anim-stagger > :nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 3); }
+.ds-anim-stagger > :nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.ds-anim-stagger > :nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 5); }
+.ds-anim-stagger > :nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.ds-anim-stagger > :nth-child(n + 8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+
+@keyframes ds-fade {
+  from { opacity: 0; }
+}
+@keyframes ds-rise {
+  from { opacity: 0; transform: translateY(var(--motion-rise-distance)); }
+}
+@keyframes ds-pop {
+  from { opacity: 0; transform: scale(var(--motion-pop-scale)); }
+}
+@keyframes ds-sheet {
+  from { transform: translateY(var(--motion-sheet-distance)); }
+}
+@keyframes ds-drawer-start {
+  from { opacity: 0; transform: translateX(calc(var(--motion-drawer-distance) * -1)); }
+}
+@keyframes ds-drawer-end {
+  from { opacity: 0; transform: translateX(var(--motion-drawer-distance)); }
+}
+
+/* Respuesta al pulsar, común a todo control. El componente añade
+   `transform` a su propia transición; aquí solo se encoge. */
+.ds-pressable:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(var(--motion-press-scale));
+}
+
+/* Iconos Claymorphism animados (p. ej. loader-circle) cuando no van ya dentro de .gg-island__spin */
+svg[data-clay-animated="true"]:not(:where(.gg-island__spin > svg)) {
+  animation: ds-icon-spin 1s linear infinite;
+}
+@keyframes ds-icon-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ----------------------------------------------------------------
+   Preferencias de movimiento
+   ---------------------------------------------------------------- */
+:root:is([data-effects="off"], [data-motion="off"]) :is(.ds-anim-fade, .ds-anim-rise, .ds-anim-pop, .ds-anim-sheet, .ds-anim-drawer-start, .ds-anim-drawer-end, .ds-anim-scrim),
+:root:is([data-effects="off"], [data-motion="off"]) .ds-anim-stagger > *,
+:root:is([data-effects="off"], [data-motion="off"]) svg[data-clay-animated="true"] {
+  animation: none;
+}
+:root:is([data-effects="off"], [data-motion="off"]) .ds-pressable:active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-anim-fade,
+  .ds-anim-rise,
+  .ds-anim-pop,
+  .ds-anim-sheet,
+  .ds-anim-drawer-start,
+  .ds-anim-drawer-end,
+  .ds-anim-scrim,
+  .ds-anim-stagger > *,
+  svg[data-clay-animated="true"] {
+    animation: none;
+  }
+  .ds-pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}

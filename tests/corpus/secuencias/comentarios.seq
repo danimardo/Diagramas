@@ -1,0 +1,4 @@
+# comentario con almohadilla
+participant A
+// comentario con barras
+A->>B: hola

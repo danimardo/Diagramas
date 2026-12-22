@@ -1,0 +1,13 @@
+@startuml
+participant A
+participant B
+A -> B : síncrono
+B --> A : respuesta
+A ->> B : asíncrono
+A -->> B : asíncrono discontinuo
+A ->x B : perdido
+A <-> B : doble
+B <- A : invertido
+A -> A : a sí mismo
+A -> B
+@enduml

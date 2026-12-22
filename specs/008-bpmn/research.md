@@ -33,3 +33,27 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 | Crear tarea, evento, compuerta o flujo | Admitida, con inserción en el proceso o carril elegido |
 | Borrar | Admitida con diferencias |
 | Editar scripts o expresiones | No admitida; motivo: «Contenido ejecutable: edítalo en el código» |
+
+## R-002 · Resultado de HALL-001 para PAR-007 (T010)
+
+**Confirmado por delegación del promotor (19-12-2026); pendiente de revisión independiente.** Lectura estática, sin compilar ni ejecutar, de un clon de solo lectura de `https://github.com/dquinteros/diagrams` en la etiqueta `v0.0.4` (`git rev-parse --short HEAD` = `093a4f9`), en una carpeta temporal fuera del repositorio. Contrastado el 20-12-2026.
+
+- **La sintaxis textual existe.** `src/lib/bpmn/parse.ts:22-23` declara `parseBpmn`, «Parse the BPMN DSL into an IR (TS-only, no XML)».
+  - Carriles: `parse.ts:51-58`, `lane <nombre>` con comillas opcionales; los nodos siguientes pertenecen al carril y los carriles se guardan en orden de declaración (`types.ts:32`).
+  - Flujos: `parse.ts:12` (`FLOW_RE`) y `parse.ts:60-74`, `origen -> destino [: etiqueta]`; los extremos no declarados se crean como tareas sin carril (`parse.ts:64-66`).
+  - Nodos: `parse.ts:11` (`NODE_RE`) y `parse.ts:76-93`, `<tipo> <id> [etiqueta]`, sin distinguir mayúsculas en el tipo; una declaración posterior cambia tipo, etiqueta y carril.
+  - Tipos: `types.ts:3-12`, `start`, `end`, `task`, `user`, `service`, `script`, `xor`, `and` y `event`.
+  - Comentarios: `parse.ts:49`, líneas que empiezan por `#` o `//`.
+  - Errores: `parse.ts:95-97`, solo la primera línea no reconocida, con su número de línea.
+  - Archivo: `src/lib/diagramTypes.ts:113-140`, extensión `.bpmn` con contenido textual y detección por contenido (`diagramTypes.ts:139`).
+- **La referencia no lee BPMN XML.** No hay analizador XML en `src/lib/bpmn/` ni en `src/components/Bpmn/`; el comentario de `types.ts:1` habla de compilar a XML, pero no hay código que lo haga. La extensión `.bpmn` contiene la sintaxis textual.
+- **Consecuencia en Diagramas.** Una fuente `.bpmn` cuyo primer carácter significativo es `<` es XML; en otro caso es la sintaxis textual (`FormatoDe`). El analizador y el emisor viven en `internal/languages/bpmn/textual/` y siguen la semántica anterior. Diferencias decididas por delegación: se informa de todas las líneas no reconocidas (`BPMN-TEXTO-NO-RECONOCIDO`, con su rango y su línea), y una rama sin destino (`a -> : etiqueta`) da `BPMN-RAMA-SIN-DESTINO`. Las tareas `script` reciben `BPMN-NO-SE-EJECUTA` aunque la sintaxis no lleve guion.
+
+## R-006 · Piloto de ida y vuelta con bpmn-moddle (T005, T015)
+
+Resultado del 20-12-2026 (`TestPilotoIdaYVuelta` y `TestPilotoFormato` en `internal/languages/bpmn/piloto_test.go`, con bpmn-moddle 10.4.0 en el anfitrión JS real):
+
+- **XML semántico.** `fromXML` seguido de `toXML` sin cambios devuelve el mismo XML semántico (elementos, atributos sin declaraciones de espacios de nombres y texto) en `pedido.bpmn`, `di.bpmn`, `colaboracion.bpmn`, `ejecutable.bpmn` y `rama-sin-destino.bpmn`. En `extensiones.bpmn` **no**: el elemento BPMN desconocido `bpmn:elementoInventado` se descarta (bpmn-moddle lo lee en modo laxo y lo deja en un aviso). Los elementos y atributos de extensión en otros espacios de nombres sí se conservan.
+- **Comentarios y formato (R1-09, R2-36).** Se pierden los comentarios, los tabuladores, las comillas simples y el orden de los atributos; el formato coincide byte a byte solo cuando la fuente ya tenía el formato de bpmn-moddle.
+- **Rangos.** bpmn-moddle no da desplazamientos de los elementos: sus avisos solo traen línea y columna contadas desde 0, que el paquete pasa a base 1. Los rangos salen de la pasada de tokens de Go (`internal/xmlsafe`, con `InputOffset`), por identificador; los elementos sin identificador (importaciones, guiones, condiciones, extensiones) se localizan en ese mismo árbol.
+- **Decisión.** Diagramas **nunca reescribe la fuente con bpmn-moddle**: guardar sin cambios guarda la fuente tal cual, y las ediciones de la matriz D-008-1 son cambios mínimos del texto (`matriz.go`). bpmn-moddle solo valida y modela. Así se conservan comentarios, formato y elementos no admitidos (principio I).

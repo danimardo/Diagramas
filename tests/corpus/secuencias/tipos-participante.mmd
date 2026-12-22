@@ -1,0 +1,10 @@
+sequenceDiagram
+  participant A
+  actor U
+  participant D@{ "type": "database" }
+  participant Q@{ "type": "queue" }
+  participant E@{ "type": "entity" }
+  U->>A: pedir
+  A->>D: leer
+  A-)Q: publicar
+  A->>E: tocar

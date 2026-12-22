@@ -1,0 +1,53 @@
+Diagramas
+Copyright 2026 Los autores de Diagramas
+
+El código propio de Diagramas se distribuye bajo la licencia Apache,
+versión 2.0 (archivo LICENSE).
+
+Este producto incluye componentes de terceros con sus propias licencias:
+
+- Lucide (https://lucide.dev): trazos de iconos en
+  frontend/src/design-system/icons/catalog.ts.
+  Licencia ISC. Copyright (c) Lucide Contributors 2022; partes derivadas
+  de Feather, Copyright (c) 2013-2022 Cole Bemis (MIT).
+
+- Inter (https://rsms.me/inter/), vía @fontsource/inter.
+  SIL Open Font License 1.1. Copyright 2016 The Inter Project Authors.
+
+- JetBrains Mono (https://www.jetbrains.com/lp/mono/), vía
+  @fontsource/jetbrains-mono.
+  SIL Open Font License 1.1. Copyright 2020 The JetBrains Mono Project Authors.
+
+  Los subconjuntos latinos WOFF2 de ambas fuentes se copian, con su
+  licencia, en internal/export/fuentes/ para incrustarlos en las
+  exportaciones (DS-003).
+
+- @diagramas/design-system (frontend/src/design-system/) se deriva del
+  sistema de diseño propio del autor, @becall/design-system 1.14.0, basado
+  en Graphite Glass 0.16.0, sin activos de marca. Su redistribución con
+  Diagramas bajo Apache-2.0 está decidida por delegación y pendiente de
+  confirmación escrita del promotor (ASM-002); el origen y las licencias
+  de Graphite Glass se confirmarán en ese mismo acto. Inventario en
+  frontend/src/design-system/INVENTARIO.md.
+
+- elkjs 0.12.2 (https://github.com/kieler/elkjs), distribución automática de
+  grafos (005). Copyright (c) 2017 Kiel University and others (Eclipse
+  Layout Kernel). Doble licencia «EPL-2.0 OR GPL-3.0-or-later»: Diagramas
+  se acoge a la Eclipse Public License 2.0 (decisión del promotor del
+  19-12-2026). El código fuente de elkjs está disponible en
+  https://github.com/kieler/elkjs y el del Eclipse Layout Kernel en
+  https://github.com/eclipse/elk. Diagramas no modifica elkjs.
+
+- mermaid 13.0.0 y sus paquetes @mermaid-js/* 13.0.0
+  (https://github.com/mermaid-js/mermaid), incluidos en el paquete JS de
+  Mermaid (009). Licencia MIT. Copyright (c) 2014 - 2026 Knut Sveidqvist.
+
+Las dependencias de compilación y ejecución (Wails, Svelte, Vite, Zod,
+modernc.org/sqlite y otras) conservan sus licencias, recogidas en
+docs/versiones.md.
+
+El paquete distribuido incluye además AVISOS-DE-TERCEROS.txt con el nombre,
+la versión, la licencia y el texto de cada componente de terceros que se
+enlaza en el binario o se incluye en la interfaz. Se genera al compilar con
+`wails3 task licencias` (internal/licenses) y la aplicación lo muestra sin
+red en Ayuda › Acerca de › Licencias de terceros.

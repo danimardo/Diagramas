@@ -83,6 +83,7 @@ Escenarios propuestos, pendientes de contraste con la versión etiquetada según
 | PAR-004 | HU-007 | Activaciones | Conservar inicio y fin de una activación al reabrir. |
 | PAR-005 | HU-007 | Notas | Conservar texto y participante asociado. |
 | PAR-006 | HU-007 | Fragmentos | Distinguir ramas alt y repeticiones loop. Los demás fragmentos de la tabla de RF-108 se verifican con CA-108. |
+| PAR-032 | HU-007 | Fragmentos opt y par | Distinguir fragmentos opt y par y conservarlos al reabrir. |
 
 ## Diseño de interacción
 

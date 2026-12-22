@@ -11,6 +11,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `Abrir(ref)` | `{proyectoId?, documentoId?, rutaLocal?}` | `DocumentoDTO{id, nombre, tipo, revision, texto, estado, soloLectura?}` | `DOC-NO-ENCONTRADO`, `DOC-SIN-PERMISO`, `VAL-TOPE-SUPERADO` |
 | `Nuevo(tipo)` | `{tipo}` | `DocumentoDTO` («Sin título N») | `DOC-TIPO-NO-ADMITIDO` |
 | `AplicarCambios(cambio)` | `{documentoId, revisionBase, cambios[{desde, hasta, texto}], grupo, origen}` | `{revision}` | `DOC-REVISION-OBSOLETA`, `DOC-SOLO-LECTURA`, `VAL-TOPE-SUPERADO` |
+| `PasarAUTF8(id)` | `{documentoId}` | `{revision}` | `DOC-SOLO-LECTURA`. Cambia la declaración de un `.bpmn` de ISO-8859-1 a UTF-8 tras `DOC-CARACTER-NO-ADMITIDO` al guardar; no guarda (decisión del promotor del 21-12-2026) |
 | `Deshacer(id)` y `Rehacer(id)` | `{documentoId}` | `{revision}` | `DOC-SIN-HISTORIAL` |
 | `Guardar(id)` | `{documentoId}` | `ResultadoGuardadoDTO` | `DOC-CONFLICTO`, `DOC-SIN-PERMISO`, `DOC-SIN-ESPACIO` |
 | `GuardarComo(id, destino)` | `{documentoId, destino}` | `ResultadoGuardadoDTO` | Los de Guardar y `DOC-RUTA-NO-VALIDA` |
@@ -19,6 +20,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `Cerrar(ids, decision)` | `{documentos[], decision: guardar, mantener-borradores o descartar}` | `ResultadoCierreDTO` | `DOC-PROTECCION-NO-DISPONIBLE` (RF-008) |
 
 - **Topes.** Hasta 1.000 cambios por llamada y hasta 16 MiB de texto por documento, a confirmar con D-002-2.
+- **Unidades.** `desde` y `hasta` son posiciones en unidades de código UTF-16, como en CodeMirror y en los analizadores JS. Go las convierte a bytes UTF-8 con `internal/text` y rechaza con `TXT-POSICION-NO-VALIDA` una posición fuera del texto o entre las dos mitades de un par sustituto (T031, R1-04).
 - **Orden.** Los cambios se aplican en el orden de llegada sobre la revisión base. Una respuesta tardía se reconoce por la revisión.
 - **Guardar** no responde hasta terminar o fallar. «Guardado» nunca se emite antes de sustituir el archivo.
 
@@ -54,3 +56,16 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `recuperacion:pendiente` | `{proyectos[]}` | UI-DEC-005. |
 
 Los eventos son avisos y el estado se consulta después (contrato de 001).
+
+## Notas de implementación (T022, decididas por delegación)
+
+- `GuardarAlcance` con `alcance: ventana` recibe `documentos[]`, porque la ventana es un concepto de la interfaz. Los documentos internos de un proyecto se escriben como una operación con diario; los vinculados y los sueltos, uno a uno.
+- `AplicarCambios` devuelve `DOC-REVISION-OBSOLETA` sin los cambios intermedios; la vista vuelve a pedir el texto con `Abrir({documentoId})`.
+- `ResolverConflicto` con `guardar-como` lleva `destino`.
+- `Recientes` usa la ruta local como `clave`; la ruta no sale de la base local salvo hacia la propia interfaz.
+- Códigos añadidos: `PRY-NO-ABIERTO` (proyecto no abierto en esta sesión), `DOC-ALCANCE-NO-VALIDO`, `DOC-DECISION-NO-VALIDA` y `REC-ACCION-NO-VALIDA` (opción no ofrecida por la verificación).
+- Evento añadido `aplicacion:abrir` `{documentos[], proyectos[], fallidas}`: la composición lo emite con las rutas que reenvía otra instancia (T039).
+- **SesionService** (añadido por delegación para PAR-028 y UI-TEST-013): `Guardar(SesionDTO)`, `Cargar() → SesionDTO` y `RecuperarBorrador(BorradorDTO) → DocumentoDTO`. `SesionDTO` tiene `pestanas[]` con `documentoId`, `activa` y `vista`: un objeto JSON opaco de hasta 64 KiB que la interfaz usa para reabrir la pestaña (referencia y selección). Solo existe la ventana `principal` mientras no haya varias ventanas; la reubicación por monitores de T017 queda sin conectar. `RecuperarBorrador` reabre un «Sin título» con su borrador más reciente y el mismo identificador, con cambios sin guardar; sin borrador devuelve `DOC-NO-ENCONTRADO`.
+- **Cierre de la ventana con cambios** (RF-007, por delegación): el gancho de cierre de la ventana cancela el cierre si hay documentos modificados, con fallo al guardar o en conflicto, y emite `ventana:cerrar` (`{documentos[]}`). La interfaz abre el diálogo de cierre agrupado con todos los documentos, guarda la sesión sin los descartados y llama a `SesionService.PermitirCierre()`, que autoriza y vuelve a cerrar la ventana. Si se cancela el diálogo, la ventana sigue abierta.
+- **Proyecto duplicado (RF-015a, decidido por delegación, T042).** `AbrirCarpeta` y `AbrirPaquete` responden `PRY-DUPLICADO` (`parametros.ruta` y `parametros.nombre` de la copia ya abierta) si el identificador ya está abierto desde otra ruta que sigue existiendo; no se abre nada. `RutaDTO.copiaSoloLectura` confirma abrirlo como copia: `ProyectoDTO.copia` es verdadero, el proyecto y sus documentos tienen identificadores propios derivados de forma estable del original y de la ruta, los documentos llevan `soloLectura` con motivo `copia-duplicada` y `Convertir` y `Relocalizar` se rechazan. La sesión guarda `copia` en la referencia del proyecto para reabrirla sin aviso.
+- **Preferencias de guardado (RF-002, RF-004, decidido por delegación, T041).** `PreferenciasDTO` añade `autoguardado` (`desactivado` o `activado`) e `intervaloGuardado` (`5`, `10`, `30`, `60` o `120`, en segundos).

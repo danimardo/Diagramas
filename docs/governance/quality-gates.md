@@ -10,6 +10,21 @@ Diseño para [17 funcionalidades](feature-map.md). Las tareas de Taskfile y los 
 | `wails3 task verify:impact` | Integración de una entrega | Diferencia frente a la base, consumidores transitivos, pruebas de contratos e integración y tipos en la raíz. |
 | `wails3 task verify` | Cierre, cambios transversales o publicación | Conjunto completo aplicable al host, compilación e inventario de controles pendientes por destino. |
 
+Contenido de `wails3 task verify` desde el 21-12-2026, por decisión del promotor. Se ejecuta en este orden y se detiene en el primer fallo:
+
+| Paso | Qué comprueba |
+|---|---|
+| `verify:impact` | Formato, análisis estático, pruebas de Go, componentes del frontend y bindings sin cambios |
+| `test:integracion` | Integración, CLI con el binario real, tokens, versión e instalador NSIS, sin instalar nada |
+| `test:e2e` | Recorridos de extremo a extremo contra la *server build* |
+| `test:aislado` | Interfaz con servicios simulados |
+| `test:accesibilidad` | axe-core en los dos temas. No sustituye los recorridos con Narrador y NVDA |
+| `test:equivalencia` | Mismas escenas en el escritorio y sin Wails |
+| `test:licencias` | Licencias compatibles, avisos completos e inventario al día |
+| `verify:paquete` | El ejecutable publicado no contiene el modo servidor ni la compilación de medida |
+
+Quedan fuera, y hay que ejecutarlas aparte: `test:bases` (Docker), `rendimiento` (equipo en reposo), Gremlins, `govulncheck` y las pruebas nativas o manuales. Un `verify` en verde no las acredita.
+
 Calcular impacto contra la base integrada e incluir altas, bajas y renombrados. Si cambia un contrato compartido, generador, lockfile, configuración global o se desconoce la base, ampliar al conjunto afectado o completo. Los controles rápidos no sustituyen el cierre. Prever medición de duración y costes de caché antes de optimizar.
 
 ## Matriz de verificación prevista

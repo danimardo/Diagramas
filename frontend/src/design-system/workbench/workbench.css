@@ -1,0 +1,180 @@
+/* ================================================================
+   Ventana de trabajo (extensión de @diagramas/design-system, ui-spec de
+   001: «carencias previstas»). Rejilla de las regiones del contrato visual
+   (docs/ui/arquitectura-visual.md): actividades, panel lateral, banda de
+   avisos, pestañas, barra del documento, área de documento, inspector,
+   panel inferior y barra de estado.
+
+   Material: vidrio en actividades, lateral, pestañas, barra del
+   documento, inspector y panel inferior; opacos el área de documento, la
+   banda de avisos y la barra de estado (DS-004).
+   ================================================================ */
+:root {
+  --layout-actividades: 3rem;
+  --layout-lateral: 16rem;
+  --layout-inspector: 18rem;
+  --layout-inferior: 10rem;
+  --layout-estado: 1.75rem;
+  --layout-pestana-alto: 2.25rem;
+}
+
+.ds-workbench {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: var(--layout-actividades) var(--layout-lateral) minmax(0, 1fr) var(--layout-inspector);
+  grid-template-rows: auto auto auto minmax(0, 1fr) var(--layout-inferior) var(--layout-estado);
+  grid-template-areas:
+    "act lat avi ins"
+    "act lat pes ins"
+    "act lat bar ins"
+    "act lat doc ins"
+    "act lat inf ins"
+    "est est est est";
+  background: var(--surface);
+  color: var(--text-primary);
+}
+.ds-workbench--sin-lateral { grid-template-columns: var(--layout-actividades) 0 minmax(0, 1fr) var(--layout-inspector); }
+.ds-workbench--sin-inspector { grid-template-columns: var(--layout-actividades) var(--layout-lateral) minmax(0, 1fr) 0; }
+.ds-workbench--sin-lateral.ds-workbench--sin-inspector { grid-template-columns: var(--layout-actividades) 0 minmax(0, 1fr) 0; }
+.ds-workbench--sin-inferior { grid-template-rows: auto auto auto minmax(0, 1fr) 0 var(--layout-estado); }
+
+.ds-workbench > [hidden] { display: none; }
+
+.ds-workbench__actividades { grid-area: act; }
+.ds-workbench__lateral { grid-area: lat; }
+.ds-workbench__avisos { grid-area: avi; }
+.ds-workbench__pestanas { grid-area: pes; }
+.ds-workbench__barra { grid-area: bar; }
+.ds-workbench__documento { grid-area: doc; }
+.ds-workbench__inspector { grid-area: ins; }
+.ds-workbench__inferior { grid-area: inf; }
+.ds-workbench__estado { grid-area: est; }
+
+.ds-workbench__actividades,
+.ds-workbench__lateral,
+.ds-workbench__inspector,
+.ds-workbench__inferior,
+.ds-workbench__pestanas,
+.ds-workbench__barra {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.ds-workbench__lateral { border-right: 1px solid var(--border); }
+.ds-workbench__inspector { border-left: 1px solid var(--border); }
+.ds-workbench__inferior { border-top: 1px solid var(--border); }
+.ds-workbench__pestanas { border-bottom: 1px solid var(--border); }
+
+/* Opacos: se leen con precisión. */
+.ds-workbench__documento {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--canvas);
+}
+.ds-workbench__avisos { background: var(--surface-raised); }
+.ds-workbench__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-3);
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ds-workbench__estado-fin { margin-left: auto; display: flex; gap: var(--space-4); }
+
+/* Barra de actividades: botones de icono en columna. */
+.ds-activitybar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+.ds-activitybar__fin { margin-top: auto; }
+.ds-activitybar__boton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-h4-size);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard);
+}
+.ds-activitybar__boton:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.ds-activitybar__boton[aria-pressed="true"] { color: var(--text-primary); }
+.ds-activitybar__boton[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-1) * -1);
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: var(--indicator-thickness);
+  border-radius: var(--radius-full);
+  background: var(--indicator-accent);
+}
+
+/* Pestañas de documentos. */
+.ds-doctabs { display: flex; align-items: stretch; min-height: var(--layout-pestana-alto); }
+.ds-doctab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-right: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm-size);
+}
+.ds-doctab[aria-selected="true"] {
+  color: var(--text-primary);
+  background: var(--canvas);
+  box-shadow: inset 0 calc(var(--indicator-thickness) * -1) 0 var(--indicator-accent);
+}
+.ds-doctab__nombre {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+/* Estado vacío del área de documento (UI-EST-002). */
+.ds-vacio {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-8);
+  text-align: center;
+}
+.ds-vacio__acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
+.ds-doctab__cerrar {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ds-doctab__cerrar:hover { background: var(--surface-sunken); }
+/* Dentro de una región con desplazamiento el anillo exterior se recortaría. */
+.ds-activitybar__boton:focus-visible,
+.ds-doctab__nombre:focus-visible,
+.ds-doctab__cerrar:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
