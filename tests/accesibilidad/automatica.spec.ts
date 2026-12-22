@@ -189,6 +189,18 @@ for (const tema of ["claro", "oscuro"] as const) {
       await page.keyboard.press("ArrowRight");
       await expect(page.getByRole("button", { name: "Resumen, vista estática" })).toBeVisible();
       await revisar(page, "explorador con vistas guardadas", '[role="tree"]');
+      // 014 T025 (UI-DEC-021): los diálogos de renombrar y borrar.
+      const vista = page.getByRole("button", { name: "Resumen, vista estática" });
+      await vista.focus();
+      await page.keyboard.press("F2");
+      await expect(page.getByRole("dialog", { name: "Renombrar vista" })).toBeVisible();
+      await revisar(page, "diálogo de renombrar una vista", '[role="dialog"]');
+      await page.keyboard.press("Escape");
+      await vista.focus();
+      await page.keyboard.press("Delete");
+      await expect(page.getByRole("dialog", { name: "Borrar vista" })).toBeVisible();
+      await revisar(page, "diálogo de borrar una vista", '[role="dialog"]');
+      await page.keyboard.press("Escape");
     });
 
     test("Revisión de una conversión", async ({ page }) => {

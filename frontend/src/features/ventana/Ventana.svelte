@@ -14,6 +14,7 @@
   import AvisoDuplicado from "../proyectos/AvisoDuplicado.svelte";
   import Explorador from "../proyectos/Explorador.svelte";
   import { EstadoVistasExplorador } from "../proyectos/vistas-explorador.svelte";
+  import type { GestionVistas } from "../proyectos/gestion-vistas";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
@@ -192,6 +193,23 @@
   }
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // 014 RF-061c · Renombrar y borrar desde el explorador: se actualizan el árbol y, si el
+  // modelo ya tiene vista ER, su selector.
+  async function vistaModificada(documentoId: string, vistaId: string, borrada: boolean) {
+    await Promise.all([vistasExplorador?.cambio(documentoId), gestorDbml?.existente(documentoId)?.vistaModificada(vistaId, borrada)]);
+  }
+  const gestionVistas: GestionVistas | undefined = puertosModeloBase
+    ? {
+        renombrar: async (documentoId, vistaId, nombre) => {
+          await puertosModeloBase.renombrarVista(documentoId, vistaId, nombre);
+          await vistaModificada(documentoId, vistaId, false);
+        },
+        borrar: async (documentoId, vistaId) => {
+          await puertosModeloBase.borrarVista(documentoId, vistaId);
+          await vistaModificada(documentoId, vistaId, true);
+        },
+      }
+    : undefined;
   // La vista elegida en el explorador se aplica cuando el modelo ya cargó sus vistas.
   $effect(() => {
     const p = vistaPendiente;
@@ -739,6 +757,7 @@
         <Explorador
           {espacio}
           vistas={vistasExplorador}
+          gestion={gestionVistas}
           onAbrirVista={(proyectoId, documentoId, vistaId) => void abrirVistaGuardada(proyectoId, documentoId, vistaId)}
           onAbrir={(proyectoId, documentoId) => espacio.abrirDocumento({ proyectoId, documentoId })}
           onAcceso={(p) => {

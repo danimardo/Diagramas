@@ -39,6 +39,16 @@ Esquemas: [importación de catálogo](design/wireframes/importacion-catalogo.md)
 - **A · Descartar simple y configuración aparte.** Un clic, pero obliga a ir a otra pantalla para elegir el alcance y lo hace invisible.
 - **B · Menú Descartar con alcance** (elegida). «Descartar ▾» ofrece «Durante…» (plazo), «Mientras no cambie» y «Siempre (regla)», con un motivo opcional. Las reglas permanentes se ven y se eliminan en UI-SCR-029. Si la diferencia cambia, «Mientras no cambie» deja de aplicarse y el aviso vuelve. Las exclusiones son personales y nunca ocultan diferencias en la comparación manual (RF-059k, RF-059l).
 
+## UI-DEC-021 · Renombrar y borrar vistas guardadas
+
+Aprobado por el promotor el 22-12-2026 (RF-061c). Las acciones están en la fila de la vista, en el explorador (UI-REG-003).
+
+- **Teclado.** Con el foco en la vista, F2 abre «Renombrar vista» y Supr abre «Borrar vista». La fila las anuncia como atajos.
+- **Ratón.** Cada fila lleva dos botones de icono, Renombrar y Borrar, con nombre accesible que incluye el de la vista. No son paradas de tabulación: el árbol conserva una sola.
+- **Renombrar.** Diálogo con el nombre actual seleccionado; Entrar confirma y Escape cancela. Un rechazo se explica en el diálogo, que sigue abierto. Al cerrar, el foco vuelve a la fila.
+- **Borrar.** Confirmación que nombra la vista y dice que el modelo y las demás vistas no cambian y que no se puede deshacer. El foco inicial está en «Cancelar». Después de borrar, el foco pasa a la vista siguiente, a la anterior o, si no quedan, al modelo.
+- **Solo lectura.** Con el documento abierto en solo lectura, los botones están deshabilitados y los diálogos no permiten confirmar. Con el documento cerrado, el servicio rechaza la acción y el diálogo lo explica.
+
 ## Recorridos y foco
 
 - **T2.** El aviso muestra importancia con icono y texto (alta, media, baja, informativa), proyecto, conexión, objeto, primera y última detección y número de detecciones agrupadas (RF-059h). «Ver comparación» abre UI-SCR-003 en ese objeto sin aplicar nada. Desde la comparación: incorporar al modelo con diferencias y punto de restauración (RF-059), confirmar renombrados propuestos o dejar pendiente. Los avisos resueltos pasan al historial con motivo y fecha (RF-059i).
@@ -72,6 +82,7 @@ Esquemas: [importación de catálogo](design/wireframes/importacion-catalogo.md)
 | UI-TEST-074 | RF-059k | Descartar «Mientras no cambie» y modificar después la diferencia: el aviso vuelve; la comparación manual siempre la muestra. |
 | UI-TEST-075 | RF-059b, RF-ACL-061 | Programar cada 15 minutos en otra zona: la próxima ejecución aparece en hora local con fecha y zona. |
 | UI-TEST-076 | RF-ACL-064 | Con un esquema sin permiso, la comparación lo marca como no leído y no muestra sus tablas como bajas. |
+| UI-TEST-083 | RF-061c | Solo con teclado: F2 en una vista la renombra y el selector de vista muestra el nombre nuevo; Supr y «Cancelar» no cambian nada; Supr y «Borrar vista» la quita, el foco pasa a otra fila y las tablas de la vista abierta siguen en pantalla. |
 
 ## Reglas UXEF aplicadas
 

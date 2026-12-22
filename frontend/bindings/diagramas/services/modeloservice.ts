@@ -33,6 +33,15 @@ export function AceptarDiferenciasVista(x: $models.VistaRefDTO): $CancellablePro
 }
 
 /**
+ * BorrarVista quita la vista del manifiesto y elimina su archivo. No hay
+ * papelera: la confirmación es de la interfaz. Si algo falla, todo queda como
+ * estaba.
+ */
+export function BorrarVista(x: $models.VistaExploradorDTO): $CancellablePromise<void> {
+    return $Call.ByID(3300865443, x);
+}
+
+/**
  * DecidirSugerencia acepta, rechaza u oculta una sugerencia de la última
  * consulta. Aceptar crea una relación lógica, nunca una clave foránea ni una
  * migración, y no cambia la fuente (RF-055).
@@ -80,6 +89,14 @@ export function GuardarVista(x: $models.VistaGuardadaDTO): $CancellablePromise<$
  */
 export function RelacionesLogicas(x: $models.DocumentoRevisionDTO): $CancellablePromise<$models.RelacionLogicaDTO[] | null> {
     return $Call.ByID(3363624945, x);
+}
+
+/**
+ * RenombrarVista cambia solo el nombre de la vista. Como al crear, se recortan
+ * los espacios, no se admite en blanco y sí repetido.
+ */
+export function RenombrarVista(x: $models.RenombrarVistaDTO): $CancellablePromise<void> {
+    return $Call.ByID(1281763089, x);
 }
 
 /**
