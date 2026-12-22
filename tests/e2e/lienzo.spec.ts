@@ -290,3 +290,59 @@ test("UI-TEST-034: el minimapa muestra el área visible y la desplaza con las fl
     await expect.poll(() => mascara.getAttribute("d")).not.toBe(areaAntes);
   }
 });
+
+test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, deshacer y la recarga desde otra ventana siguen bien", async ({ page, context }) => {
+  const p = await abrirLienzo(page, "MoverDeprisa", (doc) => {
+    writeFileSync(doc, CUATRO);
+    writeFileSync(`${doc}.diagramas.json`, JSON.stringify({ formato: 1, posiciones: { ...SOLAPADAS.posiciones, "tabla:public.lineas": { x: 0, y: 400 } } }));
+  });
+  const posicion = () => nodo(page, "lineas").evaluate((n) => (n as HTMLElement).style.transform);
+  await expect.poll(posicion).toBe("translate(0px, 400px)");
+  await nodo(page, "lineas").click({ position: { x: 4, y: 4 } });
+  // Lo que Go ha confirmado: el complemento en disco.
+  const guardada = () => (JSON.parse(readFileSync(`${p.documento}.diagramas.json`, "utf8")) as typeof SOLAPADAS).posiciones["tabla:public.lineas"];
+  for (let ronda = 1; ronda <= 3; ronda++) {
+    for (let i = 0; i < 8; i++) await page.keyboard.press("Shift+ArrowDown");
+    const y = 400 + ronda * 640;
+    await expect.poll(() => guardada().y).toBe(y);
+    await expect.poll(posicion).toBe(`translate(0px, ${y}px)`);
+  }
+
+  // Los movimientos seguidos son un solo paso de deshacer.
+  await page.keyboard.press("Control+z");
+  await expect.poll(posicion).toBe("translate(0px, 400px)");
+
+  // El gesto se repite si empieza mientras el lienzo aún se redibuja tras deshacer.
+  await expect(async () => {
+    const caja = (await nodo(page, "lineas").boundingBox())!;
+    await page.mouse.move(caja.x + 8, caja.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(caja.x + 108, caja.y + 58, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(posicion, { timeout: 2000 }).not.toBe("translate(0px, 400px)");
+  }).toPass({ timeout: 15_000 });
+  const arrastrada = await posicion();
+  // El navegador redondea los decimales del transform.
+  const [vx = 0, vy = 0] = arrastrada.match(/-?[\d.]+/g)!.map(Number);
+  await expect.poll(() => Math.abs(guardada().x - vx) + Math.abs(guardada().y - vy)).toBeLessThan(0.01);
+
+  // Ráfaga en otra ventana: la principal recibe el cambio y muestra lo mismo al volver.
+  const menu = page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" }).click();
+  await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();
+  const otra = await context.newPage();
+  await otra.goto("/?ventana=lienzo");
+  const alli = () => nodo(otra, "lineas").evaluate((n) => (n as HTMLElement).style.transform);
+  await expect.poll(alli).toBe(arrastrada);
+  await nodo(otra, "lineas").click({ position: { x: 4, y: 4 } });
+  const antes = guardada().y;
+  for (let i = 0; i < 8; i++) await otra.keyboard.press("Shift+ArrowDown");
+  await expect.poll(() => Math.abs(guardada().y - antes - 640)).toBeLessThan(0.01);
+  const movida = await alli();
+  expect(movida).not.toBe(arrastrada);
+  await otra.getByRole("button", { name: "Volver a la ventana principal" }).click();
+  await otra.close();
+  await expect(page.locator(".svelte-flow__node")).toHaveCount(4, { timeout: 15_000 });
+  await expect.poll(posicion).toBe(movida);
+});

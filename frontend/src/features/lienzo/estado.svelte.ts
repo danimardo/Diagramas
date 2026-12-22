@@ -30,6 +30,9 @@ export class EstadoLienzo {
   /** Las operaciones se encadenan: cada una necesita la revisión visual que dejó la anterior. */
   #cola: Promise<unknown> = Promise.resolve();
   #operacion: string | null = null;
+  /** Posiciones pedidas que Go aún no ha contestado: ninguna recarga debe pisarlas. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- contabilidad interna; no se lee desde la interfaz
+  #porConfirmar = new Set<Movimiento[]>();
   /** Última escena cargada, para resolver sus estilos al sincronizar. */
   #escena: EscenaDTO | null = null;
 
@@ -51,6 +54,7 @@ export class EstadoLienzo {
     const previo = this.error;
     await this.#intentar(async () => {
       this.complemento = await this.puertos.obtener(this.documentoId);
+      for (const movs of this.#porConfirmar) this.#adelantar(movs);
     });
     if (mantenerError && previo) this.error = previo;
     await this.resolverTodo(escena);
@@ -117,10 +121,13 @@ export class EstadoLienzo {
   /** Aplica cambios al complemento y recarga el estado derivado. */
   aplicar(cambios: Parameters<PuertosLienzo["aplicar"]>[0]["cambios"], grupo: string, escena: EscenaDTO | null): Promise<boolean> {
     if (cambios.length === 0) return Promise.resolve(true);
+    const movs = cambios.flatMap((c) => (c.tipo === "posicion" ? [{ id: c.elementoId!, x: c.x!, y: c.y! }] : []));
+    this.#porConfirmar.add(movs);
     return this.#encolar(async () => {
       const ok = await this.#intentar(async () => {
         await this.puertos.aplicar({ documentoId: this.documentoId, revisionVisualBase: this.revisionVisual, cambios, grupo });
       });
+      this.#porConfirmar.delete(movs); // confirmado o rechazado: desde aquí manda lo que diga Go
       await this.cargar(escena, !ok); // si falla (p. ej. revisión obsoleta) también se resincroniza
       return ok;
     });
