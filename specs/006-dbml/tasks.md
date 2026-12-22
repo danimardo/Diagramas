@@ -99,4 +99,4 @@ Flujo: reproducir en rojo, corregir y repetir el caso. Evidencia en `ejecucion.m
 - [x] T019 [US1] Cambiar la nulabilidad o la nota de una columna cuyo tipo lleva espacios entre comillas (`v."estado pedido"`) escribe el ajuste fuera del tipo; la verificación rechaza que cambie el tipo de una columna sin pedirlo.
 - [x] T020 [US1] Un ajuste nunca se escribe dentro de un comentario (`x int /* [ */ [pk]`).
 - [x] T021 [US1] RF-055f en Go: tablas afectadas por un `TablePartial`, confirmación obligatoria al aplicar y rechazo del borrado de su última columna (`internal/editing`, `services/edicion.go`).
-- [x] T022 [US1] RF-055f en la interfaz: aviso y confirmación en el diálogo de diferencias, con UI-TEST-083.
+- [x] T022 [US1] RF-055f en la interfaz: aviso y confirmación en el diálogo de diferencias, con UI-TEST-084.

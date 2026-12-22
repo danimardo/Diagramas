@@ -72,9 +72,9 @@ Comportamiento aprobado por el promotor el 22-12-2026. Reutiliza el diálogo de 
 
 | ID | Requisito | Criterio |
 |---|---|---|
-| UI-TEST-083 | RF-055f | Renombrar una columna de un parcial compartido muestra las otras tablas; cancelar no cambia la fuente y aplicar cambia el parcial. |
+| UI-TEST-084 | RF-055f | Renombrar una columna de un parcial compartido muestra las otras tablas; cancelar no cambia la fuente y aplicar cambia el parcial. |
 
-Límite (22-12-2026): el lienzo y la vista estructurada de DBML no permiten seleccionar columnas, por lo que hoy ningún gesto de la interfaz propone cambios sobre ellas. UI-TEST-083 se verifica como prueba de componente del diálogo; el recorrido completo queda pendiente de que exista esa selección.
+Límite (22-12-2026): el lienzo y la vista estructurada de DBML no permiten seleccionar columnas, por lo que hoy ningún gesto de la interfaz propone cambios sobre ellas. UI-TEST-084 se verifica como prueba de componente del diálogo; el recorrido completo queda pendiente de que exista esa selección.
 
 ## Aprobaciones
 

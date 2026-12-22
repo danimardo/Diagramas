@@ -205,7 +205,7 @@ describe("DialogoDiferencias", () => {
     expect(estado.informe?.aplicados).toBe(1);
   });
 
-  it("UI-TEST-083: nombra las otras tablas que comparten la definición y confirma al aplicar", async () => {
+  it("UI-TEST-084: nombra las otras tablas que comparten la definición y confirma al aplicar", async () => {
     const propuesta = propuestaVacia({
       requiereRevision: true,
       tablasAfectadas: ["pedidos", "ventas.lineas"],
