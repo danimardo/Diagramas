@@ -48,3 +48,18 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 
 - Hecho y en commits de `014-cierre`: T001, T004 a T013, T015 a T017, T020 a T022. T014 hecha con el adaptador de Wails (solo comprobada con un servicio falso; lo nativo queda en T018).
 - Sin hacer: T018 (reserva humana), T019 (Gremlins: ver la fila correspondiente; `verify` completo lo ejecuta el coordinador).
+
+## Renombrar y borrar vistas guardadas (22-12-2026, RF-061c)
+
+Aprobado por el promotor el 22-12-2026. Windows 11, worktree `plaza2`, rama `vistas-renombrar-borrar` desde `91630ac`.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 22-12-2026 | T023 (rojo) | `go vet ./services` | `s.m.RenombrarVista undefined` | Motivo esperado: los métodos no existen. |
+| 22-12-2026 | T023 (rojo, defecto previo) | `go test -run 'NuncaAbierto\|Gestion\|Ajeno' ./services` | `listado: map[]` y `DBML-VISTA-SIN-PROYECTO` | `VistasGuardadas` (002 T044) no listaba las vistas de un documento sin abrir, contra su contrato. Se corrige con `proyectoConDocumento`. La extensión `bug` no está instalada: se reparó con prueba primero. |
+| 22-12-2026 | T023 (verde) | `go test -count=1 ./services`; `go test -race -run 'Vista\|Superficie\|Barrido\|Guarda\|Exigir\|TodaAccion\|Restringid' ./services`; `golangci-lint run --allow-parallel-runners ./...` y con `--build-tags server` | ok; 0 incidencias | No se ejecutó `go test ./...` ni `wails3 task verify`. |
+| 22-12-2026 | T024 (rojo) | `npx vitest run src/features/proyectos/gestion-vistas src/features/dbml/dbml` | 9 pruebas fallan | Motivo esperado: no hay atajos, diálogos ni `vistaModificada`. |
+| 22-12-2026 | T024 (verde) | `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i` | vitest 468 de 473; svelte-check 0 errores y 0 avisos; eslint sin incidencias | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. |
+| 22-12-2026 | T025 | `wails3 task build:server`; Playwright e2e `vistas-explorador dbml`; accesibilidad `-g "vistas guardadas"` (`DIAGRAMAS_PUERTO=34157`) | e2e 7 de 7; accesibilidad 2 de 2 (claro y oscuro) | Navegador contra la server build: no es una prueba nativa. Sin recorrido con Narrador. |
+
+Límites: no hay papelera ni deshacer para una vista borrada. La ventana separada del lienzo no relee su selector de vista tras renombrar o borrar; al elegir allí una borrada se obtiene `DBML-VISTA-DESCONOCIDA`.
