@@ -17,6 +17,11 @@ export class GestorDbml {
     return e;
   }
 
+  /** El estado ya creado de un documento, sin crear ninguno. */
+  existente(documentoId: string): EstadoDbml | undefined {
+    return this.#estados.get(documentoId);
+  }
+
   cerrar(documentoId: string): void {
     this.#estados.delete(documentoId);
   }

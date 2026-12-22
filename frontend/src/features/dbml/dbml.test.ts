@@ -205,6 +205,8 @@ function puertos(sobre: Partial<PuertosModelo> = {}) {
       return { vistaId: `v${guardadas.length - 1}` };
     }),
     abrirVista: vi.fn(async (_d, _r, id) => guardadas[Number(id.slice(1))]!),
+    renombrarVista: vi.fn(async () => {}),
+    borrarVista: vi.fn(async () => {}),
     diferencias: vi.fn(async () => ({ altas: [], bajas: [] })),
     aceptarDiferencias: vi.fn(async (_d, _r, id) => guardadas[Number(id.slice(1))]!),
     ...sobre,
@@ -401,6 +403,32 @@ describe("vistas guardadas (T012, RF-055c)", () => {
     await e.guardarVista("   ", "estatica", {});
     expect(p.guardarVista).not.toHaveBeenCalled();
     expect(e.error?.codigo).toBe("DBML-VISTA-NOMBRE-VACIO");
+  });
+});
+
+describe("vistas borradas o renombradas fuera de la barra (014 T024, RF-061c)", () => {
+  it("borrar la vista abierta deja sus tablas y posiciones como vista de trabajo sin guardar", async () => {
+    let lista: VistaResumenDTO[] = [{ id: "v0", nombre: "Solo B", modalidad: "estatica", desactualizada: false, tablas: ["tabla:public.b"] }];
+    const { e } = estado(puertos({ vistas: vi.fn(async () => lista), abrirVista: vi.fn(async () => ({ documentoId: "d", id: "v0", nombre: "Solo B", modalidad: "estatica" as const, exploracion: { origen: "tabla:public.b", profundidad: 1, direccion: "ambas" as const, tipos: [], esquemas: [] }, tablas: ["tabla:public.b"], distribucion: { "tabla:public.b": { x: 3, y: 4 } }, personalizaciones: {} })) }));
+    await e.cargar(escenaCiclo());
+    await e.abrirVista("v0");
+    lista = [];
+    await e.vistaModificada("v0", true);
+    expect(e.vistaActiva).toBeNull();
+    expect(e.tablasVista).toEqual(["tabla:public.b"]);
+    expect(e.distribucionVista).toEqual({ "tabla:public.b": { x: 3, y: 4 } });
+    expect(e.vistas).toEqual([]);
+  });
+
+  it("renombrar relee los nombres sin cambiar la vista abierta", async () => {
+    let nombre = "Antes";
+    const { e } = estado(puertos({ vistas: vi.fn(async () => [{ id: "v0", nombre, modalidad: "estatica" as const, desactualizada: false, tablas: [] }]) }));
+    await e.cargar(escenaCiclo());
+    e.vistaActiva = "v0";
+    nombre = "Después";
+    await e.vistaModificada("v0", false);
+    expect(e.vistaActiva).toBe("v0");
+    expect(e.vistas[0]?.nombre).toBe("Después");
   });
 });
 

@@ -24,6 +24,9 @@ export interface PuertosModelo {
   /** Vistas de un documento para el explorador: no analiza la fuente ni exige una revisión. */
   vistasGuardadas(documentoId: string): Promise<VistaNombreDTO[]>;
   guardarVista(v: VistaAGuardar): Promise<{ vistaId: string }>;
+  /** 014 RF-061c: no exigen revisión ni el documento abierto. */
+  renombrarVista(documentoId: string, vistaId: string, nombre: string): Promise<void>;
+  borrarVista(documentoId: string, vistaId: string): Promise<void>;
   abrirVista(documentoId: string, revision: number, vistaId: string): Promise<VistaGuardadaDTO>;
   diferencias(documentoId: string, revision: number, vistaId: string): Promise<DiferenciasVistaDTO>;
   aceptarDiferencias(documentoId: string, revision: number, vistaId: string): Promise<VistaGuardadaDTO>;

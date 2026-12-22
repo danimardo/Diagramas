@@ -351,6 +351,18 @@ export class EstadoDbml {
     return true;
   }
 
+  /**
+   * Una vista se renombró o se borró desde fuera de la barra (014 RF-061c). Si la
+   * borrada es la abierta, lo que se ve queda como vista de trabajo sin guardar.
+   */
+  async vistaModificada(id: string, borrada: boolean): Promise<void> {
+    if (borrada && this.vistaActiva === id) {
+      this.vistaActiva = null;
+      this.diferencias = null;
+    }
+    await this.cargarVistas();
+  }
+
   #aplicarVista(v: VistaGuardadaDTO, id: string): void {
     this.cancelarExploracion();
     this.tablasVista = [...v.tablas];
