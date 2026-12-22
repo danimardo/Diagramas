@@ -64,7 +64,7 @@ describe("Estructura", () => {
     const sel = pintar();
     const pedidos = screen.getByRole("treeitem", { name: /pedidos/ });
     await fireEvent.keyDown(pedidos, { key: "ArrowRight" });
-    const rel = await screen.findByRole("treeitem", { name: /cliente_id/ });
+    const rel = await screen.findByRole("treeitem", { name: /cliente_id →/ });
     await fireEvent.keyDown(rel, { key: "Enter" });
     expect(sel.ids).toEqual(["rel:1"]);
     expect(sel.revelar?.id).toBe("rel:1");
@@ -269,5 +269,19 @@ describe("Estructura de BPMN (árbol jerárquico, 008)", () => {
   it("las demás lenguas de la lista no cambian: sin lenguaje de jerarquía conserva la lista de elementos", () => {
     render(Proveedor, { props: { componente: Estructura, props: { escena, seleccion: new Seleccion(), lenguaje: "dbml" } } });
     expect(screen.getAllByRole("treeitem")).toHaveLength(2);
+  });
+});
+
+describe("Estructura · columnas DBML (RF-055g)", () => {
+  it("cada tabla contiene sus relaciones y después sus columnas, seleccionables con teclado", async () => {
+    const sel = new Seleccion();
+    render(Proveedor, { props: { componente: Estructura, props: { escena, seleccion: sel, lenguaje: "dbml" } } });
+    const pedidos = screen.getByRole("treeitem", { name: "tabla pedidos, 1 relaciones" });
+    await fireEvent.keyDown(pedidos, { key: "ArrowRight" });
+    const col = await screen.findByRole("treeitem", { name: "columna cliente_id" });
+    expect(col).toHaveAttribute("aria-level", "2");
+    expect(col).toHaveAttribute("aria-posinset", "2");
+    await fireEvent.keyDown(col, { key: "Enter" });
+    expect(sel.ids).toEqual(["columna:pedidos.cliente_id"]);
   });
 });

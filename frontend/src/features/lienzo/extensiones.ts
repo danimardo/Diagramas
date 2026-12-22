@@ -17,6 +17,8 @@ export interface Descripcion {
   subtitulo?: string;
   /** Líneas de detalle (por ejemplo, los campos de una tabla). */
   lineas?: readonly string[];
+  /** Elemento de cada línea, en el mismo orden, si la línea se puede seleccionar (006 RF-055g). */
+  ids?: readonly string[];
 }
 
 export type FormaNodo = "rectangulo" | "redondeada" | "circulo" | "rombo";

@@ -7,6 +7,7 @@
   import { tick, untrack } from "svelte";
   import { Button } from "../../design-system";
   import type { CapacidadDTO } from "../../shared/contratos-edicion";
+  import type { TablaDetalleDTO } from "../../shared/contratos-modelo";
   import type { EscenaDTO } from "../../shared/contratos-escena";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { es as CATALOGO_ES } from "../../shared/i18n/locales/es";
@@ -22,13 +23,25 @@
     revision: number;
     soloLectura?: boolean;
     nombreDe: (documentoId: string) => string;
+    /** Detalle de las tablas DBML: tipo y nulabilidad de cada columna. */
+    detalle?: ReadonlyMap<string, TablaDetalleDTO> | undefined;
   }
-  let { estado, estadoLienzo, escena, documentoId, revision, soloLectura = false, nombreDe }: Props = $props();
+  let { estado, estadoLienzo, escena, documentoId, revision, soloLectura = false, nombreDe, detalle }: Props = $props();
   const t = usarTraductor().t;
 
   const obsoleta = $derived(escena.estado === "obsoleta");
   const ids = $derived(estadoLienzo.seleccion.ids);
   const elemento = $derived(ids.length === 1 ? escena.elementos.find((e) => e.id === ids[0]) : undefined);
+
+  // Una columna se nombra con su tabla (006 RF-055g).
+  const esColumna = $derived(elemento?.tipo === "columna");
+  const nombreElemento = $derived.by(() => {
+    if (!elemento) return "";
+    const propio = elemento.etiqueta ?? elemento.id;
+    const tabla = esColumna ? escena.elementos.find((e) => e.id === elemento.padre)?.etiqueta : undefined;
+    return tabla ? `${tabla}.${propio}` : propio;
+  });
+  const columna = $derived(esColumna && elemento?.padre ? detalle?.get(elemento.padre)?.columnas.find((c) => c.id === elemento.id) : undefined);
 
   $effect(() => {
     const id = documentoId;
@@ -82,7 +95,34 @@
   );
   // Solo se dibujan como control las operaciones que esta interfaz sabe ejecutar
   // y las no admitidas, que deben explicar su motivo (RF-116, CA-116).
-  const controles = $derived(filas.filter((f) => f.cap.estado === "no-admitida" || (f.clase !== "otra" && aplicaA(f.cap.operacion, elemento?.tipo))));
+  const controles = $derived(filas.filter((f) => f.cap.estado === "no-admitida" || (f.clase !== "otra" && !(esColumna && f.clase === "visual") && aplicaA(f.cap.operacion, elemento?.tipo))));
+
+  // — Tipo y nulabilidad de una columna —
+  const filaTipo = $derived(columna ? filas.find((f) => f.cap.operacion === "cambiar-tipo") : undefined);
+  const filaNulos = $derived(columna ? filas.find((f) => f.cap.operacion === "cambiar-nulabilidad") : undefined);
+  const motivoNulos = $derived(filaNulos?.motivo || (columna?.pk ? t("edicion.columna.pk") : ""));
+  let tipoDato = $state("");
+  const tipoVigente = $derived(columna?.tipo ?? "");
+  const columnaId = $derived(columna?.id);
+  $effect(() => {
+    void columnaId;
+    tipoDato = tipoVigente;
+  });
+  async function cambiarColumna(operacion: string, parametros: Record<string, string>, titulo: string) {
+    if (!elemento || ocupado) return;
+    ocupado = true;
+    await estado.proponer({ tipo: operacion, documentoId, revision, elementoId: elemento.id, parametros }, titulo);
+    ocupado = false;
+  }
+  function cambiarTipo() {
+    const nuevo = tipoDato.trim();
+    if (!filaTipo || filaTipo.deshabilitada || nuevo === "" || nuevo === tipoVigente) return;
+    void cambiarColumna("cambiar-tipo", { tipo: nuevo }, t("edicion.columna.tipo.titulo", { nombre: nombreElemento }));
+  }
+  function cambiarNulos() {
+    if (!columna || motivoNulos) return;
+    void cambiarColumna("cambiar-nulabilidad", { nulable: String(!columna.nulable) }, t("edicion.columna.nulos.titulo", { nombre: nombreElemento }));
+  }
 
   // — Renombrado en línea —
   let renombrando = $state(false);
@@ -134,7 +174,7 @@
       return;
     }
     ocupado = true;
-    const titulo = t("edicion.renombrar.titulo", { antes: elemento.etiqueta ?? elemento.id, despues: nuevo });
+    const titulo = t("edicion.renombrar.titulo", { antes: nombreElemento, despues: nuevo });
     // Las tablas DBML se renombran con sus referencias en el proyecto (RF-049); el
     // resto cambia su etiqueta con la edición mínima del adaptador del lenguaje.
     const fila = filas.find((f) => f.clase === "renombrar" && !f.deshabilitada && aplicaA(f.cap.operacion, elemento.tipo));
@@ -157,7 +197,7 @@
   // — Borrar —
   async function borrar(f: Fila) {
     if (!elemento) return;
-    await estado.proponer({ tipo: f.cap.operacion, documentoId, revision, elementoId: elemento.id }, t("edicion.borrar.titulo", { nombre: elemento.etiqueta ?? elemento.id }));
+    await estado.proponer({ tipo: f.cap.operacion, documentoId, revision, elementoId: elemento.id }, t("edicion.borrar.titulo", { nombre: nombreElemento }));
   }
   function revelar() {
     if (elemento) estadoLienzo.seleccion.pedirRevelar(elemento.id);
@@ -181,6 +221,9 @@
   {#if obsoleta}
     <p class="edi__obsoleta" data-testid="edicion-obsoleta">{t("edicion.motivo.obsoleta")}</p>
   {/if}
+  {#if esColumna}
+    <h3 class="edi__subtitulo">{t("edicion.columna.titulo", { nombre: nombreElemento })}</h3>
+  {/if}
   {#if renombrando && elemento}
     <form
       class="edi__renombrar"
@@ -189,7 +232,7 @@
         void confirmarRenombrar();
       }}
     >
-      <label for="edicion-nombre">{t("edicion.renombrar.campo", { nombre: elemento.etiqueta ?? elemento.id })}</label>
+      <label for="edicion-nombre">{t("edicion.renombrar.campo", { nombre: nombreElemento })}</label>
       <input
         id="edicion-nombre"
         bind:this={campo}
@@ -236,6 +279,31 @@
       </li>
     {/each}
   </ul>
+  {#if columna && filaTipo}
+    <form
+      class="edi__renombrar"
+      onsubmit={(e) => {
+        e.preventDefault();
+        cambiarTipo();
+      }}
+    >
+      <label for="edicion-tipo">{t("edicion.columna.tipo")}</label>
+      <input id="edicion-tipo" type="text" maxlength="256" bind:value={tipoDato} disabled={filaTipo.deshabilitada} />
+      <div class="edi__fila">
+        <Button variant="secondary" size="sm" type="submit" disabled={filaTipo.deshabilitada || ocupado} aria-describedby={filaTipo.deshabilitada ? "edicion-motivo-cambiar-tipo" : undefined}>{t("edicion.op.cambiarTipo")}</Button>
+        {#if filaTipo.deshabilitada}<span class="edi__motivo" id="edicion-motivo-cambiar-tipo">{filaTipo.motivo}</span>{/if}
+      </div>
+    </form>
+  {/if}
+  {#if columna && filaNulos}
+    <div class="edi__fila">
+      <span>{t(columna.nulable ? "edicion.columna.nulos.si" : "edicion.columna.nulos.no")}</span>
+      <Button variant="secondary" size="sm" disabled={motivoNulos !== "" || ocupado} aria-describedby={motivoNulos ? "edicion-motivo-cambiar-nulabilidad" : undefined} onclick={cambiarNulos}>
+        {t(columna.nulable ? "edicion.columna.exigirValor" : "edicion.columna.permitirNulos")}
+      </Button>
+      {#if motivoNulos}<span class="edi__motivo" id="edicion-motivo-cambiar-nulabilidad">{motivoNulos}</span>{/if}
+    </div>
+  {/if}
   <div class="edi__informe" role="status" data-testid="edicion-informe">
     {#if informe}
       <span data-estado={informe.documentos.length > 0 ? "aplicado" : "ninguno"}>{informe.documentos.length > 0 ? t("edicion.informe.aplicado", { n: informe.documentos.length }) : t("edicion.informe.ninguno")}</span>
@@ -266,6 +334,11 @@
   .edi__titulo {
     margin: 0;
     font-size: var(--text-body-size);
+  }
+  .edi__subtitulo {
+    margin: 0;
+    font-size: var(--text-body-sm-size);
+    color: var(--text-secondary);
   }
   .edi__lista {
     list-style: none;

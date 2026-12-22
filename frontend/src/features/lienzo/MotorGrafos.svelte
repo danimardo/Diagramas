@@ -162,7 +162,7 @@
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
         ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje },
+        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje },
       };
       return n;
     })];
@@ -224,6 +224,12 @@
     else seleccion.fijar([id]);
   }
   const suma = (e: MouseEvent | TouchEvent) => "ctrlKey" in e && (e.ctrlKey || e.shiftKey);
+  // 006 RF-055g · La primera pulsación selecciona la tabla, como siempre; con ella (o una de
+  // sus columnas) ya seleccionada, pulsar una fila selecciona esa columna.
+  function filaPulsada(nodo: string, objetivo: EventTarget | null): string | undefined {
+    const dentro = seleccion.tiene(nodo) || (estructura.hijos.get(nodo)?.some((h) => seleccion.tiene(h.id)) ?? false);
+    return dentro ? ((objetivo as Element | null)?.closest?.("[data-columna]")?.getAttribute("data-columna") ?? undefined) : undefined;
+  }
 
   /** Un contenedor movido a mano lleva a su contenido (008 T007). */
   function conContenido(movs: ReturnType<typeof desplazar>) {
@@ -251,7 +257,8 @@
     const dx = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
     const dy = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
     if (!dx && !dy) return;
-    const cs = seleccion.ids.map((id) => cajas.get(id)).filter((c): c is Caja => Boolean(c) && !fijados.has(c!.id));
+    // Lo que se dibuja dentro de un nodo (una columna) no se mueve por sí solo.
+    const cs = seleccion.ids.map((id) => cajas.get(id)).filter((c): c is Caja => Boolean(c) && !fijados.has(c!.id) && estructura.nodo.get(c!.id) === c!.id);
     if (cs.length === 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -290,7 +297,7 @@
       enCaja = false;
       seleccion.fijar(ultimaCaja);
     }}
-    onnodeclick={({ node, event }) => elegir(node.id, suma(event))}
+    onnodeclick={({ node, event }) => elegir(filaPulsada(node.id, event.target) ?? node.id, suma(event))}
     onedgeclick={({ edge, event }) => elegir(edge.id, suma(event))}
     onpaneclick={({ event }) => {
       const id = panoramica ? panoramicaRef?.bajo(event.clientX, event.clientY) : undefined;

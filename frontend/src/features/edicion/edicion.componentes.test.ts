@@ -221,3 +221,64 @@ describe("DialogoDiferencias", () => {
     await waitFor(() => expect(puertos.aplicar).toHaveBeenCalledWith("p1", { confirmarAfectadas: true }));
   });
 });
+
+// 006 RF-055g · Columnas DBML en la sección «Edición».
+const COLUMNAS_DBML = [
+  { lenguaje: "dbml", operacion: "mover", estado: "admitida" },
+  { lenguaje: "dbml", operacion: "estilo", estado: "admitida" },
+  { lenguaje: "dbml", operacion: "renombrar-columna", estado: "admitida" },
+  { lenguaje: "dbml", operacion: "cambiar-tipo", estado: "admitida" },
+  { lenguaje: "dbml", operacion: "cambiar-nulabilidad", estado: "admitida" },
+  { lenguaje: "dbml", operacion: "borrar-columna", estado: "admitida-con-diferencias" },
+] as const;
+
+function montarColumna(opts: { soloLectura?: boolean; pk?: boolean; nulable?: boolean } = {}) {
+  const p = puertosEdicion({ capacidades: vi.fn(() => Promise.resolve([...COLUMNAS_DBML])) });
+  const estado = new EstadoEdicion(p);
+  const estadoLienzo = new EstadoLienzo(lienzo(), "d1");
+  const id = "columna:public.clientes.nombre";
+  estadoLienzo.seleccion.fijar([id]);
+  const escena = escenaDe("vigente");
+  escena.elementos.push({ id, tipo: "columna", geometria: g, etiqueta: "nombre", padre: "tabla:public.clientes" });
+  const detalle = new Map([["tabla:public.clientes", { id: "tabla:public.clientes", indices: [], columnas: [{ id, nombre: "nombre", tipo: "varchar", nulable: opts.nulable ?? true, pk: opts.pk ?? false, unica: false, incremento: false }] }]]);
+  render(Proveedor, { props: { componente: InspectorEdicion, props: { estado, estadoLienzo, escena, documentoId: "d1", revision: 1, soloLectura: opts.soloLectura ?? false, nombreDe: (x: string) => x, detalle } } });
+  return { p, estado, id };
+}
+
+describe("InspectorEdicion · columnas (RF-055g)", () => {
+  it("nombra la columna y no ofrece mover ni estilo", async () => {
+    montarColumna();
+    expect(await screen.findByRole("button", { name: "Borrar columna" })).toBeEnabled();
+    expect(screen.getByRole("heading", { name: "Columna clientes.nombre" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mover" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Estilo" })).toBeNull();
+  });
+
+  it("cambia el tipo y la nulabilidad con los parámetros de la operación", async () => {
+    const { p, id } = montarColumna();
+    const campo = await screen.findByRole("textbox", { name: "Tipo de dato" });
+    expect(campo).toHaveValue("varchar");
+    await fireEvent.input(campo, { target: { value: "text" } });
+    await fireEvent.submit(campo.closest("form")!);
+    await waitFor(() => expect(p.proponer).toHaveBeenCalledWith({ tipo: "cambiar-tipo", documentoId: "d1", revision: 1, elementoId: id, parametros: { tipo: "text" } }));
+    await fireEvent.click(screen.getByRole("button", { name: "No permitir nulos (NOT NULL)" }));
+    await waitFor(() => expect(p.proponer).toHaveBeenCalledWith({ tipo: "cambiar-nulabilidad", documentoId: "d1", revision: 1, elementoId: id, parametros: { nulable: "false" } }));
+  });
+
+  it("la clave primaria no admite cambiar la nulabilidad y lo explica", async () => {
+    montarColumna({ pk: true, nulable: false });
+    const boton = await screen.findByRole("button", { name: "Permitir nulos" });
+    expect(boton).toBeDisabled();
+    expect(document.getElementById(boton.getAttribute("aria-describedby")!)).toHaveTextContent("La clave primaria no admite nulos.");
+  });
+
+  it("en solo lectura todo aparece deshabilitado con su motivo", async () => {
+    montarColumna({ soloLectura: true });
+    for (const nombre of ["Borrar columna", "Cambiar tipo", "No permitir nulos (NOT NULL)", "Renombrar columna (F2)"]) {
+      const boton = await screen.findByRole("button", { name: nombre });
+      expect(boton).toBeDisabled();
+      expect(document.getElementById(boton.getAttribute("aria-describedby")!)).toHaveTextContent("solo lectura");
+    }
+    expect(screen.getByRole("textbox", { name: "Tipo de dato" })).toBeDisabled();
+  });
+});

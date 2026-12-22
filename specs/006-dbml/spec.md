@@ -69,7 +69,7 @@ Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-0
 Aprobado por el promotor el 22-12-2026. Lleva a pantalla operaciones que la matriz de D-006-2 ya admite; no cambia la matriz.
 
 - **RF-055g**. Permitir seleccionar una columna en el lienzo y en la vista estructurada (RF-105 de 005), con ratón y solo con teclado, y renombrarla, cambiar su tipo, cambiar su nulabilidad y borrarla desde el inspector. Los cambios usan la misma propuesta, las mismas diferencias, el aviso de RF-055f, el deshacer conjunto y los mismos motivos de deshabilitado que las tablas. Seleccionar una columna no permite moverla, fijarla, alinearla ni darle un estilo propio.
-- **CA-055g · EV-055g**. Solo con teclado, llegar a una columna en la vista estructurada, renombrarla, cambiar su tipo y su nulabilidad y borrarla tras revisar las diferencias: la fuente solo cambia donde corresponde y «Deshacer» recupera la anterior. Con ratón, pulsar la fila de la columna en el lienzo selecciona la columna y no la tabla. En un documento de solo lectura todas las operaciones aparecen deshabilitadas con su motivo.
+- **CA-055g · EV-055g**. Solo con teclado, llegar a una columna en la vista estructurada, renombrarla, cambiar su tipo y su nulabilidad y borrarla tras revisar las diferencias: la fuente solo cambia donde corresponde y «Deshacer» recupera la anterior. Con ratón, pulsar una tabla la selecciona y, con ella seleccionada, pulsar la fila de una columna selecciona la columna. En un documento de solo lectura todas las operaciones aparecen deshabilitadas con su motivo.
 
 ### Decisiones de preparación aplicables
 

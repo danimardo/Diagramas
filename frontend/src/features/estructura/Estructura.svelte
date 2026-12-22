@@ -247,7 +247,8 @@
       return t("estructura.bpmn.elemento", marcas);
     }
     if (n.clase === "relacion") return textoRelacion(n);
-    return t("estructura.elemento", { tipo: n.tipo, nombre: n.nombre, n: n.hijos.length });
+    if (n.tipo === "columna") return t("estructura.columna", { nombre: n.nombre });
+    return t("estructura.elemento", { tipo: n.tipo, nombre: n.nombre, n: n.hijos.filter((h) => h.clase === "relacion").length });
   }
 </script>
 

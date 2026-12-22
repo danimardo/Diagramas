@@ -27,6 +27,8 @@
 
   const ids = $derived(estado.seleccion.ids.slice(0, MAX));
   const revision = $derived(estado.revisionVisual);
+  // Una columna se dibuja con el estilo de su tabla (006 RF-055g).
+  const soloColumnas = $derived(ids.length > 0 && ids.every((id) => escena?.elementos.find((e) => e.id === id)?.tipo === "columna"));
 
   $effect(() => {
     const lista = ids;
@@ -74,6 +76,8 @@
   <h2 class="insp__titulo">{t("inspector.estilo")}</h2>
   {#if ids.length === 0}
     <p class="insp__vacio">{t("inspector.vacio")}</p>
+  {:else if soloColumnas}
+    <p class="insp__vacio">{t("inspector.columna")}</p>
   {:else}
     <p class="insp__sel" data-testid="inspector-seleccion">
       {ids.length === 1 ? nombres[0] : t("inspector.varios.elementos", { n: ids.length })}

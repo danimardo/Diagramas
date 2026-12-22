@@ -81,7 +81,7 @@ UI-TEST-084 se verifica como prueba de componente del diálogo; el recorrido com
 Comportamiento aprobado por el promotor el 22-12-2026 (RF-055g). Las decisiones de interacción son del implementador, pendientes de revisión del promotor. Sin pantalla nueva.
 
 - **A · Lista de columnas en el inspector de la tabla**, con edición en cada fila. Cabe mal con muchas columnas y crea una segunda forma de seleccionar.
-- **B · La columna es un elemento seleccionable más** (elegida). Se selecciona pulsando su fila en el lienzo (Ctrl o Mayús suman) o en la vista estructurada, donde cada tabla contiene sus relaciones y después sus columnas. El inspector reutiliza la sección «Edición»: «Renombrar (F2)» y «Borrar columna», un campo «Tipo de dato» con «Cambiar tipo», y el estado de nulabilidad con un botón para cambiarlo.
+- **B · La columna es un elemento seleccionable más** (elegida). En el lienzo, la primera pulsación selecciona la tabla, como hasta ahora; con la tabla o una de sus columnas seleccionada, pulsar una fila selecciona esa columna (Ctrl o Mayús suman). También se selecciona en la vista estructurada, donde cada tabla contiene sus relaciones y después sus columnas. El inspector reutiliza la sección «Edición»: «Renombrar (F2)» y «Borrar columna», un campo «Tipo de dato» con «Cambiar tipo», y el estado de nulabilidad con un botón para cambiarlo.
 - La fila seleccionada del lienzo se marca con contorno y fondo, no solo con color. El inspector nombra la columna como `tabla.columna`.
 - Con una columna seleccionada no se ofrecen mover, redimensionar ni estilo: la columna se dibuja dentro de su tabla.
 - La clave primaria no admite cambiar la nulabilidad: el botón se deshabilita con su motivo.
@@ -89,7 +89,7 @@ Comportamiento aprobado por el promotor el 22-12-2026 (RF-055g). Las decisiones 
 
 | ID | Requisito | Criterio |
 |---|---|---|
-| UI-TEST-085 | RF-055g | Pulsar la fila de una columna en el lienzo selecciona la columna, la marca y muestra sus operaciones. |
+| UI-TEST-085 | RF-055g | Pulsar una tabla la selecciona; pulsar después la fila de una columna selecciona la columna, la marca y muestra sus operaciones. |
 | UI-TEST-086 | RF-055g | Solo con teclado: desde la vista estructurada, renombrar, cambiar tipo y nulabilidad y borrar una columna con diferencias; «Deshacer» la recupera. |
 | UI-TEST-087 | RF-055f, RF-055g | Renombrar desde la pantalla una columna de un `TablePartial` compartido nombra las otras tablas; cancelar no cambia la fuente y aplicar cambia el parcial. |
 | UI-TEST-088 | RF-055g | En un documento de solo lectura, las operaciones de la columna aparecen deshabilitadas con su motivo. |

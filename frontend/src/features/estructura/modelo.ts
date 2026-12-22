@@ -83,14 +83,25 @@ export function construirArbol(escena: EscenaDTO, modo: ModoEstructura): NodoArb
   return modo === "jerarquia" ? construirJerarquia(escena) : construirLista(escena);
 }
 
+/** En DBML cada tabla contiene sus relaciones y después sus columnas, en el orden de la fuente (006 RF-055g). */
 function construirLista(escena: EscenaDTO): NodoArbol[] {
+  const columnas = new Map<string, NodoArbol[]>();
+  for (const e of escena.elementos) {
+    if (e.tipo !== "columna" || !e.padre) continue;
+    const l = columnas.get(e.padre) ?? [];
+    l.push({ id: e.id, clase: "elemento", tipo: e.tipo, nombre: e.etiqueta ?? e.id, hijos: [], nElementos: 0 });
+    columnas.set(e.padre, l);
+  }
   return construirEstructura(escena).map((e) => ({
     id: e.id,
     clase: "elemento" as const,
     tipo: e.tipo,
     nombre: e.etiqueta,
     nElementos: 0,
-    hijos: e.relaciones.map((r) => ({ id: r.id, clase: "relacion" as const, tipo: r.tipo, nombre: "", origen: r.origen, destino: r.destino, cardinalidad: r.cardinalidad, hijos: [], nElementos: 0 })),
+    hijos: [
+      ...e.relaciones.map((r) => ({ id: r.id, clase: "relacion" as const, tipo: r.tipo, nombre: "", origen: r.origen, destino: r.destino, cardinalidad: r.cardinalidad, hijos: [], nElementos: 0 })),
+      ...(columnas.get(e.id) ?? []),
+    ],
   }));
 }
 
