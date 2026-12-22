@@ -56,7 +56,12 @@ func TestRenombrarColumnaActualizaLasMenciones(t *testing.T) {
 			if p.RequiereRevision != fuera || (len(p.Documentos[0].Diferencias) > 1) != fuera {
 				t.Errorf("sin revisión de diferencias: %+v", p.Documentos[0].Diferencias)
 			}
-			if _, err = s.Aplicar(t.Context(), p.ID, Seleccion{}); err != nil {
+			// El índice de expresión conserva el nombre anterior y se avisa (RF-055i).
+			avisa := c.nombre == "compuesta e índices"
+			if (len(p.ExpresionesAfectadas) > 0) != avisa {
+				t.Errorf("expresiones %+v", p.ExpresionesAfectadas)
+			}
+			if _, err = s.Aplicar(t.Context(), p.ID, Seleccion{ConfirmaAfectadas: avisa}); err != nil {
 				t.Fatal(err)
 			}
 			if got, _ := a.texto("d"); got != c.quiere {

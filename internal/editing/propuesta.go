@@ -85,6 +85,9 @@ type Propuesta struct {
 	// TablasAfectadas: otras tablas que cambian (RF-055f de 006); Aplicar
 	// exige Seleccion.ConfirmaAfectadas.
 	TablasAfectadas []string
+	// ExpresionesAfectadas: expresiones que no se reescriben (RF-055i de 006);
+	// Aplicar exige Seleccion.ConfirmaAfectadas.
+	ExpresionesAfectadas []ExpresionAfectada
 	// RequiereRevision: regeneración, varios documentos o ambigüedad; la
 	// interfaz muestra UI-SCR-008 antes de aplicar.
 	RequiereRevision bool
@@ -127,7 +130,8 @@ func (p *Propuesta) bases() map[string]int64 {
 type Seleccion struct {
 	Ocurrencias []int
 	Grupos      []string
-	// ConfirmaAfectadas confirma las TablasAfectadas de la propuesta.
+	// ConfirmaAfectadas confirma las TablasAfectadas y las
+	// ExpresionesAfectadas de la propuesta.
 	ConfirmaAfectadas bool
 }
 
@@ -221,7 +225,8 @@ func (s *Servicio) Proponer(ctx context.Context, op OperacionGrafica) (Propuesta
 		p.Documentos = []CambiosPropuestos{{DocumentoID: d.ID, RevisionBase: d.Revision, Cambios: cd.Cambios,
 			Regeneracion: cd.Regeneracion || fila.Estado == ConDiferencias, Diferencias: diferencias(d.Texto, cd.Cambios)}}
 		p.TablasAfectadas = cd.TablasAfectadas
-		p.RequiereRevision = p.Documentos[0].Regeneracion || len(cd.TablasAfectadas) > 0
+		p.ExpresionesAfectadas = cd.ExpresionesAfectadas
+		p.RequiereRevision = p.Documentos[0].Regeneracion || len(cd.TablasAfectadas) > 0 || len(cd.ExpresionesAfectadas) > 0
 	}
 	return s.guardar(p), nil
 }
@@ -239,6 +244,7 @@ func (s *Servicio) guardar(p *Propuesta) Propuesta {
 	out := *p
 	out.Documentos, out.Ocurrencias, out.Grupos = slices.Clone(p.Documentos), slices.Clone(p.Ocurrencias), slices.Clone(p.Grupos)
 	out.TablasAfectadas = slices.Clone(p.TablasAfectadas)
+	out.ExpresionesAfectadas = slices.Clone(p.ExpresionesAfectadas)
 	return out
 }
 
@@ -282,8 +288,8 @@ func (s *Servicio) Aplicar(ctx context.Context, id string, sel Seleccion) (Aplic
 			return Aplicacion{}, validation.Nuevo(CodigoPropuestaCaducada, nil)
 		}
 	}
-	// RF-055f de 006: la propuesta se conserva para que se pueda confirmar.
-	if len(p.TablasAfectadas) > 0 && !sel.ConfirmaAfectadas {
+	// RF-055f y RF-055i de 006: la propuesta se conserva para que se pueda confirmar.
+	if len(p.TablasAfectadas)+len(p.ExpresionesAfectadas) > 0 && !sel.ConfirmaAfectadas {
 		return Aplicacion{}, validation.Nuevo(CodigoConfirmacionFaltan, nil)
 	}
 	grupos, err := s.gruposDe(p, sel)

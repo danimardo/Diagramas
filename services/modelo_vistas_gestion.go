@@ -22,6 +22,17 @@ import (
 // CodigoVistaNombreVacio: el nombre de una vista no puede quedar en blanco.
 const CodigoVistaNombreVacio = "DBML-VISTA-NOMBRE-VACIO"
 
+// EventoVistaCambio avisa a todas las ventanas de que una vista se renombró o
+// se borró, para que releean su selector (005 RF-017).
+const EventoVistaCambio = "modelo:vista"
+
+// VistaCambioDTO es la carga de modelo:vista.
+type VistaCambioDTO struct {
+	DocumentoID string `json:"documentoId"`
+	VistaID     string `json:"vistaId"`
+	Borrada     bool   `json:"borrada"`
+}
+
 // VistaExploradorDTO identifica una vista sin exigir la revisión del
 // documento, que puede estar sin abrir.
 type VistaExploradorDTO struct {
@@ -113,6 +124,7 @@ func (s *ModeloService) RenombrarVista(x RenombrarVistaDTO) error {
 		_ = recovery.EscribirSeguro(abs, previo) // se devuelve el error original
 		return err
 	}
+	s.n.emitir(EventoVistaCambio, VistaCambioDTO{DocumentoID: x.DocumentoID, VistaID: x.VistaID})
 	return nil
 }
 
@@ -171,5 +183,6 @@ func (s *ModeloService) BorrarVista(x VistaExploradorDTO) error {
 		deshacer()
 		return err
 	}
+	s.n.emitir(EventoVistaCambio, VistaCambioDTO{DocumentoID: x.DocumentoID, VistaID: x.VistaID, Borrada: true})
 	return nil
 }

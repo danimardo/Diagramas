@@ -99,7 +99,8 @@ func (e *EditorDBML) Proponer(ctx context.Context, f languages.Fuente, _ *diagra
 			return CambiosDocumento{}, err
 		}
 	}
-	return CambiosDocumento{Cambios: r.Cambios, Regeneracion: r.RequiereConfirmacion, TablasAfectadas: tablasAfectadas(m, m2, ed)}, nil
+	return CambiosDocumento{Cambios: r.Cambios, Regeneracion: r.RequiereConfirmacion, TablasAfectadas: tablasAfectadas(m, m2, ed),
+		ExpresionesAfectadas: expresionesAfectadas(f.Texto, m, ed)}, nil
 }
 
 // columnaRepetida indica si el nombre nuevo de una columna ya lo usa otra en
@@ -676,7 +677,7 @@ func (e *EditorDBML) proponerParcial(ctx context.Context, f string, diags []diag
 	if !sinErroresNuevos(diags, diags2) {
 		return CambiosDocumento{}, verificacionFallida("errores-nuevos")
 	}
-	return CambiosDocumento{Cambios: cambios, Regeneracion: r.RequiereConfirmacion}, nil
+	return CambiosDocumento{Cambios: cambios, Regeneracion: r.RequiereConfirmacion, ExpresionesAfectadas: expresionesAfectadas(frag, m, ed)}, nil
 }
 
 func nombreAnterior(m *dbml.Modelo, ed dbml.Edicion) string {

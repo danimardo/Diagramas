@@ -227,6 +227,19 @@ func (e *EditorDBML) Ocurrencias(ctx context.Context, f languages.Fuente, s Simb
 			}
 		}
 	}
+	for i := range m.Tablas {
+		tb := &m.Tablas[i]
+		if tb.Nombre != s.Nombre {
+			continue
+		}
+		for _, k := range dbml.NombresEnGrupos(t, m, tb) {
+			if !tomados[k] {
+				tomados[k] = true
+				c, mot := clasificar(tb)
+				out = append(out, ocurrenciaEn(t, k[0], k[1], c, mot))
+			}
+		}
+	}
 	zonas := zonasTextoDBML(t)
 	for _, w := range palabras(t, s.Nombre) {
 		cubierta := false

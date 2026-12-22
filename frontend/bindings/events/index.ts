@@ -84,6 +84,11 @@ export const LienzoVentana = "lienzo:ventana";
 export const MenuAccion = "menu:accion";
 
 /**
+ * Name of the custom event "modelo:vista".
+ */
+export const ModeloVista = "modelo:vista";
+
+/**
  * Name of the custom event "politica:estado".
  */
 export const PoliticaEstado = "politica:estado";

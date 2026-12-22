@@ -362,3 +362,76 @@ describe("EstadoLienzo con movimientos en cola y un puerto lento", () => {
     expect(y(e, "tabla:a")).toBe(400);
   });
 });
+
+describe("EstadoLienzo con una recarga que se contesta tarde", () => {
+  // La escena nueva recarga fuera de la cola: su respuesta puede llegar después
+  // de un cambio posterior. Cada lectura se toma al pedirla y `retener` la demora.
+  function tardio(fallaUnaVez = false) {
+    let posicion = 20;
+    let rev = 0;
+    let retener = false;
+    let pendiente: (() => void) | null = null;
+    let fallar = fallaUnaVez;
+    const p = puertos({
+      obtener: () => {
+        const foto = { documentoId: "doc", revisionVisual: rev, elementos: [{ id: "tabla:b", x: 200, y: posicion, fijado: false, ajustes: {} }], reglas: [], estilos: [] };
+        if (!retener) return Promise.resolve(foto);
+        retener = false;
+        return new Promise((bien) => (pendiente = () => bien(foto)));
+      },
+      aplicar: (s) => {
+        if (fallar) {
+          fallar = false;
+          return Promise.reject(new FalloDominio({ codigo: "CMP-ESCRITURA" }));
+        }
+        for (const c of s.cambios) if (c.tipo === "posicion") posicion = c.y!;
+        return Promise.resolve({ revisionVisual: ++rev });
+      },
+      deshacer: () => Promise.resolve(((posicion = 20), { revisionVisual: ++rev })),
+    });
+    const e = new EstadoLienzo(p, "doc");
+    const recargaTardia = async () => {
+      retener = true;
+      const c = e.cargar(escena);
+      return async () => {
+        pendiente!();
+        await c;
+      };
+    };
+    return { e, recargaTardia };
+  }
+  const y = (e: EstadoLienzo) => e.cajas(escena).get("tabla:b")!.y;
+  const mover = (e: EstadoLienzo, a: number) => e.mover([{ id: "tabla:b", x: 200, y: a }], escena);
+
+  it("no pisa un movimiento confirmado después de pedirla", async () => {
+    const { e, recargaTardia } = tardio();
+    await e.cargar(escena);
+    const llegar = await recargaTardia();
+    await mover(e, 300);
+    await llegar();
+    expect(y(e)).toBe(300); // antes volvía a 20 aunque Go tenía 300
+    expect(e.revisionVisual).toBe(1);
+  });
+
+  it("no recupera lo que un deshacer posterior quitó", async () => {
+    const { e, recargaTardia } = tardio();
+    await e.cargar(escena);
+    await mover(e, 300);
+    const llegar = await recargaTardia();
+    await e.deshacer(escena);
+    await llegar();
+    expect(y(e)).toBe(20);
+  });
+
+  it("tras un cambio rechazado conserva el error, y el siguiente se aplica", async () => {
+    const { e, recargaTardia } = tardio(true);
+    await e.cargar(escena);
+    const llegar = await recargaTardia();
+    expect(await mover(e, 300)).toBe(false);
+    await llegar();
+    expect(y(e)).toBe(20);
+    expect(e.error?.codigo).toBe("CMP-ESCRITURA");
+    expect(await mover(e, 400)).toBe(true);
+    expect(y(e)).toBe(400);
+  });
+});

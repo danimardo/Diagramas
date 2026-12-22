@@ -81,6 +81,16 @@ type CambiosDocumento struct {
 	// TablasAfectadas son las otras tablas que el cambio también modifica
 	// (RF-055f de 006): aplicar exige confirmarlas.
 	TablasAfectadas []string
+	// ExpresionesAfectadas siguen usando el nombre anterior de una columna
+	// renombrada (RF-055i de 006): aplicar exige confirmarlas.
+	ExpresionesAfectadas []ExpresionAfectada
+}
+
+// ExpresionAfectada es una expresión de la fuente que no se reescribe. Origen
+// es la tabla o el parcial donde está.
+type ExpresionAfectada struct {
+	Origen    string
+	Expresion string
 }
 
 // Fragmento es una parte aislable y válida de la fuente (RF-052): una tabla,

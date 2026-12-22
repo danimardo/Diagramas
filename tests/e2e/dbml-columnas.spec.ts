@@ -133,7 +133,7 @@ test("UI-TEST-086: solo con teclado, renombrar, cambiar tipo y nulabilidad, borr
   const dialogo = page.getByRole("dialog", { name: "Borrar clientes.apodo" });
   await expect(dialogo).toBeVisible();
   await expect(editor(page)).toContainText("apodo");
-  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios$/ }).focus();
+  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios?$/ }).focus();
   await page.keyboard.press("Enter");
   await expect(dialogo).toBeHidden();
   await expect(editor(page)).not.toContainText("apodo");
@@ -166,7 +166,7 @@ test("UI-TEST-087: renombrar una columna de un parcial compartido nombra la otra
   await expect(editor(page)).not.toContainText("creado_por");
 
   await renombrar();
-  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios$/ }).click();
+  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios?$/ }).click();
   await expect(dialogo).toBeHidden();
   await expect(editor(page)).toContainText("creado_por varchar");
   await expect(fila(page, "pedidos", "creado_por")).toHaveCount(1);
@@ -204,8 +204,37 @@ test("UI-TEST-089: renombrar una columna referenciada muestra la referencia en l
   // Que la referencia siga apuntando a la columna no afecta a otra tabla.
   await expect(dialogo.getByTestId("tablas-afectadas")).toHaveCount(0);
   await expect(editor(page)).toContainText("ref: > clientes.id");
-  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios$/ }).click();
+  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios?$/ }).click();
   await expect(dialogo).toBeHidden();
   await expect(editor(page)).toContainText("codigo integer [pk]");
   await expect(editor(page)).toContainText("cliente_id integer [ref: > clientes.codigo]");
+});
+
+const CON_EXPRESION = `Table clientes {
+  id integer [pk]
+  edad integer [check: \`edad > 0\`]
+}
+`;
+
+test("UI-TEST-090: renombrar una columna usada en un check muestra la expresión; cancelar no cambia la fuente y aplicar no la reescribe", async ({ page }) => {
+  await abrirModelo(page, "ColumnaExpresion", CON_EXPRESION);
+  const renombrar = async () => {
+    await elegirColumna(page, "clientes", "edad");
+    await page.keyboard.press("F2");
+    const campo = inspector(page).getByRole("textbox", { name: "Nuevo nombre de clientes.edad" });
+    await campo.fill("anos");
+    await campo.press("Enter");
+  };
+  await renombrar();
+  const dialogo = page.getByRole("dialog", { name: "Renombrar clientes.edad → anos" });
+  await expect(dialogo.getByTestId("expresiones-afectadas")).toContainText("Estas expresiones usan el nombre anterior y no se reescriben:");
+  await expect(dialogo.getByTestId("expresiones-afectadas").getByRole("listitem")).toHaveText("clientes: edad > 0");
+  await dialogo.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(editor(page)).toContainText("edad integer [check: `edad > 0`]");
+
+  await renombrar();
+  await dialogo.getByRole("button", { name: "Aplicar 1 cambio", exact: true }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(editor(page)).toContainText("anos integer [check: `edad > 0`]");
 });

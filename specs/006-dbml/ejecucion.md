@@ -104,7 +104,7 @@ Base `b3b4b49`, rama `dbml-columnas`, Windows x64. Sin cambios en Go ni en los b
 - `wails3 task build:server` y Playwright completo contra la server build: 102 de 103, con UI-TEST-085 a UI-TEST-088 correctas. Accesibilidad (axe, dos temas): 18 de 18. Aislado: 29 de 29.
 - No se ejecutó `wails3 task verify`.
 
-**Prueba intermitente.** UI-TEST-044 falló en la ejecución completa al esperar la pestaña «facturas.dbml, en conflicto». Repetida: 5 de 6 correctas en la rama. Con `frontend/src` de la base `b3b4b49` también falló una de 7 repeticiones terminadas, así que no se atribuye a este cambio. Queda pendiente de corregir o poner en cuarentena.
+**Prueba intermitente.** UI-TEST-044 falló en la ejecución completa al esperar la pestaña «facturas.dbml, en conflicto». Repetida: 5 de 6 correctas en la rama. Con `frontend/src` de la base `b3b4b49` también falló una de 7 repeticiones terminadas, así que no se atribuye a este cambio. Queda pendiente de corregir o poner en cuarentena. Corregido el 22-12-2026: la causa estaba en la prueba (ver el `ejecucion.md` de 010).
 
 **Decisiones para revisar.**
 
@@ -152,3 +152,35 @@ Defecto anotado en los límites de RF-055h. Base `1dcc9fa`, rama `dbml-renombrar
 - Sin recorrido con ventana nativa.
 
 `wails3 task verify` sobre ba6b62d en copia limpia (22-12-2026), con todo integrado: rc=0; Vitest 482/482, e2e 105/105, aislado 29/29, accesibilidad 18/18.
+
+## Expresiones, botón del diálogo y TableGroup (22-12-2026, T034 a T036)
+
+Base `dd95d6d`, rama `noche-dbml`, Windows x64. Sin extensión `bug` instalada: se registra aquí.
+
+| Caso | Rojo | Verde |
+|---|---|---|
+| RF-055i, Go (`dbml_expresiones_test.go`) | Con la detección anulada fallan los 5 casos de aviso y el de fuente con errores. | Éxito (columna, `checks`, índice, parcial, mención calificada), fallo (aplicar sin confirmar no cambia la fuente) y recuperación (la propuesta se conserva y se aplica al confirmar). Sin aviso con subcadenas, cadenas, comentarios, funciones, conversiones de tipo ni columnas de otras tablas. |
+| RF-055i, interfaz (UI-TEST-090) | Vitest: el diálogo no mostraba el aviso. | Componente y extremo a extremo: cancelar no cambia la fuente; aplicar renombra y deja la expresión. |
+| Botón «Aplicar 1 cambios» (UI-TEST-091) | Vitest: «Aplicar 1 cambios» con un cambio y con tres en un documento. | Cuenta los cambios listados y usa el singular en es, en, pt y fr. |
+| Tabla en un `TableGroup` (`dbml_grupos_test.go`) | El renombrado se rechazaba con `EDI-VERIFICACION-FALLIDA` (por nombre y calificada). Por alias ya funcionaba. | Las entradas por nombre se actualizan; las de alias no cambian. |
+
+**Validación.**
+
+- `go test ./internal/... ./services` sin fallos. `golangci-lint run` de `internal/editing`, `internal/languages/dbml` y `services`, también con `--build-tags server`: 0 incidencias.
+- Vitest: 479 de 484; fallan las 5 pruebas conocidas de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. `svelte-check --fail-on-warnings` y `eslint .` sin incidencias.
+- `wails3 task build:server` y Playwright con `dbml-columnas.spec.ts`, `edicion.spec.ts` y `dbml.spec.ts`: 17 de 17.
+- No se ejecutó `wails3 task verify`.
+
+**Decisiones para revisar.**
+
+- El botón cuentaba documentos cuando no había ocurrencias ni grupos; ahora cuenta las líneas de diferencias que se muestran.
+- El aviso de expresiones usa la misma confirmación (`confirmarAfectadas`) que el de `TablePartial`.
+- En otras tablas solo cuentan las menciones calificadas (`tabla.columna` o `alias.columna`).
+- Sin comillas, el nombre se compara sin distinguir mayúsculas, como en SQL; entre comillas dobles, distinguiéndolas.
+
+**Límites.**
+
+- Las expresiones se examinan por fichas, sin analizar SQL: una columna llamada como una palabra reservada puede provocar un aviso de más.
+- No se revisan los valores de `records` ni otros documentos del proyecto.
+- Renombrar una tabla nombrada en un bloque `records` sigue rechazándose con `EDI-VERIFICACION-FALLIDA`; la fuente no cambia. Comprobado con una prueba temporal.
+- Sin recorrido con Narrador, sin axe sobre el aviso nuevo y sin ventana nativa.

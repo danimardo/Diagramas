@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"diagramas/internal/diagrams"
@@ -241,9 +242,15 @@ type documentoVisual struct {
 type almacenVisual struct {
 	mu   sync.Mutex
 	docs map[string]*documentoVisual
+	// sistema y esperar se sustituyen en las pruebas para simular un destino
+	// retenido sin dormir.
+	sistema documents.Sistema
+	esperar func(time.Duration)
 }
 
-func nuevoAlmacenVisual() *almacenVisual { return &almacenVisual{docs: map[string]*documentoVisual{}} }
+func nuevoAlmacenVisual() *almacenVisual {
+	return &almacenVisual{docs: map[string]*documentoVisual{}, sistema: documents.SistemaOS{}, esperar: time.Sleep}
+}
 
 // visualDe devuelve el almacén compartido de las dependencias.
 func (d *Dependencias) visualDe() *almacenVisual {
@@ -622,17 +629,19 @@ func leerLimitado(ruta string) ([]byte, error) {
 }
 
 // escribirComplemento guarda el complemento junto a la fuente con un
-// reemplazo atómico. Sin ruta (documento sin archivo) no hace nada.
-func escribirComplemento(ruta string, datos []byte) error {
+// reemplazo atómico, que reintenta si otro proceso retiene el destino. Si
+// falla, el archivo anterior se conserva. Sin ruta (documento sin archivo) no
+// hace nada.
+func (a *almacenVisual) escribirComplemento(ruta string, datos []byte) error {
 	if ruta == "" {
 		return nil
 	}
-	tmp := ruta + ".tmp"
-	if err := os.WriteFile(tmp, datos, 0o600); err != nil {
+	tmp, err := a.sistema.EscribirTemporal(filepath.Dir(ruta), "."+filepath.Base(ruta)+"-*.tmp", datos)
+	if err != nil {
 		return validation.Nuevo(CodigoComplementoEscritura, nil)
 	}
-	if err := os.Rename(tmp, ruta); err != nil {
-		_ = os.Remove(tmp)
+	if err = documents.RenombrarConReintento(a.sistema, a.esperar, tmp, ruta); err != nil {
+		_ = a.sistema.Borrar(tmp) // el complemento vigente sigue intacto
 		return validation.Nuevo(CodigoComplementoEscritura, nil)
 	}
 	return nil
@@ -885,7 +894,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 		return 0, err
 	}
 	previo, errPrevio := dv.estado.componerSobreBase()
-	if err = escribirComplemento(dv.ruta, datos); err != nil {
+	if err = a.escribirComplemento(dv.ruta, datos); err != nil {
 		return 0, err
 	}
 	err = n.hist.RegistrarEstado(context.Background(), history.EntradaDeshacer{DocumentoID: docID, Grupo: grupo, Origen: "lienzo",
@@ -893,7 +902,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 	if err != nil {
 		// El historial es la fuente del deshacer: el archivo vuelve a su estado.
 		if errPrevio == nil {
-			_ = escribirComplemento(dv.ruta, previo)
+			_ = a.escribirComplemento(dv.ruta, previo)
 		}
 		n.degradado(err)
 		return 0, err
@@ -929,7 +938,7 @@ func (a *almacenVisual) mover(n *Nucleo, docID string, rehacer bool) (int64, err
 	}
 	nuevo, err := desdeBytes(e.Datos)
 	if err == nil {
-		err = escribirComplemento(dv.ruta, e.Datos)
+		err = a.escribirComplemento(dv.ruta, e.Datos)
 	}
 	if err != nil {
 		_, _ = inverso(ctx, docID, history.AmbitoComplemento) // el cursor vuelve a su sitio

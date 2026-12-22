@@ -133,3 +133,48 @@ test("UI-TEST-083: una vista se renombra y se borra desde el explorador solo con
   expect(nombres).not.toContain("Gamma");
   expect(readFileSync(join(p.carpeta, "modelos", "ventas.dbml"), "utf8")).toBe(fuente);
 });
+
+test("RF-061c: la ventana separada del lienzo refresca su selector al renombrar y borrar una vista", async ({ page, context }) => {
+  const nombre = "VistasVentana";
+  const p = copiaProyecto(nombre);
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, nombre, { escritura: true });
+  await abrirDocumento(page, nombre);
+  await expect(editor(page)).toBeVisible();
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+  await guardarVista(page, "Alfa");
+  await guardarVista(page, "Beta");
+
+  await page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" }).click();
+  await page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" }).click();
+  await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();
+  const otra = await context.newPage();
+  await otra.goto("/?ventana=lienzo");
+  const selector = otra.getByRole("combobox", { name: "Vista" });
+  await expect(selector.locator("option")).toHaveText(["Modelo completo", "Alfa", "Beta"], { timeout: 15_000 });
+  await selector.selectOption({ label: "Alfa" });
+  await expect(selector).toHaveValue(/.+/);
+  const abierta = await selector.inputValue();
+
+  const arbol = page.getByRole("tree", { name: "Proyectos abiertos" });
+  await modelo(page, nombre).focus();
+  await page.keyboard.press("ArrowRight");
+  await arbol.getByRole("button", { name: "Alfa, vista estática" }).focus();
+  await page.keyboard.press("F2");
+  const renombrar = page.getByRole("dialog", { name: "Renombrar vista" });
+  await expect(renombrar.getByLabel("Nombre de la vista")).toBeFocused();
+  await page.keyboard.type("Gamma");
+  await page.keyboard.press("Enter");
+  await expect(renombrar).toBeHidden();
+  await expect(selector.locator("option")).toHaveText(["Modelo completo", "Gamma", "Beta"]);
+  await expect(selector).toHaveValue(abierta);
+
+  const tablas = await otra.locator(".svelte-flow__node").count();
+  await arbol.getByRole("button", { name: "Gamma, vista estática" }).focus();
+  await page.keyboard.press("Delete");
+  await page.getByRole("dialog", { name: "Borrar vista" }).getByRole("button", { name: "Borrar la vista" }).click();
+  await expect(selector.locator("option")).toHaveText(["Modelo completo", "Beta"]);
+  await expect(selector).toHaveValue("");
+  await expect(otra.locator(".svelte-flow__node")).toHaveCount(tablas);
+  await otra.close();
+});

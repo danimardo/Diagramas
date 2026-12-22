@@ -53,9 +53,9 @@
   const nDocumentos = $derived(porDocumento.length);
   const nGrupos = $derived(propuesta?.grupos.length ?? 0);
   const nSeguros = $derived((propuesta?.grupos ?? []).filter((g) => g.estado !== "bloqueado").length);
-  // Con ocurrencias se aplican las marcadas; sin ellas, los grupos seguros o el documento.
+  // Con ocurrencias se aplican las marcadas; sin ellas, los grupos seguros o los cambios listados.
   const todoBloqueado = $derived(nGrupos > 0 && nSeguros === 0);
-  const nCambios = $derived(todoBloqueado ? 0 : hayOcurrencias ? nMarcadas : nGrupos > 0 ? nSeguros : (propuesta?.documentos.length ?? 0));
+  const nCambios = $derived(todoBloqueado ? 0 : hayOcurrencias ? nMarcadas : nGrupos > 0 ? nSeguros : (propuesta?.documentos ?? []).reduce((n, x) => n + x.diferencias.length, 0));
   const sinCambios = $derived(nCambios === 0);
 
   const motivoDe = (m: string | undefined) => textoMotivo(t, m);
@@ -87,6 +87,16 @@
           <ul>
             {#each propuesta.tablasAfectadas as nombre (nombre)}
               <li>{nombre}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+      {#if propuesta.expresionesAfectadas.length > 0}
+        <div class="dif__afectadas" role="alert" data-testid="expresiones-afectadas">
+          <p class="dif__titulo">{t("edicion.dif.expresiones")}</p>
+          <ul>
+            {#each propuesta.expresionesAfectadas as e (`${e.origen}\n${e.expresion}`)}
+              <li>{e.origen}: <code class="dif__contexto">{e.expresion}</code></li>
             {/each}
           </ul>
         </div>
@@ -164,7 +174,7 @@
   </div>
   {#snippet footer()}
     <Button variant="secondary" onclick={() => void cancelar()}>{t("edicion.cancelar")}</Button>
-    <Button variant="primary" disabled={sinCambios || aplicando} onclick={() => void aplicar()}>{t("edicion.dif.aplicar", { n: nCambios })}</Button>
+    <Button variant="primary" disabled={sinCambios || aplicando} onclick={() => void aplicar()}>{nCambios === 1 ? t("edicion.dif.aplicar.uno") : t("edicion.dif.aplicar", { n: nCambios })}</Button>
   {/snippet}
 </Dialog>
 

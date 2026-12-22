@@ -163,7 +163,8 @@ export interface AplicarEdicionDTO {
     "grupos"?: string[] | null;
 
     /**
-     * ConfirmarAfectadas confirma las tablasAfectadas de la propuesta.
+     * ConfirmarAfectadas confirma las tablasAfectadas y las
+     * expresionesAfectadas de la propuesta.
      */
     "confirmarAfectadas"?: boolean;
 }
@@ -1416,6 +1417,14 @@ export interface ExportarDrawioDTO {
 }
 
 /**
+ * ExpresionAfectadaDTO es una expresión y la tabla o parcial donde está.
+ */
+export interface ExpresionAfectadaDTO {
+    "origen": string;
+    "expresion": string;
+}
+
+/**
  * ExtremoCorrDTO es un extremo de una correspondencia.
  */
 export interface ExtremoCorrDTO {
@@ -2188,6 +2197,12 @@ export interface PropuestaEdicionDTO {
      * TablasAfectadas: otras tablas que el cambio modifica (RF-055f de 006).
      */
     "tablasAfectadas": string[] | null;
+
+    /**
+     * ExpresionesAfectadas: expresiones que siguen usando el nombre anterior
+     * de una columna y no se reescriben (RF-055i de 006).
+     */
+    "expresionesAfectadas": ExpresionAfectadaDTO[] | null;
 }
 
 /**
@@ -2889,6 +2904,15 @@ export interface VincularDTO {
      */
     "modo": string;
     "origenes"?: string[] | null;
+}
+
+/**
+ * VistaCambioDTO es la carga de modelo:vista.
+ */
+export interface VistaCambioDTO {
+    "documentoId": string;
+    "vistaId": string;
+    "borrada": boolean;
 }
 
 /**

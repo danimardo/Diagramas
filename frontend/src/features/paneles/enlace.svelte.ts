@@ -5,6 +5,11 @@ import type { OrigenVentana, VentanaLienzo } from "../../shared/contratos-ventan
 import type { PuertosVentanaLienzo } from "../../shared/puertos-ventana-lienzo";
 import type { EstadoLienzo } from "../lienzo/estado.svelte";
 
+/** Lo que la ventana necesita del modelo de un documento para releer sus vistas. */
+export interface ModeloVistas {
+  vistaModificada(vistaId: string, borrada: boolean): Promise<void>;
+}
+
 const INICIAL: VentanaLienzo = { disponible: false, abierta: false, documentoId: "", lenguaje: "", soloLectura: false, seleccion: [], origen: "" };
 
 export class EnlaceLienzo {
@@ -14,6 +19,7 @@ export class EnlaceLienzo {
   #lienzo: EstadoLienzo | null = null;
   #soltar: (() => void) | null = null;
   #aplicando = false;
+  #modelos: ((documentoId: string) => ModeloVistas | null | undefined) | null = null;
 
   constructor(
     private readonly puertos: PuertosVentanaLienzo,
@@ -31,6 +37,7 @@ export class EnlaceLienzo {
       this.puertos.alCambiarComplemento((c) => {
         if (this.#lienzo?.documentoId === c.documentoId) void this.#lienzo.sincronizar(c.revisionVisual);
       }),
+      this.puertos.alCambiarVista((c) => void this.#modelos?.(c.documentoId)?.vistaModificada(c.vistaId, c.borrada)),
     ];
     void this.puertos.estado().then(
       (e) => {
@@ -43,6 +50,11 @@ export class EnlaceLienzo {
       fin.forEach((f) => f());
       this.#soltar?.();
     };
+  }
+
+  /** Modelos ya cargados en esta ventana: una vista renombrada o borrada fuera de ella los actualiza (014 RF-061c). */
+  vincularModelos(buscar: (documentoId: string) => ModeloVistas | null | undefined): void {
+    this.#modelos = buscar;
   }
 
   /** Lienzo cuya selección se comparte; null si no hay documento. */

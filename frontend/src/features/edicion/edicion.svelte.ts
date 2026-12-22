@@ -116,11 +116,11 @@ export class EstadoEdicion {
     const rev = this.revision;
     if (!rev) return { tipo: "fallo", fallo: { codigo: "EDI-PROPUESTA-DESCONOCIDA" } };
     try {
-      // El diálogo ya mostró las tablas afectadas: aplicar es la confirmación.
+      // El diálogo ya mostró las tablas y expresiones afectadas: aplicar es la confirmación.
       const aplicacion = await this.puertos.aplicar(rev.propuesta.id, {
         ...(ocurrencias ? { ocurrencias } : {}),
         ...(grupos ? { grupos } : {}),
-        ...(rev.propuesta.tablasAfectadas.length > 0 ? { confirmarAfectadas: true } : {}),
+        ...(rev.propuesta.tablasAfectadas.length + rev.propuesta.expresionesAfectadas.length > 0 ? { confirmarAfectadas: true } : {}),
       });
       this.revision = null;
       this.#informar(aplicacion, rev.propuesta.grupos);

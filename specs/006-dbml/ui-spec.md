@@ -76,6 +76,17 @@ Comportamiento aprobado por el promotor el 22-12-2026. Reutiliza el diálogo de 
 
 UI-TEST-084 se verifica como prueba de componente del diálogo; el recorrido completo desde la pantalla es UI-TEST-087 (UI-DEC-022).
 
+## UI-DEC-023 · Aviso de expresiones sin reescribir (RF-055i)
+
+Comportamiento aprobado por el promotor el 22-12-2026. La presentación es decisión del implementador, pendiente de revisión. Mismo diálogo de diferencias (UI-SCR-008). Si la propuesta incluye expresiones afectadas, encima de las diferencias aparece el aviso «Estas expresiones usan el nombre anterior y no se reescriben:», con una línea por expresión (tabla o parcial y expresión). Es texto, se anuncia al abrir el diálogo y no depende del color. «Aplicar» confirma; «Cancelar» o Escape no cambian la fuente.
+
+El botón de aplicar cuenta lo que se aplicará (ocurrencias marcadas, grupos seguros o, en otro caso, los cambios listados) y concuerda en número: «Aplicar 1 cambio», «Aplicar 2 cambios».
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-090 | RF-055i | Renombrar una columna usada en un `check` muestra la expresión; cancelar no cambia la fuente y aplicar renombra sin reescribirla. |
+| UI-TEST-091 | RF-055h | El botón del diálogo cuenta los cambios listados y usa el singular con uno. |
+
 ## UI-DEC-022 · Selección y edición de columnas
 
 Comportamiento aprobado por el promotor el 22-12-2026 (RF-055h). Las decisiones de interacción son del implementador, pendientes de revisión del promotor. Sin pantalla nueva.

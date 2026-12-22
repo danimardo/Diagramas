@@ -79,6 +79,9 @@ const panelInferior = (page: Page) => page.locator("[data-region='UI-REG-009']")
 
 async function abrirDeProyecto(page: Page, nombre: string, doc: string) {
   await page.getByRole("treeitem").filter({ has: page.getByText(nombre, { exact: true }) }).getByRole("button", { name: new RegExp(`^${doc}`) }).click();
+  // La apertura es asíncrona y el editor anterior sigue en pantalla hasta que
+  // Go responde: sin esta espera, lo que se escriba cae en el otro documento.
+  await expect(page.getByRole("textbox", { name: `Texto de ${doc}` })).toBeVisible();
 }
 
 test("UI-TEST-040 y escenario 1: editar en código y en lienzo, previsualizar, Escape y restaurar deja el estado abandonado como versión recuperable", async ({ page }) => {
@@ -159,7 +162,7 @@ test("UI-TEST-041 y escenario 3: renombrar una tabla referenciada en tres docume
   const comentario = dialogo.getByRole("checkbox", { name: /Clientes de la tienda: clientes/ });
   await expect(comentario).toBeDisabled();
   await expect(comentario).toHaveAccessibleDescription(/No se cambia: es texto libre/);
-  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios$/ }).click();
+  await dialogo.getByRole("button", { name: /^Aplicar \d+ cambios?$/ }).click();
   await expect(dialogo).toBeHidden();
 
   await expect(inspector(page).getByTestId("edicion-informe")).toContainText("Cambios aplicados en 2 documentos.");

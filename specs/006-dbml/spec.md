@@ -78,6 +78,13 @@ Aprobado por el promotor el 22-12-2026. Lleva a pantalla operaciones que la matr
 - **RF-055h**. Permitir seleccionar una columna en el lienzo y en la vista estructurada (RF-105 de 005), con ratón y solo con teclado, y renombrarla, cambiar su tipo, cambiar su nulabilidad y borrarla desde el inspector. Los cambios usan la misma propuesta, las mismas diferencias, el aviso de RF-055f, el deshacer conjunto y los mismos motivos de deshabilitado que las tablas. Seleccionar una columna no permite moverla, fijarla, alinearla ni darle un estilo propio.
 - **CA-055h · EV-055h**. Solo con teclado, llegar a una columna en la vista estructurada, renombrarla, cambiar su tipo y su nulabilidad y borrarla tras revisar las diferencias: la fuente solo cambia donde corresponde y «Deshacer» recupera la anterior. Con ratón, pulsar una tabla la selecciona y, con ella seleccionada, pulsar la fila de una columna selecciona la columna. En un documento de solo lectura todas las operaciones aparecen deshabilitadas con su motivo.
 
+### Expresiones que usan una columna renombrada
+
+Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-006-2 (RF-116 de 010).
+
+- **RF-055i**. Antes de aplicar el renombrado de una columna cuyo nombre aparece en expresiones entre acentos graves (`check`, `default`, bloque `checks` e `indexes`), mostrar esas expresiones, indicando la tabla o el `TablePartial` donde están, y pedir confirmación. No reescribirlas: la persona las corrige en el código. Se revisan las expresiones de las tablas que reciben la columna, las de los `TablePartial` que usan y, en otras tablas, las menciones calificadas con su nombre o alias. No cuentan las cadenas ni los comentarios SQL, los nombres que solo contienen el de la columna, las llamadas a funciones, los tipos de una conversión ni las columnas de otras tablas. La comprobación se hace en Go y ningún camino aplica la propuesta sin confirmación. Cancelar no cambia la fuente.
+- **CA-055i · EV-055i**. Renombrar `edad` en una tabla con ``check: `edad > 0` `` muestra la expresión y pide confirmación. Cancelar o aplicar sin confirmar deja la fuente byte a byte igual. Confirmar renombra la definición y sus menciones en `Ref` e `indexes`, y deja la expresión con `edad`. Una expresión con `'edad'` o `edad_min` no provoca el aviso.
+
 ### Decisiones de preparación aplicables
 
 | Decisión | Aplicación en 006 |

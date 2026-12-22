@@ -18,6 +18,14 @@ Borrar una columna incluye en los cambios los índices que la nombran, y borrar 
 
 La interfaz usa `EdicionService.Proponer` con `elementoId` de la columna de la escena y `tipo`: `renombrar-columna` (`parametros.nombre`), `cambiar-tipo` (`parametros.tipo`), `cambiar-nulabilidad` (`parametros.nulable`, `"true"` o `"false"`) o `borrar-columna`. El tipo y la nulabilidad vigentes se leen de `ModeloService.DetalleTablas`. No hay métodos ni DTO nuevos.
 
+### Expresiones que usan una columna renombrada (RF-055i)
+
+En `renombrar-columna`, `editing.EditorDBML.Proponer` busca el nombre anterior en las expresiones entre acentos graves y las devuelve en `CambiosDocumento.ExpresionesAfectadas`, en el orden de la fuente y sin reescribirlas. La `PropuestaEdicionDTO` las publica en `expresionesAfectadas[]` (`origen`: tabla o `~parcial`; `expresion`: texto en una línea, sin los acentos graves) con `requiereRevision: true`, aunque solo cambie la definición. `Aplicar` exige `confirmarAfectadas: true` si `tablasAfectadas[]` o `expresionesAfectadas[]` no están vacías; sin él devuelve `EDI-REQUIERE-CONFIRMACION`, no cambia la fuente y conserva la propuesta.
+
+### Renombrado de tablas incluidas en un `TableGroup` (RF-049)
+
+Las entradas de `TableGroup` que nombran la tabla son ocurrencias inequívocas de `EdicionService.Renombrar`. Las escritas con el alias no cambian.
+
 ## ModeloService
 
 | Método | Entrada | Salida | Errores |
@@ -28,6 +36,6 @@ La interfaz usa `EdicionService.Proponer` con `elementoId` de la columna de la e
 | `GuardarVista(v)` | `VistaGuardadaDTO` | `{vistaId}` | `PRY-*` |
 | `VistasGuardadas(documentoId)` | — | `{id, nombre, modalidad}[]` de las vistas legibles del documento, para el explorador (002 T044). No analiza la fuente ni exige revisión; sirve también para un documento sin abrir | — |
 | `RenombrarVista(documentoId, vistaId, nombre)` | Nombre recortado, no vacío, hasta 256 bytes; puede repetirse ([RF-061c](../../014-ingenieria-inversa/spec.md), aprobado el 22-12-2026). Sin revisión: vale con el documento sin abrir | — | `DBML-VISTA-NOMBRE-VACIO`, `DBML-VISTA-DESCONOCIDA`, `DBML-VISTA-SIN-PROYECTO`, `DOC-SOLO-LECTURA`, `POL-*`, `PRY-*` |
-| `BorrarVista(documentoId, vistaId)` | Quita la entrada del manifiesto y `vistas/<id>.json`; si falla, no cambia nada. Sin revisión ([RF-061c](../../014-ingenieria-inversa/spec.md)) | — | `DBML-VISTA-DESCONOCIDA`, `DBML-VISTA-SIN-PROYECTO`, `DOC-SOLO-LECTURA`, `POL-*`, `PRY-*` |
+| `BorrarVista(documentoId, vistaId)` | Quita la entrada del manifiesto y `vistas/<id>.json`; si falla, no cambia nada. Sin revisión ([RF-061c](../../014-ingenieria-inversa/spec.md)). Como `RenombrarVista`, al tener éxito emite `modelo:vista` ([contrato de 005](../../005-lienzo/contracts/servicios.md)) | — | `DBML-VISTA-DESCONOCIDA`, `DBML-VISTA-SIN-PROYECTO`, `DOC-SOLO-LECTURA`, `POL-*`, `PRY-*` |
 | `DiferenciasVista(vistaId)` | — | Altas y bajas propuestas para una vista dinámica | — |
 | `NivelDetalle(documentoId, vistaId?, cambio)` | global o por tabla | `NivelDetalleDTO` | — |
