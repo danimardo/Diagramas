@@ -130,7 +130,7 @@ var (
 	reTipoDato    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*(\(\s*[0-9]+(\s*,\s*[0-9]+)*\s*\))?(\[\])?$`)
 	identPat      = `(?:"(?:[^"\\]|\\.)*"|[\p{L}\p{N}_]+)`
 	reCabecera    = regexp.MustCompile(`^(?i:table)\s+(` + identPat + `)(?:\s*\.\s*(` + identPat + `))?`)
-	reColumna     = regexp.MustCompile(`^(` + identPat + `)\s+((?:"(?:[^"\\]|\\.)*"|[^\s\[(]+)(?:\s*\([^)]*\))?)`)
+	reColumna     = regexp.MustCompile(`^(` + identPat + `)\s+((?:"(?:[^"\\]|\\.)*"|[^\s\[("])+(?:\s*\([^)]*\))?)`)
 	reRefLinea    = regexp.MustCompile(`^(?i:ref)\b`)
 )
 
@@ -198,6 +198,50 @@ func (e *editor) columna(t *Tabla, nombre string) *Columna {
 	return &Columna{}
 }
 
+// sinComentarios sustituye por espacios los comentarios de un fragmento,
+// sin cambiar su longitud ni los saltos de línea, para localizar nombre,
+// tipo y ajustes sin confundirlos con lo comentado. Las cadenas y los
+// identificadores entrecomillados se conservan.
+func sinComentarios(s string) string {
+	b := []byte(s)
+	blanquear := func(i, j int) {
+		for ; i < j; i++ {
+			if b[i] != '\n' && b[i] != '\r' {
+				b[i] = ' '
+			}
+		}
+	}
+	// hasta devuelve el final del primer cierre a partir de desde, o el del texto.
+	hasta := func(desde int, cierre string) int {
+		if k := strings.Index(s[desde:], cierre); k >= 0 {
+			return desde + k + len(cierre)
+		}
+		return len(s)
+	}
+	for i := 0; i < len(s); i++ {
+		switch {
+		case strings.HasPrefix(s[i:], "//"):
+			j := hasta(i, "\n")
+			blanquear(i, j)
+			i = j - 1
+		case strings.HasPrefix(s[i:], "/*"):
+			j := hasta(i+2, "*/")
+			blanquear(i, j)
+			i = j - 1
+		case strings.HasPrefix(s[i:], "'''"):
+			i = hasta(i+3, "'''") - 1
+		case s[i] == '\'' || s[i] == '"' || s[i] == '`':
+			q := s[i]
+			for i++; i < len(s) && s[i] != q; i++ {
+				if s[i] == '\\' {
+					i++
+				}
+			}
+		}
+	}
+	return string(b)
+}
+
 // lineaCompleta amplía [i, j) a las líneas enteras si solo hay espacios
 // antes y después, incluido el salto de línea final.
 func (e *editor) lineaCompleta(i, j int) (int, int) {
@@ -233,7 +277,7 @@ type ajustes struct {
 
 func (e *editor) ajustesDe(c *Columna) ajustes {
 	i, j := e.bytes(c.Rango)
-	frag := e.f[i:j]
+	frag := sinComentarios(e.f[i:j])
 	loc := reColumna.FindStringSubmatchIndex(frag)
 	if loc == nil {
 		e.fallo("columna")
@@ -258,7 +302,7 @@ func (e *editor) ajustesDe(c *Columna) ajustes {
 	}
 	comilla := byte(0)
 	for p := ini + 1; p < j; p++ {
-		ch := e.f[p]
+		ch := frag[p-i]
 		switch {
 		case comilla != 0 && ch == '\\':
 			p++ // carácter escapado
@@ -372,7 +416,7 @@ func (e *editor) partesColumna(op Edicion) (int, []int) {
 		return 0, nil
 	}
 	i, j := e.bytes(c.Rango)
-	loc := reColumna.FindStringSubmatchIndex(e.f[i:j])
+	loc := reColumna.FindStringSubmatchIndex(sinComentarios(e.f[i:j]))
 	if loc == nil {
 		e.fallo("columna")
 	}

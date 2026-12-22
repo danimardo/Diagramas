@@ -12,7 +12,7 @@ export function crearPuertosEdicionWails(): PuertosEdicion {
     proponer: (op) => llamar(EdicionService.Proponer(op as OperacionGraficaDTO), c.propuestaEdicionDTO),
     renombrar: (r) => llamar(EdicionService.Renombrar(r), c.propuestaEdicionDTO),
     aplicar: (propuestaId, s) =>
-      llamar(EdicionService.Aplicar({ propuestaId, ...(s?.ocurrencias ? { ocurrencias: s.ocurrencias } : {}), ...(s?.grupos ? { grupos: s.grupos } : {}) }), c.aplicacionDTO),
+      llamar(EdicionService.Aplicar({ propuestaId, ...(s?.ocurrencias ? { ocurrencias: s.ocurrencias } : {}), ...(s?.grupos ? { grupos: s.grupos } : {}), ...(s?.confirmarAfectadas ? { confirmarAfectadas: true } : {}) }), c.aplicacionDTO),
     descartar: (propuestaId) => llamar(EdicionService.Descartar({ propuestaId }), null),
     deshacerOperacion: (operacionId) => llamar(EdicionService.DeshacerOperacion({ operacionId }), c.aplicacionDTO),
     historial: {

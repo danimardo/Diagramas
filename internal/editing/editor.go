@@ -36,6 +36,8 @@ const (
 	MotivoSinEditor        = "sin-editor"
 	MotivoFuenteConErrores = "fuente-con-errores"
 	MotivoPendiente        = "EDI-OPERACION-PENDIENTE"
+	// MotivoParcialSinColumnas: borrar dejaría un TablePartial sin columnas.
+	MotivoParcialSinColumnas = "parcial-sin-columnas"
 )
 
 // Estado de una operación en la matriz (data-model.md, Capacidad.estado).
@@ -76,6 +78,9 @@ type CambiosDocumento struct {
 	Cambios         []languages.Cambio
 	Regeneracion    bool
 	SoloComplemento bool
+	// TablasAfectadas son las otras tablas que el cambio también modifica
+	// (RF-055f de 006): aplicar exige confirmarlas.
+	TablasAfectadas []string
 }
 
 // Fragmento es una parte aislable y válida de la fuente (RF-052): una tabla,

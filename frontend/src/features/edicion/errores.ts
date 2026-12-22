@@ -10,6 +10,7 @@ const CODIGOS = new Set([
   "EDI-PROPUESTA-DESCONOCIDA",
   "EDI-NO-VALIDA",
   "EDI-VERIFICACION-FALLIDA",
+  "EDI-REQUIERE-CONFIRMACION",
   "HIS-GRUPO-DIVERGENTE",
   "DOC-SIN-HISTORIAL",
   "DOC-SOLO-LECTURA",
@@ -21,6 +22,7 @@ const CODIGOS = new Set([
 
 /** Texto del código; los desconocidos se muestran con su código estable. */
 export function textoErrorEdicion(t: Traductor["t"], codigo: string, parametros?: Record<string, string>): string {
+  if (codigo === "EDI-NO-ADMITIDA" && parametros?.["motivo"] === "parcial-sin-columnas") return t("edicion.error.parcialSinColumnas");
   if (CODIGOS.has(codigo)) return t(`edicion.error.${codigo}` as ClaveTexto, { documento: parametros?.["documentoId"] ?? "", motivo: parametros?.["motivo"] ?? "" });
   return t("edicion.error.otro", { codigo });
 }

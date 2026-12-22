@@ -68,6 +68,8 @@ type AplicarEdicionDTO struct {
 	PropuestaID string   `json:"propuestaId"`
 	Ocurrencias []int    `json:"ocurrencias,omitempty"`
 	Grupos      []string `json:"grupos,omitempty"`
+	// ConfirmarAfectadas confirma las tablasAfectadas de la propuesta.
+	ConfirmarAfectadas bool `json:"confirmarAfectadas,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -142,6 +144,8 @@ type PropuestaEdicionDTO struct {
 	NoLeidos         []NoLeidoDTO           `json:"noLeidos"`
 	SoloComplemento  bool                   `json:"soloComplemento"`
 	RequiereRevision bool                   `json:"requiereRevision"`
+	// TablasAfectadas: otras tablas que el cambio modifica (RF-055f de 006).
+	TablasAfectadas []string `json:"tablasAfectadas"`
 }
 
 // ResultadoGrupoDTO informa de un grupo aplicado, omitido, fallido o revertido.
@@ -248,7 +252,7 @@ func (s *EdicionService) Aplicar(a AplicarEdicionDTO) (AplicacionDTO, error) {
 	if err := validation.CantidadMax("grupos", len(a.Grupos), maxSeleccionEdicion); err != nil {
 		return AplicacionDTO{}, err
 	}
-	r, err := s.ed.Aplicar(context.Background(), a.PropuestaID, editing.Seleccion{Ocurrencias: a.Ocurrencias, Grupos: a.Grupos})
+	r, err := s.ed.Aplicar(context.Background(), a.PropuestaID, editing.Seleccion{Ocurrencias: a.Ocurrencias, Grupos: a.Grupos, ConfirmaAfectadas: a.ConfirmarAfectadas})
 	if err != nil {
 		return AplicacionDTO{}, err
 	}
@@ -342,7 +346,8 @@ func (s *EdicionService) Descartar(r PropuestaRefDTO) error {
 
 func propuestaDTO(p editing.Propuesta) PropuestaEdicionDTO {
 	out := PropuestaEdicionDTO{ID: p.ID, Operacion: p.Operacion, SoloComplemento: p.SoloComplemento, RequiereRevision: p.RequiereRevision,
-		Documentos: make([]CambiosPropuestosDTO, 0, len(p.Documentos)), Ocurrencias: make([]OcurrenciaDTO, 0, len(p.Ocurrencias)),
+		TablasAfectadas: append([]string{}, p.TablasAfectadas...),
+		Documentos:      make([]CambiosPropuestosDTO, 0, len(p.Documentos)), Ocurrencias: make([]OcurrenciaDTO, 0, len(p.Ocurrencias)),
 		Grupos: make([]GrupoCambiosDTO, 0, len(p.Grupos)), NoLeidos: make([]NoLeidoDTO, 0, len(p.NoLeidos))}
 	for _, x := range p.NoLeidos {
 		out.NoLeidos = append(out.NoLeidos, NoLeidoDTO{DocumentoID: x.DocumentoID, Motivo: x.Motivo})
