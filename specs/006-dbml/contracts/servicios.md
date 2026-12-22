@@ -14,6 +14,10 @@ Implementa `Motor` de [003](../../003-renderizado/contracts/escena.md) y `Lengua
 
 Borrar una columna incluye en los cambios los índices que la nombran, y borrar una tabla, sus entradas de `TableGroup`. La pérdida de índices de otra tabla también cuenta para `tablasAfectadas[]`. Borrar la única columna de una tabla devuelve `EDI-NO-ADMITIDA` con motivo `tabla-sin-columnas`.
 
+### Operaciones sobre columnas desde la interfaz (RF-055h)
+
+La interfaz usa `EdicionService.Proponer` con `elementoId` de la columna de la escena y `tipo`: `renombrar-columna` (`parametros.nombre`), `cambiar-tipo` (`parametros.tipo`), `cambiar-nulabilidad` (`parametros.nulable`, `"true"` o `"false"`) o `borrar-columna`. El tipo y la nulabilidad vigentes se leen de `ModeloService.DetalleTablas`. No hay métodos ni DTO nuevos.
+
 ## ModeloService
 
 | Método | Entrada | Salida | Errores |

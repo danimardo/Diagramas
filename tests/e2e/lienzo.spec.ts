@@ -215,7 +215,8 @@ test("UI-TEST-033: en Estructura, solo con teclado, se llega a una relación, se
   await expect(t01).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  const relacion = arbol.getByRole("treeitem", { level: 2 });
+  // La relación va antes que las columnas de la tabla (006 RF-055h).
+  const relacion = arbol.getByRole("treeitem", { level: 2, name: /→/ });
   await expect(relacion).toBeFocused();
   await expect(relacion).toHaveAccessibleName(/→.*, muchos a uno$/);
   await page.keyboard.press("Enter");

@@ -193,6 +193,16 @@
   }
   const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
+  // El detalle de las columnas lo necesita el inspector también con el lienzo en otra ventana (006 RF-055h).
+  $effect(() => {
+    const d = estadoDbml;
+    const e = vistaEscena?.escena;
+    if (!d || !e) return;
+    // Tras los efectos del lienzo, que ya lo carga cuando está montado.
+    void tick().then(() => {
+      if (d.revision !== e.revision) void d.cargar(e);
+    });
+  });
   // 014 RF-061c · Renombrar y borrar desde el explorador: se actualizan el árbol y, si el
   // modelo ya tiene vista ER, su selector.
   async function vistaModificada(documentoId: string, vistaId: string, borrada: boolean) {
@@ -1033,7 +1043,7 @@
     {#if estadoLienzo && vistaEscena?.escena}
       <Inspector estado={estadoLienzo} escena={vistaEscena.escena} soloLectura={docActivo?.soloLectura ?? false} />
       {#if edicion && docActivo}
-        <InspectorEdicion estado={edicion} {estadoLienzo} escena={vistaEscena.escena} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} nombreDe={nombreDocumento} />
+        <InspectorEdicion estado={edicion} {estadoLienzo} escena={vistaEscena.escena} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} nombreDe={nombreDocumento} detalle={estadoDbml?.detalle} />
       {/if}
       {#if estadoDbml}<InspectorDbml dbml={estadoDbml} soloLectura={docActivo?.soloLectura ?? false} />{/if}
       {#if lenguajeActivo === "bpmn"}<InspectorBpmn escena={vistaEscena.escena} diagnosticos={vistaEscena.diagnosticos} seleccion={estadoLienzo.seleccion} />{/if}

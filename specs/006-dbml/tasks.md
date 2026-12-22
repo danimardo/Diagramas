@@ -100,3 +100,12 @@ Flujo: reproducir en rojo, corregir y repetir el caso. Evidencia en `ejecucion.m
 - [x] T020 [US1] Un ajuste nunca se escribe dentro de un comentario (`x int /* [ */ [pk]`).
 - [x] T021 [US1] RF-055f en Go: tablas afectadas por un `TablePartial`, confirmación obligatoria al aplicar y rechazo del borrado de su última columna (`internal/editing`, `services/edicion.go`).
 - [x] T022 [US1] RF-055f en la interfaz: aviso y confirmación en el diálogo de diferencias, con UI-TEST-084.
+
+## Edición de columnas desde la interfaz (promotor, 22-12-2026)
+
+Numeración desde T030 para no chocar con las correcciones que se preparan en paralelo.
+
+- [x] T030 [US1] Prueba en rojo (Vitest y Playwright) de RF-055h: selección, inspector de columna, vista estructurada y UI-TEST-085 a UI-TEST-088.
+- [x] T031 [US1] RF-055h: selección de columnas en el lienzo y en la vista estructurada, sin mover ni estilar la columna (UI-DEC-022).
+- [x] T032 [US1] RF-055h: operaciones de columna en el inspector (renombrar, tipo, nulabilidad, borrar), con textos en es, en, pt y fr.
+- [x] T033 [US1] Extremo a extremo y accesibilidad de UI-TEST-085 a UI-TEST-088; evidencia en `ejecucion.md`.

@@ -71,6 +71,13 @@ Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-0
 - **RF-055g**. Al borrar una columna, borrar también, enteros, los índices que la nombran. Al borrar una tabla, quitar sus entradas de los `TableGroup`, que se conservan aunque queden vacíos. Todo ello se muestra en las diferencias antes de aplicar. Rechazar, con explicación, el borrado de la única columna de una tabla.
 - **CA-055g · EV-055g**. Borrar una columna de un índice compuesto y una tabla incluida en un grupo: las diferencias muestran el índice o la entrada que desaparece y, al aceptar, la fuente compila. Borrar la única columna de una tabla se rechaza con su motivo y la fuente no cambia.
 
+### Edición de columnas desde la interfaz
+
+Aprobado por el promotor el 22-12-2026. Lleva a pantalla operaciones que la matriz de D-006-2 ya admite; no cambia la matriz.
+
+- **RF-055h**. Permitir seleccionar una columna en el lienzo y en la vista estructurada (RF-105 de 005), con ratón y solo con teclado, y renombrarla, cambiar su tipo, cambiar su nulabilidad y borrarla desde el inspector. Los cambios usan la misma propuesta, las mismas diferencias, el aviso de RF-055f, el deshacer conjunto y los mismos motivos de deshabilitado que las tablas. Seleccionar una columna no permite moverla, fijarla, alinearla ni darle un estilo propio.
+- **CA-055h · EV-055h**. Solo con teclado, llegar a una columna en la vista estructurada, renombrarla, cambiar su tipo y su nulabilidad y borrarla tras revisar las diferencias: la fuente solo cambia donde corresponde y «Deshacer» recupera la anterior. Con ratón, pulsar una tabla la selecciona y, con ella seleccionada, pulsar la fila de una columna selecciona la columna. En un documento de solo lectura todas las operaciones aparecen deshabilitadas con su motivo.
+
 ### Decisiones de preparación aplicables
 
 | Decisión | Aplicación en 006 |

@@ -57,6 +57,13 @@ for (const tema of ["claro", "oscuro"] as const) {
       await revisar(page, "documento");
       await page.locator(".svelte-flow__node").first().click();
       await revisar(page, "documento con selección");
+      // 006 RF-055h: la columna seleccionada, su inspector y la vista estructurada.
+      await page.locator(".svelte-flow__node .nodo__cab").first().click();
+      await page.locator(".svelte-flow__node [data-columna]").first().click();
+      await expect(page.getByRole("textbox", { name: "Tipo de dato" })).toBeVisible();
+      await page.getByRole("button", { name: "Estructura del diagrama" }).click();
+      await expect(page.getByRole("treeitem", { name: /^columna / }).first()).toBeVisible();
+      await revisar(page, "documento con una columna seleccionada");
     });
 
     test("Buscar y Exportar", async ({ page }) => {

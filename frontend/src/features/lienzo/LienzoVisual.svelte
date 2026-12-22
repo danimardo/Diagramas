@@ -67,7 +67,9 @@
     return () => clearTimeout(h);
   });
 
-  const seleccionados = $derived(estado.seleccion.ids.filter((id) => cajas.has(id)));
+  // Las columnas se dibujan dentro de su tabla: no se alinean, fijan ni estilan (006 RF-055h).
+  const columnas = $derived(new Set(escena.elementos.filter((e) => e.tipo === "columna").map((e) => e.id)));
+  const seleccionados = $derived(estado.seleccion.ids.filter((id) => cajas.has(id) && !columnas.has(id)));
   const nSel = $derived(seleccionados.length);
   const cajasSel = $derived(seleccionados.map((id) => cajas.get(id)!).filter((c) => !estado.fijados.has(c.id)));
 

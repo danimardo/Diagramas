@@ -17,6 +17,8 @@
     contenedor: boolean;
     forma?: FormaNodo | undefined;
     lenguaje: Lenguaje | undefined;
+    /** Elementos seleccionados de los que se dibujan dentro del nodo. */
+    marcadas?: readonly string[] | undefined;
   }
   let { data, selected = false }: NodeProps = $props();
   const d = $derived(data as Datos);
@@ -66,7 +68,11 @@
   </div>
   {#if previa}<div class="nodo__etiqueta" data-etiqueta="previsualizacion">{t("lienzo.previsualizacion")}</div>{/if}
   {#if nivel !== "esquematico" && descripcion.subtitulo}<div class="nodo__sub">{descripcion.subtitulo}</div>{/if}
-  {#each lineas as l, i (i)}<div class="nodo__linea">{l}</div>{/each}
+  <!-- La fila se selecciona con el ratón (lo atiende el motor); con teclado, desde la vista estructurada. -->
+  {#each lineas as l, i (i)}
+    {@const elemento = descripcion.ids?.[i]}
+    <div class="nodo__linea" class:nodo__linea--elegible={elemento !== undefined} data-columna={elemento} aria-current={elemento !== undefined && d.marcadas?.includes(elemento) ? "true" : undefined}>{l}</div>
+  {/each}
   {#if indicador}
     <button type="button" class="nodo__indicador nodrag nopan" aria-label={indicador.nombre} data-indicador="relacionadas" onclick={(e) => { e.stopPropagation(); indicador.alActivar(); }}>{indicador.texto}</button>
   {/if}
@@ -171,6 +177,16 @@
   .nodo__linea {
     padding: 0 var(--space-2);
     color: var(--text-secondary);
+  }
+  .nodo__linea--elegible {
+    cursor: pointer;
+  }
+  .nodo__linea[aria-current="true"] {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
+    background: var(--surface-sunken);
+    color: var(--text-primary);
+    font-weight: 600;
   }
   .nodo__alfiler {
     display: inline-flex;

@@ -16,11 +16,13 @@ export function describirTabla(el: ElementoEscena, hijos: readonly ElementoEscen
   const detalle = ctx?.extra as Detalle;
   const columnas = new Map((detalle?.columnas ?? []).map((c) => [c.id, c]));
   if (nivel === "relaciones") {
-    return { titulo, lineas: hijos.filter((h) => h.estilo === "columna-pk" || h.estilo === "columna-fk").map((h) => `${marca(h)}${h.etiqueta ?? h.id}`) };
+    const claves = hijos.filter((h) => h.estilo === "columna-pk" || h.estilo === "columna-fk");
+    return { titulo, lineas: claves.map((h) => `${marca(h)}${h.etiqueta ?? h.id}`), ids: claves.map((h) => h.id) };
   }
   const nombre = (h: ElementoEscena) => h.etiqueta ?? h.id;
+  const ids = hijos.map((h) => h.id);
   if (nivel === "compacto" || !detalle) {
-    return { titulo, lineas: hijos.map((h) => `${marca(h, columnas.get(h.id)?.pk)}${nombre(h)}`) };
+    return { titulo, lineas: hijos.map((h) => `${marca(h, columnas.get(h.id)?.pk)}${nombre(h)}`), ids };
   }
   const detallado = nivel === "detallado";
   const lineas = hijos.map((h) => {
@@ -36,9 +38,10 @@ export function describirTabla(el: ElementoEscena, hijos: readonly ElementoEscen
   });
   if (detallado) {
     for (const i of detalle.indices) lineas.push(`${i.pk ? "PK" : i.unico ? "UQ" : "IX"} ${i.nombre} (${i.columnas.join(", ")})`.replace("  ", " "));
-    return detalle.nota ? { titulo, subtitulo: detalle.nota, lineas } : { titulo, lineas };
+    // Las líneas de índices, al final, no tienen identificador.
+    return detalle.nota ? { titulo, subtitulo: detalle.nota, lineas, ids } : { titulo, lineas, ids };
   }
-  return { titulo, lineas };
+  return { titulo, lineas, ids };
 }
 
 export function describirEnumeracion(el: ElementoEscena, hijos: readonly ElementoEscena[], ctx?: ContextoDescripcion): Descripcion {

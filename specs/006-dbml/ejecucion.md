@@ -87,3 +87,37 @@ D1 a D7 están corregidos (secciones anteriores). «Servicio» es `editing.Edito
 | D7 | Fuente con finales CRLF; crear columna, tabla o relación. | Se insertan finales LF y quedan mezclados. Cosmético. |
 
 `wails3 task verify` sobre f5e8295 en copia limpia (22-12-2026): rc=0; Vitest 465/465, e2e 98/98, aislado 29/29, accesibilidad 18/18.
+
+## RF-055h · Selección y edición de columnas desde la interfaz (22-12-2026, T030 a T033)
+
+Base `b3b4b49`, rama `dbml-columnas`, Windows x64. Sin cambios en Go ni en los bindings.
+
+**Rojo.** `npx vitest run src/features/edicion/edicion.componentes.test.ts src/features/estructura`: 5 fallos y 31 correctas antes de implementar. Motivo esperado: la vista estructurada no tenía columnas y la sección «Edición» no nombraba la columna ni ofrecía tipo o nulabilidad.
+
+**Regresión detectada y corregida.** Con «pulsar una fila selecciona la columna», 3 pruebas de `edicion.spec.ts` fallaban: pulsar el centro de una tabla pasaba a seleccionar una columna. Ahora la primera pulsación selecciona la tabla y solo la siguiente selecciona la columna.
+
+**Verde.**
+
+- `npx vitest run`: 474 de 479; fallan las 5 pruebas conocidas de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`.
+- `npx svelte-check --fail-on-warnings`: 0 errores y 0 avisos. `npx eslint .`: sin incidencias.
+- `go test ./internal/editing ./services` y `golangci-lint run` de esos paquetes, también con `--build-tags server`: sin incidencias.
+- `wails3 task build:server` y Playwright completo contra la server build: 102 de 103, con UI-TEST-085 a UI-TEST-088 correctas. Accesibilidad (axe, dos temas): 18 de 18. Aislado: 29 de 29.
+- No se ejecutó `wails3 task verify`.
+
+**Prueba intermitente.** UI-TEST-044 falló en la ejecución completa al esperar la pestaña «facturas.dbml, en conflicto». Repetida: 5 de 6 correctas en la rama. Con `frontend/src` de la base `b3b4b49` también falló una de 7 repeticiones terminadas, así que no se atribuye a este cambio. Queda pendiente de corregir o poner en cuarentena.
+
+**Decisiones para revisar.**
+
+- Con ratón: primera pulsación, tabla; con la tabla o una de sus columnas seleccionada, pulsar una fila selecciona la columna.
+- Con teclado: la vista estructurada es la vía. Cada tabla contiene sus relaciones y después sus columnas; el nombre accesible de la tabla sigue contando solo relaciones. UI-TEST-033 filtra ahora las relaciones por nombre.
+- El inspector reutiliza la sección «Edición»; tipo y nulabilidad se añaden allí. Con una columna no se ofrecen mover, redimensionar, estilo, fijar ni alinear.
+- La clave primaria no permite cambiar la nulabilidad.
+- La nota de la columna no se expone: no se pidió.
+
+**Límites.**
+
+- Renombrar una columna referenciada desde otra (por ejemplo `clientes.id`) se rechaza con `EDI-VERIFICACION-FALLIDA`: la edición no actualiza las referencias. La fuente no cambia. Comprobado con una prueba temporal de `internal/editing`.
+- Renombrar a un nombre de columna ya usado se rechaza con el mismo mensaje genérico, no con el de nombre duplicado.
+- Tras renombrar, la selección no pasa al nombre nuevo (igual que en las tablas); hay que volver a elegir la columna.
+- Con el detalle «resumen» de modelos muy grandes no hay columnas en la escena y no se pueden seleccionar.
+- Sin recorrido con Narrador ni ventana nativa.
