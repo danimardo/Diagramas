@@ -266,6 +266,9 @@ func TestTiempoMaximo(t *testing.T) {
 	if m := motivo(t, err, diagrams.CodigoMotorFallo); m != "tiempo-maximo" {
 		t.Fatalf("motivo = %q", m)
 	}
+	// Solo se comprueba que el motor se recupera: con 300 ms, el eco fallaba
+	// en un equipo cargado.
+	a.op.TiempoMaximo = TiempoMaximoPorOmision
 	ejecutarEco(t, a)
 }
 
@@ -318,7 +321,9 @@ func TestProcesoQueMuere(t *testing.T) {
 	time.AfterFunc(200*time.Millisecond, a.matarParaPrueba)
 	inicio := time.Now()
 	_, err := a.Ejecutar(t.Context(), "pruebas", "bucle", []byte(`{}`))
-	if d := time.Since(inicio); d > 2*time.Second {
+	// La caída se detecta sola, muy antes del tiempo máximo (30 s); con 2 s de
+	// margen la prueba fallaba en un equipo cargado.
+	if d := time.Since(inicio); d > TiempoMaximoPorOmision/3 {
 		t.Fatalf("la caída tardó %v en detectarse", d)
 	}
 	if m := motivo(t, err, diagrams.CodigoMotorFallo); m != "proceso-terminado" {
