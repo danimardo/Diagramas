@@ -104,7 +104,7 @@ Base `b3b4b49`, rama `dbml-columnas`, Windows x64. Sin cambios en Go ni en los b
 - `wails3 task build:server` y Playwright completo contra la server build: 102 de 103, con UI-TEST-085 a UI-TEST-088 correctas. Accesibilidad (axe, dos temas): 18 de 18. Aislado: 29 de 29.
 - No se ejecutó `wails3 task verify`.
 
-**Prueba intermitente.** UI-TEST-044 falló en la ejecución completa al esperar la pestaña «facturas.dbml, en conflicto». Repetida: 5 de 6 correctas en la rama. Con `frontend/src` de la base `b3b4b49` también falló una de 7 repeticiones terminadas, así que no se atribuye a este cambio. Queda pendiente de corregir o poner en cuarentena.
+**Prueba intermitente.** UI-TEST-044 falló en la ejecución completa al esperar la pestaña «facturas.dbml, en conflicto». Repetida: 5 de 6 correctas en la rama. Con `frontend/src` de la base `b3b4b49` también falló una de 7 repeticiones terminadas, así que no se atribuye a este cambio. Queda pendiente de corregir o poner en cuarentena. Corregido el 22-12-2026: la causa estaba en la prueba (ver el `ejecucion.md` de 010).
 
 **Decisiones para revisar.**
 
