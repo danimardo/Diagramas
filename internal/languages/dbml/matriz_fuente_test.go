@@ -220,6 +220,18 @@ func TestEditarBorradoExacto(t *testing.T) {
 			Edicion{Operacion: OpBorrarTabla, Tabla: "tabla:s.b"},
 			b + "Table a {\n  x int\n  y int\n}\nRef: a.x > b.id\n",
 		},
+		{
+			"Ref escrita en la primera línea, antes de la tabla que se borra",
+			"Ref: a.x > b.id\nTable a {\n  x int\n}\n" + b, tablaB,
+			"Table a {\n  x int\n}\n",
+		},
+		{
+			"referencia en línea muy separada del ajuste anterior",
+			b + "Table a {\n  x int [pk,                              ref: > b.id]\n}\n", tablaB,
+			"Table a {\n  x int [pk]\n}\n",
+		},
+		{"columna con espacios al final de la línea", "Table a {\n  x int \t \n  y int\n}\n", col("x"), "Table a {\n  y int\n}\n"},
+		{"tabla final con espacios y sin salto", "Table a {\n  x int\n}\n" + strings.TrimSuffix(b, "\n") + " \t", tablaB, "Table a {\n  x int\n}\n"},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) { editarExacto(t, c.fuente, c.op, c.want) })
@@ -293,7 +305,9 @@ func TestEditarMasRechazos(t *testing.T) {
 // el objeto) se rechaza sin producir cambios ni entrar en pánico.
 func TestEditarModeloDesfasado(t *testing.T) {
 	falso := false
-	for _, fuente := range []string{"", strings.Repeat(" ", text.LongitudUTF16(fuenteBase))} {
+	// La última fuente corta las tablas por la mitad: el inicio de sus rangos
+	// existe y el final no.
+	for _, fuente := range []string{fuenteBase[:60], "", strings.Repeat(" ", text.LongitudUTF16(fuenteBase))} {
 		m := modeloBase(t)
 		for _, e := range []Edicion{
 			{Operacion: OpRenombrarTabla, Tabla: "tabla:public.pedidos", Nombre: "x"},

@@ -76,15 +76,15 @@ func TestEscenaGeometria(t *testing.T) {
 			}
 			tablas, columnas := 0, 0
 			for _, x := range e.Elementos {
+				// Lo que va dentro de un bloque queda debajo de su cabecera.
+				if x.Padre != "" && x.Geometria.Y < g[x.Padre].Y+altoCabecera {
+					t.Errorf("%s tapa la cabecera de %s", x.ID, x.Padre)
+				}
 				switch x.Tipo {
 				case "tabla":
 					tablas++
 				case "columna":
 					columnas++
-					// Las columnas van debajo de la cabecera de su tabla.
-					if x.Geometria.Y < g[x.Padre].Y+altoCabecera {
-						t.Errorf("%s tapa la cabecera", x.ID)
-					}
 				}
 			}
 			if tablas != 14 || (detalle == "") != (columnas > 0) {
@@ -132,6 +132,10 @@ func TestRejilla(t *testing.T) {
 	want := [][2]float64{{0, 0}, {p, 0}, {2 * p, 0}, {0, 30 + separacion}, {p, 30 + separacion}}
 	if fmt.Sprint(pos) != fmt.Sprint(want) || ancho != 3*p-separacion || alto != 30+separacion+50 {
 		t.Fatalf("rejilla = %v %v %v", pos, ancho, alto)
+	}
+	// Una rejilla completa no deja una fila vacía al final.
+	if _, _, alto := rejilla([]float64{10, 10, 10, 10}); alto != 10+separacion+10 {
+		t.Fatalf("rejilla completa: alto %v", alto)
 	}
 	if pos, ancho, alto := rejilla(nil); pos != nil || ancho != 0 || alto != 0 {
 		t.Fatalf("rejilla vacía = %v %v %v", pos, ancho, alto)

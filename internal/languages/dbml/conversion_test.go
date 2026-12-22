@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/languages"
@@ -153,6 +154,13 @@ func TestConvertirTopesExactos(t *testing.T) {
 	if c, p := codigo(t, err); c != diagrams.CodigoTopeSuperado || p["campo"] != "columnas" {
 		t.Errorf("error = %s %v", c, p)
 	}
+	// Las columnas se suman entre tablas.
+	dos := tabla(MaxColumnas)
+	dos["tablas"] = append(dos["tablas"].([]any), tab("", "b", 0, 1, col("x", "int", false, false, 0, 1)))
+	_, _, err = Convertir(dos.json(t), " ")
+	if c, p := codigo(t, err); c != diagrams.CodigoTopeSuperado || p["campo"] != "columnas" {
+		t.Errorf("error = %s %v", c, p)
+	}
 	_, _, err = Convertir(tabla(MaxColumnas).json(t), " ")
 	if c, p := codigo(t, err); c != diagrams.CodigoTopeSuperado || p["campo"] != "elementos" {
 		t.Errorf("error = %s %v", c, p)
@@ -185,6 +193,9 @@ func TestTopesPreviosCuentaDeclaraciones(t *testing.T) {
 			t.Errorf("%q no contada: %v", extra, err)
 		}
 	}
+	if err := TopesPrevios("table"); err != nil {
+		t.Errorf("palabra suelta al final: %v", err)
+	}
 	if err := TopesPrevios(strings.Repeat("x", diagrams.MaxFuente)); err != nil {
 		t.Errorf("fuente en el tope: %v", err)
 	}
@@ -198,7 +209,7 @@ func TestRecortesDeTextoLargo(t *testing.T) {
 		t.Error("un identificador en el tope no se recorta")
 	}
 	a, b := acotar("tabla:"+strings.Repeat("ñ", diagrams.MaxID)+"1"), acotar("tabla:"+strings.Repeat("ñ", diagrams.MaxID)+"2")
-	if a == b || !a.Valido() || !b.Valido() || len(a) > diagrams.MaxID || len(a) < diagrams.MaxID-1 {
+	if !utf8.ValidString(string(a)) || a == b || !a.Valido() || !b.Valido() || len(a) > diagrams.MaxID || len(a) < diagrams.MaxID-1 {
 		t.Errorf("recorte de identificadores: %d %d %v", len(a), len(b), a == b)
 	}
 	exacto := strings.Repeat("p", diagrams.MaxParametro)
@@ -259,5 +270,46 @@ func TestCorreccionesDeLlave(t *testing.T) {
 	}
 	if want := []string{`4:"}"`, `3:"\n}"`, `0:"}"`}; !slices.Equal(got, want) {
 		t.Fatalf("correcciones = %v", got)
+	}
+}
+
+// La búsqueda estructural analiza por sí misma una fuente que aún no está en
+// la caché.
+func TestSimbolosDeFuenteNoAnalizada(t *testing.T) {
+	l := NuevoLenguaje(analizadorDePrueba(t))
+	if s := l.Simbolos(languages.Fuente{Texto: "Table solo_para_simbolos {\n  id int\n}\n"}); len(s) != 2 {
+		t.Fatalf("símbolos = %+v", s)
+	}
+}
+
+// Quien recibe los diagnósticos puede modificarlos sin alterar la caché.
+func TestAnalizarNoComparteDiagnosticos(t *testing.T) {
+	an := analizadorDePrueba(t)
+	const fuente = "Table cache_de_diagnosticos {\n"
+	var rango diagrams.Rango
+	var codigoDbml string
+	for i := range 3 {
+		_, d, err := an.Analizar(t.Context(), fuente)
+		if err != nil || len(d) == 0 {
+			t.Fatal(d, err)
+		}
+		if i == 0 {
+			rango, codigoDbml = *d[0].Rango, d[0].Parametros["codigoDbml"]
+		} else if *d[0].Rango != rango || d[0].Parametros["codigoDbml"] != codigoDbml {
+			t.Fatalf("la caché se alteró: %+v", d[0])
+		}
+		d[0].Rango.Desde, d[0].Parametros["codigoDbml"] = -1, "x"
+	}
+}
+
+// El aviso de modo de rendimiento empieza por encima del tope, no en él.
+func TestModoRendimientoEnElTope(t *testing.T) {
+	var b strings.Builder
+	for i := range TopeDistribucion {
+		fmt.Fprintf(&b, "Table tope%d {\n  id int [pk]\n}\n", i)
+	}
+	r := renderizar(t, b.String(), "")
+	if r.Escena == nil || slices.ContainsFunc(r.Diagnosticos, func(d diagrams.Diagnostico) bool { return d.Codigo == CodigoModoRendimiento }) {
+		t.Fatalf("diagnósticos = %+v", r.Diagnosticos)
 	}
 }
