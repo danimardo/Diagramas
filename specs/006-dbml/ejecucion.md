@@ -62,3 +62,5 @@ D1 a D3 están corregidos (sección anterior); D4 a D7 no. «Servicio» es `edit
 | D5 | Borrar una columna usada en `indexes { (id, x) }`, una tabla incluida en un `TableGroup` o la única columna de una tabla. | La fuente resultante no compila (4000 o 3018). El servicio rechaza: no se puede borrar. |
 | D6 | Ajustes en varias líneas con `ref:` (`x int [\n pk,\n ref: > b.id\n ]`); borrar la relación o la tabla `b`. | La `ref:` se trata como una línea `Ref` propia y deja una coma suelta (1010). Probado con `dbml.Editar`. |
 | D7 | Fuente con finales CRLF; crear columna, tabla o relación. | Se insertan finales LF y quedan mezclados. Cosmético. |
+
+`wails3 task verify` sobre f5e8295 en copia limpia (22-12-2026): rc=0; Vitest 465/465, e2e 98/98, aislado 29/29, accesibilidad 18/18.
