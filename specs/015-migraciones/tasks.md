@@ -125,4 +125,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T018 Antes de T010: emisión de `ALTER`, `DROP`, `RENAME` y envoltorios transaccionales por dialecto en `internal/migrations/emit`, puro y sin anfitrión JS; de 011 solo se reutiliza el citado de identificadores; prueba primero (R2-08).
 - [x] T019 Con la tarea anterior: prueba en rojo con identificadores hostiles por dialecto en migraciones, comentarios y cabeceras (R2-09).
 - [x] T020 Con T011: el arnés solo acepta conexiones a bases creadas por él mismo (loopback y contenedor efímero) y depende de 013 T003; prueba de que rechaza cualquier otra cadena (R2-25).
-- [ ] T021 Requisitos previos: T001 depende de 013 T002 (D-013-3), y la comparación con una conexión depende del lector de catálogo de 013 (R2-38).
+- [x] T021 Requisitos previos: T001 depende de 013 T002 (D-013-3), y la comparación con una conexión depende del lector de catálogo de 013 (R2-38). Comprobado el 22-12-2026 (ver [ejecucion.md](ejecucion.md)).
