@@ -63,3 +63,5 @@ Aprobado por el promotor el 22-12-2026. Windows 11, worktree `plaza2`, rama `vis
 | 22-12-2026 | T025 | `wails3 task build:server`; Playwright e2e `vistas-explorador dbml`; accesibilidad `-g "vistas guardadas"` (`DIAGRAMAS_PUERTO=34157`) | e2e 7 de 7; accesibilidad 2 de 2 (claro y oscuro) | Navegador contra la server build: no es una prueba nativa. Sin recorrido con Narrador. |
 
 Límites: no hay papelera ni deshacer para una vista borrada. La ventana separada del lienzo no relee su selector de vista tras renombrar o borrar; al elegir allí una borrada se obtiene `DBML-VISTA-DESCONOCIDA`.
+
+`wails3 task verify` sobre b93ea56 en copia limpia (22-12-2026): rc=0; Vitest 473/473, e2e 99/99, aislado 29/29, accesibilidad 18/18. Una pasada anterior falló en `TestTiempoAgotado` (conector SQLite) y `TestPID` (motor JS), ajenas a este cambio; ambas pasan 10 de 10 en solitario y en la repetición.
