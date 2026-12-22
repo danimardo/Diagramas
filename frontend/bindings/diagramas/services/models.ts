@@ -161,6 +161,11 @@ export interface AplicarEdicionDTO {
     "propuestaId": string;
     "ocurrencias"?: number[] | null;
     "grupos"?: string[] | null;
+
+    /**
+     * ConfirmarAfectadas confirma las tablasAfectadas de la propuesta.
+     */
+    "confirmarAfectadas"?: boolean;
 }
 
 /**
@@ -2178,6 +2183,11 @@ export interface PropuestaEdicionDTO {
     "noLeidos": NoLeidoDTO[] | null;
     "soloComplemento": boolean;
     "requiereRevision": boolean;
+
+    /**
+     * TablasAfectadas: otras tablas que el cambio modifica (RF-055f de 006).
+     */
+    "tablasAfectadas": string[] | null;
 }
 
 /**

@@ -82,6 +82,9 @@ type Propuesta struct {
 	Grupos          []GrupoCambios
 	NoLeidos        []NoLeido
 	SoloComplemento bool
+	// TablasAfectadas: otras tablas que cambian (RF-055f de 006); Aplicar
+	// exige Seleccion.ConfirmaAfectadas.
+	TablasAfectadas []string
 	// RequiereRevision: regeneración, varios documentos o ambigüedad; la
 	// interfaz muestra UI-SCR-008 antes de aplicar.
 	RequiereRevision bool
@@ -124,6 +127,8 @@ func (p *Propuesta) bases() map[string]int64 {
 type Seleccion struct {
 	Ocurrencias []int
 	Grupos      []string
+	// ConfirmaAfectadas confirma las TablasAfectadas de la propuesta.
+	ConfirmaAfectadas bool
 }
 
 // Aplicacion es el resultado de Aplicar. OperacionID identifica el grupo de
@@ -215,7 +220,8 @@ func (s *Servicio) Proponer(ctx context.Context, op OperacionGrafica) (Propuesta
 	if !cd.SoloComplemento {
 		p.Documentos = []CambiosPropuestos{{DocumentoID: d.ID, RevisionBase: d.Revision, Cambios: cd.Cambios,
 			Regeneracion: cd.Regeneracion || fila.Estado == ConDiferencias, Diferencias: diferencias(d.Texto, cd.Cambios)}}
-		p.RequiereRevision = p.Documentos[0].Regeneracion
+		p.TablasAfectadas = cd.TablasAfectadas
+		p.RequiereRevision = p.Documentos[0].Regeneracion || len(cd.TablasAfectadas) > 0
 	}
 	return s.guardar(p), nil
 }
@@ -232,6 +238,7 @@ func (s *Servicio) guardar(p *Propuesta) Propuesta {
 	}
 	out := *p
 	out.Documentos, out.Ocurrencias, out.Grupos = slices.Clone(p.Documentos), slices.Clone(p.Ocurrencias), slices.Clone(p.Grupos)
+	out.TablasAfectadas = slices.Clone(p.TablasAfectadas)
 	return out
 }
 
@@ -274,6 +281,10 @@ func (s *Servicio) Aplicar(ctx context.Context, id string, sel Seleccion) (Aplic
 			s.Descartar(id)
 			return Aplicacion{}, validation.Nuevo(CodigoPropuestaCaducada, nil)
 		}
+	}
+	// RF-055f de 006: la propuesta se conserva para que se pueda confirmar.
+	if len(p.TablasAfectadas) > 0 && !sel.ConfirmaAfectadas {
+		return Aplicacion{}, validation.Nuevo(CodigoConfirmacionFaltan, nil)
 	}
 	grupos, err := s.gruposDe(p, sel)
 	if err != nil {

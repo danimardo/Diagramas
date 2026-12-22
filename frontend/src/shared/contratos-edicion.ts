@@ -75,6 +75,8 @@ export const propuestaEdicionDTO = z.object({
   noLeidos: z.array(z.object({ documentoId: id, motivo: z.string() })).nullable().transform((v) => v ?? []),
   soloComplemento: z.boolean(),
   requiereRevision: z.boolean(),
+  /** Otras tablas que el cambio modifica (RF-055f de 006): aplicar exige confirmarlas. */
+  tablasAfectadas: z.array(z.string()).nullable().transform((v) => v ?? []),
 });
 export type PropuestaEdicionDTO = z.infer<typeof propuestaEdicionDTO>;
 
@@ -101,4 +103,5 @@ export interface RenombrarEntrada {
 export interface SeleccionAplicar {
   ocurrencias?: number[];
   grupos?: string[];
+  confirmarAfectadas?: boolean;
 }

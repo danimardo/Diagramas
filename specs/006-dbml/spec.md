@@ -57,6 +57,13 @@ Opción C aprobada en la revisión transversal. Amplía ACL-012.
 - **CA-055e**. Guardar la misma exploración en ambas modalidades. Proponer una nueva tabla relacionada dentro del filtro y otra fuera de él. Comprobar que la vista dinámica anticipa solo la incorporación de la primera y que la estática conserva la composición original tras aceptar el cambio.
 - Renombrar y borrar vistas guardadas: [RF-061c](../014-ingenieria-inversa/spec.md) (aprobado por el promotor el 22-12-2026).
 
+### Columnas compartidas por TablePartial
+
+Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-006-2 (RF-116 de 010).
+
+- **RF-055f**. Antes de aplicar una edición gráfica que cambie también otras tablas porque la definición está en un `TablePartial` compartido (`~nombre`), avisar de qué otras tablas se verán afectadas y pedir confirmación. Vale para renombrar, retipar y borrar una columna, para cambiar su nulabilidad o su nota y para borrar una relación declarada en el parcial. La comprobación se hace en Go y ningún camino aplica la propuesta sin confirmación. Cancelar no cambia la fuente. Rechazar, con explicación, el borrado de la última columna de un `TablePartial`.
+- **CA-055f · EV-055f**. Con `TablePartial t` usado en las tablas `a` y `b`, renombrar, retipar o borrar una columna de `t` desde `a`: antes de aplicar se nombra `b` y se pide confirmación. Cancelar deja la fuente byte a byte igual; confirmar cambia el parcial. Aplicar sin confirmación se rechaza sin cambios. Si `b` define su propia columna con ese nombre, no se avisa de `b`. Borrar la única columna de `t` se rechaza.
+
 ### Decisiones de preparación aplicables
 
 | Decisión | Aplicación en 006 |

@@ -28,9 +28,30 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 | 22-12-2026 | T015 (Gremlins de la conversión) | `gremlins unleash ./internal/languages/dbml --workers 2` sobre una copia limpia de `dbff5e9` | Exit 0 en 42 min 33 s: 259 abatidos, 185 vivos, 32 sin cubrir; eficacia 58,33 % (259/444), cobertura de mutadores 93,28 % | TST-003 no bloquea. Con la fila de `internal/schema/relations` (81,67 %) y `wails3 task verify` en verde (21-12-2026) se cierra T015. La eficacia de la conversión es baja: los vivos no se han analizado uno a uno; queda como propuesta reforzar pruebas de `internal/languages/dbml` (p. ej. `motor.go:recortar`, sin cubrir). |
 | 22-12-2026 | Refuerzo de pruebas de la conversión (TST-003) | `go test ./internal/languages/dbml/...`, `golangci-lint run --allow-parallel-runners ./internal/languages/...`, `gremlins unleash ./internal/languages/dbml --workers 2` sobre una copia limpia de `af3620d` | ok; 0 incidencias. Gremlins en 52 min 18 s: antes 259 abatidos, 185 vivos, 32 sin cubrir (58,33 %, 259/444; cobertura de mutadores 93,28 %); después 423 abatidos, 51 vivos, 1 sin cubrir, 1 agotó el tiempo (89,24 %, 423/474; 99,79 %). Cobertura de sentencias: de 88,6 % a 97,1 %. | Sin cambios de producción. Límites: tras la pasada se añadieron casos para 17 de los 51 vivos, comprobados uno a uno aplicando el cambio a mano, sin repetir Gremlins; los 34 restantes y el no cubierto se consideran equivalentes, cosméticos o inalcanzables por lectura del código, sin prueba formal. `TestModeloDeEstres` fallaba en la copia hasta regenerar los paquetes JS (`wails3 task motores:js`), anteriores a `claves-dbml.js`. No se ejecutó `wails3 task verify`. Defectos hallados: ver la sección siguiente. |
 
+## Corrección de D1 a D3 (22-12-2026, T019 a T022)
+
+Aprobada por el promotor. Base `6f0cf89`, rama `defectos-edicion-dbml`, Windows x64.
+
+**Rojo.** Antes de corregir se reprodujeron con `editing.EditorDBML` y el analizador real (prueba temporal, `go test ./internal/editing -run ZZRepro -v`): D1 escribía `v."estado [not null] pedido"`; D2 aplicaba sin aviso el renombrado, el cambio de tipo y el borrado (`TablePartial t {}`) y también el borrado de una relación declarada en el parcial; D3 escribía `/* [not null, */ [pk]`, también a través del servicio. Después, `go test ./internal/editing -run "Ajuste|Parcial"` con solo las declaraciones nuevas falló en `dbml_defectos_test.go` por esos motivos; `go test ./services -run TablasAfectadas` y la prueba de componente UI-TEST-084 fallaron por faltar el campo y el aviso.
+
+**Verde.** `go test ./internal/... ./services` sin fallos; `golangci-lint run ./...` sin incidencias, también con `--build-tags server`; `npx vitest run` 460 de 465, con las 5 pruebas conocidas de `tests/watchers/exclusiones.test.ts` en rojo dentro de `.local/worktrees`; `npx svelte-check --fail-on-warnings` 0 errores y 0 avisos; `npx eslint .` sin incidencias; `wails3 task build:server` y Playwright `edicion.spec.ts` y `dbml.spec.ts`, 11 de 11. No se ejecutó `wails3 task verify`.
+
+**Decisiones.**
+
+- El aviso cubre también nulabilidad, nota y el borrado de una relación declarada en un `TablePartial`, porque modifican igualmente las demás tablas.
+- Las tablas afectadas salen de comparar el modelo anterior y el propuesto. Una tabla con columna propia homónima puede aparecer al renombrar: gana la columna nueva del parcial.
+- Borrar la única columna de un `TablePartial` se rechaza (`EDI-NO-ADMITIDA`, motivo `parcial-sin-columnas`), aunque solo lo use una tabla.
+- Cambiar la nulabilidad o la nota se rechaza si la propuesta cambiara el tipo de la columna.
+
+**Límites.**
+
+- El lienzo y la vista estructurada de DBML no permiten seleccionar columnas, así que hoy ningún gesto de la interfaz propone esos cambios. El aviso se comprueba como prueba de componente, sin recorrido de extremo a extremo.
+- La confirmación es un indicador (`confirmarAfectadas`) sobre una propuesta ligada a su revisión; Go no puede comprobar que la persona leyó el aviso.
+- D4 a D7 siguen sin corregir.
+
 ## Defectos hallados al reforzar las pruebas (22-12-2026)
 
-No se han corregido. «Servicio» es `editing.EditorDBML.Proponer`, que vuelve a analizar la propuesta.
+D1 a D3 están corregidos (sección anterior); D4 a D7 no. «Servicio» es `editing.EditorDBML.Proponer`, que vuelve a analizar la propuesta.
 
 | Id | Fuente y operación | Resultado |
 |---|---|---|
@@ -41,3 +62,5 @@ No se han corregido. «Servicio» es `editing.EditorDBML.Proponer`, que vuelve a
 | D5 | Borrar una columna usada en `indexes { (id, x) }`, una tabla incluida en un `TableGroup` o la única columna de una tabla. | La fuente resultante no compila (4000 o 3018). El servicio rechaza: no se puede borrar. |
 | D6 | Ajustes en varias líneas con `ref:` (`x int [\n pk,\n ref: > b.id\n ]`); borrar la relación o la tabla `b`. | La `ref:` se trata como una línea `Ref` propia y deja una coma suelta (1010). Probado con `dbml.Editar`. |
 | D7 | Fuente con finales CRLF; crear columna, tabla o relación. | Se insertan finales LF y quedan mezclados. Cosmético. |
+
+`wails3 task verify` sobre f5e8295 en copia limpia (22-12-2026): rc=0; Vitest 465/465, e2e 98/98, aislado 29/29, accesibilidad 18/18.

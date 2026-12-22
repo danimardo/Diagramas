@@ -4,7 +4,7 @@ import type { AplicacionDTO, CapacidadDTO, PropuestaEdicionDTO } from "../../sha
 import type { PuertosEdicion } from "../../shared/puertos-edicion";
 
 export const propuestaVacia = (extra: Partial<PropuestaEdicionDTO> = {}): PropuestaEdicionDTO => ({
-  id: "p1", operacion: "renombrar", documentos: [], ocurrencias: [], grupos: [], noLeidos: [], soloComplemento: false, requiereRevision: false, ...extra,
+  id: "p1", operacion: "renombrar", documentos: [], ocurrencias: [], grupos: [], noLeidos: [], tablasAfectadas: [], soloComplemento: false, requiereRevision: false, ...extra,
 });
 export const aplicacion = (extra: Partial<AplicacionDTO> = {}): AplicacionDTO => ({ revisiones: { d1: 2 }, operacionId: "op1", grupos: [{ grupoId: "g", estado: "aplicado" }], ...extra });
 

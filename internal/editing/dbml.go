@@ -2,6 +2,7 @@ package editing
 
 import (
 	"context"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -90,7 +91,122 @@ func (e *EditorDBML) Proponer(ctx context.Context, f languages.Fuente, _ *diagra
 	if !comprobarDBML(m, m2, ed) {
 		return CambiosDocumento{}, verificacionFallida("escena-distinta")
 	}
-	return CambiosDocumento{Cambios: r.Cambios, Regeneracion: r.RequiereConfirmacion}, nil
+	if ed.Operacion == dbml.OpBorrarColumna {
+		if err = e.conservaColumnas(ctx, f.Texto, nuevo, m, ed); err != nil {
+			return CambiosDocumento{}, err
+		}
+	}
+	return CambiosDocumento{Cambios: r.Cambios, Regeneracion: r.RequiereConfirmacion, TablasAfectadas: tablasAfectadas(m, m2, ed)}, nil
+}
+
+// sondaParcial es la tabla que se añade para contar las columnas de un parcial.
+const sondaParcial = "__sonda_parcial__"
+
+var (
+	reInicioParcial   = regexp.MustCompile(`^(?i:tablepartial)\s`)
+	reCabeceraParcial = regexp.MustCompile(`^(?i:tablepartial)\s+(` + identDBML + `)`)
+)
+
+// conservaColumnas rechaza el borrado de la única columna de un TablePartial
+// (RF-055f): quedaría un bloque sin sentido en todas las tablas que lo usan.
+// Cuenta con el analizador, usando el parcial en una tabla de sonda.
+func (e *EditorDBML) conservaColumnas(ctx context.Context, antes, despues string, m *dbml.Modelo, ed dbml.Edicion) error {
+	t, ok := m.Tabla(ed.Tabla)
+	if !ok {
+		return nil
+	}
+	i := slices.IndexFunc(t.Columnas, func(c dbml.Columna) bool { return c.Nombre == ed.Columna })
+	if i < 0 {
+		return nil
+	}
+	r := t.Columnas[i].Rango
+	if r.Desde >= t.Rango.Desde && r.Hasta <= t.Rango.Hasta {
+		return nil // definida en la propia tabla
+	}
+	pos, err := text.BytesDesdeUTF16(antes, r.Desde)
+	if err != nil {
+		return err
+	}
+	for _, b := range bloquesPrimerNivel(antes, reInicioParcial) {
+		if pos < b[0] || pos >= b[1] {
+			continue
+		}
+		nombre := reCabeceraParcial.FindStringSubmatch(antes[b[0]:b[1]])
+		if nombre == nil {
+			break
+		}
+		m2, _, err := e.an.Analizar(ctx, despues+"\nTable "+sondaParcial+" {\n  ~"+nombre[1]+"\n}\n")
+		if err != nil {
+			return err
+		}
+		if m2 != nil {
+			if s, ok := m2.Tabla(dbml.IDTabla(esquemaDBML, sondaParcial)); ok && len(s.Columnas) > 0 {
+				return nil
+			}
+		}
+		return noAdmitida(MotivoParcialSinColumnas)
+	}
+	return nil
+}
+
+func nombreVisible(t *dbml.Tabla) string {
+	if t.Esquema == esquemaDBML {
+		return t.Nombre
+	}
+	return t.Esquema + "." + t.Nombre
+}
+
+// columnasSinPosicion copia las columnas sin sus rangos, que se desplazan.
+func columnasSinPosicion(t *dbml.Tabla) []dbml.Columna {
+	out := slices.Clone(t.Columnas)
+	for i := range out {
+		out[i].Rango = diagrams.Rango{}
+	}
+	return out
+}
+
+// tablasAfectadas devuelve las tablas distintas de la editada a las que la
+// propuesta cambia las columnas, y las que pierden una relación distinta de
+// la borrada: ocurre cuando la definición está en un TablePartial compartido.
+func tablasAfectadas(antes, despues *dbml.Modelo, ed dbml.Edicion) []string {
+	afectada := map[diagrams.ID]bool{}
+	for i := range antes.Tablas {
+		t := &antes.Tablas[i]
+		if t.ID == ed.Tabla {
+			continue
+		}
+		if d, ok := despues.Tabla(t.ID); ok && !reflect.DeepEqual(columnasSinPosicion(t), columnasSinPosicion(d)) {
+			afectada[t.ID] = true
+		}
+	}
+	if ed.Operacion == dbml.OpBorrarRelacion {
+		quedan := map[diagrams.ID]bool{}
+		for _, r := range despues.Relaciones {
+			quedan[r.ID] = true
+		}
+		i := slices.IndexFunc(antes.Relaciones, func(r dbml.Relacion) bool { return r.ID == ed.Relacion })
+		if i < 0 {
+			return nil
+		}
+		pedida := antes.Relaciones[i]
+		for _, r := range antes.Relaciones {
+			if r.ID == ed.Relacion || r.Rango == nil || quedan[r.ID] {
+				continue
+			}
+			for _, x := range []diagrams.ID{r.Origen.Tabla, r.Destino.Tabla} {
+				if x != pedida.Origen.Tabla && x != pedida.Destino.Tabla {
+					afectada[x] = true
+				}
+			}
+		}
+	}
+	var out []string
+	for i := range antes.Tablas {
+		if afectada[antes.Tablas[i].ID] {
+			out = append(out, nombreVisible(&antes.Tablas[i]))
+		}
+	}
+	return out
 }
 
 // columnaPorID localiza una columna por su identificador de escena.
@@ -222,6 +338,11 @@ func comprobarDBML(antes, despues *dbml.Modelo, ed dbml.Edicion) bool {
 		return false
 	}
 	c := td.Columnas[i]
+	// Solo «cambiar tipo» puede cambiar el tipo.
+	if ed.Operacion != dbml.OpCambiarTipo &&
+		!slices.ContainsFunc(ta.Columnas, func(x dbml.Columna) bool { return x.Nombre == ed.Columna && x.Tipo == c.Tipo }) {
+		return false
+	}
 	switch ed.Operacion {
 	case dbml.OpCambiarTipo:
 		return strings.EqualFold(strings.Join(strings.Fields(c.Tipo), ""), strings.Join(strings.Fields(ed.TipoDato), ""))
@@ -256,11 +377,21 @@ func desentrecomillar(s string) string {
 	return s
 }
 
-// bloquesDBML recorre la fuente sin analizarla y devuelve las tablas de
-// primer nivel cerradas, saltando comentarios y cadenas. Sirve para aislar
-// tablas cuando la fuente entera no compila.
+// bloquesDBML devuelve las tablas de primer nivel cerradas. Sirve para
+// aislar tablas cuando la fuente entera no compila.
 func bloquesDBML(f string) []bloqueDBML {
 	var out []bloqueDBML
+	for _, b := range bloquesPrimerNivel(f, reInicioTabla) {
+		out = append(out, nuevoBloque(f, b[0], b[1]))
+	}
+	return out
+}
+
+// bloquesPrimerNivel recorre la fuente sin analizarla y devuelve, en bytes,
+// los bloques de primer nivel cerrados cuya línea empieza como inicio,
+// saltando comentarios y cadenas.
+func bloquesPrimerNivel(f string, inicio *regexp.Regexp) [][2]int {
+	var out [][2]int
 	prof, ini, inicioLinea := 0, -1, true
 	for i := 0; i < len(f); i++ {
 		switch {
@@ -304,10 +435,10 @@ func bloquesDBML(f string) []bloqueDBML {
 				prof--
 			}
 			if prof == 0 && ini >= 0 {
-				out = append(out, nuevoBloque(f, ini, i+1))
+				out = append(out, [2]int{ini, i + 1})
 				ini = -1
 			}
-		case prof == 0 && inicioLinea && reInicioTabla.MatchString(f[i:]):
+		case prof == 0 && inicioLinea && inicio.MatchString(f[i:]):
 			ini = i
 		}
 		switch f[i] {

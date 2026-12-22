@@ -204,4 +204,20 @@ describe("DialogoDiferencias", () => {
     await waitFor(() => expect(estado.informe?.omitidos).toEqual([{ grupoId: "g2", documentos: ["b.dbml"], motivo: "solo-lectura", codigo: undefined }]));
     expect(estado.informe?.aplicados).toBe(1);
   });
+
+  it("UI-TEST-084: nombra las otras tablas que comparten la definición y confirma al aplicar", async () => {
+    const propuesta = propuestaVacia({
+      requiereRevision: true,
+      tablasAfectadas: ["pedidos", "ventas.lineas"],
+      documentos: [{ documentoId: "d1", revisionBase: 1, regeneracion: false, diferencias: [{ desde: 0, hasta: 1, antes: "x", despues: "y" }] }],
+    });
+    const { puertos } = await montarDialogo(propuesta);
+    const dialogo = await screen.findByRole("dialog", { name: "Renombrar clientes → cuentas" });
+    const aviso = within(dialogo).getByRole("alert");
+    expect(aviso).toHaveTextContent("Este cambio afecta también a otras tablas que comparten la definición:");
+    expect(within(aviso).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["pedidos", "ventas.lineas"]);
+    expect(puertos.aplicar).not.toHaveBeenCalled();
+    await fireEvent.click(within(dialogo).getByRole("button", { name: "Aplicar 1 cambios" }));
+    await waitFor(() => expect(puertos.aplicar).toHaveBeenCalledWith("p1", { confirmarAfectadas: true }));
+  });
 });

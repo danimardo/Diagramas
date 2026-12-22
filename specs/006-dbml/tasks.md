@@ -91,3 +91,12 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Paridad añadida por el promotor (19-12-2026)
 
 - [x] T018 Prueba primero (TST-002). Implementar y verificar PAR-033 (grupos de tablas), PAR-034 (enumeraciones) y PAR-035 (notas) en el modelo DBML, la escena y la vista ER. El corpus de prueba debe contener un ejemplo de cada uno.
+
+## Defectos de la edición visual (promotor, 22-12-2026)
+
+Flujo: reproducir en rojo, corregir y repetir el caso. Evidencia en `ejecucion.md`.
+
+- [x] T019 [US1] Cambiar la nulabilidad o la nota de una columna cuyo tipo lleva espacios entre comillas (`v."estado pedido"`) escribe el ajuste fuera del tipo; la verificación rechaza que cambie el tipo de una columna sin pedirlo.
+- [x] T020 [US1] Un ajuste nunca se escribe dentro de un comentario (`x int /* [ */ [pk]`).
+- [x] T021 [US1] RF-055f en Go: tablas afectadas por un `TablePartial`, confirmación obligatoria al aplicar y rechazo del borrado de su última columna (`internal/editing`, `services/edicion.go`).
+- [x] T022 [US1] RF-055f en la interfaz: aviso y confirmación en el diálogo de diferencias, con UI-TEST-084.

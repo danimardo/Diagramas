@@ -81,6 +81,16 @@
 <Dialog open={abierto} title={rev?.titulo ?? ""} size="lg" closeLabel={t("edicion.cerrar")} onClose={() => void cancelar()}>
   <div bind:this={cuerpo} class="dif" data-testid="dialogo-diferencias" data-pantalla="UI-SCR-008">
     {#if propuesta}
+      {#if propuesta.tablasAfectadas.length > 0}
+        <div class="dif__afectadas" role="alert" data-testid="tablas-afectadas">
+          <p class="dif__titulo">{t("edicion.dif.afectadas")}</p>
+          <ul>
+            {#each propuesta.tablasAfectadas as nombre (nombre)}
+              <li>{nombre}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
       {#if hayOcurrencias}
         <p class="dif__resumen">{t("edicion.dif.resumen", { n: propuesta.ocurrencias.length, d: nDocumentos })}</p>
       {/if}
@@ -164,6 +174,13 @@
     gap: var(--space-3);
     max-block-size: 60vh;
     overflow: auto;
+  }
+  .dif__afectadas {
+    border-inline-start: var(--space-1) solid var(--text-danger);
+    padding-inline-start: var(--space-2);
+  }
+  .dif__afectadas ul {
+    margin: 0;
   }
   .dif__resumen,
   .dif__punto {

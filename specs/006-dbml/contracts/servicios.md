@@ -6,6 +6,10 @@ Versión 1 · 006 · [Modelo de datos](../data-model.md)
 
 Implementa `Motor` de [003](../../003-renderizado/contracts/escena.md) y `Lenguaje` de [004](../../004-editor/contracts/servicios.md). Publica su matriz de edición (D-006-2) para 010. Códigos con prefijo `DBML-`.
 
+### Columnas compartidas por `TablePartial` (RF-055f)
+
+`editing.EditorDBML.Proponer` compara el modelo anterior y el propuesto. Si cambian las columnas de una tabla distinta de la editada, o desaparecen relaciones distintas de la borrada, devuelve sus nombres (`esquema.nombre` fuera de `public`) en `CambiosDocumento.TablasAfectadas`, en el orden de la fuente. La `PropuestaEdicionDTO` los publica en `tablasAfectadas[]` con `requiereRevision: true`. `Aplicar` exige `confirmarAfectadas: true` cuando la lista no está vacía; sin él devuelve `EDI-REQUIERE-CONFIRMACION`, no cambia la fuente y conserva la propuesta. Borrar la última columna de un `TablePartial` devuelve `EDI-NO-ADMITIDA` con motivo `parcial-sin-columnas`.
+
 ## ModeloService
 
 | Método | Entrada | Salida | Errores |

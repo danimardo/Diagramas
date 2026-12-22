@@ -66,6 +66,16 @@ Tabla del diagrama (componente de 005 con niveles de 006), trazos de relación c
 
 UX-NAV-002, UX-INT-005, UX-INT-003, UX-DATA-005, UX-A11Y-003, UX-A11Y-005, UX-VIS-002.
 
+## Aviso de tablas afectadas (RF-055f)
+
+Comportamiento aprobado por el promotor el 22-12-2026. Reutiliza el diálogo de diferencias de 010 (UI-SCR-008), sin pantalla nueva. Si la propuesta incluye tablas afectadas, encima de las diferencias aparece el aviso «Este cambio afecta también a otras tablas que comparten la definición:» con la lista de nombres y el diálogo pide confirmación con «Aplicar». «Cancelar» o Escape no cambian la fuente. El aviso es texto, se anuncia al abrir el diálogo y no depende del color. La interfaz solo presenta la lista que calcula Go.
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-084 | RF-055f | Renombrar una columna de un parcial compartido muestra las otras tablas; cancelar no cambia la fuente y aplicar cambia el parcial. |
+
+Límite (22-12-2026): el lienzo y la vista estructurada de DBML no permiten seleccionar columnas, por lo que hoy ningún gesto de la interfaz propone cambios sobre ellas. UI-TEST-084 se verifica como prueba de componente del diálogo; el recorrido completo queda pendiente de que exista esa selección.
+
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.

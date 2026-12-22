@@ -165,3 +165,48 @@ func TestEdicionFallos(t *testing.T) {
 		t.Fatalf("sin editores: %v", err)
 	}
 }
+
+// editorCompartido anuncia que el cambio afecta a otra tabla (RF-055f de 006).
+type editorCompartido struct{ editorServicio }
+
+func (e editorCompartido) Proponer(ctx context.Context, f languages.Fuente, esc *diagrams.Escena, op editing.OperacionGrafica) (editing.CambiosDocumento, error) {
+	cd, err := e.editorServicio.Proponer(ctx, f, esc, op)
+	cd.TablasAfectadas = []string{"b"}
+	return cd, err
+}
+
+// T021 de 006 · La frontera publica las tablas afectadas y Go no aplica sin
+// la confirmación.
+func TestEdicionTablasAfectadasExigenConfirmacion(t *testing.T) {
+	e := nuevo002(t)
+	reg := editing.NuevoRegistro()
+	if err := reg.Registrar(diagrams.LenguajeDBML, editorCompartido{}); err != nil {
+		t.Fatal(err)
+	}
+	s := NuevoEdicion(&Dependencias{Nucleo: e.n, Edicion: reg})
+	doc, err := e.c.Documentos.Nuevo(NuevoDTO{Tipo: "dbml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rev := reemplazarTodo(t, e, doc, "abc", "inicio")
+	p, err := s.Proponer(OperacionGraficaDTO{Tipo: "poner", DocumentoID: doc.ID, Revision: rev.Revision, ElementoID: "tabla:a", Parametros: map[string]string{"texto": "X"}})
+	if err != nil || !reflect.DeepEqual(p.TablasAfectadas, []string{"b"}) || !p.RequiereRevision {
+		t.Fatalf("propuesta: %+v %v", p, err)
+	}
+	if _, err = s.Aplicar(AplicarEdicionDTO{PropuestaID: p.ID}); !validation.Es(err, editing.CodigoConfirmacionFaltan) {
+		t.Fatalf("sin confirmar: %v", err)
+	}
+	if texto, _ := e.n.docs.Texto(doc.ID); texto != "abc" {
+		t.Fatalf("fuente: %q", texto)
+	}
+	var a AplicarEdicionDTO
+	if err = json.Unmarshal([]byte(`{"propuestaId":"`+p.ID+`","confirmarAfectadas":true}`), &a); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Aplicar(a); err != nil {
+		t.Fatal(err)
+	}
+	if texto, _ := e.n.docs.Texto(doc.ID); texto != "Xbc" {
+		t.Fatalf("fuente: %q", texto)
+	}
+}
