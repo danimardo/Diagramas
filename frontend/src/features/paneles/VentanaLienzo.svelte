@@ -29,6 +29,7 @@
   const t = usarTraductor().t;
   const lienzos = new GestorLienzo(usarPuertosLienzo()!);
   const modelos = new GestorDbml(usarPuertosModelo()!);
+  untrack(() => enlace.vincularModelos((id) => modelos.existente(id)));
 
   let escena = $state.raw<EscenaDTO | null>(null);
   const documentoId = $derived(enlace.estado.documentoId);

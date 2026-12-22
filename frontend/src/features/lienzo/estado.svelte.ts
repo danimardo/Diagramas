@@ -33,6 +33,10 @@ export class EstadoLienzo {
   /** Posiciones pedidas que Go aún no ha contestado: ninguna recarga debe pisarlas. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- contabilidad interna; no se lee desde la interfaz
   #porConfirmar = new Set<Movimiento[]>();
+  /** Cambios que Go ya ha contestado y lecturas del complemento pedidas y aplicadas: descartan respuestas atrasadas. */
+  #contestados = 0;
+  #lecturas = 0;
+  #leida = 0;
   /** Última escena cargada, para resolver sus estilos al sincronizar. */
   #escena: EscenaDTO | null = null;
 
@@ -51,13 +55,27 @@ export class EstadoLienzo {
   /** Con `mantenerError`, recargar tras una operación no borra el error que ella dejó. */
   async cargar(escena: EscenaDTO | null, mantenerError = false): Promise<void> {
     this.#escena = escena;
+    await this.#leer(mantenerError);
+    await this.resolverTodo(escena);
+  }
+
+  /**
+   * Las escenas nuevas recargan fuera de la cola: una respuesta pedida antes de
+   * que Go contestase un cambio, o adelantada por otra posterior, se descarta.
+   */
+  async #leer(mantenerError: boolean): Promise<void> {
     const previo = this.error;
+    const contestados = this.#contestados;
+    const turno = ++this.#lecturas;
+    const lectura = this.puertos.obtener(this.documentoId);
+    await lectura.catch(() => {});
+    if (contestados !== this.#contestados || turno < this.#leida) return;
+    this.#leida = turno;
     await this.#intentar(async () => {
-      this.complemento = await this.puertos.obtener(this.documentoId);
+      this.complemento = await lectura;
       for (const movs of this.#porConfirmar) this.#adelantar(movs);
     });
     if (mantenerError && previo) this.error = previo;
-    await this.resolverTodo(escena);
   }
 
   /** Otra ventana cambió el complemento: se recarga tras lo que haya en cola, salvo que ya se tenga. */
@@ -128,6 +146,7 @@ export class EstadoLienzo {
         await this.puertos.aplicar({ documentoId: this.documentoId, revisionVisualBase: this.revisionVisual, cambios, grupo });
       });
       this.#porConfirmar.delete(movs); // confirmado o rechazado: desde aquí manda lo que diga Go
+      this.#contestados++;
       await this.cargar(escena, !ok); // si falla (p. ej. revisión obsoleta) también se resincroniza
       return ok;
     });
@@ -182,6 +201,7 @@ export class EstadoLienzo {
       const ok = await this.#intentar(async () => {
         await f();
       });
+      this.#contestados++;
       await this.cargar(escena, !ok);
       return ok;
     });
@@ -221,6 +241,7 @@ export class EstadoLienzo {
       await this.puertos.aplicarDistribucion(operacionId);
     });
     this.#operacion = null;
+    this.#contestados++;
     this.reorganizacion = ok ? "aplicada" : "fallida";
     if (ok) this.aplicadas++;
     await this.cargar(escena, !ok);

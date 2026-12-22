@@ -65,3 +65,14 @@ Aprobado por el promotor el 22-12-2026. Windows 11, worktree `plaza2`, rama `vis
 Límites: no hay papelera ni deshacer para una vista borrada. La ventana separada del lienzo no relee su selector de vista tras renombrar o borrar; al elegir allí una borrada se obtiene `DBML-VISTA-DESCONOCIDA`.
 
 `wails3 task verify` sobre b93ea56 en copia limpia (22-12-2026): rc=0; Vitest 473/473, e2e 99/99, aislado 29/29, accesibilidad 18/18. Una pasada anterior falló en `TestTiempoAgotado` (conector SQLite) y `TestPID` (motor JS), ajenas a este cambio; ambas pasan 10 de 10 en solitario y en la repetición.
+
+### Defecto corregido: la ventana separada del lienzo no releía su selector de vista (22-12-2026)
+
+Autorizado por el promotor. Rama `noche-lienzo` desde `dd95d6d`. Causa: la ventana del lienzo tiene su propio `EstadoDbml` y solo relee las vistas al llegar una escena; el explorador avisaba únicamente al de la ventana principal. `ModeloService` emite ahora `modelo:vista` tras renombrar o borrar con éxito y la ventana del lienzo actualiza el modelo del documento. Corrige el primer límite anotado arriba.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 22-12-2026 | Rojo | `vistas-explorador.spec.ts -g "ventana separada"`; `go test -run VistaRenombrarYBorrarAvisan ./services`; `npx vitest run src/features/paneles/enlace` | e2e: el selector seguía mostrando «Alfa»; Go no compila (`EventoVistaCambio` no existe); `vincularModelos is not a function` | Defecto reproducido antes de corregir. |
+| 22-12-2026 | Verde | `go test -count=1 ./services .`; `golangci-lint run ./services/... .` (también `--build-tags server`); `npx vitest run src/features/paneles src/features/dbml`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `vistas-explorador lienzo dbml` (`DIAGRAMAS_PUERTO=34621`) | Go ok; lint 0; Vitest 48/48; svelte-check 0/0; eslint limpio; e2e 21/21 | La segunda ventana es otra página de la server build: no es una prueba nativa. Cubiertos éxito, rechazo sin aviso, otro documento y fallo al releer con recuperación. |
+
+Límite: guardar una vista nueva en la ventana del lienzo tampoco avisa al explorador de la principal (no se ha probado ni cambiado).
