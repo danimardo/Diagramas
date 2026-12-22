@@ -28,18 +28,6 @@ func (e *editor) entrada(i, j int) (int, int) {
 	return a, b
 }
 
-// tablasConColumna son las tablas que reciben esa misma definición: varias si
-// está en un TablePartial.
-func (e *editor) tablasConColumna(c *Columna) map[diagrams.ID]bool {
-	out := map[diagrams.ID]bool{}
-	for _, t := range e.m.Tablas {
-		if slices.ContainsFunc(t.Columnas, func(x Columna) bool { return x.Nombre == c.Nombre && x.Rango == c.Rango }) {
-			out[t.ID] = true
-		}
-	}
-	return out
-}
-
 // indicesCon localiza los índices de esas tablas que nombran la columna. Se
 // borran enteros: quitar solo la columna de un índice compuesto endurecería
 // una restricción de unicidad sin que nadie lo pida.
