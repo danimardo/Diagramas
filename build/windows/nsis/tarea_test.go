@@ -16,7 +16,7 @@ func ensayoInstalador(t *testing.T, variables ...string) string {
 	}
 	ctx, cancelar := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancelar()
-	cmd := exec.CommandContext(ctx, "wails3", append([]string{"task", "-dry", "-f", "instalador", "NODE=node.exe"}, variables...)...)
+	cmd := exec.CommandContext(ctx, "wails3", append([]string{"task", "-dry", "instalador", "NODE=node.exe"}, variables...)...)
 	cmd.Dir = "../../.."
 	salida, err := cmd.CombinedOutput()
 	if err != nil {
@@ -33,7 +33,8 @@ func TestTareaSinDirecciones(t *testing.T) {
 // Dos `npm ci` a la vez en motores/js se borran los archivos entre sí (EPERM).
 func TestTareaPreparaLosMotoresUnaVez(t *testing.T) {
 	salida := ensayoInstalador(t, "URL_ACTUALIZACIONES=")
-	if n := strings.Count(salida, "node construir.mjs"); n != 1 {
+	// Al día o no, cada ejecución deja una línea.
+	if n := strings.Count(salida, "node construir.mjs") + strings.Count(salida, `"motores:js" is up to date`); n != 1 {
 		t.Fatalf("motores:js se ejecuta %d veces:\n%s", n, salida)
 	}
 }
