@@ -73,6 +73,9 @@ func (e *EditorDBML) Proponer(ctx context.Context, f languages.Fuente, _ *diagra
 	if columnaRepetida(m, ed) {
 		return CambiosDocumento{}, ambiguaDuplicado()
 	}
+	if dbml.BorradoConRecords(f.Texto, m, ed) {
+		return CambiosDocumento{}, noAdmitida(MotivoConRecords)
+	}
 	r, err := dbml.Editar(f.Texto, m, ed)
 	if err != nil {
 		return CambiosDocumento{}, traducirError(err)
