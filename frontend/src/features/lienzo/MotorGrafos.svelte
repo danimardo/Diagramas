@@ -12,6 +12,7 @@
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
   import Panoramica from "./Panoramica.svelte";
+  import { conservarMedidas } from "./medidas";
   import { MIN_ELEMENTOS_PANORAMICA, segmentosDe, usarPanoramica, type NodoPanoramico } from "./panoramica";
   import AvisoCarga from "../rendimiento/AvisoCarga.svelte";
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
@@ -148,7 +149,7 @@
       return;
     }
     const sel = new Set(seleccion.ids);
-    nodes = [...zona, ...cargadosAhora.map((e) => {
+    const nuevos = [...zona, ...cargadosAhora.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
       const dec = decoraciones?.nodos.get(e.id);
@@ -166,6 +167,7 @@
       };
       return n;
     })];
+    nodes = conservarMedidas(nuevos, untrack(() => nodes));
   });
   $effect(() => {
     if (panoramica) {
