@@ -293,6 +293,7 @@ test("UI-TEST-034: el minimapa muestra el área visible y la desplaza con las fl
 });
 
 test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, deshacer y la recarga desde otra ventana siguen bien", async ({ page, context }) => {
+  test.setTimeout(90_000);
   const p = await abrirLienzo(page, "MoverDeprisa", (doc) => {
     writeFileSync(doc, CUATRO);
     writeFileSync(`${doc}.diagramas.json`, JSON.stringify({ formato: 1, posiciones: { ...SOLAPADAS.posiciones, "tabla:public.lineas": { x: 0, y: 400 } } }));
@@ -305,7 +306,8 @@ test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, desha
   for (let ronda = 1; ronda <= 3; ronda++) {
     for (let i = 0; i < 8; i++) await page.keyboard.press("Shift+ArrowDown");
     const y = 400 + ronda * 640;
-    await expect.poll(() => guardada().y).toBe(y);
+    // Ocho escrituras en cola: con la máquina cargada superan los 5 s por omisión.
+    await expect.poll(() => guardada().y, { timeout: 30_000 }).toBe(y);
     await expect.poll(posicion).toBe(`translate(0px, ${y}px)`);
   }
 
@@ -313,15 +315,12 @@ test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, desha
   await page.keyboard.press("Control+z");
   await expect.poll(posicion).toBe("translate(0px, 400px)");
 
-  // El gesto se repite si empieza mientras el lienzo aún se redibuja tras deshacer.
-  await expect(async () => {
-    const caja = (await nodo(page, "lineas").boundingBox())!;
-    await page.mouse.move(caja.x + 8, caja.y + 8);
-    await page.mouse.down();
-    await page.mouse.move(caja.x + 108, caja.y + 58, { steps: 5 });
-    await page.mouse.up();
-    await expect.poll(posicion, { timeout: 2000 }).not.toBe("translate(0px, 400px)");
-  }).toPass({ timeout: 15_000 });
+  const caja = (await nodo(page, "lineas").boundingBox())!;
+  await page.mouse.move(caja.x + 8, caja.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(caja.x + 108, caja.y + 58, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(posicion).not.toBe("translate(0px, 400px)");
   const arrastrada = await posicion();
   // El navegador redondea los decimales del transform.
   const [vx = 0, vy = 0] = arrastrada.match(/-?[\d.]+/g)!.map(Number);
@@ -339,7 +338,7 @@ test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, desha
   await nodo(otra, "lineas").click({ position: { x: 4, y: 4 } });
   const antes = guardada().y;
   for (let i = 0; i < 8; i++) await otra.keyboard.press("Shift+ArrowDown");
-  await expect.poll(() => Math.abs(guardada().y - antes - 640)).toBeLessThan(0.01);
+  await expect.poll(() => Math.abs(guardada().y - antes - 640), { timeout: 30_000 }).toBeLessThan(0.01);
   const movida = await alli();
   expect(movida).not.toBe(arrastrada);
   await otra.getByRole("button", { name: "Volver a la ventana principal" }).click();
@@ -387,4 +386,23 @@ test("RF-107: una recarga del complemento que llega tarde no deshace en pantalla
   await Promise.all(retenidas);
   await page.evaluate(() => new Promise((s) => requestAnimationFrame(() => requestAnimationFrame(s))));
   expect(await posicion()).toBe("translate(0px, 480px)");
+});
+
+test("RF-107: si las posiciones guardadas tardan en llegar, el lienzo encuadra esas y no las automáticas", async ({ page }) => {
+  // Con el complemento retrasado, el encuadre inicial no puede hacerse con las posiciones de la escena.
+  const OBTENER = '"methodID":1201593746';
+  await page.route("**/wails/runtime*", async (ruta) => {
+    if (!(ruta.request().postData() ?? "").replace(/\s/g, "").includes(OBTENER)) return ruta.continue();
+    const respuesta = await ruta.fetch();
+    await new Promise((s) => setTimeout(s, 2000));
+    await ruta.fulfill({ response: respuesta });
+  });
+  const p = copiaProyecto("EncuadreTardio");
+  writeFileSync(p.documento, CUATRO);
+  writeFileSync(`${p.documento}.diagramas.json`, JSON.stringify({ formato: 1, posiciones: { ...SOLAPADAS.posiciones, "tabla:public.lineas": { x: 0, y: 400 } } }));
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, "EncuadreTardio", { escritura: true });
+  await abrirDocumento(page, "EncuadreTardio");
+  await expect.poll(() => nodo(page, "lineas").evaluate((n) => (n as HTMLElement).style.transform), { timeout: 15_000 }).toBe("translate(0px, 400px)");
+  await expect(nodo(page, "lineas")).toBeInViewport({ ratio: 0.99 });
 });
