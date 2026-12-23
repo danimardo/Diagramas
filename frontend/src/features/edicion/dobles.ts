@@ -26,6 +26,7 @@ export function puertosEdicion(extra: Partial<PuertosEdicion> = {}): PuertosEdic
     historial: {
       entradas: vi.fn(() => Promise.resolve([])),
       puntos: vi.fn(() => Promise.resolve([])),
+      crearPunto: vi.fn(() => Promise.resolve({ id: "pt9", documentoId: "d1", clase: "manual" as const, creado: "2026-12-21T11:00:00Z", tamano: 3 })),
       previsualizar: vi.fn(() => Promise.resolve({ punto: { id: "paso:1:d1", documentoId: "d1", clase: "", creado: "", tamano: 3 }, texto: "abc" })),
       restaurar: vi.fn(() => Promise.resolve({ revision: 5 })),
     },

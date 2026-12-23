@@ -71,4 +71,28 @@ describe("PanelHistorial", () => {
     const lista = await screen.findByTestId("historial-recuperables");
     expect(lista).toHaveTextContent("Estado previo a una operación o restauración");
   });
+
+  it("lista los puntos manuales y las versiones de guardado y automáticas, no los borradores (RF-010)", async () => {
+    const punto = (id: string, clase: "manual" | "automatico" | "borrador", etiqueta?: string) => ({ id, documentoId: "d1", clase, creado: "2026-12-21T10:55:00Z", tamano: 4, ...(etiqueta ? { etiqueta } : {}) });
+    montar({ puntos: () => Promise.resolve([punto("a", "manual"), punto("b", "automatico", "guardado"), punto("c", "automatico"), punto("d", "borrador")]) });
+    const lista = await screen.findByTestId("historial-recuperables");
+    expect(lista.querySelectorAll("li")).toHaveLength(3);
+    expect(lista).toHaveTextContent("Punto manual");
+    expect(lista).toHaveTextContent("Versión guardada");
+    expect(lista).toHaveTextContent("Versión automática");
+  });
+
+  it("«Crear punto manual» pide el punto y recarga la lista; un fallo se muestra", async () => {
+    const puntos = vi.fn(() => Promise.resolve([] as never[]));
+    const { p } = montar({ puntos });
+    const boton = await screen.findByRole("button", { name: "Crear punto manual" });
+    await waitFor(() => expect(puntos).toHaveBeenCalledTimes(1));
+    await fireEvent.click(boton);
+    await waitFor(() => expect(p.historial.crearPunto).toHaveBeenCalledWith("d1"));
+    await waitFor(() => expect(puntos).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Punto manual creado")).toBeInTheDocument();
+    vi.mocked(p.historial.crearPunto).mockRejectedValueOnce(new FalloDominio({ codigo: "HIS-NO-DISPONIBLE" }));
+    await fireEvent.click(boton);
+    expect(await screen.findByRole("alert")).toHaveAttribute("data-codigo", "HIS-NO-DISPONIBLE");
+  });
 });

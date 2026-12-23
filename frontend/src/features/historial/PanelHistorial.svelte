@@ -9,7 +9,7 @@
   import type { EntradaHistorialDTO } from "../../shared/contratos-edicion";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { nombreOperacion, textoErrorEdicion } from "../edicion/errores";
-  import type { EstadoHistorial } from "./historial.svelte";
+  import { ETIQUETA_GUARDADO, type EstadoHistorial } from "./historial.svelte";
 
   interface Props {
     estado: EstadoHistorial;
@@ -17,8 +17,12 @@
     /** Revisión vigente del documento: al cambiar se recarga la lista. */
     revision: number;
     soloLectura?: boolean;
+    /** Estado de guardado: al guardar aparece la versión nueva. */
+    estadoDocumento?: string;
+    /** Envía los cambios pendientes del editor antes de crear un punto. */
+    antesDeCrear?: () => Promise<unknown>;
   }
-  let { estado, documentoId, revision, soloLectura = false }: Props = $props();
+  let { estado, documentoId, revision, soloLectura = false, estadoDocumento = "", antesDeCrear }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
 
@@ -26,6 +30,7 @@
   $effect(() => {
     const id = documentoId;
     void revision;
+    void estadoDocumento;
     if (anterior !== id) {
       estado.reiniciar();
       anterior = id;
@@ -47,6 +52,12 @@
     return e.origen === "codigo" ? t("historial.desc.codigo") : e.grupo;
   }
 
+  function descripcionPunto(clase: string, etiqueta: string | undefined): string {
+    if (etiqueta === ETIQUETA_GUARDADO) return t("historial.guardado");
+    if (etiqueta) return t("historial.abandonado");
+    return clase === "manual" ? t("historial.puntoManual") : t("historial.automatico");
+  }
+
   function alTeclear(ev: KeyboardEvent) {
     if (ev.key === "Escape" && estado.previa) {
       ev.stopPropagation();
@@ -65,6 +76,10 @@
   {/if}
   <div class="historial__estado" role="status">
     {#if estado.restaurado}{t("historial.restaurado")}{/if}
+    {#if estado.creado}{t("historial.puntoCreado")}{/if}
+  </div>
+  <div class="historial__acciones">
+    <Button variant="secondary" size="sm" onclick={() => void estado.crearPunto(documentoId, antesDeCrear)}>{t("historial.crearPunto")}</Button>
   </div>
   {#if estado.previa}
     <section class="historial__previa" aria-label={t("historial.previa")} data-testid="historial-previa">
@@ -111,8 +126,8 @@
         {#each estado.recuperables as p (p.id)}
           <li class="historial__entrada" data-clase={p.clase}>
             <time class="historial__hora">{hora(p.creado)}</time>
-            <span class="historial__descripcion">{t("historial.abandonado")}</span>
-            <Button variant="secondary" size="sm" aria-label={t("historial.previsualizarEntrada", { hora: hora(p.creado), descripcion: t("historial.abandonado") })} onclick={() => void estado.previsualizar(p.id, `${hora(p.creado)} ${t("historial.abandonado")}`)}>
+            <span class="historial__descripcion">{descripcionPunto(p.clase, p.etiqueta)}</span>
+            <Button variant="secondary" size="sm" aria-label={t("historial.previsualizarEntrada", { hora: hora(p.creado), descripcion: descripcionPunto(p.clase, p.etiqueta) })} onclick={() => void estado.previsualizar(p.id, `${hora(p.creado)} ${descripcionPunto(p.clase, p.etiqueta)}`)}>
               {t("historial.previsualizar")}
             </Button>
           </li>

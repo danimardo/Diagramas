@@ -145,7 +145,7 @@
           {#if p.copia}<span class="proyecto__etiqueta" data-copia>{t("duplicado.etiqueta")}</span>{/if}
         </div>
         <div class="proyecto__acciones">
-          <Button size="sm" variant="ghost" onclick={() => espacio.guardarTodo()}>{t("explorador.guardar")}</Button>
+          <Button size="sm" variant="ghost" onclick={() => espacio.guardarProyecto(p.id)}>{t("explorador.guardar")}</Button>
           <Button size="sm" variant="ghost" onclick={() => onAcceso(p)}>{t("explorador.acceso")}</Button>
           <Button size="sm" variant="ghost" onclick={() => onPropiedades(p)}>{t("explorador.propiedades")}</Button>
         </div>

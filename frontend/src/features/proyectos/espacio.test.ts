@@ -206,6 +206,30 @@ describe("espacio de trabajo", () => {
   });
 });
 
+describe("alcances de guardado (002 RF-019)", () => {
+  it("guardar un documento sin ruta no es un error: avisa para pedir la ubicación (RF-020)", async () => {
+    const { p } = puertos();
+    const e = crearEspacio(p);
+    await e.nuevo("dbml");
+    vi.mocked(p.documentos.guardar).mockRejectedValueOnce(new FalloDominio({ codigo: "DOC-RUTA-NO-VALIDA" }));
+    expect((await e.guardar("n1"))?.codigo).toBe("DOC-RUTA-NO-VALIDA");
+    expect(e.documento("n1")?.error).toBeUndefined();
+  });
+
+  it("guardar proyecto y guardar ventana piden su alcance y recogen el resultado por documento", async () => {
+    const { p } = puertos();
+    const e = crearEspacio(p);
+    await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+    await e.guardarProyecto("p1");
+    expect(p.documentos.guardarAlcance).toHaveBeenLastCalledWith("proyecto", "p1", undefined);
+    vi.mocked(p.documentos.guardarAlcance).mockResolvedValueOnce([{ documentoId: "d1", revision: 0, estado: "en-conflicto", codigo: "DOC-CONFLICTO" }]);
+    await e.guardarVentana();
+    expect(p.documentos.guardarAlcance).toHaveBeenLastCalledWith("ventana", undefined, ["d1"]);
+    expect(e.documento("d1")?.estado).toBe("en-conflicto");
+    expect(e.documento("d1")?.error).toBe("DOC-CONFLICTO");
+  });
+});
+
 describe("sesión (PAR-028, UI-TEST-013)", () => {
   it("guarda las pestañas con su origen y selección medio segundo después del último cambio", async () => {
     vi.useFakeTimers();
