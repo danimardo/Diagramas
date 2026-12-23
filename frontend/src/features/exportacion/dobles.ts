@@ -1,7 +1,7 @@
 // Dobles en memoria de los puertos de 011 para las pruebas de componente.
 import { vi } from "vitest";
 import { FalloDominio } from "../../shared/puertos";
-import type { PlanExportacionDTO, PropuestaImportacionDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
+import type { PerfilDTO, PlanExportacionDTO, PropuestaImportacionDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
 import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
 
 export function plan(parcial: Partial<PlanExportacionDTO> = {}): PlanExportacionDTO {
@@ -31,6 +31,9 @@ export interface DoblesIntercambio {
   dimensiones: ReturnType<typeof vi.fn>;
   analizar: ReturnType<typeof vi.fn>;
   confirmar: ReturnType<typeof vi.fn>;
+  seleccion: ReturnType<typeof vi.fn>;
+  guardarPerfil: ReturnType<typeof vi.fn>;
+  borrarPerfil: ReturnType<typeof vi.fn>;
   emitir(p: ProgresoExportacionDTO): void;
 }
 
@@ -44,13 +47,29 @@ export function crearDoblesIntercambio(): DoblesIntercambio {
     return propuesta({ dialecto });
   });
   const confirmar = vi.fn(async () => ({ id: "doc-nuevo", nombre: "importado.dbml", tipo: "dbml", revision: 1, texto: "", estado: "limpio", soloLectura: false }) as never);
+  let guardados: PerfilDTO[] = [{ nombre: "publico", manual: ["modelos/a.dbml", "modelos/b.dbml"], excluidos: ["modelos/b.dbml"], formatos: ["pdf"], fuente: true }];
+  // La regla es de Go (ExportacionService.Seleccion); el doble solo conoce «a» y «b».
+  const seleccion = vi.fn(async (_proyecto: string, p: PerfilDTO) => {
+    const excluidos = p.excluidos.includes("modelos/b.dbml") ? ["b"] : [];
+    const elegidos = p.dinamica ? ["a", "b"] : ["a", "b"].filter((id) => p.manual.includes(`modelos/${id}.dbml`));
+    return { documentos: elegidos.filter((id) => !excluidos.includes(id)), excluidos };
+  });
+  const guardarPerfil = vi.fn(async (_proyecto: string, p: PerfilDTO) => {
+    guardados = [...guardados.filter((g) => g.nombre !== p.nombre), p];
+  });
+  const borrarPerfil = vi.fn(async (_proyecto: string, nombre: string) => {
+    guardados = guardados.filter((g) => g.nombre !== nombre);
+  });
   const puertos: PuertosIntercambio = {
     exportacion: {
       planificar,
       exportar,
       dimensiones,
       previsualizar: async () => ({ png: "iVBORw0KGgo=", paginas: 2 }),
-      perfiles: async () => [{ nombre: "publico", manual: ["modelos/a.dbml", "modelos/b.dbml"], excluidos: ["modelos/b.dbml"], formatos: ["pdf"], fuente: true }],
+      perfiles: async () => guardados,
+      seleccion,
+      guardarPerfil,
+      borrarPerfil,
       plantillas: async () => [{ id: "sobria", nombre: "Sobria", primario: "#334155", acento: "#64748b" }],
       alProgreso: (cb) => {
         oyente = cb;
@@ -59,5 +78,5 @@ export function crearDoblesIntercambio(): DoblesIntercambio {
     },
     importacion: { analizar, confirmar, exportarDDL: async () => [], exportarDrawio: async () => [] },
   };
-  return { puertos, planificar, exportar, dimensiones, analizar, confirmar, emitir: (p) => oyente?.(p) };
+  return { puertos, planificar, exportar, dimensiones, analizar, confirmar, seleccion, guardarPerfil, borrarPerfil, emitir: (p) => oyente?.(p) };
 }

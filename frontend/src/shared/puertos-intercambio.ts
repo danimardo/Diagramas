@@ -5,7 +5,7 @@ import type {
   Confirmaciones,
   DimensionesImagenDTO,
   PaginaPrevisualizadaDTO,
-  PerfilDTO,
+  PerfilDTO, SeleccionPerfilDTO,
   PlanExportacionDTO,
   PlantillaDTO,
   ProgresoExportacionDTO,
@@ -22,6 +22,10 @@ export interface PuertosIntercambio {
     /** Píxeles y memoria de la imagen, sin escribir nada (CA-041). */
     dimensiones(proyectoId: string, documentoId: string, o: OpcionesExportacion): Promise<DimensionesImagenDTO>;
     perfiles(proyectoId: string): Promise<PerfilDTO[]>;
+    /** Lo que elige un perfil o un borrador sin nombre, calculado en Go (RF-035). */
+    seleccion(proyectoId: string, perfil: PerfilDTO): Promise<SeleccionPerfilDTO>;
+    guardarPerfil(proyectoId: string, perfil: PerfilDTO): Promise<void>;
+    borrarPerfil(proyectoId: string, nombre: string): Promise<void>;
     plantillas(): Promise<PlantillaDTO[]>;
     alProgreso(cb: (p: ProgresoExportacionDTO) => void): () => void;
   };

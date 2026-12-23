@@ -161,3 +161,8 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 - [x] T033 «Exportar de todos modos (incompleto)» con confirmación en el diálogo: gráfico parcial en los formatos gráficos salvo Draw.io, y PDF con sección de error sin gráfico (RF-053, RF-033). Prueba primero (TST-002).
 - [x] T034 Tema «actual» en Exportar y Publicación, resuelto a claro u oscuro antes de llegar a Go (RF-042). Prueba primero (TST-002).
 - [ ] T035 Decisión pendiente (RF-053): qué contiene un PNG, JPEG, WebP, SVG o Draw.io «incompleto» de un documento sin ningún gráfico vigente, y si el archivo de un gráfico parcial lleva una marca visible. Hoy esos formatos quedan deshabilitados sin gráfico y la marca está solo en el resultado.
+
+## Perfiles desde el escritorio (24-12-2026)
+
+- [x] T036 Prueba primero (TST-002). RF-034, RF-035 y CA-034: guardar, sustituir y borrar (con confirmación) perfiles en Publicación; filtros por carpeta, nombre y tipo con selección calculada en Go (`ExportacionService.Seleccion`); exclusiones editables. Corrige que un perfil dinámico no seleccionaba nada en el escritorio. Pruebas en Go, Vitest y e2e.
+- [ ] T037 Decisión pendiente (RF-034): etiquetas de documentos. Los documentos no tienen etiquetas en el manifiesto, así que no hay filtro por etiqueta; un perfil con `etiquetas` no selecciona nada. Falta decidir dónde se guardan y cómo se editan.

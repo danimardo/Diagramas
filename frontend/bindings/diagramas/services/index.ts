@@ -318,6 +318,8 @@ export type {
     RutaDTO,
     SeccionDTO,
     SeleccionLienzoDTO,
+    SeleccionPerfilDTO,
+    SeleccionPerfilResultadoDTO,
     SentenciaNoInterpretadaDTO,
     SesionDTO,
     SimulacionDTO,

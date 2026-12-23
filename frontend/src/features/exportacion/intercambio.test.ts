@@ -4,6 +4,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import Proveedor from "../../aislado/Proveedor.svelte";
+import { FalloDominio } from "../../shared/puertos";
 import { CATALOGOS } from "../../shared/i18n/index.svelte";
 import Revision from "../importacion/Revision.svelte";
 import Arnes from "./ArnesIntercambio.svelte";
@@ -154,6 +155,59 @@ describe("Publicar (UI-SCR-021)", () => {
     expect(screen.getByText(t["ix.publicar.excluido"])).toBeTruthy();
     expect((screen.getByLabelText("modelos/a.dbml") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText(t["ix.publicar.fuente"]) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  const elegirPerfil = async (nombre: string) => fireEvent.change(await screen.findByLabelText(t["ix.publicar.perfil"]), { target: { value: nombre } });
+  const casilla = (ruta: string) => screen.getByLabelText(ruta) as HTMLInputElement;
+
+  it("RF-034: guarda la selección manual como perfil y queda elegido", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Publicar, { puertos: d.puertos, proyecto });
+    await fireEvent.click(await screen.findByLabelText("modelos/a.dbml"));
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.guardar"] }));
+    await fireEvent.input(screen.getByLabelText(t["ix.perfil.nombre"]), { target: { value: "cliente" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.confirmarGuardar"] }));
+    await waitFor(() => expect(d.guardarPerfil).toHaveBeenCalled());
+    expect(d.guardarPerfil).toHaveBeenCalledWith("p1", { nombre: "cliente", manual: ["modelos/a.dbml"], excluidos: [], fuente: true, sql: false, formatos: ["pdf"], tema: "claro", pagina: "A4" });
+    await waitFor(() => expect((screen.getByLabelText(t["ix.publicar.perfil"]) as HTMLSelectElement).value).toBe("cliente"));
+    await waitFor(() => expect(casilla("modelos/a.dbml").checked).toBe(true));
+  });
+
+  it("RF-035: con filtros la selección es dinámica, la calcula Go y se guarda así", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Publicar, { puertos: d.puertos, proyecto });
+    await fireEvent.input(await screen.findByLabelText(t["ix.filtro.carpetas"]), { target: { value: "modelos, docs" } });
+    await waitFor(() => expect(casilla("modelos/b.dbml").checked).toBe(true));
+    expect(casilla("modelos/b.dbml").disabled).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.guardar"] }));
+    await fireEvent.input(screen.getByLabelText(t["ix.perfil.nombre"]), { target: { value: "cliente" } });
+    await fireEvent.input(screen.getByLabelText(t["ix.perfil.excluir"]), { target: { value: "modelos/b.dbml\n\n" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.confirmarGuardar"] }));
+    await waitFor(() => expect(d.guardarPerfil).toHaveBeenCalled());
+    const perfil = d.guardarPerfil.mock.calls[0]![1];
+    expect(perfil).toMatchObject({ manual: [], dinamica: { carpetas: ["modelos", "docs"], nombres: [], tipos: [], etiquetas: [] }, excluidos: ["modelos/b.dbml"] });
+    await waitFor(() => expect(casilla("modelos/b.dbml").checked).toBe(false));
+  });
+
+  it("borra el perfil elegido solo tras confirmarlo y muestra el fallo al guardar", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Publicar, { puertos: d.puertos, proyecto });
+    expect(screen.queryByRole("button", { name: t["ix.perfil.borrar"] })).toBeNull();
+    await elegirPerfil("publico");
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.borrar"] }));
+    expect(d.borrarPerfil).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.confirmarBorrar"] }));
+    await waitFor(() => expect(d.borrarPerfil).toHaveBeenCalledWith("p1", "publico"));
+    await waitFor(() => expect(screen.queryByRole("option", { name: "publico" })).toBeNull());
+    expect((screen.getByLabelText(t["ix.publicar.perfil"]) as HTMLSelectElement).value).toBe("");
+
+    d.guardarPerfil.mockRejectedValueOnce(new FalloDominio({ codigo: "EXP-PERFIL-NO-VALIDO" }));
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.guardar"] }));
+    await fireEvent.input(screen.getByLabelText(t["ix.perfil.nombre"]), { target: { value: "con espacio" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.confirmarGuardar"] }));
+    expect((await screen.findByRole("alert")).textContent).toContain(t["error.EXP-PERFIL-NO-VALIDO"]);
+    // El formulario sigue abierto para corregirlo.
+    expect(screen.getByLabelText(t["ix.perfil.nombre"])).toBeTruthy();
   });
 
   it("UI-TEST-055: avisa del texto ilegible y ofrece el mosaico; las páginas se ven antes de generar", async () => {

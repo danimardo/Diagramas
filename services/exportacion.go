@@ -285,6 +285,28 @@ func (x *BorrarPerfilDTO) UnmarshalJSON(d []byte) error {
 	return err
 }
 
+// SeleccionPerfilDTO pide qué documentos elige un perfil o un borrador sin
+// nombre (los filtros del diálogo).
+type SeleccionPerfilDTO struct {
+	ProyectoID string               `json:"proyectoId"`
+	Perfil     PerfilExportacionDTO `json:"perfil"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *SeleccionPerfilDTO) UnmarshalJSON(d []byte) error {
+	type alias SeleccionPerfilDTO
+	a, err := decodificar[alias](d, topeCambios)
+	*x = SeleccionPerfilDTO(a)
+	return err
+}
+
+// SeleccionPerfilResultadoDTO son identificadores de documentos: los elegidos,
+// con las exclusiones ya aplicadas, y los que el perfil excluye.
+type SeleccionPerfilResultadoDTO struct {
+	Documentos []string `json:"documentos"`
+	Excluidos  []string `json:"excluidos"`
+}
+
 // PlantillaDTO describe una plantilla incluida.
 type PlantillaDTO struct {
 	ID       string `json:"id"`
@@ -1144,6 +1166,37 @@ func (s *ExportacionService) BorrarPerfil(x BorrarPerfilDTO) error {
 	}
 	defer raiz.Close()
 	return profiles.NuevoAlmacen(raiz).Borrar(x.Nombre)
+}
+
+// Seleccion calcula, sin escribir nada, qué elige un perfil o un borrador
+// (RF-034 y RF-035). La regla es la misma que aplica la CLI.
+func (s *ExportacionService) Seleccion(x SeleccionPerfilDTO) (SeleccionPerfilResultadoDTO, error) {
+	res := SeleccionPerfilResultadoDTO{Documentos: []string{}, Excluidos: []string{}}
+	p, err := s.n.proyecto(x.ProyectoID)
+	if err != nil {
+		return res, err
+	}
+	pf := x.Perfil.perfil()
+	if pf.Nombre == "" {
+		pf.Nombre = "borrador"
+	}
+	if err = pf.Validar(); err != nil {
+		return res, err
+	}
+	porRuta := map[string]string{}
+	for _, d := range p.m.Documentos {
+		porRuta[d.Ruta] = d.ID
+	}
+	cs := candidatos(p)
+	for _, c := range pf.Seleccionar(cs) {
+		res.Documentos = append(res.Documentos, porRuta[c.Ruta])
+	}
+	for _, c := range cs {
+		if pf.Excluido(c.Ruta) {
+			res.Excluidos = append(res.Excluidos, porRuta[c.Ruta])
+		}
+	}
+	return res, nil
 }
 
 // Plantillas devuelve las plantillas incluidas.

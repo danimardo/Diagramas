@@ -71,3 +71,11 @@ export function Plantillas(): $CancellablePromise<$models.PlantillaDTO[] | null>
 export function Previsualizar(x: $models.PrevisualizarDTO): $CancellablePromise<$models.PaginaPrevisualizadaDTO> {
     return $Call.ByID(3849637999, x);
 }
+
+/**
+ * Seleccion calcula, sin escribir nada, qué elige un perfil o un borrador
+ * (RF-034 y RF-035). La regla es la misma que aplica la CLI.
+ */
+export function Seleccion(x: $models.SeleccionPerfilDTO): $CancellablePromise<$models.SeleccionPerfilResultadoDTO> {
+    return $Call.ByID(1714303139, x);
+}

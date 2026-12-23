@@ -2843,6 +2843,24 @@ export interface SeleccionLienzoDTO {
 }
 
 /**
+ * SeleccionPerfilDTO pide qué documentos elige un perfil o un borrador sin
+ * nombre (los filtros del diálogo).
+ */
+export interface SeleccionPerfilDTO {
+    "proyectoId": string;
+    "perfil": PerfilExportacionDTO;
+}
+
+/**
+ * SeleccionPerfilResultadoDTO son identificadores de documentos: los elegidos,
+ * con las exclusiones ya aplicadas, y los que el perfil excluye.
+ */
+export interface SeleccionPerfilResultadoDTO {
+    "documentos": string[] | null;
+    "excluidos": string[] | null;
+}
+
+/**
  * SentenciaNoInterpretadaDTO es una sentencia fuera de alcance.
  */
 export interface SentenciaNoInterpretadaDTO {

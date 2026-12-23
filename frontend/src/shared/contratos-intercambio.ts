@@ -61,9 +61,29 @@ export type PaginaPrevisualizadaDTO = z.infer<typeof paginaPrevisualizadaDTO>;
 export const plantillaDTO = z.object({ id: z.string(), nombre: z.string(), primario: z.string(), acento: z.string() });
 export type PlantillaDTO = z.infer<typeof plantillaDTO>;
 
-export const perfilDTO = z.object({
+/** Perfil de exportación del proyecto (RF-034). */
+export interface PerfilDTO {
+  nombre: string;
+  manual: string[];
+  dinamica?: { carpetas: string[]; nombres: string[]; tipos: string[]; etiquetas: string[] } | undefined;
+  excluidos: string[];
+  /** true o ausente: la fuente queda fuera (RF-035). */
+  fuente?: boolean | undefined;
+  sql?: boolean | undefined;
+  formatos: string[];
+  plantilla?: string | undefined;
+  tema?: string | undefined;
+  pagina?: string | undefined;
+  escala?: number | undefined;
+  umbralTexto?: number | undefined;
+}
+export const perfilDTO: z.ZodType<PerfilDTO> = z.object({
   nombre: z.string(),
   manual: lista(z.string()),
+  dinamica: z
+    .object({ carpetas: lista(z.string()), nombres: lista(z.string()), tipos: lista(z.string()), etiquetas: lista(z.string()) })
+    .nullish()
+    .transform((v) => v ?? undefined),
   excluidos: lista(z.string()),
   fuente: z.boolean().nullish().transform((v) => v ?? undefined),
   sql: z.boolean().optional(),
@@ -71,8 +91,11 @@ export const perfilDTO = z.object({
   plantilla: z.string().optional(),
   tema: z.string().optional(),
   pagina: z.string().optional(),
+  escala: z.number().nullish().transform((v) => v ?? undefined),
+  umbralTexto: z.number().nullish().transform((v) => v ?? undefined),
 });
-export type PerfilDTO = z.infer<typeof perfilDTO>;
+export const seleccionPerfilDTO = z.object({ documentos: lista(z.string()), excluidos: lista(z.string()) });
+export type SeleccionPerfilDTO = z.infer<typeof seleccionPerfilDTO>;
 
 export interface OpcionesExportacion {
   plantilla?: string;

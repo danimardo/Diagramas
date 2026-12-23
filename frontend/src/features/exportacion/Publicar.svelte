@@ -2,8 +2,9 @@
   // Publicación (UI-SCR-021, T2 y T3): selección de documentos con perfil,
   // plantilla, página y tema; plan con el número de páginas antes de generar
   // (RF-039), aviso de texto ilegible con alternativa (RF-040) y exclusiones
-  // del perfil visibles y no seleccionables (RF-087).
-  import { onMount } from "svelte";
+  // del perfil visibles y no seleccionables (RF-087). Los perfiles se guardan y
+  // borran aquí (RF-034); qué eligen los filtros y las exclusiones lo decide Go.
+  import { onMount, untrack } from "svelte";
   import { Alert, Button, Checkbox, Dialog, FormField, Input, Select } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
@@ -27,6 +28,21 @@
   let perfiles = $state<PerfilDTO[]>([]);
   let plantillas = $state<PlantillaDTO[]>([]);
   let perfil = $state("");
+  // Filtros de la selección dinámica: listas separadas por comas.
+  let carpetas = $state("");
+  let nombres = $state("");
+  let tipos = $state<string[]>([]);
+  let etiquetas = $state<string[]>([]);
+  let excluidos = $state<string[]>([]);
+  // Formulario «Guardar perfil…» y confirmación del borrado.
+  let guardando = $state(false);
+  let confirmarBorrado = $state(false);
+  let nombrePerfil = $state("");
+  let excluirTexto = $state("");
+  let excluirFuente = $state(true);
+  let excluirSql = $state(false);
+  let errorPerfil = $state<string | null>(null);
+  let consulta = 0;
   const seleccion = $state<Record<string, boolean>>({});
   const formatos = $state<Record<string, boolean>>({ pdf: true, html: false, md: false, svg: false, png: false });
   let consolidado = $state(true);
@@ -77,35 +93,125 @@
   const docs = $derived((proyecto?.documentos ?? []).filter((d) => !d.pendiente));
   const perfilActivo = $derived(perfiles.find((p) => p.nombre === perfil));
 
-  // Exclusiones del perfil: la ruta, una carpeta o un patrón con «*» (RF-087).
-  function excluido(ruta: string): boolean {
-    for (const e of perfilActivo?.excluidos ?? []) {
-      if (ruta === e || ruta.startsWith(`${e}/`)) return true;
-      if (e.includes("*") && new RegExp(`^${e.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`).test(ruta)) return true;
-    }
-    return false;
-  }
+  const partir = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+  const dinamica = $derived.by(() => {
+    const d = { carpetas: partir(carpetas), nombres: partir(nombres), tipos, etiquetas };
+    return d.carpetas.length + d.nombres.length + d.tipos.length + d.etiquetas.length > 0 ? d : undefined;
+  });
+  const tiposDisponibles = $derived([...new Set([...docs.map((d) => d.tipo), ...tipos])].sort());
+  const excluido = (id: string) => excluidos.includes(id);
 
-  // Elegir un perfil aplica sus ajustes; lo excluido deja de estar seleccionado.
+  // Elegir un perfil aplica sus ajustes y sus filtros.
   $effect(() => {
     const p = perfilActivo;
-    if (!p) return;
-    if (p.formatos.length) for (const f of Object.keys(formatos)) formatos[f] = p.formatos.includes(f);
-    if (p.plantilla) plantilla = p.plantilla;
-    if (p.tema) tema = p.tema;
-    if (p.pagina) tamano = p.pagina;
-    if (p.manual.length) for (const d of docs) seleccion[d.id] = p.manual.includes(d.ruta);
-    if (p.fuente !== false) incluirFuente = false;
-    for (const d of docs) if (excluido(d.ruta)) seleccion[d.id] = false;
+    untrack(() => {
+      confirmarBorrado = false;
+      carpetas = p?.dinamica?.carpetas.join(", ") ?? "";
+      nombres = p?.dinamica?.nombres.join(", ") ?? "";
+      tipos = [...(p?.dinamica?.tipos ?? [])];
+      etiquetas = [...(p?.dinamica?.etiquetas ?? [])];
+      if (!p) return;
+      if (p.formatos.length) for (const f of Object.keys(formatos)) formatos[f] = p.formatos.includes(f);
+      if (p.plantilla) plantilla = p.plantilla;
+      if (p.tema) tema = p.tema;
+      if (p.pagina) tamano = p.pagina;
+      if (p.fuente !== false) incluirFuente = false;
+    });
   });
 
-  const elegidos = $derived(docs.filter((d) => seleccion[d.id] && !excluido(d.ruta)).map((d) => d.id));
+  // Con perfil o filtros, los documentos elegidos y excluidos vienen de Go.
+  $effect(() => {
+    const p = perfilActivo;
+    const d = dinamica;
+    const todos = docs.map((x) => x.id);
+    const id = proyecto?.id;
+    untrack(() => {
+      const n = ++consulta;
+      errorPerfil = null;
+      if (!id || (!p && !d)) {
+        excluidos = [];
+        return;
+      }
+      void puertos.exportacion
+        .seleccion(id, { nombre: "", manual: p?.manual ?? [], excluidos: p?.excluidos ?? [], formatos: [], ...(d ? { dinamica: d } : {}) })
+        .then((r) => {
+          if (n !== consulta) return;
+          excluidos = r.excluidos;
+          for (const x of todos) seleccion[x] = r.documentos.includes(x);
+        })
+        .catch((e) => {
+          if (n !== consulta) return;
+          for (const x of todos) seleccion[x] = false;
+          errorPerfil = texto(e);
+        });
+    });
+  });
+
+  function abrirGuardar() {
+    const p = perfilActivo;
+    nombrePerfil = perfil;
+    excluirTexto = (p?.excluidos ?? []).join("\n");
+    excluirFuente = p ? p.fuente !== false : !incluirFuente;
+    excluirSql = p?.sql ?? false;
+    errorPerfil = null;
+    guardando = true;
+  }
+
+  // La selección manual conserva lo que el perfil ya listaba y aquí no se puede
+  // marcar (documentos ausentes o excluidos).
+  function manual(): string[] {
+    const marcables = docs.filter((d) => !excluido(d.id));
+    const conservadas = (perfilActivo?.manual ?? []).filter((r) => !marcables.some((d) => d.ruta === r));
+    return [...marcables.filter((d) => seleccion[d.id]).map((d) => d.ruta), ...conservadas];
+  }
+
+  async function guardarPerfil() {
+    if (!proyecto || !nombrePerfil.trim()) return;
+    const nombre = nombrePerfil.trim();
+    errorPerfil = null;
+    try {
+      await puertos.exportacion.guardarPerfil(proyecto.id, {
+        nombre,
+        manual: dinamica ? [] : manual(),
+        ...(dinamica ? { dinamica } : {}),
+        excluidos: excluirTexto.split("\n").map((x) => x.trim()).filter(Boolean),
+        fuente: excluirFuente,
+        sql: excluirSql,
+        formatos: formatosElegidos,
+        ...(plantilla ? { plantilla } : {}),
+        tema: temaEfectivo(tema),
+        pagina: tamano,
+        ...(perfilActivo?.escala !== undefined ? { escala: perfilActivo.escala } : {}),
+        ...(perfilActivo?.umbralTexto !== undefined ? { umbralTexto: perfilActivo.umbralTexto } : {}),
+      });
+      perfiles = await puertos.exportacion.perfiles(proyecto.id);
+      perfil = nombre;
+      guardando = false;
+    } catch (e) {
+      errorPerfil = texto(e);
+    }
+  }
+
+  async function borrarPerfil() {
+    if (!proyecto || !perfil) return;
+    errorPerfil = null;
+    try {
+      await puertos.exportacion.borrarPerfil(proyecto.id, perfil);
+      perfil = "";
+      perfiles = await puertos.exportacion.perfiles(proyecto.id);
+    } catch (e) {
+      errorPerfil = texto(e);
+    }
+    confirmarBorrado = false;
+  }
+
+  const elegidos = $derived(docs.filter((d) => seleccion[d.id] && !excluido(d.id)).map((d) => d.id));
   const formatosElegidos = $derived(Object.keys(formatos).filter((f) => formatos[f]));
   const fuenteExcluida = $derived(Boolean(perfilActivo && perfilActivo.fuente !== false));
   const sinSeleccion = $derived(elegidos.length === 0 || formatosElegidos.length === 0);
 
   $effect(() => {
-    void [perfil, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, titulo, plantilla, tamano, modo, tema, destino];
+    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, titulo, plantilla, tamano, modo, tema, destino];
     plan = null;
     progreso = null;
     previa = null;
@@ -197,12 +303,81 @@
               </Select>
             {/snippet}
           </FormField>
+          <div class="ordenes">
+            <Button variant="secondary" size="sm" onclick={abrirGuardar}>{t("ix.perfil.guardar")}</Button>
+            {#if perfilActivo}
+              <Button variant="ghost" size="sm" onclick={() => (confirmarBorrado = true)}>{t("ix.perfil.borrar")}</Button>
+            {/if}
+          </div>
+          {#if confirmarBorrado}
+            <Alert tone="warning">
+              {t("ix.perfil.preguntaBorrar", { nombre: perfil })}
+              <div class="ordenes">
+                <Button variant="secondary" size="sm" onclick={() => (confirmarBorrado = false)}>{t("comun.cancelar")}</Button>
+                <Button variant="primary" size="sm" onclick={() => void borrarPerfil()}>{t("ix.perfil.confirmarBorrar")}</Button>
+              </div>
+            </Alert>
+          {/if}
+          {#if guardando}
+            <fieldset class="perfil">
+              <legend>{t("ix.perfil.titulo")}</legend>
+              <FormField label={t("ix.perfil.nombre")} description={t("ix.perfil.nombre.ayuda")}>
+                {#snippet children(campo)}
+                  <Input
+                    id={campo.id}
+                    bind:value={nombrePerfil}
+                    autocomplete="off"
+                    spellcheck={false}
+                    onkeydown={(e: KeyboardEvent) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      void guardarPerfil();
+                    }}
+                  />
+                {/snippet}
+              </FormField>
+              <p class="tenue">{dinamica ? t("ix.perfil.dinamica") : t("ix.perfil.manual")}</p>
+              <label class="exclusiones">
+                <span>{t("ix.perfil.excluir")}</span>
+                <textarea rows="3" spellcheck="false" bind:value={excluirTexto}></textarea>
+              </label>
+              <Checkbox label={t("ix.perfil.excluirFuente")} bind:checked={excluirFuente} />
+              <Checkbox label={t("ix.perfil.excluirSql")} bind:checked={excluirSql} />
+              {#if perfiles.some((p) => p.nombre === nombrePerfil.trim())}
+                <p role="status">{t("ix.perfil.sustituye", { nombre: nombrePerfil.trim() })}</p>
+              {/if}
+              <div class="ordenes">
+                <Button variant="secondary" size="sm" onclick={() => (guardando = false)}>{t("comun.cancelar")}</Button>
+                <Button variant="primary" size="sm" disabled={!nombrePerfil.trim()} onclick={() => void guardarPerfil()}>{t("ix.perfil.confirmarGuardar")}</Button>
+              </div>
+            </fieldset>
+          {/if}
+          {#if errorPerfil}<p class="aviso" role="alert">{t("ix.perfil.fallo", { motivo: errorPerfil })}</p>{/if}
+          <fieldset class="perfil">
+            <legend>{t("ix.filtro.titulo")}</legend>
+            <FormField label={t("ix.filtro.carpetas")}>
+              {#snippet children(campo)}<Input id={campo.id} bind:value={carpetas} autocomplete="off" spellcheck={false} />{/snippet}
+            </FormField>
+            <FormField label={t("ix.filtro.nombres")}>
+              {#snippet children(campo)}<Input id={campo.id} bind:value={nombres} autocomplete="off" spellcheck={false} />{/snippet}
+            </FormField>
+            <div class="formatos" role="group" aria-label={t("ix.filtro.tipos")}>
+              {#each tiposDisponibles as tipo (tipo)}
+                <Checkbox
+                  label={tipo}
+                  checked={tipos.includes(tipo)}
+                  onchange={(e) => (tipos = e.currentTarget.checked ? [...tipos, tipo] : tipos.filter((x) => x !== tipo))}
+                />
+              {/each}
+            </div>
+            <p class="tenue">{t("ix.filtro.ayuda")}</p>
+          </fieldset>
           <h3 class="seccion">{t("ix.publicar.documentos")}</h3>
           <ul class="docs">
             {#each docs as d (d.id)}
               <li>
-                <Checkbox label={d.ruta} checked={Boolean(seleccion[d.id]) && !excluido(d.ruta)} disabled={excluido(d.ruta)} onchange={(e) => (seleccion[d.id] = e.currentTarget.checked)} />
-                {#if excluido(d.ruta)}<span class="excluido">{t("ix.publicar.excluido")}</span>{/if}
+                <Checkbox label={d.ruta} checked={Boolean(seleccion[d.id]) && !excluido(d.id)} disabled={excluido(d.id) || Boolean(dinamica)} onchange={(e) => (seleccion[d.id] = e.currentTarget.checked)} />
+                {#if excluido(d.id)}<span class="excluido">{t("ix.publicar.excluido")}</span>{/if}
               </li>
             {/each}
           </ul>
@@ -346,6 +521,30 @@
     margin-left: var(--space-2);
     color: var(--text-secondary);
     font-style: italic;
+  }
+  .ordenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
+  }
+  .perfil {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border-subtle);
+  }
+  .exclusiones {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .exclusiones textarea {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    padding: var(--space-2);
   }
   .formatos {
     display: flex;

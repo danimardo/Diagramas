@@ -11,6 +11,7 @@ Versión 1 · 011 · [Modelo de datos](../data-model.md). Los casos de uso los c
 | `Previsualizar(documentoId, opciones, pagina)` | — | imagen de la página | — |
 | `Dimensiones(documentoId, opciones)` | antes de elegir destino | ancho, alto, memoria estimada en MB y avisos (CA-041) | `EXP-OPCION-NO-VALIDA`, `EXP-COMBINACION-INVALIDA`, `EXP-TOPE-SUPERADO` |
 | `Perfiles()`, `GuardarPerfil(perfil)` y `BorrarPerfil(nombre)` | — | — | `EXP-PERFIL-NO-VALIDO` |
+| `Seleccion(proyectoId, perfil)` | proyecto y perfil o borrador sin nombre | documentos elegidos y excluidos (identificadores), sin escribir | `EXP-PERFIL-NO-VALIDO` |
 | `Plantillas()` | — | `PlantillaDTO[]` | — |
 
 **Opciones de imagen.** `ancho`, `alto`, `dpi` y `escalaImagen`: solo una; sin ninguna, 2x. `calidad` de 1 a 100 (JPEG). `fondo`: `transparente` o `#rrggbb`; vacío, el del tema y el formato. `EntradaPlanDTO` lleva `anchoPx` y `altoPx` en PNG, JPEG y WebP. El tema «actual» no llega a Go: la interfaz lo resuelve a `claro` u `oscuro`.

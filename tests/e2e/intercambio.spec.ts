@@ -156,6 +156,35 @@ test("UI-TEST-056: un documento excluido por el perfil aparece marcado y no se p
   await expect(pub.getByText("Elige al menos un documento para generar.")).toBeVisible();
 });
 
+test("RF-034, CA-034: guardar, reutilizar y borrar un perfil desde Publicación", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpPerfilNuevo");
+  const archivo = join(p.carpeta, "perfiles", "cliente.json");
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  await pub.getByLabel("Carpetas", { exact: true }).fill("modelos");
+  const casilla = pub.getByLabel("modelos/ventas.dbml");
+  await expect(casilla).toBeChecked();
+  await expect(casilla).toBeDisabled();
+  await pub.getByRole("button", { name: "Guardar perfil…" }).click();
+  await pub.getByLabel("Nombre del perfil").fill("cliente");
+  await pub.getByRole("button", { name: "Guardar el perfil" }).click();
+  await expect(pub.getByLabel("Perfil", { exact: true })).toHaveValue("cliente");
+  const guardado = readFileSync(archivo, "utf8");
+  expect(JSON.parse(guardado)).toMatchObject({ nombre: "cliente", seleccion: { dinamica: { carpetas: ["modelos"] } }, exclusiones: { fuente: true } });
+  expect(guardado).not.toContain(p.carpeta.replace(/\\/g, "/")); // sin rutas privadas
+  // Al volver a la selección manual y elegirlo de nuevo se obtiene lo mismo.
+  await pub.getByLabel("Perfil", { exact: true }).selectOption("");
+  await expect(pub.getByLabel("Carpetas", { exact: true })).toHaveValue("");
+  await pub.getByLabel("Perfil", { exact: true }).selectOption("cliente");
+  await expect(pub.getByLabel("Carpetas", { exact: true })).toHaveValue("modelos");
+  await expect(casilla).toBeChecked();
+  await pub.getByRole("button", { name: "Borrar perfil" }).click();
+  await pub.getByRole("button", { name: "Borrar el perfil" }).click();
+  await expect(pub.getByLabel("Perfil", { exact: true }).locator("option")).toHaveCount(1);
+  expect(existsSync(archivo)).toBe(false);
+});
+
 test("UI-TEST-057: un SQL ambiguo pregunta el dialecto, los errores salen en su línea y cancelar no crea nada", async ({ page }) => {
   await abrirProyecto(page, "ImpSql");
   const sql = join(datos(), "salidas", `amb-${Date.now()}.sql`);
