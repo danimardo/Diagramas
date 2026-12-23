@@ -995,7 +995,7 @@
     {:else if pestanaActiva === "migracion"}
       <!-- Se monta arriba y sigue viva al cambiar de pestaña. -->
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
-      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
+      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} onConvertir={(destino) => espacio.convertir(pestanaActiva.slice(12), destino)} />
     {:else if docActivo}
       {#snippet vistaCodigo()}
         {#key docActivo!.id}

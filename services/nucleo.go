@@ -51,6 +51,9 @@ const (
 	// CodigoProyectoDuplicado avisa de que el identificador ya está abierto
 	// desde otra ruta (RF-015a). Parámetros: ruta de la copia abierta y nombre.
 	CodigoProyectoDuplicado = "PRY-DUPLICADO"
+	// CodigoProyectoConCambios impide convertir un proyecto con documentos
+	// sin guardar: la conversión parte de los archivos (RF-096).
+	CodigoProyectoConCambios = "PRY-CON-CAMBIOS"
 )
 
 // modoApertura decide qué hacer si el proyecto ya está abierto desde otra ruta.

@@ -172,3 +172,11 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T046 Prueba primero (TST-002). RF-013 y RF-020: Ctrl+Mayús+S guarda todo; «Guardar como» sin atajo en el menú Archivo; el primer guardado de un documento sin ruta pide la ubicación. Pruebas en Go, Vitest y e2e.
 - [x] T047 Prueba primero (TST-002). RF-019: «Guardar proyecto», «Guardar ventana» y «Guardar todo» en el menú Archivo; el botón «Guardar proyecto» del explorador guarda solo su proyecto. Pruebas en Go, Vitest y e2e.
 - [ ] T048 RF-013 y RF-094: paleta de órdenes (Ctrl+Mayús+P) con todas las órdenes del menú, incluida «Guardar como». La paleta no existe todavía (el botón de la pantalla vacía está deshabilitado) y requiere diseño de la funcionalidad 001.
+
+## Huecos de interfaz frente a la especificación (23-12-2026)
+
+Numeración a partir de T064 para no chocar con otras ramas; no se renumera ninguna tarea anterior.
+
+- [x] T064 Prueba primero (TST-002). RF-096 y CA-096: convertir carpeta ↔ paquete desde Propiedades (UI-SCR-014), con los documentos abiertos reabiertos en la forma nueva y rechazo con cambios sin guardar.
+- [x] T065 Prueba primero (TST-002). RF-082 y RF-083 (CA-082, CA-083): crear copias cifradas y con archivos vinculados desde Propiedades, con confirmación de contraseña, indicador de fortaleza, aviso de pérdida de clave y aviso de dependencias externas.
+- [x] T066 Prueba primero (TST-002). RF-083: verificar y restaurar una copia cifrada desde Propiedades pidiendo la contraseña.

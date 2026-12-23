@@ -527,3 +527,24 @@ describe("sesión: vista del lienzo, inicio y borradores", () => {
     expect(p.documentos.cerrar).not.toHaveBeenCalled();
   });
 });
+
+describe("convertir (RF-096)", () => {
+  it("vacía las vistas, convierte y reabre las pestañas del proyecto", async () => {
+    const orden: string[] = [];
+    const { p } = puertos();
+    p.proyectos.convertir = vi.fn(async () => {
+      orden.push("convertir");
+      return { ...proyecto, paquete: true };
+    });
+    const espacio = crearEspacio(p);
+    await espacio.abrirCarpeta("C:\\ventas");
+    await espacio.abrirDocumento({ proyectoId: proyecto.id, documentoId: "d1" });
+    espacio.registrarVaciado("d1", async () => void orden.push("vaciar"));
+    vi.mocked(p.documentos.abrir).mockClear();
+    await espacio.convertir(proyecto.id, "C:\\ventas.diagramas");
+    expect(orden).toEqual(["vaciar", "convertir"]);
+    expect(p.documentos.abrir).toHaveBeenCalledWith({ proyectoId: proyecto.id, documentoId: "d1" });
+    expect(espacio.proyecto(proyecto.id)?.paquete).toBe(true);
+    expect(espacio.documentos.map((d) => d.id)).toEqual(["d1"]);
+  });
+});
