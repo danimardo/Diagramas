@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "indicador": "busqueda",
+  "escenarioId": "bpmn",
+  "equipo": {
+    "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+    "nucleos": 8,
+    "memoria": 51458207744,
+    "disco": "SSD",
+    "sistema": "Microsoft Windows 11 Pro",
+    "versionWindows": "10.0.26300 (26300)",
+    "webview2": "155.0.4283.45"
+  },
+  "versionProducto": "1f2f98c",
+  "unidad": "ms",
+  "ejecuciones": [
+    238.70409999997355,
+    125.4440000000177,
+    112.95459999993909,
+    224.70760000008158,
+    117.63569999998435,
+    233.35290000005625,
+    224.04290000000037,
+    230.59340000001248,
+    129.52270000008866,
+    175.83299999998417,
+    134.59979999996722,
+    242.55909999995492,
+    165.55469999997877,
+    242.59860000002664,
+    127.4820999999065,
+    125.66950000007637,
+    124.71219999995083
+  ],
+  "fallos": [
+    "ejecución 2: locator.waitFor: Timeout 30000ms exceeded.",
+    "ejecución 3: locator.waitFor: Timeout 30000ms exceeded.",
+    "ejecución 17: locator.waitFor: Timeout 30000ms exceeded."
+  ],
+  "percentil": 95,
+  "valor": 242.59860000002664,
+  "objetivo": 1000,
+  "cumple": null,
+  "fecha": "2026-12-22T23:55:37.523Z"
+}
