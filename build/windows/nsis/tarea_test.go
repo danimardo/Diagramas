@@ -16,7 +16,7 @@ func ensayoInstalador(t *testing.T, variables ...string) string {
 	}
 	ctx, cancelar := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancelar()
-	cmd := exec.CommandContext(ctx, "wails3", append([]string{"task", "-dry", "instalador", "NODE=node.exe"}, variables...)...)
+	cmd := exec.CommandContext(ctx, "wails3", append([]string{"task", "-dry", "-f", "instalador", "NODE=node.exe"}, variables...)...)
 	cmd.Dir = "../../.."
 	salida, err := cmd.CombinedOutput()
 	if err != nil {
