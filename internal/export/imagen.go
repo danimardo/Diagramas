@@ -3,8 +3,10 @@ package export
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"diagramas/internal/diagrams"
+	"diagramas/internal/exporting/svg"
 	"diagramas/internal/validation"
 )
 
@@ -36,17 +38,51 @@ type Dimensiones struct {
 	Avisos      []Aviso
 }
 
-// DimensionesImagen calcula el tamaño en píxeles conservando las
-// proporciones, estima la memoria y avisa o rechaza antes de dibujar.
-func DimensionesImagen(l diagrams.Rect, op OpcionesImagen) (Dimensiones, error) {
+// Validar comprueba lo que la persona indicó: valores positivos y una sola
+// forma de fijar el tamaño. Cero es «sin indicar».
+func (op OpcionesImagen) Validar() error {
 	indicadas := 0
-	for _, v := range []bool{op.Escala != 0, op.Ancho != 0, op.Alto != 0, op.DPI != 0} {
-		if v {
+	for _, v := range []float64{op.Escala, float64(op.Ancho), float64(op.Alto), op.DPI} {
+		if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+			return opcionNoValida("escala")
+		}
+		if v != 0 {
 			indicadas++
 		}
 	}
 	if indicadas > 1 {
-		return Dimensiones{}, combinacion("escala,ancho,alto,dpi")
+		return combinacion("escala,ancho,alto,dpi")
+	}
+	return nil
+}
+
+// ValidarCalidad admite de 1 a 100 (JPEG, RF-041).
+func ValidarCalidad(q int) error {
+	if q < 1 || q > 100 {
+		return validation.Nuevo(CodigoOpcionNoValida, map[string]string{"campo": "quality"})
+	}
+	return nil
+}
+
+// FondoPorNombre resuelve --background y el fondo del diálogo: transparente o
+// #rrggbb.
+func FondoPorNombre(v string) (*svg.Color, error) {
+	switch strings.ToLower(v) {
+	case "transparent", "transparente", "none":
+		return &svg.Color{}, nil
+	}
+	c, ok := ColorHex(v)
+	if !ok {
+		return nil, validation.Nuevo(CodigoOpcionNoValida, map[string]string{"campo": "background"})
+	}
+	return &c, nil
+}
+
+// DimensionesImagen calcula el tamaño en píxeles conservando las
+// proporciones, estima la memoria y avisa o rechaza antes de dibujar.
+func DimensionesImagen(l diagrams.Rect, op OpcionesImagen) (Dimensiones, error) {
+	if err := op.Validar(); err != nil {
+		return Dimensiones{}, err
 	}
 	an, al := max(l.Ancho, 1), max(l.Alto, 1)
 	s := EscalaImagenInicial
@@ -60,7 +96,7 @@ func DimensionesImagen(l diagrams.Rect, op OpcionesImagen) (Dimensiones, error) 
 	case op.DPI != 0:
 		s = op.DPI / 96
 	}
-	if !(s > 0) || math.IsInf(s, 0) || op.Ancho < 0 || op.Alto < 0 {
+	if !(s > 0) || math.IsInf(s, 0) {
 		return Dimensiones{}, opcionNoValida("escala")
 	}
 	d := Dimensiones{Ancho: int(math.Round(an * s)), Alto: int(math.Round(al * s)), Escala: s}

@@ -1134,6 +1134,7 @@
     puertos={puertosIntercambio}
     documento={docActivo}
     {motivoSinGrafico}
+    dibujoParcial={Boolean(vistaEscena?.escena && !vistaEscena.obsoleta)}
     onPublicar={() => {
       pedirExportar = false;
       pedirPublicar = true;

@@ -77,6 +77,35 @@ test("UI-TEST-054: con el gráfico roto los formatos gráficos se deshabilitan c
   expect(existsSync(join(salida, "ExpRoto.pdf"))).toBe(true);
 });
 
+test("011 T032 y T033: ancho y dimensiones en PNG, y «de todos modos» exporta un PDF incompleto confirmado", async ({ page }) => {
+  await abrirProyecto(page, "ExpOpc");
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  const d = page.getByRole("dialog", { name: "Exportar" });
+  await expect(d.getByText(/^Dimensiones: \d+ × \d+ píxeles$/)).toBeVisible({ timeout: 40_000 });
+  await d.getByLabel("Anchura (px)").fill("300");
+  await expect(d.getByLabel("Escala de la imagen")).toBeDisabled();
+  await expect(d.getByText(/^Dimensiones: 300 × \d+ píxeles$/)).toBeVisible({ timeout: 40_000 });
+  await d.getByLabel("Carpeta de destino").fill(salida);
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
+  expect(readFileSync(join(salida, "modelos", "ventas.png")).readUInt32BE(16)).toBe(300);
+  await page.keyboard.press("Escape");
+  await cerrarTodo(page);
+
+  await abrirProyecto(page, "ExpRotoPdf", "Table {\n");
+  const salidaRoto = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  await d.getByRole("button", { name: "Exportar de todos modos (incompleto)" }).click({ timeout: 15_000 });
+  await d.getByRole("button", { name: "Confirmar exportación incompleta" }).click();
+  await expect(d.getByRole("radio", { name: "PDF" })).toBeChecked();
+  await expect(d.getByRole("radio", { name: "PNG" })).toBeDisabled();
+  await d.getByLabel("Carpeta de destino").fill(salidaRoto);
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  await expect(d.getByText(/^Exportado incompleto en /)).toBeVisible({ timeout: 60_000 });
+  expect(readFileSync(join(salidaRoto, "modelos", "ventas.pdf")).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+});
+
 test("UI-TEST-055: un diagrama grande en A4 con ajuste avisa del texto, ofrece mosaico y muestra las páginas antes de generar", async ({ page }) => {
   await abrirProyecto(page, "ExpGrande", grande);
   const salida = carpetaSalida();

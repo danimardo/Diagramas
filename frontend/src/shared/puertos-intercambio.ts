@@ -3,6 +3,7 @@
 import type { DocumentoDTO } from "./contratos-espacio";
 import type {
   Confirmaciones,
+  DimensionesImagenDTO,
   PaginaPrevisualizadaDTO,
   PerfilDTO,
   PlanExportacionDTO,
@@ -18,6 +19,8 @@ export interface PuertosIntercambio {
     planificar(s: SolicitudExportacion): Promise<PlanExportacionDTO>;
     exportar(planId: string, c: Confirmaciones): Promise<{ tareaId: string }>;
     previsualizar(proyectoId: string, documentoId: string, pagina: number, ancho: number, o: OpcionesExportacion): Promise<PaginaPrevisualizadaDTO>;
+    /** Píxeles y memoria de la imagen, sin escribir nada (CA-041). */
+    dimensiones(proyectoId: string, documentoId: string, o: OpcionesExportacion): Promise<DimensionesImagenDTO>;
     perfiles(proyectoId: string): Promise<PerfilDTO[]>;
     plantillas(): Promise<PlantillaDTO[]>;
     alProgreso(cb: (p: ProgresoExportacionDTO) => void): () => void;

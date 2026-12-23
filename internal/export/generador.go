@@ -46,6 +46,8 @@ type Contenido struct {
 	// Fuente del documento: solo se escribe con IncluirFuente (RF-035).
 	Fuente string
 	Codigo string
+	// ConErrores: hay gráfico, pero con este error y posibles omisiones.
+	ConErrores string
 }
 
 // Proveedor entrega el contenido de un documento. Lo implementan el
@@ -76,6 +78,9 @@ type Opciones struct {
 	// Auxiliar escribe un archivo junto al destino (la carpeta de imágenes
 	// del Markdown); la ruta es relativa a la raíz de la exportación.
 	Auxiliar func(ruta string, datos []byte) error
+	// Parcial: la persona confirmó que un PDF sin gráfico se escriba con su
+	// sección de error (RF-053, RF-033).
+	Parcial bool
 }
 
 // Generador implementa exporting.Generar sobre un Proveedor.
@@ -119,6 +124,8 @@ type item struct {
 	svg    string
 	fuente string
 	avisos []string
+	// parcial: hay gráfico, pero el motor diagnosticó errores (RF-053).
+	parcial bool
 }
 
 func (g *Generador) preparar(ctx context.Context, d Documento) (item, error) {
@@ -155,6 +162,7 @@ func (g *Generador) preparar(ctx context.Context, d Documento) (item, error) {
 		return it, nil
 	}
 	it.svg = c.SVG
+	it.parcial = c.ConErrores != ""
 	if c.Escena != nil {
 		it.escena = *c.Escena
 	} else {
@@ -174,6 +182,23 @@ func codigoError(err error) string {
 // FijarAuxiliar sustituye el escritor de archivos auxiliares (la carpeta de
 // imágenes del Markdown), que solo se conoce al ejecutar.
 func (g *Generador) FijarAuxiliar(f func(ruta string, datos []byte) error) { g.op.Auxiliar = f }
+
+// FijarParcial registra la confirmación, que llega al ejecutar.
+func (g *Generador) FijarParcial(v bool) { g.op.Parcial = v }
+
+// DimensionesDe calcula el tamaño en píxeles de la imagen de un documento,
+// con su margen, sin dibujarla (CA-041). Sin gráfico devuelve su código.
+func (g *Generador) DimensionesDe(ctx context.Context, d Documento) (Dimensiones, error) {
+	it, err := g.preparar(ctx, d)
+	if err != nil {
+		return Dimensiones{}, err
+	}
+	if !it.ok {
+		return Dimensiones{}, validation.Nuevo(it.codigo, nil)
+	}
+	l := g.laminaImagen(it)
+	return DimensionesImagen(diagrams.Rect{Ancho: l.Ancho, Alto: l.Alto}, g.op.Imagen)
+}
 
 // Generar escribe la salida de una entrada.
 func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Writer) (exporting.Informe, error) {
@@ -196,9 +221,19 @@ func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Write
 		return exporting.Informe{}, err
 	}
 	if !it.ok {
+		if e.Formato == "pdf" && g.op.Parcial {
+			return g.consolidado(ctx, e, Consolidado{Titulo: d.Nombre, Descripcion: d.Descripcion, Autor: autorPlantilla(g.op.Plantilla), Documentos: []Documento{d}}, w)
+		}
 		return exporting.Informe{}, validation.Nuevo(it.codigo, nil)
 	}
 	inf := exporting.Informe{}
+	if it.parcial {
+		inf.Incompleto, inf.Omisiones = true, []string{d.ID}
+	}
+	sumar := func(o exporting.Informe, err error) (exporting.Informe, error) {
+		o.Incompleto, o.Omisiones = inf.Incompleto, inf.Omisiones
+		return o, err
+	}
 	switch e.Formato {
 	case "svg":
 		if it.svg != "" {
@@ -209,9 +244,9 @@ func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Write
 		inf.Avisos = codigosAvisos(av)
 		return inf, err
 	case "png", "jpeg", "webp":
-		return g.imagen(it, e.Formato, w)
+		return sumar(g.imagen(it, e.Formato, w))
 	}
-	return g.pdfIndividual(it, w)
+	return sumar(g.pdfIndividual(it, w))
 }
 
 func autorPlantilla(p *Plantilla) string {

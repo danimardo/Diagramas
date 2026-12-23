@@ -152,3 +152,12 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
   **Estado (21-12-2026):** hecho con Node, no con QuickJS (decisión D-003-2 vigente): un `ALTER` o un `CREATE INDEX` aislados no producen nada en @dbml/core, así que se validan junto a los `CREATE TABLE` aceptados.
 - [x] T031 Con T019: Go filtra las relaciones lógicas antes de generar DBML; prueba con el modelo de 006 (R2-40).
   **Estado (20-12-2026):** el filtro está en `ddl.DesdeModelo`, por el que pasa cualquier emisor (también el futuro de @dbml/core, que recibirá el DBML generado desde el esquema ya filtrado).
+
+## Huecos del diálogo Exportar (23-12-2026)
+
+Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escritorio.
+
+- [x] T032 Diálogo Exportar de escritorio con anchura, altura, DPI, calidad JPEG, fondo, dimensiones previas y aviso de memoria (RF-041, CA-041); validación en Go compartida con la CLI. Prueba primero (TST-002).
+- [x] T033 «Exportar de todos modos (incompleto)» con confirmación en el diálogo: gráfico parcial en los formatos gráficos salvo Draw.io, y PDF con sección de error sin gráfico (RF-053, RF-033). Prueba primero (TST-002).
+- [x] T034 Tema «actual» en Exportar y Publicación, resuelto a claro u oscuro antes de llegar a Go (RF-042). Prueba primero (TST-002).
+- [ ] T035 Decisión pendiente (RF-053): qué contiene un PNG, JPEG, WebP, SVG o Draw.io «incompleto» de un documento sin ningún gráfico vigente, y si el archivo de un gráfico parcial lleva una marca visible. Hoy esos formatos quedan deshabilitados sin gráfico y la marca está solo en el resultado.

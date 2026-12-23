@@ -130,19 +130,14 @@ func ajustes(s Solicitud) (export.Opciones, error) {
 			c.f(x)
 		}
 	}
-	if op.Calidad > 100 {
-		return op, validation.Nuevo(export.CodigoOpcionNoValida, map[string]string{"campo": "quality"})
+	if op.Calidad != 0 {
+		if err = export.ValidarCalidad(op.Calidad); err != nil {
+			return op, err
+		}
 	}
 	if v := p["background"]; v != "" {
-		switch strings.ToLower(v) {
-		case "transparent", "transparente", "none":
-			op.Fondo = &svg.Color{}
-		default:
-			c, ok := export.ColorHex(v)
-			if !ok {
-				return op, validation.Nuevo(export.CodigoOpcionNoValida, map[string]string{"campo": "background"})
-			}
-			op.Fondo = &c
+		if op.Fondo, err = export.FondoPorNombre(v); err != nil {
+			return op, err
 		}
 	}
 	if id := p["template"]; id != "" {

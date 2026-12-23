@@ -42,7 +42,7 @@ describe("Exportar (UI-SCR-006)", () => {
 
   it("un destino existente exige confirmar antes de sustituirlo", async () => {
     const d = crearDoblesIntercambio();
-    d.planificar.mockResolvedValue(plan({ entradas: [{ documento: "d1", nombre: "ventas", formato: "png", destino: "ventas.png", paginas: 0, existe: true }] }));
+    d.planificar.mockResolvedValue(plan({ entradas: [{ documento: "d1", nombre: "ventas", formato: "png", destino: "ventas.png", paginas: 0, existe: true, anchoPx: 0, altoPx: 0 }] }));
     montar(Exportar, { puertos: d.puertos, documento });
     await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
     await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
@@ -52,6 +52,85 @@ describe("Exportar (UI-SCR-006)", () => {
     await fireEvent.click(screen.getByLabelText(t["ix.exportar.sobrescribir"]));
     await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
     await waitFor(() => expect(d.exportar).toHaveBeenCalledWith("plan-1", { sobrescribir: true }));
+  });
+});
+
+// 011 T032 y T033: opciones de imagen, dimensiones, tema «actual» y
+// exportación incompleta con confirmación (RF-041, RF-042, RF-053).
+describe("Exportar · opciones de imagen e incompleto", () => {
+  const destino = () => fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+  const exportarYa = () => fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
+  const campo = (c: keyof typeof t) => screen.getByLabelText(t[c]) as HTMLInputElement;
+
+  it("un ancho sustituye a la escala y deshabilita alto y DPI; el fondo se envía", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Exportar, { puertos: d.puertos, documento });
+    await fireEvent.input(campo("ix.exportar.ancho"), { target: { value: "300" } });
+    for (const c of ["ix.exportar.escala", "ix.exportar.alto", "ix.exportar.dpi"] as const) expect(campo(c).disabled, c).toBe(true);
+    await fireEvent.change(campo("ix.exportar.fondo"), { target: { value: "#ffffff" } });
+    await destino();
+    await exportarYa();
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledWith(expect.objectContaining({ opciones: { tema: "claro", ancho: 300, fondo: "#ffffff" } })));
+  });
+
+  it("JPEG ofrece calidad y no fondo transparente", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Exportar, { puertos: d.puertos, documento });
+    await fireEvent.click(screen.getByRole("radio", { name: "JPEG" }));
+    expect([...(campo("ix.exportar.fondo") as unknown as HTMLSelectElement).options].map((o) => o.value)).not.toContain("transparente");
+    await fireEvent.input(campo("ix.exportar.calidad"), { target: { value: "80" } });
+    await destino();
+    await exportarYa();
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledWith(expect.objectContaining({ opciones: { tema: "claro", escalaImagen: 2, calidad: 80 } })));
+  });
+
+  it("muestra las dimensiones y el aviso de memoria antes de exportar", async () => {
+    const d = crearDoblesIntercambio();
+    d.dimensiones.mockResolvedValue({ ancho: 12000, alto: 9000, memoriaMb: 906, avisos: [{ codigo: "EXP-MEMORIA", parametros: { mb: "906" } }] });
+    montar(Exportar, { puertos: d.puertos, documento });
+    expect(await screen.findByText(t["ix.exportar.dimensiones"].replace("{ancho}", "12000").replace("{alto}", "9000"))).toBeTruthy();
+    expect(screen.getByText(t["ix.aviso.memoria"].replace("{mb}", "906"))).toBeTruthy();
+    expect(d.dimensiones).toHaveBeenCalledWith("p1", "d1", { tema: "claro", escalaImagen: 2 });
+    expect(d.exportar).not.toHaveBeenCalled();
+  });
+
+  it("el tema «actual» se resuelve al del editor", async () => {
+    document.documentElement.dataset.theme = "dark";
+    try {
+      const d = crearDoblesIntercambio();
+      montar(Exportar, { puertos: d.puertos, documento });
+      await fireEvent.change(campo("ix.exportar.tema"), { target: { value: "actual" } });
+      await destino();
+      await exportarYa();
+      await waitFor(() => expect(d.planificar).toHaveBeenCalledWith(expect.objectContaining({ opciones: { tema: "oscuro", escalaImagen: 2 } })));
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
+  it("sin gráfico: «de todos modos» pide confirmación, solo habilita PDF y marca el resultado", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Exportar, { puertos: d.puertos, documento, motivoSinGrafico: "DBML-SINTAXIS" });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.deTodosModos"] }));
+    expect((screen.getByRole("radio", { name: "PDF" }) as HTMLInputElement).disabled).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.confirmarIncompleto"] }));
+    expect((screen.getByRole("radio", { name: "PDF" }) as HTMLInputElement).checked).toBe(true);
+    for (const f of ["PNG", "SVG", "Draw.io"]) expect((screen.getByRole("radio", { name: f }) as HTMLInputElement).disabled, f).toBe(true);
+    await destino();
+    await exportarYa();
+    await waitFor(() => expect(d.exportar).toHaveBeenCalledWith("plan-1", { sobrescribir: false, permitirParcial: true }));
+    expect(d.planificar).toHaveBeenCalledWith(expect.objectContaining({ formatos: ["pdf"], incompleto: true }));
+    d.emitir({ tareaId: "t1", hechas: 1, total: 1, terminada: true, resultados: [{ documento: "d1", formato: "pdf", destino: "ventas.pdf", estado: "incompleto", omisiones: ["d1"], avisos: [] }] });
+    expect(await screen.findByText(t["ix.exportar.exitoIncompleto"].replace("{destino}", "ventas.pdf"))).toBeTruthy();
+  });
+
+  it("con gráfico parcial, la confirmación habilita también las imágenes", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Exportar, { puertos: d.puertos, documento, motivoSinGrafico: "BPMN-RAMA-SIN-DESTINO", dibujoParcial: true });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.deTodosModos"] }));
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.confirmarIncompleto"] }));
+    expect((screen.getByRole("radio", { name: "PNG" }) as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByRole("radio", { name: "Draw.io" }) as HTMLInputElement).disabled).toBe(true);
   });
 });
 
@@ -81,7 +160,7 @@ describe("Publicar (UI-SCR-021)", () => {
     const d = crearDoblesIntercambio();
     d.planificar.mockResolvedValue(
       plan({
-        entradas: [{ documento: "consolidado", nombre: "Ventas", formato: "pdf", destino: "ventas.pdf", paginas: 4, existe: false }],
+        entradas: [{ documento: "consolidado", nombre: "Ventas", formato: "pdf", destino: "ventas.pdf", paginas: 4, existe: false, anchoPx: 0, altoPx: 0 }],
         avisos: [{ codigo: "EXP-TEXTO-ILEGIBLE", parametros: { pt: "4.2", umbral: "10" } }],
       }),
     );
@@ -100,7 +179,7 @@ describe("Publicar (UI-SCR-021)", () => {
 
   it("un gráfico fallido exige confirmar el resultado incompleto antes de generar", async () => {
     const d = crearDoblesIntercambio();
-    d.planificar.mockResolvedValue(plan({ entradas: [{ documento: "consolidado", nombre: "V", formato: "pdf", destino: "v.pdf", paginas: 3, existe: false }], incompletos: ["a"] }));
+    d.planificar.mockResolvedValue(plan({ entradas: [{ documento: "consolidado", nombre: "V", formato: "pdf", destino: "v.pdf", paginas: 3, existe: false, anchoPx: 0, altoPx: 0 }], incompletos: ["a"] }));
     montar(Publicar, { puertos: d.puertos, proyecto });
     await fireEvent.click(await screen.findByLabelText("modelos/a.dbml"));
     await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });

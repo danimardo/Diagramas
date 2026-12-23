@@ -8,6 +8,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import { razon } from "../exportacion/razon";
+  import { TEMAS, temaEfectivo } from "./tema";
   import type { PerfilDTO, PlanExportacionDTO, PlantillaDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
   import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
@@ -115,7 +116,8 @@
   function texto(e: unknown): string {
     return razon(i18n, e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO");
   }
-  const opciones = $derived({ tema, ...(plantilla ? { plantilla } : {}), pagina: tamano, ...(modo ? { modo } : {}) });
+  // Función y no derivado: el tema «actual» se lee al pedir, no al elegirlo.
+  const opciones = () => ({ tema: temaEfectivo(tema), ...(plantilla ? { plantilla } : {}), pagina: tamano, ...(modo ? { modo } : {}) });
 
   async function examinar() {
     const r = await dialogos.elegirCarpeta();
@@ -135,7 +137,7 @@
         ...(titulo.trim() ? { titulo: titulo.trim() } : {}),
         destino: destino.trim(),
         incluirFuente: incluirFuente && !fuenteExcluida,
-        opciones,
+        opciones: opciones(),
       });
     } catch (e) {
       error = texto(e);
@@ -159,7 +161,7 @@
     if (!proyecto || elegidos.length === 0) return;
     error = null;
     try {
-      previa = await puertos.exportacion.previsualizar(proyecto.id, elegidos[0]!, p, 480, opciones);
+      previa = await puertos.exportacion.previsualizar(proyecto.id, elegidos[0]!, p, 480, opciones());
       pagina = p;
     } catch (e) {
       error = texto(e);
@@ -248,7 +250,7 @@
           <FormField label={t("ix.exportar.tema")}>
             {#snippet children(campo)}
               <Select id={campo.id} bind:value={tema}>
-                {#each ["claro", "oscuro", "monocromatico"] as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
+                {#each TEMAS as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
               </Select>
             {/snippet}
           </FormField>
