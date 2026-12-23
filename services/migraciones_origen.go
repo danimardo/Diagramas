@@ -33,19 +33,33 @@ func OrigenesMigraciones(d *Dependencias) func(ctx context.Context, proyectoID s
 			}
 			m, _ := motorDe(f.Motor)
 			return OrigenLeido{Instantanea: reverse.Instantanea(f.Objetos), Cobertura: diff.Cobertura{NoLeidas: f.NoLeidas}, Motor: m,
-				Etiqueta: "conexión", Instante: di.ahora().UTC()}, nil
+				Etiqueta: "conexión", Instante: di.ahora().UTC(), Fuente: &f}, nil
+		case "importacion":
+			di, err := ingenieriaDe(d)
+			if err != nil {
+				return OrigenLeido{}, err
+			}
+			reg, ok := di.registroDe(o.DocumentoID)
+			if !ok || reg.ProyectoID != proyectoID {
+				return OrigenLeido{}, validation.Nuevo(CodigoCmpSinImportacion, nil)
+			}
+			imp := reg.Importacion
+			m, _ := motorDe(imp.Motor)
+			return OrigenLeido{Instantanea: reverse.Instantanea(imp.Objetos), Cobertura: diff.Cobertura{NoLeidas: imp.NoLeidas}, Motor: m,
+				Etiqueta: "importación", Instante: imp.Instante.UTC(), ConexionID: reg.ConexionID, Importacion: &imp}, nil
 		case "documento", "vista":
 			inst, err := instantaneaDocumento(ctx, d, proyectoID, o)
 			if err != nil {
 				return OrigenLeido{}, err
 			}
+			var tablas []string
 			if o.Tipo == "vista" {
-				inst, err = filtrarVista(d, proyectoID, o, inst)
+				inst, tablas, err = filtrarVista(d, proyectoID, o, inst)
 				if err != nil {
 					return OrigenLeido{}, err
 				}
 			}
-			return OrigenLeido{Instantanea: inst, Motor: motor, Etiqueta: o.DocumentoID}, nil
+			return OrigenLeido{Instantanea: inst, Motor: motor, Etiqueta: o.DocumentoID, TablasVista: tablas}, nil
 		}
 		return OrigenLeido{}, validation.Nuevo(CodigoCmpOrigenNoAdmitido, map[string]string{"tipo": o.Tipo})
 	}
@@ -110,21 +124,24 @@ func textoComparable(ctx context.Context, n *Nucleo, proyectoID string, o Origen
 
 // filtrarVista deja solo las tablas de una vista guardada y lo que cuelga de
 // ellas; las relaciones se conservan si ambos extremos están en la vista.
-func filtrarVista(d *Dependencias, proyectoID string, o OrigenDTO, inst diff.Instantanea) (diff.Instantanea, error) {
+func filtrarVista(d *Dependencias, proyectoID string, o OrigenDTO, inst diff.Instantanea) (diff.Instantanea, []string, error) {
 	p, err := nucleo(d).proyecto(proyectoID)
 	if err != nil {
-		return diff.Instantanea{}, err
+		return diff.Instantanea{}, nil, err
 	}
 	if !reIDArchivo.MatchString(o.VistaID) {
-		return diff.Instantanea{}, validation.Nuevo(CodigoCmpNoEncontrada, map[string]string{"campo": "vista"})
+		return diff.Instantanea{}, nil, validation.Nuevo(CodigoCmpNoEncontrada, map[string]string{"campo": "vista"})
 	}
 	datos, err := os.ReadFile(filepath.Join(p.raiz, "vistas", o.VistaID+".json"))
 	if err != nil {
-		return diff.Instantanea{}, validation.Nuevo(CodigoCmpNoEncontrada, map[string]string{"campo": "vista"})
+		return diff.Instantanea{}, nil, validation.Nuevo(CodigoCmpNoEncontrada, map[string]string{"campo": "vista"})
 	}
 	v, err := models.LeerVista(datos)
 	if err != nil {
-		return diff.Instantanea{}, err
+		return diff.Instantanea{}, nil, err
+	}
+	if v.Documento != o.DocumentoID {
+		return diff.Instantanea{}, nil, validation.Nuevo(CodigoCmpNoEncontrada, map[string]string{"campo": "vista"})
 	}
 	var r diff.Instantanea
 	for _, e := range inst.Elementos {
@@ -136,5 +153,5 @@ func filtrarVista(d *Dependencias, proyectoID string, o OrigenDTO, inst diff.Ins
 			r.Elementos = append(r.Elementos, e)
 		}
 	}
-	return r, nil
+	return r, v.Tablas, nil
 }

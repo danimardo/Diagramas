@@ -109,3 +109,7 @@ T003 y T005 a la vez; T013, T014 y T015 a la vez.
 
 1. **Primero.** Regla y modo de rendimiento (T005 a T010).
 2. **Después.** Medida, accesibilidad, paquete y paridad.
+
+## Correcciones de la revisión de lo implementado (23-12-2026)
+
+- [x] T022 [US1] Prueba primero (TST-002): superar el tope de distribución de 200 tablas o nodos activa el modo de rendimiento, con aviso (RNF-072a), en `internal/performance/` y `services/rendimiento.go`.

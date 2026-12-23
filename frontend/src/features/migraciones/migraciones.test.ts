@@ -1,0 +1,72 @@
+// 015 T022/T023 · La pantalla envía la base de tres bandas (RF-060) y deja
+// elegir vistas guardadas (RF-062a, CA-062b).
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { afterEach, describe, expect, it } from "vitest";
+import Proveedor from "../../aislado/Proveedor.svelte";
+import { crearDobles } from "./dobles";
+import PantallaMigracion from "./PantallaMigracion.svelte";
+
+afterEach(() => document.body.replaceChildren());
+
+function montar() {
+  const dobles = crearDobles();
+  render(Proveedor, {
+    props: {
+      componente: PantallaMigracion,
+      props: {
+        puertos: dobles.puertos,
+        proyectoId: "p1",
+        documentos: [{ id: "d1", nombre: "modelo.dbml" }],
+        conexiones: [{ id: "c1", nombre: "Ventas", motor: "postgres" }],
+        dialogos: { elegirArchivo: async () => null, elegirCarpeta: async () => null, elegirDestino: async () => "C:/informe.txt" },
+        listarVistas: async () => [
+          { id: "v1", nombre: "Pedidos" },
+          { id: "v2", nombre: "Pagos" },
+        ],
+      },
+    },
+  });
+  return dobles;
+}
+const elegir = (etiqueta: string | RegExp, valor: string) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
+
+describe("comparación a tres bandas", () => {
+  it("sin marcar la importación compara dos lados y permite preparar la migración", async () => {
+    const dobles = montar();
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Preparar migración" })).toBeDefined());
+    expect(dobles.bases).toEqual([undefined]);
+  });
+
+  it("con la importación muestra quién cambió, resuelve en selección múltiple y no ofrece migrar", async () => {
+    const dobles = montar();
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByLabelText("Comparar también con la importación original"));
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    const conflictos = await screen.findByRole("list", { name: "Conflictos" });
+    expect(dobles.bases).toEqual(["importacion"]);
+    expect(conflictos.textContent).toContain("varchar(100)");
+    expect(screen.getByRole("list", { name: "Lista de diferencias" }).textContent).toContain("remoto");
+    expect(screen.queryByRole("button", { name: "Preparar migración" })).toBeNull();
+    for (const casilla of within(conflictos).getAllByRole("checkbox")) await fireEvent.click(casilla);
+    await fireEvent.click(within(screen.getByRole("group", { name: "Seleccionados: 2" })).getByRole("button", { name: "Usar remoto" }));
+    await waitFor(() => expect(within(conflictos).getAllByText("Valor remoto")).toHaveLength(2));
+  });
+});
+
+describe("comparación de vistas guardadas", () => {
+  it("no presenta como baja lo filtrado y exporta el informe", async () => {
+    const dobles = montar();
+    const comparar = await screen.findByRole("button", { name: "Comparar vistas" });
+    await waitFor(() => expect(screen.getByLabelText("Vista A").children).toHaveLength(3));
+    expect(comparar).toHaveProperty("disabled", true);
+    await elegir("Vista A", "v1");
+    await elegir("Vista B", "v2");
+    await fireEvent.click(comparar);
+    expect((await screen.findByRole("list", { name: /Fuera de una vista/ })).textContent).toContain("public.clientes");
+    expect(screen.getByRole("list", { name: /causa sin confirmar/ }).textContent).toContain("public.pagos");
+    await fireEvent.click(screen.getByRole("button", { name: "Exportar informe" }));
+    await waitFor(() => expect(dobles.informes).toEqual(["C:/informe.txt"]));
+  });
+});

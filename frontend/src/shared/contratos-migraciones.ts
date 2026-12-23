@@ -15,6 +15,8 @@ export const diferenciaCmpDTO = z.object({
   destino: z.string().optional(),
   nivel: z.string().optional(),
   estado: z.string().optional(),
+  // A tres bandas: quién cambió (local, remoto o ambos).
+  origen: z.string().optional(),
 });
 export const conflictoDTO = z.object({
   id: z.string(),
@@ -34,6 +36,9 @@ export const comparacionCmpDTO = z.object({
   soloOrigen: z.array(z.string()),
   soloDestino: z.array(z.string()),
   sinDiferencias: z.boolean(),
+  informe: z.string().optional(),
+  fueraDeVista: z.array(z.string()).optional(),
+  sinConfirmar: z.array(z.string()).optional(),
 });
 
 export const operacionMigDTO = z.object({
@@ -161,7 +166,7 @@ export type Migracion = z.infer<typeof migracionDTO>;
 export type OperacionMig = z.infer<typeof operacionMigDTO>;
 export type ConjuntoGenerado = z.infer<typeof conjuntoGeneradoDTO>;
 export type ProgresoSimulacion = z.infer<typeof progresoSimulacionDTO>;
-export type OrigenRef = { tipo: "documento" | "vista" | "conexion"; documentoId?: string; vistaId?: string; conexionId?: string; motor?: string };
+export type OrigenRef = { tipo: "documento" | "vista" | "conexion" | "importacion"; documentoId?: string; vistaId?: string; conexionId?: string; motor?: string };
 export type ConfigurarMig = Partial<{
   motor: string;
   version: string;

@@ -528,6 +528,14 @@ export interface ComparacionDTO {
     "recuento": { [_ in string]?: number } | null;
     "sinDiferencias": boolean;
     "informe"?: string;
+
+    /**
+     * Solo al comparar vistas: tablas que un filtro deja fuera de una de las
+     * dos (no son altas ni bajas) y tablas que una vista nombra y el modelo ya
+     * no tiene, de las que no se puede confirmar la causa (RF-062a, CA-062b).
+     */
+    "fueraDeVista"?: string[] | null;
+    "sinConfirmar"?: string[] | null;
 }
 
 /**
@@ -3104,4 +3112,9 @@ export interface VistasDTO {
     "documentoId": string;
     "vistaA": string;
     "vistaB": string;
+
+    /**
+     * Ruta, si se indica, recibe el informe comparativo.
+     */
+    "ruta"?: string;
 }

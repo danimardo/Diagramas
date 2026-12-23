@@ -134,3 +134,12 @@ T012 queda marcada por decisión del promotor: no falta ninguna muestra, contand
 | 23-12-2026 | El mismo arnés, `--escenario=dbml,mermaid --ejecuciones=1` | DBML 644 → 604 MiB; Mermaid 462 → 442 MiB |
 
 **Límites.** Solo memoria: los tiempos no se midieron porque había otra actividad en el equipo. Son 3 ejecuciones, no las 20 de aceptación; no sustituyen a la segunda medición.
+
+## RNF-072a (23-12-2026, rama `noche-migraciones`)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 23-12-2026 | T022 (rojo) | `go test ./internal/performance`; `go test -run "TopeDe200\|InformaDelTamano" ./services` | FAIL | `m.Distribucion undefined`; con 201 tablas y al rechazar la distribución el modo seguía inactivo. |
+| 23-12-2026 | T022 (verde) | Las mismas órdenes | ok | La prueba de T009 cambia su límite DBML de 1.000 a 200 tablas. |
+
+**Abierto.** No está escrito si la disposición que BPMN y Mermaid calculan al dibujar cuenta como «distribución automática» a efectos del tope; hoy solo lo activan el dibujo de DBML y la orden de distribuir.

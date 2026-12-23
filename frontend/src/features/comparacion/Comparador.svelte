@@ -15,12 +15,17 @@
     proyectoId: string;
     origen: OrigenRef;
     destino: OrigenRef;
+    /** Importación original: compara a tres bandas (RF-060). */
+    base?: OrigenRef | undefined;
+    /** Dos vistas guardadas del mismo modelo, en vez de dos orígenes (RF-062a). */
+    vistas?: { documentoId: string; a: string; b: string } | undefined;
+    elegirDestino?: ((nombre: string) => Promise<string | null>) | undefined;
     onPreparar?: (comparacionId: string) => void;
     onComparada?: (comparacionId: string) => void;
     /** Al volver a verse, recoge lo que se haya aplicado desde la biblioteca. */
     visible?: boolean;
   }
-  let { puertos, proyectoId, origen, destino, onPreparar, onComparada, visible = true }: Props = $props();
+  let { puertos, proyectoId, origen, destino, base, vistas, elegirDestino, onPreparar, onComparada, visible = true }: Props = $props();
   const t = usarTraductor().t;
 
   const SIMBOLO: Record<string, string> = { alta: "+", baja: "−", cambio: "~", renombrado: "↔" };
@@ -31,6 +36,9 @@
   let propuestas = $state<Correspondencia[]>([]);
   let filtro = $state("");
   let manual = $state<Record<string, string>>({});
+  let marcados = $state<Record<string, boolean>>({});
+  let exportado = $state("");
+  const seleccionados = $derived(datos?.conflictos.filter((c) => marcados[c.id]).map((c) => c.id) ?? []);
   const TIPOS = ["alta", "baja", "cambio", "renombrado"] as const;
   const visibles = $derived(datos?.diferencias.filter((d) => !filtro || d.tipo === filtro) ?? []);
   const rotulo = (d: DiferenciaCmp) => (d.elementoTipo === "tabla" || !d.tabla ? d.nombre : `${d.tabla.replace(/^tabla:/, "")}.${d.nombre}`);
@@ -44,20 +52,24 @@
   const fallo = (e: unknown) => (error = e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO");
   const pedir = (id: string, x: { accion: "listar" | "confirmar" | "pendiente" | "enlazar"; diferenciaId?: string; origen?: string; destino?: string }) =>
     puertos.comparacion.correspondencias({ proyectoId, comparacionId: id, ...x });
+  // Las correspondencias y la migración son de la comparación de dos lados.
+  const simple = $derived(!base && !vistas);
   $effect(() => {
-    void puertos.comparacion
-      .comparar(proyectoId, origen, destino)
+    void (vistas ? puertos.comparacion.compararVistas(proyectoId, vistas.documentoId, vistas.a, vistas.b) : puertos.comparacion.comparar(proyectoId, origen, destino, base))
       .then(async (c) => {
         datos = c;
+        if (!simple) return;
         propuestas = (await pedir(c.id, { accion: "listar" })).propuestas;
         onComparada?.(c.id);
       })
       .catch(fallo);
   });
   async function refrescar() {
-    if (!datos) return;
+    // Una comparación de vistas no cambia desde la biblioteca.
+    if (!datos || vistas) return;
     const id = datos.id;
     datos = await puertos.comparacion.resolver(id, [], "pendiente");
+    if (!simple) return;
     propuestas = (await pedir(id, { accion: "listar" })).propuestas;
   }
   $effect(() => {
@@ -88,10 +100,25 @@
       fallo(e);
     }
   }
-  async function resolver(id: string, resolucion: string, valor?: string) {
+  async function resolver(ids: string[], resolucion: string, valor?: string) {
     if (!datos) return;
+    error = null;
     try {
-      datos = await puertos.comparacion.resolver(datos.id, [id], resolucion, valor);
+      datos = await puertos.comparacion.resolver(datos.id, ids, resolucion, valor);
+      marcados = {};
+    } catch (e) {
+      fallo(e);
+    }
+  }
+  async function exportar() {
+    if (!vistas || !elegirDestino) return;
+    error = null;
+    exportado = "";
+    try {
+      const ruta = await elegirDestino("comparacion-vistas.txt");
+      if (!ruta) return;
+      await puertos.comparacion.compararVistas(proyectoId, vistas.documentoId, vistas.a, vistas.b, ruta);
+      exportado = t("cmpr.vistas.exportado");
     } catch (e) {
       fallo(e);
     }
@@ -117,6 +144,7 @@
               <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo] ?? "?"}</span>
               <strong>{t(`cmpr.tipo.${d.tipo}` as "cmpr.tipo.alta")}</strong>
               {rotulo(d)}{d.aspecto ? ` · ${d.aspecto}: ${d.valorAntes ?? ""} → ${d.valorDespues ?? ""}` : ""}
+              {#if d.origen}<span class="marca">{t(`cmpr.${d.origen}` as "cmpr.local")}</span>{/if}
             </button>
           </li>
         {/each}
@@ -131,21 +159,46 @@
         {/each}
       </ul>
     </div>
+    {#if datos.fueraDeVista?.length}
+      <h3 id="cmpr-fuera">{t("cmpr.vistas.fuera")}</h3>
+      <ul aria-labelledby="cmpr-fuera">
+        {#each datos.fueraDeVista as n (n)}<li>{n}</li>{/each}
+      </ul>
+    {/if}
+    {#if datos.sinConfirmar?.length}
+      <h3 id="cmpr-sin-confirmar">{t("cmpr.vistas.sinConfirmar")}</h3>
+      <ul aria-labelledby="cmpr-sin-confirmar">
+        {#each datos.sinConfirmar as n (n)}<li>{n}</li>{/each}
+      </ul>
+    {/if}
     {#if datos.conflictos.length > 0}
       <h3>{t("cmpr.conflictos")}</h3>
-      <ul class="conflictos">
+      <ul class="conflictos" aria-label={t("cmpr.conflictos")}>
         {#each datos.conflictos as c (c.id)}
           <li>
-            {c.objeto} · {c.aspecto}: {t("cmpr.base")} {c.base} / {t("cmpr.local")} {c.local} / {t("cmpr.remoto")} {c.remoto}
-            {#if c.resolucion && c.resolucion !== "pendiente"}<span class="marca">{c.resolucion}</span>{:else}
-              <Button variant="secondary" onclick={() => resolver(c.id, "local")}>{t("cmpr.usarLocal")}</Button>
-              <Button variant="secondary" onclick={() => resolver(c.id, "remoto")}>{t("cmpr.usarRemoto")}</Button>
+            <label><input type="checkbox" checked={marcados[c.id] ?? false} onchange={(e) => (marcados[c.id] = e.currentTarget.checked)} />
+              {c.objeto} · {c.aspecto}: {t("cmpr.base")} {c.base} / {t("cmpr.local")} {c.local} / {t("cmpr.remoto")} {c.remoto}</label>
+            {#if c.resolucion && c.resolucion !== "pendiente"}
+              <span class="marca">{t(`cmpr.resolucion.${c.resolucion}` as "cmpr.resolucion.local")}{c.manual ? `: ${c.manual}` : ""}</span>
+              <Button variant="secondary" onclick={() => resolver([c.id], "pendiente")}>{t("cmpr.dejarPendiente")}</Button>
+            {:else}
+              <span class="marca">{t("cmpr.pendiente")}</span>
+              <Button variant="secondary" onclick={() => resolver([c.id], "local")}>{t("cmpr.usarLocal")}</Button>
+              <Button variant="secondary" onclick={() => resolver([c.id], "remoto")}>{t("cmpr.usarRemoto")}</Button>
               <Input aria-label={t("cmpr.valorManual", { objeto: c.objeto })} value={manual[c.id] ?? ""} oninput={(e: Event) => (manual[c.id] = (e.currentTarget as HTMLInputElement).value)} />
-              <Button variant="secondary" disabled={!manual[c.id]} onclick={() => resolver(c.id, "manual", manual[c.id])}>{t("cmpr.usarManual")}</Button>
+              <Button variant="secondary" disabled={!manual[c.id]} onclick={() => resolver([c.id], "manual", manual[c.id])}>{t("cmpr.usarManual")}</Button>
             {/if}
           </li>
         {/each}
       </ul>
+      {#if seleccionados.length > 0}
+        <div class="acciones" role="group" aria-label={t("cmpr.seleccionados", { n: String(seleccionados.length) })}>
+          <span>{t("cmpr.seleccionados", { n: String(seleccionados.length) })}</span>
+          <Button variant="secondary" size="sm" onclick={() => resolver(seleccionados, "local")}>{t("cmpr.usarLocal")}</Button>
+          <Button variant="secondary" size="sm" onclick={() => resolver(seleccionados, "remoto")}>{t("cmpr.usarRemoto")}</Button>
+          <Button variant="secondary" size="sm" onclick={() => resolver(seleccionados, "pendiente")}>{t("cmpr.dejarPendiente")}</Button>
+        </div>
+      {/if}
     {/if}
     {#if propuestas.length > 0}
       <h3>{t("cmpr.propuestas")}</h3>
@@ -165,28 +218,37 @@
         {/each}
       </ul>
     {/if}
-    <fieldset class="vincular">
-      <legend>{t("cmpr.vincular")}</legend>
-      <label>{t("cmpr.colOrigen")}
-        <Select bind:value={colOrigen}>
-          <option value="">—</option>
-          {#each bajas as o (o.objeto)}<option value={o.objeto}>{rotulo(o)}</option>{/each}
-        </Select>
-      </label>
-      <label>{t("cmpr.colDestino")}
-        <Select bind:value={colDestino}>
-          <option value="">—</option>
-          {#each altas as o (o.objeto)}<option value={o.objeto}>{rotulo(o)}</option>{/each}
-        </Select>
-      </label>
-      <Button variant="secondary" onclick={vincular} disabled={!colOrigen || !colDestino}>{t("cmpr.vincularAccion")}</Button>
-      <p role="status">{vinculado}</p>
-    </fieldset>
-    <div class="acciones">
-      <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
-    </div>
+    {#if simple}
+      <fieldset class="vincular">
+        <legend>{t("cmpr.vincular")}</legend>
+        <label>{t("cmpr.colOrigen")}
+          <Select bind:value={colOrigen}>
+            <option value="">—</option>
+            {#each bajas as o (o.objeto)}<option value={o.objeto}>{rotulo(o)}</option>{/each}
+          </Select>
+        </label>
+        <label>{t("cmpr.colDestino")}
+          <Select bind:value={colDestino}>
+            <option value="">—</option>
+            {#each altas as o (o.objeto)}<option value={o.objeto}>{rotulo(o)}</option>{/each}
+          </Select>
+        </label>
+        <Button variant="secondary" onclick={vincular} disabled={!colOrigen || !colDestino}>{t("cmpr.vincularAccion")}</Button>
+        <p role="status">{vinculado}</p>
+      </fieldset>
+      <div class="acciones">
+        <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
+      </div>
+    {:else if base}
+      <p role="note">{t("cmpr.tresSinMigracion")}</p>
+    {:else if elegirDestino}
+      <div class="acciones">
+        <Button variant="secondary" onclick={exportar}>{t("cmpr.vistas.exportar")}</Button>
+        <p role="status">{exportado}</p>
+      </div>
+    {/if}
   {/if}
-  {#if error}<p role="alert">{error === "CMP-MODELO-CON-ERRORES" ? t("cmpr.error.modelo") : t("mig.error", { codigo: error })}</p>{/if}
+  {#if error}<p role="alert">{error === "CMP-MODELO-CON-ERRORES" ? t("cmpr.error.modelo") : error === "CMP-SIN-IMPORTACION" ? t("cmpr.error.sinImportacion") : t("mig.error", { codigo: error })}</p>{/if}
 </section>
 
 <style>

@@ -26,20 +26,54 @@
     restringido?: boolean;
     revisionModelos?: number;
     dialogos?: Dialogos | undefined;
+    /** Vistas guardadas de un modelo; ausente, no se ofrece compararlas. */
+    listarVistas?: ((documentoId: string) => Promise<{ id: string; nombre: string }[]>) | undefined;
   }
-  let { puertos, proyectoId, documentos, documentoInicial, conexiones, restringido = false, dialogos, revisionModelos = 0 }: Props = $props();
+  let { puertos, proyectoId, documentos, documentoInicial, conexiones, restringido = false, dialogos, revisionModelos = 0, listarVistas }: Props = $props();
   const t = usarTraductor().t;
 
   const SECCIONES = ["comparacion", "correspondencias", "migracion"] as const;
   let modelo = $state(untrack(() => documentos.find((d) => d.id === documentoInicial)?.id ?? documentos[0]?.id ?? ""));
   let actual = $state("");
   let vuelta = $state(0);
-  let lados = $state.raw<{ origen: OrigenRef; destino: OrigenRef; motor: string } | null>(null);
+  let lados = $state.raw<{ origen: OrigenRef; destino: OrigenRef; motor: string; base?: OrigenRef; vistas?: { documentoId: string; a: string; b: string } } | null>(null);
+  let conImportacion = $state(false);
+  let vistas = $state.raw<{ id: string; nombre: string }[]>([]);
+  let vistaA = $state("");
+  let vistaB = $state("");
   let comparacionId = $state<string | null>(null);
   let seccion = $state<(typeof SECCIONES)[number]>("comparacion");
   let preparada = $state(0);
 
   const motivo = $derived(restringido ? "restringido" : documentos.length === 0 ? "sinModelos" : !modelo || !actual ? "elegir" : actual === `documento:${modelo}` ? "iguales" : null);
+
+  // Las vistas se piden al elegir modelo y al volver a él: pueden guardarse
+  // mientras esta pantalla sigue abierta.
+  function cargarVistas(documentoId: string) {
+    void listarVistas?.(documentoId).then(
+      (l) => {
+        if (documentoId === modelo) vistas = l;
+      },
+      () => (vistas = []),
+    );
+  }
+  $effect(() => {
+    const id = modelo;
+    vistas = [];
+    vistaA = vistaB = "";
+    if (id) untrack(() => cargarVistas(id));
+  });
+
+  function nueva() {
+    comparacionId = null;
+    preparada = 0;
+    seccion = "comparacion";
+    vuelta++;
+  }
+  function compararVistas() {
+    lados = { origen: { tipo: "vista" }, destino: { tipo: "vista" }, motor: "postgres", vistas: { documentoId: modelo, a: vistaA, b: vistaB } };
+    nueva();
+  }
 
   function comparar() {
     const corte = actual.indexOf(":");
@@ -49,11 +83,9 @@
       origen: { tipo: "documento", documentoId: modelo },
       destino: esConexion ? { tipo: "conexion", conexionId: id } : { tipo: "documento", documentoId: id },
       motor: conexiones.find((c) => c.id === id)?.motor ?? "postgres",
+      ...(esConexion && conImportacion ? { base: { tipo: "importacion", documentoId: modelo } } : {}),
     };
-    comparacionId = null;
-    preparada = 0;
-    seccion = "comparacion";
-    vuelta++;
+    nueva();
   }
 </script>
 
@@ -69,13 +101,27 @@
         {#each documentos as d (d.id)}<option value={`documento:${d.id}`}>{d.nombre}</option>{/each}
       </Select>
     </label>
+    {#if actual.startsWith("conexion:")}
+      <label class="casilla"><input type="checkbox" bind:checked={conImportacion} /> {t("cmpr.conImportacion")}</label>
+    {/if}
     <Button type="submit" disabled={motivo !== null}>{t("cmpr.comparar")}</Button>
     {#if motivo}<p class="nota">{t(`cmpr.motivo.${motivo}`)}</p>{/if}
   </form>
+  {#if listarVistas && documentos.length > 0}
+    <form class="fila" aria-label={t("cmpr.vistas.titulo")} onsubmit={(e) => { e.preventDefault(); compararVistas(); }} onfocusin={() => modelo && cargarVistas(modelo)}>
+      <label>{t("cmpr.vistas.a")}
+        <Select bind:value={vistaA}><option value="">—</option>{#each vistas as v (v.id)}<option value={v.id}>{v.nombre}</option>{/each}</Select>
+      </label>
+      <label>{t("cmpr.vistas.b")}
+        <Select bind:value={vistaB}><option value="">—</option>{#each vistas as v (v.id)}<option value={v.id}>{v.nombre}</option>{/each}</Select>
+      </label>
+      <Button type="submit" variant="secondary" disabled={restringido || !vistaA || !vistaB || vistaA === vistaB}>{t("cmpr.vistas.comparar")}</Button>
+    </form>
+  {/if}
   <p class="nota">{t("cmpr.sinEjecucion")}</p>
 
   {#if lados}
-    <nav class="fila" aria-label={t("cmpr.pasos")}>
+    <nav class="fila" aria-label={t("cmpr.pasos")} hidden={Boolean(lados.base || lados.vistas)}>
       {#each SECCIONES as s (s)}
         <Button
           variant="secondary"
@@ -93,6 +139,9 @@
           {proyectoId}
           origen={lados.origen}
           destino={lados.destino}
+          base={lados.base}
+          vistas={lados.vistas}
+          elegirDestino={dialogos?.elegirDestino}
           visible={seccion === "comparacion"}
           onComparada={(id) => (comparacionId = id)}
           onPreparar={() => {
@@ -119,6 +168,8 @@
   .pantalla { display: grid; gap: var(--space-2); padding: var(--space-3); align-content: start; overflow: auto; height: 100%; box-sizing: border-box; }
   .fila { display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; }
   label { display: grid; gap: var(--space-1); }
+  .casilla { display: flex; align-items: center; }
+  .fila[hidden] { display: none; }
   .nota { margin: 0; color: var(--text-secondary); }
   .fila :global([aria-current="page"]) { font-weight: 600; border-color: var(--focus); }
 </style>

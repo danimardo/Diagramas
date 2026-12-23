@@ -28,9 +28,11 @@ const (
 	CodigoCmpModeloConErrores = "CMP-MODELO-CON-ERRORES"
 	CodigoCmpNoEncontrada     = "CMP-NO-ENCONTRADA"
 	CodigoCmpOrigenNoAdmitido = "CMP-ORIGEN-NO-ADMITIDO"
+	CodigoCmpSinImportacion   = "CMP-SIN-IMPORTACION"
 	CodigoMigNoEncontrada     = "MIG-NO-ENCONTRADA"
 	CodigoMigRutaNoValida     = "MIG-RUTA-NO-VALIDA"
 	CodigoMigConfiguracion    = "MIG-CONFIGURACION-NO-VALIDA"
+	CodigoMigTresBandas       = "MIG-TRES-VERSIONES-NO-ADMITIDA"
 )
 
 // EventoSimulacionProgreso informa del avance de una simulación (RF-063o).
@@ -55,6 +57,15 @@ type OrigenLeido struct {
 	Etiqueta string
 	// Instante de la instantánea del catálogo (RF-128); cero si no aplica.
 	Instante time.Time
+	// ConexionID de la que salió una importación original; vacío en el resto.
+	ConexionID string
+	// Importacion original completa (tipo «importacion») y lectura completa
+	// del catálogo (tipo «conexion»), para comparar a tres bandas.
+	Importacion *reverse.Importacion
+	Fuente      *reverse.Fuente
+	// TablasVista son las tablas que nombra una vista guardada, sigan o no en
+	// el modelo.
+	TablasVista []string
 }
 
 // DependenciasMigraciones de 015, inyectadas por la composición. Ninguna

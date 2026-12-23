@@ -241,6 +241,8 @@ func (s *DistribucionService) Distribuir(x SolicitudDistribucionDTO) (OperacionD
 		alcance = len(slices.Compact(slices.Sorted(slices.Values(x.Seleccion))))
 	}
 	if alcance > layout.MaxTablas {
+		// RNF-072a: además de rechazarla, se activa el modo y se avisa.
+		s.n.informarDistribucion(x.DocumentoID, true)
 		return OperacionDTO{}, validation.Nuevo(diagrams.CodigoTopeSuperado, map[string]string{"campo": "distribucion", "maximo": itoaMax()})
 	}
 	if s.d == nil || s.d.Distribuidor == nil {
