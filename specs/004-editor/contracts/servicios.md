@@ -19,6 +19,8 @@ Evento `busqueda:progreso` con `{operacionId, encontrados}`, solo como aviso. Un
 | `ReglasService.Listar(lenguaje)` | `ReglaCalidadDTO[]` con su estado de activación |
 | `ReglasService.Activar(lenguaje, codigo, activa)` | `ReglaCalidadDTO`; `REGLA-NO-DESACTIVABLE` si la regla no se puede desactivar |
 
+La activación se guarda en el almacén de preferencias de 001 (004 T062) y sobrevive al reinicio. `Activar` devuelve `PRF-SOLO-LECTURA` o `PRF-ALMACEN-NO-DISPONIBLE` si no se puede guardar, y no cambia nada. La interfaz oculta los diagnósticos de una regla desactivada en el editor y en Problemas.
+
 Los diagnósticos viajan en `ResultadoEscenaDTO` de 003; 004 no añade otro canal.
 
 ## CorreccionesService

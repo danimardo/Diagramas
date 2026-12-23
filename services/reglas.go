@@ -1,12 +1,14 @@
 package services
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"sync"
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/languages"
+	"diagramas/internal/preferences"
 	"diagramas/internal/validation"
 )
 
@@ -23,15 +25,18 @@ const (
 )
 
 // activacionReglas guarda qué reglas desactivó la persona, por lenguaje y
-// código. Por ahora vive en memoria durante la sesión: el almacén de
-// preferencias de 001 solo admite sus tres claves y se amplía con
-// Preferencias › Editor (ejecucion.md, decidido por delegación).
+// código, en el almacén de preferencias de 001 (RF-050). Sin almacén (pruebas
+// sin preferencias) vive en memoria.
 type activacionReglas struct {
-	mu   sync.Mutex
-	apag map[string]bool
+	almacen *preferences.Servicio
+	mu      sync.Mutex
+	apag    map[string]bool
 }
 
-func (a *activacionReglas) fijar(lenguaje, codigo string, activa bool) {
+func (a *activacionReglas) fijar(lenguaje, codigo string, activa bool) error {
+	if a.almacen != nil {
+		return a.almacen.FijarRegla(lenguaje, codigo, activa)
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.apag == nil {
@@ -42,12 +47,17 @@ func (a *activacionReglas) fijar(lenguaje, codigo string, activa bool) {
 	} else {
 		a.apag[lenguaje+"/"+codigo] = true
 	}
+	return nil
 }
 
-func (a *activacionReglas) activa(lenguaje, codigo string) bool {
+// apagadas devuelve una copia de las reglas desactivadas como «lenguaje/código».
+func (a *activacionReglas) apagadas() map[string]bool {
+	if a.almacen != nil {
+		return a.almacen.ReglasDesactivadas()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return !a.apag[lenguaje+"/"+codigo]
+	return maps.Clone(a.apag)
 }
 
 // reglasDe devuelve la activación compartida por los servicios de 004.
@@ -55,7 +65,7 @@ func reglasDe(d *Dependencias) *activacionReglas {
 	if d == nil {
 		return &activacionReglas{}
 	}
-	d.onceReglas.Do(func() { d.reglas = &activacionReglas{} })
+	d.onceReglas.Do(func() { d.reglas = &activacionReglas{almacen: d.Preferencias} })
 	return d.reglas
 }
 
@@ -124,9 +134,9 @@ func (s *ReglasService) reglas(lenguaje string) ([]languages.ReglaCalidad, error
 	return rs, nil
 }
 
-func (s *ReglasService) dto(lenguaje string, r languages.ReglaCalidad) ReglaCalidadDTO {
+func (s *ReglasService) dto(lenguaje string, r languages.ReglaCalidad, apagadas map[string]bool) ReglaCalidadDTO {
 	return ReglaCalidadDTO{Lenguaje: lenguaje, Codigo: r.Codigo, GravedadPorDefecto: string(r.GravedadPorDefecto),
-		Desactivable: r.Desactivable, Activa: s.act.activa(lenguaje, r.Codigo)}
+		Desactivable: r.Desactivable, Activa: !apagadas[lenguaje+"/"+r.Codigo]}
 }
 
 // Listar devuelve las reglas del lenguaje con su estado de activación.
@@ -136,8 +146,9 @@ func (s *ReglasService) Listar(x LenguajeReglasDTO) ([]ReglaCalidadDTO, error) {
 		return nil, err
 	}
 	out := make([]ReglaCalidadDTO, 0, len(rs))
+	apagadas := s.act.apagadas()
 	for _, r := range rs {
-		out = append(out, s.dto(x.Lenguaje, r))
+		out = append(out, s.dto(x.Lenguaje, r, apagadas))
 	}
 	return out, nil
 }
@@ -159,6 +170,8 @@ func (s *ReglasService) Activar(x ActivarReglaDTO) (ReglaCalidadDTO, error) {
 	if !x.Activa && !rs[i].Desactivable {
 		return ReglaCalidadDTO{}, validation.Nuevo(CodigoReglaNoDesactivable, map[string]string{"codigo": x.Codigo})
 	}
-	s.act.fijar(x.Lenguaje, x.Codigo, x.Activa)
-	return s.dto(x.Lenguaje, rs[i]), nil
+	if err := s.act.fijar(x.Lenguaje, x.Codigo, x.Activa); err != nil {
+		return ReglaCalidadDTO{}, err
+	}
+	return s.dto(x.Lenguaje, rs[i], s.act.apagadas()), nil
 }

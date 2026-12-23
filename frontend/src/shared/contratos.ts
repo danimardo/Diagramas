@@ -18,6 +18,9 @@ export const ADMITIDOS = {
   // proyecto prevalece. El umbral son segundos (RF-063q).
   recalculoModo: ["predeterminado", "automatico", "manual"],
   recalculoUmbral: ["3", "5", "10", "15", "30", "60"],
+  // RF-006 y RF-007: arranque y cierre de la ventana con cambios.
+  inicio: ["restaurar", "bienvenida"],
+  cierre: ["preguntar", "silencioso"],
 } as const;
 
 export type ClavePreferencia = keyof typeof ADMITIDOS;
@@ -32,6 +35,8 @@ export const preferenciasDTO = z.strictObject({
   intervaloGuardado: z.enum(ADMITIDOS.intervaloGuardado),
   recalculoModo: z.enum(ADMITIDOS.recalculoModo),
   recalculoUmbral: z.enum(ADMITIDOS.recalculoUmbral),
+  inicio: z.enum(ADMITIDOS.inicio),
+  cierre: z.enum(ADMITIDOS.cierre),
 });
 export type Preferencias = z.infer<typeof preferenciasDTO>;
 

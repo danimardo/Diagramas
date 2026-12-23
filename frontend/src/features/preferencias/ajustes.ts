@@ -34,6 +34,15 @@ export const AJUSTES: readonly Ajuste[] = [
       ...IDIOMAS.map((i) => ({ valor: i, texto: `idioma.${i}` as ClaveTexto })),
     ],
   },
+  // RF-006: restaurar la sesión anterior o empezar en Bienvenida.
+  {
+    clave: "inicio",
+    categoria: "general",
+    etiqueta: "pref.inicio",
+    ayuda: "pref.inicio.ayuda",
+    control: "opciones",
+    opciones: ADMITIDOS.inicio.map((v) => ({ valor: v, texto: `pref.inicio.${v}` as ClaveTexto })),
+  },
   {
     clave: "apariencia",
     categoria: "apariencia",
@@ -66,6 +75,15 @@ export const AJUSTES: readonly Ajuste[] = [
     ayuda: "pref.intervaloGuardado.ayuda",
     control: "selector",
     opciones: ADMITIDOS.intervaloGuardado.map((v) => ({ valor: v, texto: `pref.intervaloGuardado.${v}` as ClaveTexto })),
+  },
+  // RF-007: cierre de la ventana con cambios.
+  {
+    clave: "cierre",
+    categoria: "guardado",
+    etiqueta: "pref.cierre",
+    ayuda: "pref.cierre.ayuda",
+    control: "opciones",
+    opciones: ADMITIDOS.cierre.map((v) => ({ valor: v, texto: `pref.cierre.${v}` as ClaveTexto })),
   },
   // 015 (RF-018a, RF-063o a RF-063q): ajuste general de recálculo; el proyecto
   // puede tener una excepción local que prevalece y se restablece desde la migración.

@@ -38,7 +38,9 @@ export function PermitirCierre(): $CancellablePromise<void> {
 }
 
 /**
- * RecuperarBorrador reabre un documento sin ruta con su borrador más reciente.
+ * RecuperarBorrador reabre un documento sin ruta con su borrador más
+ * reciente. Si el documento ya está abierto desde su archivo y sin cambios,
+ * aplica sobre él el borrador sin tocar el archivo (RF-007, CA-007).
  */
 export function RecuperarBorrador(b: $models.BorradorDTO): $CancellablePromise<$models.DocumentoDTO> {
     return $Call.ByID(1636484283, b);

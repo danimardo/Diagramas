@@ -7,14 +7,21 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import SeccionPlantUML from "../conversion/SeccionPlantUML.svelte";
+  import type { EstadoReglas } from "../editor/reglas.svelte";
+  import SeccionReglas from "./SeccionReglas.svelte";
   import { AJUSTES, CATEGORIAS, buscar, type Ajuste, type Categoria } from "./ajustes";
 
   interface Props {
     estado: EstadoVentana;
     estrecha: boolean;
+    /** Reglas de calidad (004); ausente en arneses sin editor. */
+    reglas?: EstadoReglas | undefined;
+    /** RF-008: sin protección no se puede cerrar en silencio. */
+    almacenDegradado?: boolean;
   }
 
-  let { estado, estrecha }: Props = $props();
+  let { estado, estrecha, reglas, almacenDegradado = false }: Props = $props();
+  let reglasVisibles = $state(0);
   const i18n = usarTraductor();
   const t = i18n.t;
 
@@ -25,6 +32,9 @@
   const visibles = $derived(
     consulta.trim() ? buscar(consulta, t) : AJUSTES.filter((a) => a.categoria === categoria),
   );
+  $effect(() => {
+    if (!consulta.trim()) reglasVisibles = 0;
+  });
   const textoCategoria = (c: Categoria) => t(CATEGORIAS.find((x) => x.id === c)!.texto);
 
   onMount(() => {
@@ -77,9 +87,9 @@
     </h2>
     <p class="preferencias__nota" aria-live="polite">
       {#if consulta.trim()}
-        {visibles.length === 0
+        {visibles.length + reglasVisibles === 0
           ? t("pref.sinResultados", { texto: consulta.trim() })
-          : t("pref.resultados", { cantidad: visibles.length, texto: consulta.trim() })}
+          : t("pref.resultados", { cantidad: visibles.length + reglasVisibles, texto: consulta.trim() })}
       {:else if estado.ilegibles}
         {t("pref.soloLectura")}
       {:else}
@@ -90,6 +100,9 @@
     {#each visibles as a (a.clave)}
       {@render ajuste(a)}
     {/each}
+    {#if reglas && (consulta.trim() || categoria === "editor")}
+      <SeccionReglas {reglas} {consulta} deshabilitado={estado.ilegibles} bind:visibles={reglasVisibles} />
+    {/if}
     {#if !consulta.trim() && categoria === "editor"}
       <SeccionPlantUML />
     {/if}
@@ -130,7 +143,8 @@
         onchange={(e) => estado.cambiar(a.clave, e.currentTarget.checked ? "activado" : "desactivado")}
       />
     {:else}
-      <fieldset class="preferencias__grupo" aria-describedby={error ? `${idAyuda} ${idError}` : idAyuda} disabled={estado.ilegibles}>
+      {@const sinProteccion = a.clave === "cierre" && almacenDegradado}
+      <fieldset class="preferencias__grupo" aria-describedby={error ? `${idAyuda} ${idError}` : idAyuda} disabled={estado.ilegibles || sinProteccion}>
         <legend class="preferencias__etiqueta">{t(a.etiqueta)}</legend>
         {#if consulta.trim()}<span class="preferencias__categoria-de">{textoCategoria(a.categoria)}</span>{/if}
         <div class="preferencias__opciones">
@@ -147,7 +161,7 @@
         </div>
       </fieldset>
     {/if}
-    <p id={idAyuda} class="preferencias__ayuda">{t(a.ayuda)}</p>
+    <p id={idAyuda} class="preferencias__ayuda">{t(a.ayuda)}{#if a.clave === "cierre" && almacenDegradado}<span class="preferencias__motivo">{t("pref.cierre.degradado")}</span>{/if}</p>
     {#if error}
       <p id={idError} class="preferencias__error" role="alert">{i18n.error(error)}</p>
     {/if}
@@ -256,6 +270,9 @@
     margin: var(--space-2) 0 0;
     color: var(--text-secondary);
     font-size: var(--text-body-sm-size);
+  }
+  .preferencias__motivo {
+    display: block;
   }
   .preferencias__error {
     margin: var(--space-2) 0 0;

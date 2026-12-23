@@ -109,3 +109,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Paridad añadida por el promotor (19-12-2026)
 
 - [x] T022 Prueba primero (TST-002). Implementar y verificar PAR-036 (búsqueda de tablas por nombre que lleva la tabla a la vista; usa `BusquedaService` en modo definición), PAR-037 (autocompletado DBML de palabras clave, tablas y columnas, con `@codemirror/autocomplete` y los símbolos de `Lenguaje.Simbolos`) y PAR-038 (plegado de bloques DBML de tablas, enumeraciones y grupos). Pruebas en Vitest y e2e.
+
+## Huecos de RF-050 (revisión del 23-12-2026)
+
+- [x] T062 Prueba primero (TST-002). Activar y desactivar las reglas de calidad desde Preferencias › Editor (UI-DEC-004), guardar la activación en el almacén de 001 por lenguaje y regla, y ocultar sus diagnósticos también en Problemas. Textos en los cuatro idiomas. Pruebas en Go, Vitest y e2e.

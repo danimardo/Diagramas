@@ -83,21 +83,17 @@ func (s *SesionService) Cargar() (SesionDTO, error) {
 	return out, nil
 }
 
-// RecuperarBorrador reabre un documento sin ruta con su borrador más reciente.
+// RecuperarBorrador reabre un documento sin ruta con su borrador más
+// reciente. Si el documento ya está abierto desde su archivo y sin cambios,
+// aplica sobre él el borrador sin tocar el archivo (RF-007, CA-007).
 func (s *SesionService) RecuperarBorrador(b BorradorDTO) (DocumentoDTO, error) {
 	ctx := context.Background()
 	if i, err := s.n.docs.Instantanea(b.DocumentoID); err == nil {
-		return documentoDTO(i, ""), nil
+		return s.sobreArchivo(ctx, i)
 	}
-	puntos, err := s.n.hist.Puntos(ctx, b.DocumentoID)
+	ultimo, err := s.ultimoBorrador(ctx, b.DocumentoID)
 	if err != nil {
 		return DocumentoDTO{}, err
-	}
-	var ultimo *history.Punto
-	for i := range puntos {
-		if puntos[i].Clase == history.Borrador {
-			ultimo = &puntos[i]
-		}
 	}
 	if ultimo == nil {
 		return DocumentoDTO{}, validation.Nuevo(documents.CodigoNoEncontrado, nil)
@@ -112,6 +108,45 @@ func (s *SesionService) RecuperarBorrador(b BorradorDTO) (DocumentoDTO, error) {
 	}
 	s.n.preparar(ctx, i)
 	return documentoDTO(i, ""), nil
+}
+
+func (s *SesionService) ultimoBorrador(ctx context.Context, id string) (*history.Punto, error) {
+	puntos, err := s.n.hist.Puntos(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	var ultimo *history.Punto
+	for i := range puntos {
+		if puntos[i].Clase == history.Borrador {
+			ultimo = &puntos[i]
+		}
+	}
+	return ultimo, nil
+}
+
+// sobreArchivo aplica el borrador más reciente a un documento recién abierto.
+// Si el archivo cambió después del borrador, queda en conflicto (RF-005).
+func (s *SesionService) sobreArchivo(ctx context.Context, i documents.Instantanea) (DocumentoDTO, error) {
+	actual := (&DocumentosService{n: s.n}).dto(i)
+	if i.Ruta == "" || i.Estado != documents.Limpio || i.SoloLectura {
+		return actual, nil
+	}
+	ultimo, err := s.ultimoBorrador(ctx, i.ID)
+	if err != nil {
+		return DocumentoDTO{}, err
+	}
+	if ultimo == nil {
+		return actual, nil
+	}
+	datos, err := s.n.hist.LeerContenido(ctx, ultimo.ContenidoSHA)
+	if err != nil {
+		return DocumentoDTO{}, err
+	}
+	r, err := s.n.docs.AplicarBorrador(i.ID, string(datos), ultimo.Creado)
+	if err != nil {
+		return DocumentoDTO{}, err
+	}
+	return (&DocumentosService{n: s.n}).dto(r), nil
 }
 
 // PermitirCierre autoriza cerrar la ventana cuando la interfaz ya resolvió

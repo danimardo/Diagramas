@@ -391,3 +391,115 @@ describe("proyecto duplicado", () => {
     expect(e.duplicado).toBeNull();
   });
 });
+
+// 002 T084 · RF-006 (zoom, posición e inicio en Bienvenida) y RF-007 (cierre silencioso).
+describe("sesión: vista del lienzo, inicio y borradores", () => {
+  const suelto = (ruta: string, extra: object = {}) => JSON.stringify({ ref: { rutaLocal: ruta }, ...extra });
+
+  it("guarda y restaura el zoom y el desplazamiento del lienzo por documento", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p } = puertos();
+      p.sesion.cargar = vi.fn(async () => [{ documentoId: "d1", vista: suelto("C:\\a.dbml", { lienzo: { x: -40, y: 12.5, zoom: 0.5 } }) }]);
+      const e = crearEspacio(p);
+      await e.restaurarSesion();
+      expect(e.vistaLienzo("d1")).toEqual({ x: -40, y: 12.5, zoom: 0.5 });
+      e.recordarLienzo("d1", { x: 3, y: 4, zoom: 2 });
+      await vi.advanceTimersByTimeAsync(600);
+      const [pestanas] = vi.mocked(p.sesion.guardar).mock.calls[0]!;
+      expect(JSON.parse(pestanas[0]!.vista).lienzo).toEqual({ x: 3, y: 4, zoom: 2 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("una vista de lienzo no válida no se guarda ni se restaura", async () => {
+    const { p } = puertos();
+    const e = crearEspacio(p);
+    await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+    e.recordarLienzo("d1", { x: Number.NaN, y: 0, zoom: 1 });
+    e.recordarLienzo("d1", { x: 0, y: 0, zoom: 0 });
+    expect(e.vistaLienzo("d1")).toBeUndefined();
+  });
+
+  it("con inicio en Bienvenida solo reabre lo que tiene cambios sin guardar y no lo activa", async () => {
+    const { p } = puertos();
+    p.sesion.cargar = vi.fn(async () => [
+      { documentoId: "d1", activa: true, vista: suelto("C:\\a.dbml") },
+      { documentoId: "n1", vista: JSON.stringify({ ref: { sinTitulo: true, nombre: "Sin título 1", tipo: "dbml" }, borrador: true }) },
+    ]);
+    const e = crearEspacio(p);
+    await e.restaurarSesion({ inicio: "bienvenida" });
+    expect(p.documentos.abrir).not.toHaveBeenCalled();
+    expect(e.documentos.map((d) => d.id)).toEqual(["n1"]);
+    expect(e.activo).toBeNull();
+  });
+
+  it("un documento con ruta y borrador recupera el texto sin guardar al reabrir (CA-007)", async () => {
+    const { p } = puertos();
+    p.sesion.cargar = vi.fn(async () => [{ documentoId: "d1", activa: true, vista: suelto("C:\\a.dbml", { borrador: true }) }]);
+    const e = crearEspacio(p);
+    await e.restaurarSesion();
+    expect(p.sesion.recuperarBorrador).toHaveBeenCalledWith("d1", "ventas.dbml", "dbml");
+    expect(e.documento("d1")?.texto).toBe("x");
+  });
+
+  it("si no hay borrador que recuperar se queda con lo del archivo", async () => {
+    const { p } = puertos();
+    p.sesion.cargar = vi.fn(async () => [{ documentoId: "d1", vista: suelto("C:\\a.dbml", { borrador: true }) }]);
+    p.sesion.recuperarBorrador = vi.fn(async () => {
+      throw new FalloDominio({ codigo: "DOC-NO-ENCONTRADO", parametros: {} });
+    });
+    const e = crearEspacio(p);
+    await e.restaurarSesion();
+    expect(e.documento("d1")?.texto).toBe("Table a {}");
+    expect(e.avisoApertura).toBe(0);
+  });
+
+  it("la sesión marca los documentos con cambios, también cuando lo dice Go", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p, emitir } = puertos();
+      const e = crearEspacio(p);
+      e.conectar();
+      await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+      await vi.advanceTimersByTimeAsync(600);
+      vi.mocked(p.sesion.guardar).mockClear();
+      emitir("estado", { documentoId: "d1", estado: "modificado", soloLectura: false });
+      await vi.advanceTimersByTimeAsync(600);
+      const [pestanas] = vi.mocked(p.sesion.guardar).mock.calls[0]!;
+      expect(JSON.parse(pestanas[0]!.vista).borrador).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("el cierre silencioso mantiene los borradores, conserva la sesión y autoriza salir", async () => {
+    const { p } = puertos();
+    p.documentos.nuevo = vi.fn(async () => doc({ id: "n1", nombre: "Sin título 1", texto: "x", estado: "modificado" }));
+    const e = crearEspacio(p);
+    await e.nuevo("dbml");
+    expect(await e.cerrarEnSilencio()).toBe(true);
+    expect(p.documentos.cerrar).toHaveBeenCalledWith(["n1"], "mantener-borradores");
+    const [pestanas] = vi.mocked(p.sesion.guardar).mock.calls.at(-1)!;
+    expect(JSON.parse(pestanas[0]!.vista).borrador).toBe(true);
+    expect(p.sesion.permitirCierre).toHaveBeenCalledTimes(1);
+  });
+
+  it("si la protección falla no se cierra en silencio (RF-008, PREG-008)", async () => {
+    const { p, emitir } = puertos();
+    p.documentos.nuevo = vi.fn(async () => doc({ id: "n1", texto: "x", estado: "modificado" }));
+    p.documentos.cerrar = vi.fn(async () => {
+      throw new FalloDominio({ codigo: "DOC-PROTECCION-NO-DISPONIBLE", parametros: {} });
+    });
+    const e = crearEspacio(p);
+    e.conectar();
+    await e.nuevo("dbml");
+    expect(await e.cerrarEnSilencio()).toBe(false);
+    expect(p.sesion.permitirCierre).not.toHaveBeenCalled();
+    emitir("almacen", { estado: "degradado" });
+    vi.mocked(p.documentos.cerrar).mockClear();
+    expect(await e.cerrarEnSilencio()).toBe(false);
+    expect(p.documentos.cerrar).not.toHaveBeenCalled();
+  });
+});

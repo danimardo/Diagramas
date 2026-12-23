@@ -2096,6 +2096,13 @@ export interface PreferenciasDTO {
      */
     "recalculoModo": string;
     "recalculoUmbral": string;
+
+    /**
+     * Arranque (RF-006): `restaurar` o `bienvenida`. Cierre de la ventana con
+     * cambios (RF-007): `preguntar` o `silencioso`.
+     */
+    "inicio": string;
+    "cierre": string;
 }
 
 /**

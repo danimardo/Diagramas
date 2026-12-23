@@ -143,6 +143,13 @@ export const vistaSesion = z.object({
     z.object({ sinTitulo: z.literal(true), nombre: z.string().max(260), tipo: z.string().max(32) }),
   ]),
   seleccion: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+  /** Zoom y desplazamiento del lienzo (RF-006). Uno no válido se ignora sin perder la pestaña. */
+  lienzo: z
+    .object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().positive().max(100) })
+    .optional()
+    .catch(undefined),
+  /** La pestaña tenía cambios sin guardar: al reabrir se recupera su borrador (RF-007). */
+  borrador: z.boolean().optional(),
 });
 export type VistaSesion = z.infer<typeof vistaSesion>;
 
