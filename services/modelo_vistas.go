@@ -379,6 +379,7 @@ func (s *ModeloService) GuardarVista(x VistaGuardadaDTO) (VistaGuardadaIDDTO, er
 		deshacer()
 		return VistaGuardadaIDDTO{}, err
 	}
+	s.n.emitir(EventoVistaCambio, VistaCambioDTO{DocumentoID: x.DocumentoID, VistaID: id})
 	return VistaGuardadaIDDTO{VistaID: id}, nil
 }
 
