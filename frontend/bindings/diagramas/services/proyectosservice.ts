@@ -45,7 +45,9 @@ export function ConcederAcceso(c: $models.ConcederDTO): $CancellablePromise<$mod
 
 /**
  * Convertir crea la otra forma del proyecto (carpeta ↔ paquete) en destino,
- * con los mismos identificadores, y la abre.
+ * con los mismos identificadores, y la abre. Con documentos sin guardar no
+ * convierte; los abiertos se cierran para que se reabran en la forma nueva y
+ * no sigan escribiendo en la anterior.
  */
 export function Convertir(c: $models.ConvertirDTO): $CancellablePromise<$models.ProyectoDTO> {
     return $Call.ByID(383215230, c);

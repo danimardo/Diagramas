@@ -114,6 +114,8 @@ export const copiaDTO = z.strictObject({
   creada: z.string().max(64),
   estado: z.string().max(32),
   cifrada: z.boolean(),
+  // Archivos vinculados que no entraron en la copia recién creada (CA-082).
+  dependencias: z.number().int().nonnegative().optional(),
 });
 export type CopiaDTO = z.infer<typeof copiaDTO>;
 export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });

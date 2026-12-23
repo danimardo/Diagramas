@@ -845,6 +845,12 @@ export interface CopiaDTO {
     "creada": string;
     "estado": string;
     "cifrada": boolean;
+
+    /**
+     * Dependencias: archivos vinculados que no han entrado en la copia recién
+     * creada (CA-082). Listar no las informa.
+     */
+    "dependencias"?: number;
 }
 
 /**
@@ -943,6 +949,11 @@ export interface CrearCopiaDTO {
     "destino": string;
     "cifrar"?: boolean;
     "contrasena"?: string;
+
+    /**
+     * IncluirVinculados es la inclusión explícita de RF-082; por omisión no.
+     */
+    "incluirVinculados"?: boolean;
 }
 
 /**

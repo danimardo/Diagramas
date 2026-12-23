@@ -349,6 +349,30 @@ export function crearEspacio(p: PuertosEspacio) {
       if (dto) incorporar(dto);
       return dto;
     },
+    /**
+     * Convierte carpeta ↔ paquete (RF-096). Go rechaza la conversión con
+     * cambios sin guardar y cierra los documentos; aquí se reabren en la
+     * forma nueva para que no sigan apuntando a la anterior.
+     */
+    async convertir(proyectoId: string, destino: string) {
+      const abiertos = documentos.filter((d) => d.proyectoId === proyectoId).map((d) => d.id);
+      await Promise.all(abiertos.map(vaciar));
+      const pr = await p.proyectos.convertir(proyectoId, destino);
+      incorporarProyecto(pr);
+      rutasProyecto.set(pr.id, { ruta: destino, paquete: pr.paquete });
+      for (const id of abiertos) {
+        try {
+          const dto = await p.documentos.abrir({ proyectoId, documentoId: id });
+          const d = buscar(id);
+          if (d) Object.assign(d, dto, { error: undefined });
+        } catch {
+          documentos = documentos.filter((d) => d.id !== id);
+          if (activo === id) activo = documentos.at(-1)?.id ?? null;
+        }
+      }
+      programarSesion();
+      void cargarRecientes();
+    },
     /** Espera a que el editor envíe a Go sus cambios pendientes de un documento. */
     vaciar,
     /** Incorpora un documento que Go ya abrió (por ejemplo, el resultado de una conversión) y lo activa. */

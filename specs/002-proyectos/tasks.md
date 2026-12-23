@@ -161,3 +161,11 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T042 Prueba primero (TST-002). Implementar RF-015a y CA-015a: detectar en Go un proyecto ya abierto con el mismo identificador desde otra ruta, mostrar el aviso con «Abrir en solo lectura» o «Cancelar», y aislar la copia en solo lectura. Pruebas en Go y e2e.
 - [x] T043 Prueba primero (TST-002). Tipo de documento `diagrams` para los archivos `.seq` (sintaxis de secuencias propia de Diagramas; decisión del promotor, 21-12-2026): admitirlo en `documents.TiposAdmitidos`, en la extensión de los archivos sueltos, en la segunda instancia, en la conversión de 007 (origen y destino), en la búsqueda y en la exportación; ofrecerlo en «Nuevo documento», en el filtro de «Abrir» y en el resaltado del editor. Pruebas en Go, Vitest y e2e (`tests/e2e/seq.spec.ts`) y comprobación de accesibilidad.
 - [x] T044 Prueba primero (TST-002). Vistas guardadas en el explorador (decisión del promotor, 21-12-2026): bajo cada modelo DBML del explorador, sus vistas guardadas (RF-055c), con el patrón de árbol accesible (teclado completo, foco único, estado anunciado). Se leen al expandir el modelo con `ModeloService.VistasGuardadas`, que solo lee los archivos de las vistas (no analiza ni abre la fuente), y se actualizan al crear una. Abrirlas desde ahí las deja como vista de trabajo. Pruebas en Go, Vitest, e2e (UI-TEST-046) y accesibilidad. Queda fuera: renombrar y eliminar vistas, que el servicio no ofrece (véase `ejecucion.md`).
+
+## Huecos de interfaz frente a la especificación (23-12-2026)
+
+Numeración a partir de T064 para no chocar con otras ramas; no se renumera ninguna tarea anterior.
+
+- [x] T064 Prueba primero (TST-002). RF-096 y CA-096: convertir carpeta ↔ paquete desde Propiedades (UI-SCR-014), con los documentos abiertos reabiertos en la forma nueva y rechazo con cambios sin guardar.
+- [x] T065 Prueba primero (TST-002). RF-082 y RF-083 (CA-082, CA-083): crear copias cifradas y con archivos vinculados desde Propiedades, con confirmación de contraseña, indicador de fortaleza, aviso de pérdida de clave y aviso de dependencias externas.
+- [x] T066 Prueba primero (TST-002). RF-083: verificar y restaurar una copia cifrada desde Propiedades pidiendo la contraseña.

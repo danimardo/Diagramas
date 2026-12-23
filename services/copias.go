@@ -2,9 +2,11 @@ package services
 
 import (
 	"context"
+	"strings"
 
 	"diagramas/internal/backups"
 	"diagramas/internal/policy"
+	"diagramas/internal/trust"
 )
 
 // CrearCopiaDTO pide una copia de un proyecto abierto.
@@ -13,6 +15,8 @@ type CrearCopiaDTO struct {
 	Destino    string `json:"destino"`
 	Cifrar     bool   `json:"cifrar,omitempty"`
 	Contrasena string `json:"contrasena,omitempty"`
+	// IncluirVinculados es la inclusión explícita de RF-082; por omisión no.
+	IncluirVinculados bool `json:"incluirVinculados,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -61,6 +65,9 @@ type CopiaDTO struct {
 	Creada     string `json:"creada"`
 	Estado     string `json:"estado"`
 	Cifrada    bool   `json:"cifrada"`
+	// Dependencias: archivos vinculados que no han entrado en la copia recién
+	// creada (CA-082). Listar no las informa.
+	Dependencias int `json:"dependencias,omitempty"`
 }
 
 // RestauracionDTO es el proyecto independiente restaurado.
@@ -86,8 +93,41 @@ func (s *CopiasService) Crear(c CrearCopiaDTO) (CopiaDTO, error) {
 	if err != nil {
 		return CopiaDTO{}, err
 	}
-	cp, err := s.n.copias.Crear(context.Background(), backups.Solicitud{Origen: p.raiz, Destino: c.Destino, Cifrar: c.Cifrar, Contrasena: c.Contrasena})
-	return copiaDTO(cp), err
+	ctx := context.Background()
+	sol := backups.Solicitud{Origen: p.raiz, Destino: c.Destino, Cifrar: c.Cifrar, Contrasena: c.Contrasena}
+	if c.IncluirVinculados {
+		sol.Vinculados = s.n.vinculadosLegibles(ctx, p)
+	}
+	cp, err := s.n.copias.Crear(ctx, sol)
+	out := copiaDTO(cp)
+	out.Dependencias = len(cp.Informe.Dependencias)
+	for _, e := range cp.Informe.Inaccesibles {
+		if strings.HasPrefix(e.Ruta, "vinculados/") {
+			out.Dependencias++
+		}
+	}
+	return out, err
+}
+
+// vinculadosLegibles son las rutas locales de los documentos vinculados del
+// proyecto con permiso de lectura concedido (RF-022). El resto queda como
+// dependencia de la copia.
+func (n *Nucleo) vinculadosLegibles(ctx context.Context, p *proyectoAbierto) map[string]string {
+	rutas := map[string]string{}
+	for _, d := range p.m.Documentos {
+		if !d.Vinculado {
+			continue
+		}
+		ruta, ok, err := n.vinculos.Ruta(ctx, d.ID)
+		if err != nil {
+			n.degradado(err)
+			continue
+		}
+		if ok && n.confianza.Permite(ctx, p.id, ruta, trust.Lectura) {
+			rutas[d.ID] = ruta
+		}
+	}
+	return rutas
 }
 
 // Listar devuelve las copias del proyecto.

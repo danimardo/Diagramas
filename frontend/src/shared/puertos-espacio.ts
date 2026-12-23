@@ -64,7 +64,7 @@ export interface PuertosEspacio {
     resolver(operacionId: string, accion: string): Promise<void>;
   };
   copias: {
-    crear(proyectoId: string, destino: string, cifrar?: boolean, contrasena?: string): Promise<CopiaDTO>;
+    crear(proyectoId: string, destino: string, cifrar?: boolean, contrasena?: string, incluirVinculados?: boolean): Promise<CopiaDTO>;
     listar(proyectoId: string): Promise<CopiaDTO[]>;
     verificar(copiaId: string, contrasena?: string): Promise<void>;
     restaurar(copiaId: string, destino: string, contrasena?: string): Promise<RestauracionDTO>;

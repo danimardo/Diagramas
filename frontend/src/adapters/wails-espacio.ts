@@ -82,7 +82,8 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       resolver: (operacionId, accion) => llamar(RecuperacionService.Resolver({ operacionId, accion }), null),
     },
     copias: {
-      crear: (proyectoId, destino, cifrar, contrasena) => llamar(CopiasService.Crear({ proyectoId, destino, ...(cifrar ? { cifrar } : {}), ...(contrasena ? { contrasena } : {}) }), c.copiaDTO),
+      crear: (proyectoId, destino, cifrar, contrasena, incluirVinculados) =>
+        llamar(CopiasService.Crear({ proyectoId, destino, ...(cifrar ? { cifrar } : {}), ...(contrasena ? { contrasena } : {}), ...(incluirVinculados ? { incluirVinculados } : {}) }), c.copiaDTO),
       listar: (proyectoId) => llamar(CopiasService.Listar({ proyectoId }), c.copiaDTO.array().nullable()).then((r) => r ?? []),
       verificar: (copiaId, contrasena) => llamar(CopiasService.Verificar({ copiaId, ...(contrasena ? { contrasena } : {}) }), null),
       restaurar: (copiaId, destino, contrasena) => llamar(CopiasService.Restaurar({ copiaId, destino, ...(contrasena ? { contrasena } : {}) }), c.restauracionDTO),
