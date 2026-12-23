@@ -26,6 +26,10 @@ En `renombrar-columna`, `editing.EditorDBML.Proponer` busca el nombre anterior e
 
 Las entradas de `TableGroup` que nombran la tabla son ocurrencias inequívocas de `EdicionService.Renombrar`. Las escritas con el alias no cambian.
 
+### Renombrado de tablas nombradas en `records` (RF-055j)
+
+El nombre de la tabla en la cabecera de un bloque `records [esquema.]tabla(columnas)` de primer nivel es una ocurrencia inequívoca de `EdicionService.Renombrar`. Las cabeceras escritas con el alias, los datos y las columnas no cambian. No hay métodos, DTO ni códigos nuevos.
+
 ## ModeloService
 
 | Método | Entrada | Salida | Errores |
