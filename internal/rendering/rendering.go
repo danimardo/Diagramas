@@ -43,6 +43,8 @@ type documento struct {
 	activa       *operacion
 	escena       *diagrams.Escena
 	ultimaValida *diagrams.Escena
+	// codigoError es el primer diagnóstico de error de la escena vigente.
+	codigoError string
 }
 
 // Planificador de escenas.
@@ -217,6 +219,13 @@ func (p *Planificador) componer(d *documento, op *operacion, s diagrams.Solicitu
 		return fallo(err)
 	}
 	d.ultimaValida, d.escena = &e, &e
+	d.codigoError = ""
+	for _, x := range diags {
+		if x.Gravedad == diagrams.Error {
+			d.codigoError = x.Codigo
+			break
+		}
+	}
 	return diagrams.ResultadoEscena{OperacionID: op.id, Estado: diagrams.Terminada, Escena: &e, Diagnosticos: diags}
 }
 
@@ -252,6 +261,19 @@ func (p *Planificador) Escena(documentoID string) *diagrams.Escena {
 		return &c
 	}
 	return nil
+}
+
+// CodigoError devuelve el código del primer diagnóstico de error de la escena
+// de esa revisión, o "" si se produjo sin errores. Un motor puede dibujar una
+// escena parcial y avisar de lo que falta (RF-053).
+func (p *Planificador) CodigoError(documentoID string, revision int64) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	d := p.docs[documentoID]
+	if d == nil || d.escena == nil || d.escena.Revision != revision {
+		return ""
+	}
+	return d.codigoError
 }
 
 // Cerrar cancela las operaciones en curso y espera a que terminen.

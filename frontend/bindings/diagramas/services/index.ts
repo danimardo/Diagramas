@@ -158,6 +158,8 @@ export type {
     DiferenciaDTO,
     DiferenciaInversaDTO,
     DiferenciasVistaDTO,
+    DimensionesDTO,
+    DimensionesImagenDTO,
     DinamicaPerfilDTO,
     DocumentoDTO,
     DocumentoEstadoEventoDTO,

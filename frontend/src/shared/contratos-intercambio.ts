@@ -16,6 +16,8 @@ export const entradaPlanDTO = z.object({
   paginas: z.number().int().nonnegative(),
   existe: z.boolean(),
   error: z.string().optional(),
+  anchoPx: z.number().int().nonnegative(),
+  altoPx: z.number().int().nonnegative(),
 });
 export type EntradaPlanDTO = z.infer<typeof entradaPlanDTO>;
 
@@ -27,6 +29,9 @@ export const planExportacionDTO = z.object({
   caduca: z.string(),
 });
 export type PlanExportacionDTO = z.infer<typeof planExportacionDTO>;
+
+export const dimensionesImagenDTO = z.object({ ancho: z.number().int().positive(), alto: z.number().int().positive(), memoriaMb: z.number().int().nonnegative(), avisos: lista(incidenciaDTO) });
+export type DimensionesImagenDTO = z.infer<typeof dimensionesImagenDTO>;
 
 export const ESTADOS_RESULTADO = ["completo", "omitido", "incompleto", "requiere-decision", "conflicto", "fallido"] as const;
 export const resultadoExportacionDTO = z.object({
@@ -78,6 +83,11 @@ export interface OpcionesExportacion {
   escala?: number;
   umbralTexto?: number;
   escalaImagen?: number;
+  ancho?: number;
+  alto?: number;
+  dpi?: number;
+  calidad?: number;
+  fondo?: string;
 }
 
 export interface SolicitudExportacion {
@@ -91,6 +101,8 @@ export interface SolicitudExportacion {
   destino: string;
   incluirFuente?: boolean;
   opciones: OpcionesExportacion;
+  /** «Exportar de todos modos (incompleto)», ya confirmado (RF-053). */
+  incompleto?: boolean;
 }
 
 export interface Confirmaciones {

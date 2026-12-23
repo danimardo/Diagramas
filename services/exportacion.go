@@ -68,6 +68,14 @@ type OpcionesExportacionDTO struct {
 	UmbralTexto *float64 `json:"umbralTexto,omitempty"`
 	// EscalaImagen de PNG, JPEG y WebP; vacío es 2x (RF-041).
 	EscalaImagen *float64 `json:"escalaImagen,omitempty"`
+	// Ancho, Alto (píxeles) y DPI sustituyen a la escala: solo uno de los
+	// cuatro. Calidad es la de JPEG. Fondo es «transparente» o #rrggbb; vacío,
+	// el del tema y el formato.
+	Ancho   *int     `json:"ancho,omitempty"`
+	Alto    *int     `json:"alto,omitempty"`
+	DPI     *float64 `json:"dpi,omitempty"`
+	Calidad *int     `json:"calidad,omitempty"`
+	Fondo   string   `json:"fondo,omitempty"`
 }
 
 // SolicitudExportacionDTO pide un plan. Perfil aporta Documentos, Formatos y
@@ -86,6 +94,9 @@ type SolicitudExportacionDTO struct {
 	IncluirFuente bool                   `json:"incluirFuente,omitempty"`
 	IncluirSQL    bool                   `json:"incluirSql,omitempty"`
 	Opciones      OpcionesExportacionDTO `json:"opciones"`
+	// Incompleto: la persona pidió «Exportar de todos modos (incompleto)»
+	// (RF-053). Un PDF sin gráfico se planifica con su sección de error.
+	Incompleto bool `json:"incompleto,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -109,6 +120,32 @@ type EntradaPlanDTO struct {
 	// Error es un código si la salida ya no es posible (documento sin
 	// gráfico o imagen por encima del tope).
 	Error string `json:"error,omitempty"`
+	// AnchoPx y AltoPx de PNG, JPEG y WebP; 0 en el resto (CA-041).
+	AnchoPx int `json:"anchoPx"`
+	AltoPx  int `json:"altoPx"`
+}
+
+// DimensionesDTO pide el tamaño de una imagen antes de exportarla.
+type DimensionesDTO struct {
+	ProyectoID  string                 `json:"proyectoId"`
+	DocumentoID string                 `json:"documentoId"`
+	Opciones    OpcionesExportacionDTO `json:"opciones"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *DimensionesDTO) UnmarshalJSON(d []byte) error {
+	type alias DimensionesDTO
+	a, err := decodificar[alias](d, topeRef)
+	*x = DimensionesDTO(a)
+	return err
+}
+
+// DimensionesImagenDTO son los píxeles, la memoria estimada y sus avisos.
+type DimensionesImagenDTO struct {
+	Ancho     int                        `json:"ancho"`
+	Alto      int                        `json:"alto"`
+	MemoriaMB int64                      `json:"memoriaMb"`
+	Avisos    []IncidenciaImportacionDTO `json:"avisos"`
 }
 
 // PlanExportacionDTO se calcula antes de escribir nada (RF-025, RF-040).
@@ -261,6 +298,10 @@ type planGuardado struct {
 	destino  string
 	entradas []exporting.Entrada
 	gen      *export.Generador
+	// incompleto: se pidió exportar de todos modos. parciales: documentos con
+	// gráfico pero con errores, que no se escriben sin confirmación.
+	incompleto bool
+	parciales  map[string]bool
 }
 
 // ExportacionService calcula planes y escribe las salidas de 011. Usa el
@@ -321,9 +362,19 @@ func opcionesDe(o OpcionesExportacionDTO) (export.Opciones, error) {
 		return export.Opciones{}, err
 	}
 	op := export.Opciones{Pagina: pag, Tema: &tema}
-	op.Imagen.Escala = 2
-	if o.EscalaImagen != nil {
-		op.Imagen.Escala = *o.EscalaImagen
+	if op.Imagen, err = imagenDe(o); err != nil {
+		return export.Opciones{}, err
+	}
+	if o.Calidad != nil {
+		if err = export.ValidarCalidad(*o.Calidad); err != nil {
+			return export.Opciones{}, err
+		}
+		op.Calidad = *o.Calidad
+	}
+	if o.Fondo != "" {
+		if op.Fondo, err = export.FondoPorNombre(o.Fondo); err != nil {
+			return export.Opciones{}, err
+		}
 	}
 	if o.Plantilla != "" {
 		pl, ok := export.PlantillaPorID(o.Plantilla)
@@ -333,6 +384,43 @@ func opcionesDe(o OpcionesExportacionDTO) (export.Opciones, error) {
 		op.Plantilla = &pl
 	}
 	return op, nil
+}
+
+// imagenDe valida el tamaño pedido; sin indicar, la escala 2x (RF-041).
+func imagenDe(o OpcionesExportacionDTO) (export.OpcionesImagen, error) {
+	var im export.OpcionesImagen
+	positivo := func(campo string, v float64) error {
+		if !(v > 0) {
+			return validation.Nuevo(export.CodigoOpcionNoValida, map[string]string{"campo": campo})
+		}
+		return nil
+	}
+	var errs []error
+	if o.EscalaImagen != nil {
+		im.Escala = *o.EscalaImagen
+		errs = append(errs, positivo("escala", im.Escala))
+	}
+	if o.Ancho != nil {
+		im.Ancho = *o.Ancho
+		errs = append(errs, positivo("width", float64(im.Ancho)))
+	}
+	if o.Alto != nil {
+		im.Alto = *o.Alto
+		errs = append(errs, positivo("height", float64(im.Alto)))
+	}
+	if o.DPI != nil {
+		im.DPI = *o.DPI
+		errs = append(errs, positivo("dpi", im.DPI))
+	}
+	for _, err := range errs {
+		if err != nil {
+			return im, err
+		}
+	}
+	if im == (export.OpcionesImagen{}) {
+		im.Escala = export.EscalaImagenInicial
+	}
+	return im, im.Validar()
 }
 
 // ---------------------------------------------------------------- contenido
@@ -400,6 +488,7 @@ func (s *ExportacionService) construir(ctx context.Context, p *proyectoAbierto, 
 		return c, nil
 	}
 	c.Escena = e
+	c.ConErrores = s.n.escenas.CodigoError(inst.ID, inst.Revision)
 	return c, nil
 }
 
@@ -567,7 +656,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	ctx, cancelar := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancelar()
 
-	plan := &planGuardado{creado: s.ahora(), destino: x.Destino, gen: gen}
+	plan := &planGuardado{creado: s.ahora(), destino: x.Destino, gen: gen, incompleto: x.Incompleto, parciales: map[string]bool{}}
 	usados := map[string]bool{}
 	destinoUnico := func(base, ext string) string {
 		d := base + "." + ext
@@ -592,7 +681,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 			if errC != nil {
 				return PlanExportacionDTO{}, errC
 			}
-			if ct.Escena == nil && ct.SVG == "" {
+			if ct.Escena == nil && ct.SVG == "" || ct.ConErrores != "" {
 				incompletos = append(incompletos, d.ID)
 			}
 			if ct.Escena == nil {
@@ -621,33 +710,40 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 			base := strings.TrimSuffix(d.Ruta, path.Ext(d.Ruta))
 			for _, f := range x.Formatos {
 				e := EntradaPlanDTO{Documento: d.ID, Nombre: d.Nombre, Formato: f, Destino: destinoUnico(base, f)}
-				if ct.Escena == nil && ct.SVG == "" {
+				sinGrafico := ct.Escena == nil && ct.SVG == ""
+				if sinGrafico || ct.ConErrores != "" {
 					incompletos = append(incompletos, d.ID)
-					e.Error = ct.Codigo
-					if e.Error == "" {
-						e.Error = CodigoEscenaNoDisponible
+				}
+				if ct.ConErrores != "" {
+					plan.parciales[d.ID] = true
+				}
+				switch {
+				case sinGrafico:
+					// Con la sección de error, un PDF sí se puede producir.
+					if f != "pdf" || !x.Incompleto {
+						e.Error = ct.Codigo
+						if e.Error == "" {
+							e.Error = CodigoEscenaNoDisponible
+						}
 					}
-				} else if ct.Escena != nil {
-					switch f {
-					case "pdf":
-						pl, errP := export.Paginar(*ct.Escena, op.Pagina)
-						if errP != nil {
-							e.Error = codigoErrorExp(errP)
-							break
-						}
-						e.Paginas = len(pl.Paginas)
-						for _, a := range pl.Avisos {
-							aviso(a, d.ID)
-						}
-					case "png", "jpeg", "webp":
-						dim, errD := export.DimensionesImagen(ct.Escena.Limites, op.Imagen)
-						if errD != nil {
-							e.Error = codigoErrorExp(errD)
-							break
-						}
-						for _, a := range dim.Avisos {
-							aviso(a, d.ID)
-						}
+				case f == "png" || f == "jpeg" || f == "webp":
+					dim, errD := gen.DimensionesDe(ctx, d)
+					if errD != nil {
+						e.Error = codigoErrorExp(errD)
+					}
+					e.AnchoPx, e.AltoPx = dim.Ancho, dim.Alto
+					for _, a := range dim.Avisos {
+						aviso(a, d.ID)
+					}
+				case f == "pdf" && ct.Escena != nil:
+					pl, errP := export.Paginar(*ct.Escena, op.Pagina)
+					if errP != nil {
+						e.Error = codigoErrorExp(errP)
+						break
+					}
+					e.Paginas = len(pl.Paginas)
+					for _, a := range pl.Avisos {
+						aviso(a, d.ID)
 					}
 				}
 				entradas = append(entradas, e)
@@ -879,6 +975,7 @@ func (s *ExportacionService) ejecutar(tarea string, raiz *os.Root, plan *planGua
 		}
 		return raiz.WriteFile(ruta, datos, 0o600)
 	})
+	plan.gen.FijarParcial(plan.incompleto && c.PermitirParcial)
 	op := exporting.Opciones{Estricto: c.Estricto, PermitirParcial: c.PermitirParcial}
 	if !c.Sobrescribir {
 		op.Conflicto = func(destino string) bool {
@@ -888,7 +985,14 @@ func (s *ExportacionService) ejecutar(tarea string, raiz *os.Root, plan *planGua
 	}
 	rs := []ResultadoExportacionDTO{}
 	for i, e := range plan.entradas {
-		r, err := exporting.Ejecutar(ctx, raiz, []exporting.Entrada{e}, plan.gen.Generar, op)
+		var r []exporting.Resultado
+		var err error
+		// Un gráfico con errores no se escribe sin confirmación (RF-053).
+		if plan.parciales[e.Documento] && !c.PermitirParcial {
+			r = []exporting.Resultado{{Documento: e.Documento, Formato: e.Formato, Destino: e.Destino, Estado: exporting.Fallido, Motivo: exporting.MotivoIncompleto, Omisiones: []string{e.Documento}}}
+		} else {
+			r, err = exporting.Ejecutar(ctx, raiz, []exporting.Entrada{e}, plan.gen.Generar, op)
+		}
 		if err != nil || len(r) == 0 {
 			rs = append(rs, ResultadoExportacionDTO{Documento: e.Documento, Formato: e.Formato, Destino: e.Destino, Estado: string(exporting.Fallido),
 				Motivo: exporting.MotivoEscritura, Omisiones: []string{}, Avisos: []string{}})
@@ -924,6 +1028,34 @@ func (s *ExportacionService) Previsualizar(x PrevisualizarDTO) (PaginaPrevisuali
 		return PaginaPrevisualizadaDTO{}, err
 	}
 	return PaginaPrevisualizadaDTO{PNG: base64.StdEncoding.EncodeToString(png), Paginas: n}, nil
+}
+
+// Dimensiones calcula el tamaño de la imagen sin escribir nada (CA-041).
+func (s *ExportacionService) Dimensiones(x DimensionesDTO) (DimensionesImagenDTO, error) {
+	p, err := s.n.proyecto(x.ProyectoID)
+	if err != nil {
+		return DimensionesImagenDTO{}, err
+	}
+	op, err := opcionesDe(x.Opciones)
+	if err != nil {
+		return DimensionesImagenDTO{}, err
+	}
+	docs, err := documentosDe(p, []string{x.DocumentoID})
+	if err != nil {
+		return DimensionesImagenDTO{}, err
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), tiempoPrevisualizar)
+	defer cancelar()
+	pv := &proveedorProyecto{s: s, p: p, cache: map[string]export.Contenido{}}
+	d, err := export.NuevoGenerador(pv, docs, nil, op).DimensionesDe(ctx, docs[0])
+	if err != nil {
+		return DimensionesImagenDTO{}, err
+	}
+	avisos := []IncidenciaImportacionDTO{}
+	for _, a := range d.Avisos {
+		avisos = append(avisos, IncidenciaImportacionDTO{Codigo: a.Codigo, Parametros: mapaAviso(a.Parametros, x.DocumentoID)})
+	}
+	return DimensionesImagenDTO{Ancho: d.Ancho, Alto: d.Alto, MemoriaMB: d.MemoriaB >> 20, Avisos: avisos}, nil
 }
 
 // ---------------------------------------------------------------- perfiles

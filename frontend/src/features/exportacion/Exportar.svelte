@@ -3,12 +3,14 @@
   // en tres pasos (Ctrl+E, carpeta de destino, Exportar). Con el gráfico
   // fallido, los formatos gráficos quedan deshabilitados con su motivo. El
   // tema de exportación es claro por omisión, aunque el editor esté en oscuro.
+  // «Exportar de todos modos (incompleto)» pide confirmación (RF-053).
   import { onMount } from "svelte";
   import { Alert, Button, Checkbox, Dialog, FormField, Input, Select } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import { razon } from "../exportacion/razon";
-  import type { PlanExportacionDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
+  import { TEMAS, temaEfectivo } from "./tema";
+  import type { DimensionesImagenDTO, OpcionesExportacion, PlanExportacionDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
   import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
 
@@ -19,10 +21,12 @@
     documento?: { id: string; nombre: string; tipo: string; proyectoId?: string | undefined } | undefined;
     /** Código por el que el gráfico no está disponible; null si lo está. */
     motivoSinGrafico?: string | null;
+    /** Hay dibujo vigente, pero con errores: puede exportarse incompleto. */
+    dibujoParcial?: boolean;
     onPublicar?: (() => void) | undefined;
   }
 
-  let { open = $bindable(), puertos, documento, motivoSinGrafico = null, onPublicar }: Props = $props();
+  let { open = $bindable(), puertos, documento, motivoSinGrafico = null, dibujoParcial = false, onPublicar }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
   const dialogos = usarPuertosEspacio().dialogos;
@@ -54,6 +58,15 @@
   let escala = $state("2");
   let tema = $state("claro");
   let dialecto = $state("postgresql");
+  let ancho = $state("");
+  let alto = $state("");
+  let dpi = $state("");
+  let calidad = $state("");
+  let fondo = $state("");
+  let medidas = $state<DimensionesImagenDTO | null>(null);
+  let errorMedidas = $state<string | null>(null);
+  let confirmando = $state(false);
+  let incompleto = $state(false);
   let destino = $state(guardado("ix.destino", ""));
   let sobrescribir = $state(false);
   let plan = $state<PlanExportacionDTO | null>(null);
@@ -69,7 +82,9 @@
   const bloqueado = (f: Formato) => {
     if (!documento) return true;
     if (f === "sql") return documento.tipo !== "dbml";
-    if ((GRAFICOS as readonly string[]).includes(f) && motivoSinGrafico) return true;
+    // Sin gráfico solo cabe el PDF con su sección de error; Draw.io no tiene
+    // forma escrita de salir incompleto.
+    if ((GRAFICOS as readonly string[]).includes(f) && motivoSinGrafico && !(incompleto && f !== "drawio" && (dibujoParcial || f === "pdf"))) return true;
     if (["png", "svg", "jpeg", "webp", "pdf"].includes(f) && sinProyecto) return true;
     return false;
   };
@@ -80,9 +95,58 @@
   const necesitaProyecto = $derived(["png", "svg", "jpeg", "webp", "pdf"].includes(formato));
   const imagen = $derived(["png", "jpeg", "webp"].includes(formato));
 
+  // Sin indicar ninguno se usa la escala; solo uno de los tres a la vez.
+  const tamanoExplicito = $derived(Boolean(ancho.trim() || alto.trim() || dpi.trim()));
+  // Lo que no es un número viaja como 0 y lo rechaza Go.
+  const numero = (v: string) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+  function opciones(): OpcionesExportacion {
+    const o: OpcionesExportacion = { tema: temaEfectivo(tema) };
+    if (!imagen) return o;
+    if (ancho.trim()) o.ancho = numero(ancho);
+    else if (alto.trim()) o.alto = numero(alto);
+    else if (dpi.trim()) o.dpi = numero(dpi);
+    else o.escalaImagen = Number(escala);
+    if (formato === "jpeg" && calidad.trim()) o.calidad = numero(calidad);
+    // JPEG no admite transparencia: la elección hecha en otro formato no viaja.
+    if (fondo && !(formato === "jpeg" && fondo === "transparente")) o.fondo = fondo;
+    return o;
+  }
+
+  // El incompleto se confirma para un documento y un motivo concretos.
+  $effect(() => {
+    void [open, documento?.id, motivoSinGrafico];
+    confirmando = false;
+    incompleto = false;
+  });
+
+  // Las dimensiones se muestran antes de exportar (CA-041).
+  $effect(() => {
+    const d = documento;
+    medidas = null;
+    errorMedidas = null;
+    if (!open || !imagen || !formatoValido || !d?.proyectoId) return;
+    const o = opciones();
+    let vigente = true;
+    const espera = setTimeout(() => {
+      puertos.exportacion.dimensiones(d.proyectoId!, d.id, o).then(
+        (m) => {
+          if (vigente) medidas = m;
+        },
+        (e: unknown) => {
+          if (vigente) errorMedidas = texto(e);
+        },
+      );
+    }, 250);
+    return () => {
+      vigente = false;
+      clearTimeout(espera);
+    };
+  });
+
   // Todo cambio invalida el plan calculado.
   $effect(() => {
-    void [formato, escala, tema, destino, documento?.id];
+    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, destino, incompleto, documento?.id];
     plan = null;
     progreso = null;
     error = null;
@@ -147,7 +211,8 @@
           documentos: [documento.id],
           formatos: [formato],
           destino: destino.trim(),
-          opciones: { tema, ...(imagen ? { escalaImagen: Number(escala) } : {}) },
+          opciones: opciones(),
+          ...(incompleto ? { incompleto: true } : {}),
         });
         plan = p;
         // Sin nada que confirmar se exporta enseguida: tres pasos en total.
@@ -167,7 +232,7 @@
 
   async function lanzar(p: PlanExportacionDTO) {
     trabajando = true;
-    const r = await puertos.exportacion.exportar(p.planId, { sobrescribir });
+    const r = await puertos.exportacion.exportar(p.planId, { sobrescribir, ...(incompleto ? { permitirParcial: true } : {}) });
     tarea = r.tareaId;
     for (const p of adelantados.splice(0)) aplicar(p);
     plan = null;
@@ -203,6 +268,26 @@
       <p class="doc">{documento.nombre}</p>
       {#if motivoSinGrafico}
         <Alert tone="warning">{t("ix.exportar.sinGrafico", { motivo: razon(i18n, motivoSinGrafico) })}</Alert>
+        {#if !sinProyecto}
+          <div class="incompleto">
+            {#if incompleto}
+              <p role="status">{t(dibujoParcial ? "ix.exportar.incompletoParcial" : "ix.exportar.incompletoSoloPdf")}</p>
+            {:else if confirmando}
+              <p role="alert">{t("ix.exportar.preguntaIncompleto")}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onclick={() => {
+                  incompleto = true;
+                  confirmando = false;
+                }}>{t("ix.exportar.confirmarIncompleto")}</Button
+              >
+              <Button variant="ghost" size="sm" onclick={() => (confirmando = false)}>{t("ix.exportar.noIncompleto")}</Button>
+            {:else}
+              <Button variant="secondary" size="sm" onclick={() => (confirmando = true)}>{t("ix.exportar.deTodosModos")}</Button>
+            {/if}
+          </div>
+        {/if}
       {/if}
       {#if sinProyecto && necesitaProyecto}
         <Alert tone="info">{t("ix.exportar.sinProyecto")}</Alert>
@@ -219,17 +304,57 @@
       {#if imagen}
         <FormField label={t("ix.exportar.escala")}>
           {#snippet children(campo)}
-            <Select id={campo.id} bind:value={escala}>
+            <Select id={campo.id} bind:value={escala} disabled={tamanoExplicito}>
               {#each ["1", "2", "3", "4"] as e (e)}<option value={e}>{e}x</option>{/each}
             </Select>
           {/snippet}
         </FormField>
+        <div class="tamano">
+          <FormField label={t("ix.exportar.ancho")}>
+            {#snippet children(c)}
+              <Input id={c.id} bind:value={ancho} inputmode="numeric" placeholder={t("ix.exportar.auto")} disabled={Boolean(alto.trim() || dpi.trim())} />
+            {/snippet}
+          </FormField>
+          <FormField label={t("ix.exportar.alto")}>
+            {#snippet children(c)}
+              <Input id={c.id} bind:value={alto} inputmode="numeric" placeholder={t("ix.exportar.auto")} disabled={Boolean(ancho.trim() || dpi.trim())} />
+            {/snippet}
+          </FormField>
+          <FormField label={t("ix.exportar.dpi")}>
+            {#snippet children(c)}
+              <Input id={c.id} bind:value={dpi} inputmode="numeric" placeholder={t("ix.exportar.auto")} disabled={Boolean(ancho.trim() || alto.trim())} />
+            {/snippet}
+          </FormField>
+        </div>
+        <FormField label={t("ix.exportar.fondo")}>
+          {#snippet children(c)}
+            <Select id={c.id} bind:value={fondo}>
+              <option value="">{t("ix.exportar.fondoPredeterminado")}</option>
+              {#if formato !== "jpeg"}<option value="transparente">{t("ix.exportar.fondoTransparente")}</option>{/if}
+              <option value="#ffffff">{t("ix.exportar.fondoBlanco")}</option>
+            </Select>
+          {/snippet}
+        </FormField>
+        {#if formato === "jpeg"}
+          <FormField label={t("ix.exportar.calidad")}>
+            {#snippet children(c)}<Input id={c.id} bind:value={calidad} inputmode="numeric" placeholder="95" />{/snippet}
+          </FormField>
+        {/if}
+        {#if medidas}
+          <p class="tenue" role="status">{t("ix.exportar.dimensiones", { ancho: medidas.ancho, alto: medidas.alto })}</p>
+          <!-- Con el plan calculado, sus avisos ya se muestran debajo. -->
+          {#if !plan}
+            {#each medidas.avisos as a (a.codigo)}<Alert tone="warning">{avisoTexto(a)}</Alert>{/each}
+          {/if}
+        {:else if errorMedidas}
+          <p class="aviso" role="status">{errorMedidas}</p>
+        {/if}
       {/if}
       {#if esGrafico && formato !== "drawio"}
         <FormField label={t("ix.exportar.tema")}>
           {#snippet children(campo)}
             <Select id={campo.id} bind:value={tema}>
-              {#each ["claro", "oscuro", "monocromatico"] as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
+              {#each TEMAS as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
             </Select>
           {/snippet}
         </FormField>
@@ -274,7 +399,7 @@
       {/if}
       {#if resultado}
         {#if resultado.estado === "completo" || resultado.estado === "incompleto"}
-          <p role="status" class="exito">{t("ix.exportar.exito", { destino: resultado.destino })}</p>
+          <p role="status" class="exito">{t(resultado.estado === "incompleto" ? "ix.exportar.exitoIncompleto" : "ix.exportar.exito", { destino: resultado.destino })}</p>
         {:else}
           <p role="alert" class="aviso">{t(`ix.estado.${resultado.estado}` as ClaveTexto)}{#if resultado.motivo} — {razon(i18n, resultado.motivo)}{/if}</p>
         {/if}
@@ -316,6 +441,22 @@
   }
   .opcion--bloqueada {
     opacity: 0.55;
+  }
+  .tamano {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+  }
+  .incompleto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
+  }
+  .incompleto p {
+    margin: 0;
+    flex-basis: 100%;
   }
   .ruta {
     display: flex;

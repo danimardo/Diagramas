@@ -1059,6 +1059,25 @@ export interface DiferenciasVistaDTO {
 }
 
 /**
+ * DimensionesDTO pide el tamaño de una imagen antes de exportarla.
+ */
+export interface DimensionesDTO {
+    "proyectoId": string;
+    "documentoId": string;
+    "opciones": OpcionesExportacionDTO;
+}
+
+/**
+ * DimensionesImagenDTO son los píxeles, la memoria estimada y sus avisos.
+ */
+export interface DimensionesImagenDTO {
+    "ancho": number;
+    "alto": number;
+    "memoriaMb": number;
+    "avisos": IncidenciaImportacionDTO[] | null;
+}
+
+/**
  * DinamicaPerfilDTO es la selección dinámica de un perfil.
  */
 export interface DinamicaPerfilDTO {
@@ -1218,6 +1237,12 @@ export interface EntradaPlanDTO {
      * gráfico o imagen por encima del tope).
      */
     "error"?: string;
+
+    /**
+     * AnchoPx y AltoPx de PNG, JPEG y WebP; 0 en el resto (CA-041).
+     */
+    "anchoPx": number;
+    "altoPx": number;
 }
 
 /**
@@ -1847,6 +1872,17 @@ export interface OpcionesExportacionDTO {
      * EscalaImagen de PNG, JPEG y WebP; vacío es 2x (RF-041).
      */
     "escalaImagen"?: number | null;
+
+    /**
+     * Ancho, Alto (píxeles) y DPI sustituyen a la escala: solo uno de los
+     * cuatro. Calidad es la de JPEG. Fondo es «transparente» o #rrggbb; vacío,
+     * el del tema y el formato.
+     */
+    "ancho"?: number | null;
+    "alto"?: number | null;
+    "dpi"?: number | null;
+    "calidad"?: number | null;
+    "fondo"?: string;
 }
 
 /**
@@ -2837,6 +2873,12 @@ export interface SolicitudExportacionDTO {
     "incluirFuente"?: boolean;
     "incluirSql"?: boolean;
     "opciones": OpcionesExportacionDTO;
+
+    /**
+     * Incompleto: la persona pidió «Exportar de todos modos (incompleto)»
+     * (RF-053). Un PDF sin gráfico se planifica con su sección de error.
+     */
+    "incompleto"?: boolean;
 }
 
 /**

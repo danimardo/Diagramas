@@ -100,7 +100,7 @@ func (g *Generador) consolidado(ctx context.Context, e exporting.Entrada, c Cons
 		return inf, err
 	}
 	for _, it := range items {
-		if !it.ok {
+		if !it.ok || it.parcial {
 			inf.Incompleto = true
 			inf.Omisiones = append(inf.Omisiones, it.doc.ID)
 		}
