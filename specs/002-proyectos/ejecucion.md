@@ -79,3 +79,4 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 ## Sesión aplazada por los movimientos del lienzo (integración del 23-12-2026)
 
 `wails3 task verify` sobre la integración: UI-TEST-025 falló (tras recargar, sesión vacía; 4 de 6 al repetir). Guardar la vista del lienzo (T084) reiniciaba la espera de 500 ms en cada movimiento, incluido el encuadre inicial. Ahora un movimiento no aplaza un guardado pendiente. Prueba unitaria en rojo y después verde; UI-TEST-025, 10 de 10.
+| 24-12-2026 | T085 (rojo y verde) | `go test ./services -run SoloProtegidos`; `npx vitest run src/features/proyectos src/shared/i18n`; `svelte-check`; `eslint src`; `golangci-lint` (rama noche2-perfiles) | Rojo: `undefined: EventoHistorialLimite` y `n.purgar`. Verde: 0 errores y 0 incidencias | Windows 11. Sin e2e ni prueba nativa de la banda: exigiría superar 1 GB de puntos protegidos. |

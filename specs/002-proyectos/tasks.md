@@ -180,3 +180,9 @@ Numeración a partir de T064 para no chocar con otras ramas; no se renumera ning
 - [x] T064 Prueba primero (TST-002). RF-096 y CA-096: convertir carpeta ↔ paquete desde Propiedades (UI-SCR-014), con los documentos abiertos reabiertos en la forma nueva y rechazo con cambios sin guardar.
 - [x] T065 Prueba primero (TST-002). RF-082 y RF-083 (CA-082, CA-083): crear copias cifradas y con archivos vinculados desde Propiedades, con confirmación de contraseña, indicador de fortaleza, aviso de pérdida de clave y aviso de dependencias externas.
 - [x] T066 Prueba primero (TST-002). RF-083: verificar y restaurar una copia cifrada desde Propiedades pidiendo la contraseña.
+
+## Aviso de retención (24-12-2026)
+
+- [x] T085 Prueba primero (TST-002). RF-009 y CA-009: cuando se supera un límite del historial y solo quedan objetos protegidos, avisar en la banda de avisos sin borrarlos. Pruebas en Go y Vitest.
+- [ ] T086 Decisión pendiente (RF-088, CA-088): vista de consumo y espacio recuperable, limpieza selectiva y límites configurables. No hay diseño en el [ui-spec](ui-spec.md) ni contrato: falta decidir dónde vive la vista, qué se puede limpiar y los intervalos admitidos de cada límite.
+

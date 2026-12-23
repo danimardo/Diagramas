@@ -2,7 +2,7 @@
 // Valida cada respuesta con Zod y convierte los rechazos en FalloDominio.
 import { Dialogs, Events } from "@wailsio/runtime";
 import { CopiasService, DocumentosService, HistorialService, ProyectosService, RecuperacionService, SesionService } from "../../bindings/diagramas/services";
-import { AlmacenEstado, AplicacionAbrir, DocumentoEstado, DocumentoRevision, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
+import { AlmacenEstado, AplicacionAbrir, DocumentoEstado, DocumentoRevision, HistorialLimite, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
 import { aErrorDominio } from "../shared/contratos";
 import * as c from "../shared/contratos-espacio";
 import { FalloDominio } from "../shared/puertos";
@@ -98,6 +98,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       alRevision: (cb) => oir(DocumentoRevision, c.revisionEventoDTO, cb),
       alEstado: (cb) => oir(DocumentoEstado, c.estadoEventoDTO, cb),
       alAlmacen: (cb) => oir(AlmacenEstado, c.almacenEventoDTO, cb),
+      alLimiteHistorial: (cb) => oir(HistorialLimite, c.limiteHistorialEventoDTO, cb),
       alRecuperacion: (cb) => oir(RecuperacionPendiente, c.recuperacionEventoDTO, cb),
       alAbrir: (cb) => oir(AplicacionAbrir, c.abrirEventoDTO, cb),
       alCerrarVentana: (cb) => oir(VentanaCerrar, c.cerrarVentanaEventoDTO, () => cb()),

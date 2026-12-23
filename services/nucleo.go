@@ -37,6 +37,7 @@ const (
 	EventoDocumentoRevision     = "documento:revision"
 	EventoDocumentoEstado       = "documento:estado"
 	EventoAlmacenEstado         = "almacen:estado"
+	EventoHistorialLimite       = "historial:limite"
 	EventoRecuperacionPendiente = "recuperacion:pendiente"
 	EventoAbrir                 = "aplicacion:abrir"
 )
@@ -179,6 +180,10 @@ type Nucleo struct {
 	op OpcionesNucleo
 	// ultimoAviso solo lo tocan AlArrancar y Tic, en la misma gorrutina.
 	ultimoAviso time.Time
+	// soloProtegidos es el resultado de la última purga; ultimoAvisoLimite,
+	// como ultimoAviso, solo lo tocan AlArrancar y Tic.
+	soloProtegidos    atomic.Bool
+	ultimoAvisoLimite time.Time
 	// cierreAutorizado deja cerrar la ventana tras resolver los cambios.
 	cierreAutorizado atomic.Bool
 	salir            func()
@@ -255,6 +260,25 @@ type DocumentoEstadoEventoDTO struct {
 // AlmacenEstadoEventoDTO es la carga de almacen:estado (RF-008).
 type AlmacenEstadoEventoDTO struct {
 	Estado string `json:"estado"`
+}
+
+// HistorialLimiteEventoDTO es la carga de historial:limite (RF-009, CA-009).
+type HistorialLimiteEventoDTO struct {
+	// SoloProtegidos: se supera un límite del historial y lo que queda está
+	// protegido; no se ha borrado.
+	SoloProtegidos bool `json:"soloProtegidos"`
+}
+
+// purgar aplica la retención y avisa cuando cambia el estado de los límites.
+func (n *Nucleo) purgar(ctx context.Context) {
+	inf, err := n.hist.Purgar(ctx)
+	if err != nil {
+		n.degradado(err)
+		return
+	}
+	if n.soloProtegidos.Swap(inf.SoloProtegidos) != inf.SoloProtegidos {
+		n.emitir(EventoHistorialLimite, HistorialLimiteEventoDTO{SoloProtegidos: inf.SoloProtegidos})
+	}
 }
 
 // RecuperacionPendienteEventoDTO es la carga de recuperacion:pendiente.
@@ -655,10 +679,11 @@ func (n *Nucleo) versionGuardado(ctx context.Context, previo documents.Instantan
 		texto = t
 	}
 	_, err := n.hist.CrearPunto(ctx, previo.ID, []byte(texto), history.Automatico, history.EtiquetaGuardado)
-	if err == nil {
-		_, err = n.hist.Purgar(ctx)
+	if err != nil {
+		n.degradado(err)
+		return
 	}
-	n.degradado(err)
+	n.purgar(ctx)
 }
 
 // ResultadoRecibidas resume las rutas recibidas de otra instancia.
@@ -703,8 +728,8 @@ func (n *Nucleo) AlArrancar(ctx context.Context) {
 	if ids := n.refrescarRecuperacion(ctx); len(ids) > 0 {
 		n.emitir(EventoRecuperacionPendiente, RecuperacionPendienteEventoDTO{Proyectos: ids})
 	}
-	_, err := n.hist.Purgar(ctx)
-	n.degradado(err)
+	n.purgar(ctx)
+	n.ultimoAvisoLimite = n.op.Reloj.Ahora()
 }
 
 // Tic ejecuta lo que toca de borrador, guardado automático y punto (R-007).
@@ -713,6 +738,11 @@ func (n *Nucleo) Tic(ctx context.Context) {
 	ahora := n.op.Reloj.Ahora()
 	if n.op.SinProteccion && ahora.Sub(n.ultimoAviso) >= intervaloAviso {
 		n.avisarSinProteccion()
+	}
+	// La ventana puede no estar escuchando cuando cambió: el aviso se repite.
+	if n.soloProtegidos.Load() && ahora.Sub(n.ultimoAvisoLimite) >= intervaloAviso {
+		n.ultimoAvisoLimite = ahora
+		n.emitir(EventoHistorialLimite, HistorialLimiteEventoDTO{SoloProtegidos: true})
 	}
 	n.mu.Lock()
 	planes := make(map[string]*documents.Planificador, len(n.planes))
@@ -750,9 +780,10 @@ func (n *Nucleo) Tic(ctx context.Context) {
 		if acc.Punto {
 			if _, err = n.hist.CrearPunto(ctx, id, []byte(inst.Texto), history.Automatico, ""); err == nil {
 				p.Hecho(documents.AccionPunto, ahora)
-				_, err = n.hist.Purgar(ctx)
+				n.purgar(ctx)
+			} else {
+				n.degradado(err)
 			}
-			n.degradado(err)
 		}
 	}
 }

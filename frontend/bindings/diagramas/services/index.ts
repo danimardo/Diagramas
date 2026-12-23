@@ -206,6 +206,7 @@ export type {
     GuardadoConexionDTO,
     GuardarComoDTO,
     GuardarPerfilDTO,
+    HistorialLimiteEventoDTO,
     ImportacionPropuestaDTO,
     ImportarConjuntoDTO,
     IncidenciaImportacionDTO,

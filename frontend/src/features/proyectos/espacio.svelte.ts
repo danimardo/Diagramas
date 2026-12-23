@@ -66,6 +66,7 @@ export function crearEspacio(p: PuertosEspacio) {
   let activo = $state<string | null>(null);
   let recientes = $state<RecienteDTO[]>([]);
   let almacen = $state<EstadoAlmacen>("normal");
+  let historialProtegido = $state(false);
   let recuperacionPendiente = $state<string[]>([]);
   let avisoApertura = $state(0);
   let ultimoError = $state<string | null>(null);
@@ -271,6 +272,9 @@ export function crearEspacio(p: PuertosEspacio) {
     get recientes() {
       return recientes;
     },
+    get historialProtegido() {
+      return historialProtegido;
+    },
     get almacen() {
       return almacen;
     },
@@ -325,6 +329,7 @@ export function crearEspacio(p: PuertosEspacio) {
           if (d && e.revision > d.revision) void refrescar(e.documentoId).catch(() => {});
         }),
         p.eventos.alAlmacen((e) => (almacen = e.estado)),
+        p.eventos.alLimiteHistorial((e) => (historialProtegido = e.soloProtegidos)),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
         p.eventos.alCerrarVentana(() => cierreVentanaPedido++),
         p.eventos.alAbrir((e) => {

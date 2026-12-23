@@ -24,6 +24,7 @@ declare module "@wailsio/runtime" {
             "documento:revision": services$0.DocumentoRevisionEventoDTO;
             "escena:lista": services$0.EscenaListaEventoDTO;
             "exportacion:progreso": services$0.ProgresoExportacionDTO;
+            "historial:limite": services$0.HistorialLimiteEventoDTO;
             "lienzo:complemento": services$0.ComplementoCambioDTO;
             "lienzo:ventana": services$0.VentanaLienzoDTO;
             "menu:accion": services$0.MenuAccionEventoDTO;

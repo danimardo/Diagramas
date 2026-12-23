@@ -71,6 +71,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       alRevision: (cb) => ((oyentes.revision = cb as (d: unknown) => void), () => {}),
       alEstado: (cb) => ((oyentes.estado = cb as (d: unknown) => void), () => {}),
       alAlmacen: (cb) => ((oyentes.almacen = cb as (d: unknown) => void), () => {}),
+      alLimiteHistorial: (cb) => ((oyentes.limite = cb as (d: unknown) => void), () => {}),
       alRecuperacion: (cb) => ((oyentes.recuperacion = cb as (d: unknown) => void), () => {}),
       alAbrir: (cb) => ((oyentes.abrir = cb as (d: unknown) => void), () => {}),
       alCerrarVentana: (cb) => ((oyentes.cerrarVentana = cb as (d: unknown) => void), () => {}),
@@ -162,6 +163,11 @@ describe("espacio de trabajo", () => {
     await vi.waitFor(() => expect(e.documento("d1")?.texto).toBe("de otra vista"));
     emitir("almacen", { estado: "degradado" });
     expect(e.almacen).toBe("degradado");
+    // RF-009, CA-009: solo quedan versiones protegidas; el aviso se retira después.
+    emitir("limite", { soloProtegidos: true });
+    expect(e.historialProtegido).toBe(true);
+    emitir("limite", { soloProtegidos: false });
+    expect(e.historialProtegido).toBe(false);
     emitir("recuperacion", { proyectos: ["p1"] });
     expect(e.recuperacionPendiente).toEqual(["p1"]);
   });

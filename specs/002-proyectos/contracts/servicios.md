@@ -54,6 +54,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `documento:estado` | `{documentoId, estado, soloLectura, motivo?}` | Pestañas, explorador y banda de avisos. |
 | `almacen:estado` | `{estado: normal, degradado o recuperado}` | RF-008. |
 | `recuperacion:pendiente` | `{proyectos[]}` | UI-DEC-005. |
+| `historial:limite` | `{soloProtegidos}` | RF-009, CA-009: banda de avisos mientras solo queden versiones protegidas por encima de un límite. Se repite cada 5 s mientras dure. |
 
 Los eventos son avisos y el estado se consulta después (contrato de 001).
 

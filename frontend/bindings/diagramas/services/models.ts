@@ -1590,6 +1590,17 @@ export interface GuardarPerfilDTO {
 }
 
 /**
+ * HistorialLimiteEventoDTO es la carga de historial:limite (RF-009, CA-009).
+ */
+export interface HistorialLimiteEventoDTO {
+    /**
+     * SoloProtegidos: se supera un límite del historial y lo que queda está
+     * protegido; no se ha borrado.
+     */
+    "soloProtegidos": boolean;
+}
+
+/**
  * ImportacionPropuestaDTO (data-model.md). No crea nada hasta confirmar.
  */
 export interface ImportacionPropuestaDTO {

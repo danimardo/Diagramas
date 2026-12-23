@@ -647,6 +647,7 @@
 
   const hayAvisos002 = $derived(
     espacio.almacen === "degradado" ||
+      espacio.historialProtegido ||
       espacio.recuperacionPendiente.length > 0 ||
       docActivo?.estado === "en-conflicto" ||
       Boolean(docActivo?.error) ||
@@ -858,6 +859,9 @@
     <!-- Prioridad: almacén > recuperación > conflicto > fallo al guardar > ajeno (ui-spec 002). -->
     {#if espacio.almacen === "degradado"}
       <Alert tone="danger" title={t("almacen.titulo")}>{t("almacen.texto")}</Alert>
+    {/if}
+    {#if espacio.historialProtegido}
+      <Alert tone="warning" title={t("historial.limite.titulo")}>{t("historial.limite.texto")}</Alert>
     {/if}
     {#if espacio.recuperacionPendiente.length > 0}
       <Alert tone="warning" title={t("recuperacion.titulo")}>

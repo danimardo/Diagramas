@@ -69,6 +69,11 @@ export const EscenaLista = "escena:lista";
 export const ExportacionProgreso = "exportacion:progreso";
 
 /**
+ * Name of the custom event "historial:limite".
+ */
+export const HistorialLimite = "historial:limite";
+
+/**
  * Name of the custom event "lienzo:complemento".
  */
 export const LienzoComplemento = "lienzo:complemento";
