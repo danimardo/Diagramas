@@ -116,3 +116,7 @@ Base `c2585b9`, mismo equipo, límite de 4 núcleos y 20 ejecuciones. Se repitie
 **Límites.** La carga total durante la medida tuvo mediana del 13 %, percentil 90 del 40 % y máximo del 46 %. La sesión era remota durante toda la medida, lo que puede afectar también a los demás tiempos de interfaz. No se vació la caché de disco.
 
 T012 queda marcada por decisión del promotor: no falta ninguna muestra, contando DBML de la primera medición. Con datos válidos no queda ningún incumplimiento sin repetir con éxito.
+
+## Prueba de accesibilidad intermitente (23-12-2026)
+
+`tests/accesibilidad/automatica.spec.ts`, «Explorador con las vistas guardadas de un modelo», tema claro: falló en `wails3 task verify` por contraste (4,40–4,45 frente a 4,5) y 1 de 20 veces al repetirla. Los colores variaban entre fallos: axe analizaba el diálogo durante el fundido de entrada. Defecto de la prueba. `revisar` espera ahora a que terminen las animaciones finitas, sin cambiar reglas ni umbrales: 60 de 60 pasadas y 18 de 18 en la suite.
