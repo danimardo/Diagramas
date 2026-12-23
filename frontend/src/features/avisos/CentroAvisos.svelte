@@ -5,7 +5,7 @@
   // son personales y nunca ocultan la comparación manual (RF-059k, RF-059l).
   import { onMount } from "svelte";
   import { Button } from "../../design-system";
-  import type { Aviso, Exclusion, Importancia, ModoDescarte, Regla } from "../../shared/contratos-ingenieria";
+  import type { Aviso, Exclusion, Importancia, ModoDescarte, Recordatorio, Regla } from "../../shared/contratos-ingenieria";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
@@ -28,6 +28,7 @@
   let historial = $state<Aviso[]>([]);
   let reglas = $state<Regla[]>([]);
   let exclusiones = $state<Exclusion[]>([]);
+  let recordatorios = $state<Recordatorio[]>([]);
   let error = $state<string | null>(null);
 
   let menu = $state<string | null>(null);
@@ -45,11 +46,12 @@
 
   async function cargar() {
     try {
-      [avisos, historial, reglas, exclusiones] = await Promise.all([
+      [avisos, historial, reglas, exclusiones, recordatorios] = await Promise.all([
         puertos.avisos.listar({ proyectoId }),
         puertos.avisos.listar({ proyectoId, estado: "resuelto" }),
         puertos.avisos.reglas(proyectoId),
         puertos.avisos.exclusiones(proyectoId),
+        puertos.avisos.recordatorios(),
       ]);
     } catch (e) {
       error = marca(e);
@@ -88,6 +90,11 @@
 
   const guardarRegla = () =>
     accion(() => puertos.avisos.guardarRegla({ proyectoId, ambito, objetivo: ambito === "proyecto" ? undefined : objetivo.trim(), tipoCambio: tipoCambio.trim() || undefined, importancia, prioridad: Number(prioridad) || 0 }));
+
+  // RF-059h: cada cuánto se recuerda un aviso pendiente; 0 lo desactiva.
+  function recordar(importancia: Importancia, valor: string) {
+    void accion(() => puertos.avisos.configurarRecordatorio({ importancia, horas: valor.trim() ? Number(valor) : 0 }));
+  }
 
   const textoTipo = (tipo: string) => t(`cmp.tipo.${tipo}` as "cmp.tipo.alta");
 </script>
@@ -171,6 +178,15 @@
         </select>
       </label>
       <Button onclick={guardarRegla}>{t("av.regla.guardar")}</Button>
+    </div>
+    <h3>{t("av.recordatorios.titulo")}</h3>
+    <p class="nota">{t("av.recordatorios.nota")}</p>
+    <div class="formulario">
+      {#each recordatorios as r (r.importancia)}
+        <label>{t(`av.importancia.${r.importancia}` as "av.importancia.alta")}
+          <input type="number" min="0" max="8760" step="1" value={r.horas} onchange={(e) => recordar(r.importancia, e.currentTarget.value)} />
+        </label>
+      {/each}
     </div>
     <h3>{t("av.exclusiones.titulo")}</h3>
     <p class="nota">{t("av.exclusiones.nota")}</p>

@@ -13,7 +13,7 @@ vi.mock("../conversion/SeccionPlantUML.svelte", () => ({ default: () => {} }));
 const estado = {
   preferencias: {
     idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30",
-    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar",
+    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado",
   },
   errores: {},
   ilegibles: false,

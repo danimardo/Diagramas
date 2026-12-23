@@ -53,6 +53,12 @@ type Preferencias struct {
 	// Cierre: preguntar por los cambios o cerrar en silencio conservando los
 	// borradores (RF-007).
 	Cierre string
+	// Notificaciones del sistema por importancia del aviso (014 RF-059e):
+	// `activado` o `desactivado`.
+	NotificarAlta        string
+	NotificarMedia       string
+	NotificarBaja        string
+	NotificarInformativa string
 }
 
 // Admitidos: valores de cada clave conocida. Los iniciales los fija Iniciales.
@@ -66,6 +72,11 @@ var Admitidos = map[string][]string{
 	"recalculoUmbral":   {"3", "5", "10", "15", "30", "60"},
 	"inicio":            {"restaurar", "bienvenida"},
 	"cierre":            {"preguntar", "silencioso"},
+
+	"notificarAlta":        {"desactivado", "activado"},
+	"notificarMedia":       {"desactivado", "activado"},
+	"notificarBaja":        {"desactivado", "activado"},
+	"notificarInformativa": {"desactivado", "activado"},
 }
 
 // RecalculoPredeterminado deja el modo en manos de los límites de tamaño de
@@ -83,7 +94,8 @@ func Iniciales() Preferencias {
 	return Preferencias{Idioma: "sistema", Apariencia: "sistema", Efectos: "automatico",
 		Autoguardado: "desactivado", IntervaloGuardado: IntervaloInicialGuardado,
 		RecalculoModo: RecalculoPredeterminado, RecalculoUmbral: RecalculoUmbralInicial,
-		Inicio: "restaurar", Cierre: "preguntar"}
+		Inicio: "restaurar", Cierre: "preguntar",
+		NotificarAlta: "activado", NotificarMedia: "activado", NotificarBaja: "activado", NotificarInformativa: "desactivado"}
 }
 
 var migraciones = []storage.Migracion{
@@ -185,6 +197,14 @@ func (s *Servicio) leer() (Preferencias, error) {
 			p.Inicio = valor
 		case "cierre":
 			p.Cierre = valor
+		case "notificarAlta":
+			p.NotificarAlta = valor
+		case "notificarMedia":
+			p.NotificarMedia = valor
+		case "notificarBaja":
+			p.NotificarBaja = valor
+		case "notificarInformativa":
+			p.NotificarInformativa = valor
 		}
 	}
 	return p, filas.Err()
@@ -203,6 +223,26 @@ func (s *Servicio) Autoguardado() (bool, time.Duration) {
 		seg, _ = strconv.Atoi(IntervaloInicialGuardado)
 	}
 	return p.Autoguardado == "activado", time.Duration(seg) * time.Second
+}
+
+// NotificaImportancia indica si los avisos de esa importancia se notifican
+// en el sistema. Si no se pueden leer las preferencias, vale lo inicial.
+func (s *Servicio) NotificaImportancia(importancia string) bool {
+	p, err := s.Obtener()
+	if err != nil {
+		p = Iniciales()
+	}
+	switch importancia {
+	case "alta":
+		return p.NotificarAlta == "activado"
+	case "media":
+		return p.NotificarMedia == "activado"
+	case "baja":
+		return p.NotificarBaja == "activado"
+	case "informativa":
+		return p.NotificarInformativa == "activado"
+	}
+	return false
 }
 
 func admitido(clave, valor string) bool {
@@ -274,7 +314,7 @@ func (s *Servicio) Restablecer() (Preferencias, error) {
 	if s.base == nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado', 'recalculoModo', 'recalculoUmbral', 'inicio', 'cierre') OR clave LIKE 'regla:%'`); err != nil {
+	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado', 'recalculoModo', 'recalculoUmbral', 'inicio', 'cierre', 'notificarAlta', 'notificarMedia', 'notificarBaja', 'notificarInformativa') OR clave LIKE 'regla:%'`); err != nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
 	return s.leer()

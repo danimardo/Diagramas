@@ -49,6 +49,14 @@ Aprobado por el promotor el 22-12-2026 (RF-061c). Las acciones están en la fila
 - **Borrar.** Confirmación que nombra la vista y dice que el modelo y las demás vistas no cambian y que no se puede deshacer. El foco inicial está en «Cancelar». Después de borrar, el foco pasa a la vista siguiente, a la anterior o, si no quedan, al modelo.
 - **Solo lectura.** Con el documento abierto en solo lectura, los botones están deshabilitados y los diálogos no permiten confirmar. Con el documento cerrado, el servicio rechaza la acción y el diálogo lo explica.
 
+## UI-DEC-024 · Retirar definiciones, recordatorios y notificaciones
+
+**Propuesta del 23-12-2026, pendiente de aprobación por el promotor.** La especificación exige las tres funciones (RF-058, RF-059e, RF-059h) y esta ui-spec no decía dónde estaban.
+
+- **Retirar definiciones.** Con un documento DBML importado activo que conserva definiciones, la actividad Cambios del catálogo muestra cuántas son y «Retirar definiciones». Un diálogo explica que la estructura y el linaje se conservan y que no se puede deshacer. No consulta la base.
+- **Recordatorios.** En UI-SCR-029, horas entre recordatorios por importancia; `0`, el valor inicial, no recuerda. Valen para todos los proyectos de la cuenta.
+- **Notificaciones del sistema.** En Preferencias › Notificaciones (categoría de [001](../001-infraestructura/ui-spec.md)), un interruptor por importancia. Inicialmente activadas salvo la informativa, como hasta ahora.
+
 ## Recorridos y foco
 
 - **T2.** El aviso muestra importancia con icono y texto (alta, media, baja, informativa), proyecto, conexión, objeto, primera y última detección y número de detecciones agrupadas (RF-059h). «Ver comparación» abre UI-SCR-003 en ese objeto sin aplicar nada. Desde la comparación: incorporar al modelo con diferencias y punto de restauración (RF-059), confirmar renombrados propuestos o dejar pendiente. Los avisos resueltos pasan al historial con motivo y fecha (RF-059i).

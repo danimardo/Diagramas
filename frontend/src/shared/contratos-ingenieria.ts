@@ -113,3 +113,8 @@ export interface ProgramacionEntrada {
   produccion?: boolean;
 }
 export type ModoDescarte = "plazo" | "identica" | "permanente";
+
+export const definicionesDTO = z.object({ conservadas: z.boolean(), cantidad: z.number() });
+export type Definiciones = z.infer<typeof definicionesDTO>;
+export const recordatorioDTO = z.object({ importancia: z.enum(["alta", "media", "baja", "informativa"]), horas: z.number() });
+export type Recordatorio = z.infer<typeof recordatorioDTO>;

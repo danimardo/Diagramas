@@ -43,6 +43,14 @@ export function Confirmar(x: $models.ConfirmarInversaDTO): $CancellablePromise<$
 }
 
 /**
+ * Definiciones informa de las definiciones que conserva la importación del
+ * documento. No consulta la base.
+ */
+export function Definiciones(r: $models.RefDocumentoDTO): $CancellablePromise<$models.DefinicionesInversaDTO> {
+    return $Call.ByID(3911230897, r);
+}
+
+/**
  * Explorar lee el árbol de esquemas y objetos (UI-DEC-018).
  */
 export function Explorar(x: $models.ExplorarInversaDTO): $CancellablePromise<$models.ArbolInversaDTO> {
@@ -84,4 +92,12 @@ export function Proponer(x: $models.ProponerInversaDTO): $CancellablePromise<$mo
  */
 export function Reanudar(r: $models.RefProgramacionDTO): $CancellablePromise<$models.ProgramacionEstadoDTO> {
     return $Call.ByID(3297449559, r);
+}
+
+/**
+ * RetirarDefiniciones borra las definiciones conservadas de la referencia del
+ * documento. La interfaz pide confirmación antes de llamarlo.
+ */
+export function RetirarDefiniciones(r: $models.RefDocumentoDTO): $CancellablePromise<$models.DefinicionesInversaDTO> {
+    return $Call.ByID(3034533280, r);
 }
