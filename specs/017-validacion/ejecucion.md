@@ -67,3 +67,29 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 ## Límite conocido aceptado (22-12-2026)
 
 - **Editor (RNF-071, ≤ 100 ms).** Con 1.000 tablas (texto de 342 KB), algunas pulsaciones tardan 250-450 ms. `AplicarCambios` tarda 14-22 ms; la causa del resto no está identificada y la medida no se ha hecho con el equipo en reposo y 4 núcleos. El promotor lo acepta como límite conocido en proyectos muy grandes. La cifra del requisito no cambia y en ese caso queda sin cumplir.
+
+## Medición de RNF-071 (23-12-2026)
+
+Base `1f2f98c`. Equipo: AMD Ryzen 7 5700X (8 núcleos), 48 GB, SSD, Windows 11 Pro 10.0.26300, WebView2 155.0.4283.45. Por decisión del promotor es el equipo de referencia, con la aplicación limitada a 4 núcleos físicos (afinidad `0xFF`, 8 hilos, heredada de `node`). El campo `nucleos` de las series registra el equipo, no el límite. 20 ejecuciones por escenario; series en [resultados](../../tests/rendimiento/resultados/).
+
+| Indicador (objetivo) | DBML | Secuencias | BPMN | Mermaid |
+|---|---|---|---|---|
+| Arranque (≤ 3000 ms) | 1873 | 1041 | 1045 | 1092 |
+| Apertura (≤ 5000 ms) | 2986 | 788 | 885 | 1376 |
+| Editor (≤ 100 ms) | 69 | **122** | 64 | 43 |
+| Navegación (≥ 45 FPS) | 57 | 57 | 57 | 57 |
+| Búsqueda (≤ 1000 ms) | 238 | 62 | 243 (3 sin medida) | 218 (4 sin medida) |
+| Exportación SVG (≤ 5000 ms) | 272 | 875 | 161 | 181 |
+| Memoria (≤ 1024 MiB) | 652 | 491 | 1001 | 452 |
+
+Valores: percentil 95; en navegación, percentil 5.
+
+**Incumplimientos y observaciones**
+
+- **Editor en secuencias (009).** 122 ms. Dos de las 20 ejecuciones tardaron 122 y 490 ms; las otras 18, 49 ms o menos.
+- **Búsqueda en BPMN y Mermaid (001/010).** 7 de 40 ejecuciones sin resultado en 30 s. En una reproducción instrumentada con Mermaid, el primer Intro llegó al campo (`keydown`, `keypress`, `keyup`) pero no hubo evento `submit` ni llamada a la búsqueda; un segundo Intro sí buscó. Causa desconocida; no consta que ocurra al teclear a mano. Sin corregir.
+- **Memoria en BPMN.** Cumple con un margen del 2 %.
+
+**Límites.** La medida empezó con tres muestras de CPU por debajo del 20 %. Durante ella, la carga total (incluida la propia aplicación) tuvo mediana del 53 %, percentil 90 del 76 % y máximo del 100 %; no se puede descartar actividad de otros procesos. No se vació la caché de disco. La primera compilación de esta noche no incluía los paquetes de los motores (se ejecutó solo una de las tareas previas) y se rehízo antes de medir.
+
+T012 queda sin marcar: faltan las 7 muestras de búsqueda.

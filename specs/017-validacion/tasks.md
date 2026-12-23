@@ -21,7 +21,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 ## Fase 1: Preparación
 
 - [x] T001 Reserva humana (D-017-5): fijar en `docs/versiones.md` la versión de la herramienta automática de accesibilidad, con su fuente.
-- [ ] T002 Reserva humana (D-017-3): preparar el equipo de referencia y registrar sus datos según `data-model.md` (`EquipoMedida`).
+- [x] T002 Reserva humana (D-017-3): preparar el equipo de referencia y registrar sus datos según `data-model.md` (`EquipoMedida`).
 - [x] T003 Escribir en rojo en `tests/rendimiento/generador/generador_test.go` la prueba de determinismo del generador: la misma semilla produce los mismos modelos. Debe cubrir los tamaños de `EscenarioReferencia.tamaños` de `data-model.md` para DBML, secuencias, BPMN y Mermaid (D-017-1).
 - [x] T004 Implementar el generador en `tests/rendimiento/generador/` hasta pasar T003.
 
