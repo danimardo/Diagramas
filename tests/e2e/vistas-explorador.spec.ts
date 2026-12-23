@@ -176,5 +176,47 @@ test("RF-061c: la ventana separada del lienzo refresca su selector al renombrar 
   await expect(selector.locator("option")).toHaveText(["Modelo completo", "Beta"]);
   await expect(selector).toHaveValue("");
   await expect(otra.locator(".svelte-flow__node")).toHaveCount(tablas);
+  // Go sigue dando la ventana por abierta si solo se cierra la página.
+  await otra.getByRole("button", { name: "Volver a la ventana principal" }).click();
   await otra.close();
+});
+
+test("RF-061c: una vista guardada desde la ventana separada del lienzo aparece en el explorador de la principal", async ({ page, context }) => {
+  const nombre = "VistasDesdeLienzo";
+  const p = copiaProyecto(nombre);
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, nombre, { escritura: true });
+  await abrirDocumento(page, nombre);
+  await expect(editor(page)).toBeVisible();
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+
+  const arbol = page.getByRole("tree", { name: "Proyectos abiertos" });
+  await modelo(page, nombre).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(arbol.getByText("Sin vistas guardadas")).toBeVisible();
+
+  await page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" }).click();
+  await page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" }).click();
+  await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();
+  const otra = await context.newPage();
+  await otra.goto("/?ventana=lienzo");
+  await expect(otra.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+
+  await guardarVista(otra, "Desde fuera");
+  await expect(otra.getByRole("combobox", { name: "Vista" }).locator("option")).toHaveText(["Modelo completo", "Desde fuera"]);
+  await expect(arbol.getByRole("button", { name: "Desde fuera, vista estática" })).toBeVisible();
+  await expect(arbol.getByText("Sin vistas guardadas")).toHaveCount(0);
+
+  // Con el modelo plegado la lista leída se invalida: al volver a expandir está la nueva.
+  await modelo(page, nombre).focus();
+  await page.keyboard.press("ArrowLeft");
+  await guardarVista(otra, "Plegado");
+  await modelo(page, nombre).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(arbol.getByRole("button", { name: "Plegado, vista estática" })).toBeVisible();
+
+  // Al volver el lienzo, el selector de la principal también las ofrece.
+  await otra.getByRole("button", { name: "Volver a la ventana principal" }).click();
+  await otra.close();
+  await expect(page.getByRole("combobox", { name: "Vista" }).locator("option")).toHaveText(["Modelo completo", "Desde fuera", "Plegado"]);
 });

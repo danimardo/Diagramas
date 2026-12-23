@@ -232,7 +232,7 @@ func (e *EditorDBML) Ocurrencias(ctx context.Context, f languages.Fuente, s Simb
 		if tb.Nombre != s.Nombre {
 			continue
 		}
-		for _, k := range dbml.NombresEnGrupos(t, m, tb) {
+		for _, k := range append(dbml.NombresEnGrupos(t, m, tb), dbml.NombresEnRecords(t, tb)...) {
 			if !tomados[k] {
 				tomados[k] = true
 				c, mot := clasificar(tb)

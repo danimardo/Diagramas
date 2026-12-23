@@ -297,6 +297,42 @@ func TestModeloVistaRenombrarYBorrarAvisan(t *testing.T) {
 	}
 }
 
+// Guardar avisa igual que renombrar y borrar: la vista puede crearse en la
+// ventana separada del lienzo y el explorador está en la principal.
+func TestModeloVistaGuardarAvisa(t *testing.T) {
+	s := abrirVistas(t, modeloVistas)
+	antes := s.em.cuenta(EventoVistaCambio)
+	man, guardado := filepath.Join(s.carpeta, "manifest.json"), filepath.Join(s.carpeta, "manifest.guardado")
+	if err := os.Rename(man, guardado); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(man, "ocupado"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.m.GuardarVista(vistaBase(s, "estatica")); err == nil {
+		t.Fatal("debía fallar")
+	}
+	if n := s.em.cuenta(EventoVistaCambio); n != antes {
+		t.Fatalf("un guardado fallido no avisa: %d", n-antes)
+	}
+	if err := os.RemoveAll(man); err != nil { // carpeta creada por la prueba
+		t.Fatal(err)
+	}
+	if err := os.Rename(guardado, man); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.m.GuardarVista(vistaBase(s, "estatica"))
+	if err != nil {
+		t.Fatalf("reintento: %v", err)
+	}
+	if got := s.em.ultimo(EventoVistaCambio); got != (VistaCambioDTO{DocumentoID: s.doc.ID, VistaID: r.VistaID}) {
+		t.Errorf("guardar: %+v", got)
+	}
+	if n := s.em.cuenta(EventoVistaCambio); n != antes+1 {
+		t.Errorf("un solo aviso: %d", n-antes)
+	}
+}
+
 func (e *emisorEventos) ultimo(nombre string) any {
 	e.mu.Lock()
 	defer e.mu.Unlock()

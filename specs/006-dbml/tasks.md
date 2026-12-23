@@ -115,3 +115,4 @@ Numeración desde T030 para no chocar con las correcciones que se preparan en pa
 - [x] T034 [US1] RF-055i: avisar de las expresiones que usan la columna renombrada y exigir confirmación (`internal/editing`, `services/edicion.go`, diálogo), con UI-TEST-090.
 - [x] T035 [US1] El botón del diálogo de diferencias cuenta los cambios listados y concuerda en número (UI-TEST-091).
 - [x] T036 [US1] Renombrar una tabla incluida en un `TableGroup` actualiza las entradas del grupo (RF-049).
+- [x] T037 [US1] RF-055j: renombrar una tabla actualiza las cabeceras de sus bloques `records` sin tocar los datos.

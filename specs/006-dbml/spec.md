@@ -85,6 +85,13 @@ Aprobado por el promotor el 22-12-2026. Complementa la matriz de edición de D-0
 - **RF-055i**. Antes de aplicar el renombrado de una columna cuyo nombre aparece en expresiones entre acentos graves (`check`, `default`, bloque `checks` e `indexes`), mostrar esas expresiones, indicando la tabla o el `TablePartial` donde están, y pedir confirmación. No reescribirlas: la persona las corrige en el código. Se revisan las expresiones de las tablas que reciben la columna, las de los `TablePartial` que usan y, en otras tablas, las menciones calificadas con su nombre o alias. No cuentan las cadenas ni los comentarios SQL, los nombres que solo contienen el de la columna, las llamadas a funciones, los tipos de una conversión ni las columnas de otras tablas. La comprobación se hace en Go y ningún camino aplica la propuesta sin confirmación. Cancelar no cambia la fuente.
 - **CA-055i · EV-055i**. Renombrar `edad` en una tabla con ``check: `edad > 0` `` muestra la expresión y pide confirmación. Cancelar o aplicar sin confirmar deja la fuente byte a byte igual. Confirmar renombra la definición y sus menciones en `Ref` e `indexes`, y deja la expresión con `edad`. Una expresión con `'edad'` o `edad_min` no provoca el aviso.
 
+### Renombrado de tablas con datos de ejemplo
+
+Aprobado por el promotor el 23-12-2026. Concreta RF-049 de 010 para los bloques `records`.
+
+- **RF-055j**. Al renombrar una tabla, actualizar también su nombre en la cabecera de los bloques `records tabla(columnas)` escritos fuera de ella, calificados o no por el esquema y con o sin comillas. No cambiar los datos, las columnas ni las cabeceras escritas con el alias. Los bloques `records` escritos dentro de la tabla no la nombran y no cambian. No incluye el renombrado de columnas usadas en `records`.
+- **CA-055j · EV-055j**. Renombrar `usuarios` con un bloque `records usuarios(id, nombre)` actualiza la cabecera y deja iguales las filas, aunque contengan `usuarios`. Un bloque `records` de una tabla homónima de otro esquema no cambia. Un nombre ya usado se rechaza y la fuente queda byte a byte igual; después, renombrar a un nombre libre funciona.
+
 ### Decisiones de preparación aplicables
 
 | Decisión | Aplicación en 006 |

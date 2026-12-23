@@ -184,3 +184,21 @@ Base `dd95d6d`, rama `noche-dbml`, Windows x64. Sin extensión `bug` instalada: 
 - No se revisan los valores de `records` ni otros documentos del proyecto.
 - Renombrar una tabla nombrada en un bloque `records` sigue rechazándose con `EDI-VERIFICACION-FALLIDA`; la fuente no cambia. Comprobado con una prueba temporal.
 - Sin recorrido con Narrador, sin axe sobre el aviso nuevo y sin ventana nativa.
+
+## Renombrado de tablas con `records` (23-12-2026, T037)
+
+Aprobado por el promotor el 23-12-2026. Base `6fac4c7`, rama `records-renombrado`, Windows x64. Sin extensión `bug` instalada: se registra aquí. Sintaxis contrastada con la documentación de DBML (Context7, `/holistics/dbml`) y con una prueba temporal sobre el analizador real (@dbml/core 13.1.1).
+
+| Caso (`internal/editing/dbml_records_test.go`, RF-055j) | Rojo | Verde |
+|---|---|---|
+| Éxito: nombre, esquema, comillas, atributo `[example]`, cabecera tras la llave de la tabla y homónima de otro esquema | `EDI-VERIFICACION-FALLIDA (motivo=fuente-no-valida)` | La cabecera se actualiza; datos, comentarios y cabeceras de otro esquema no cambian. |
+| Sin cambios en la cabecera: alias y `records` dentro de la tabla | Ya pasaban. | Siguen pasando. |
+| Fallo y recuperación: nombre repetido y, después, nombre libre | El renombrado válido se rechazaba. | El repetido no cambia la fuente; el libre se aplica. |
+
+**Validación.** `go test -race -count=1 ./internal/editing ./internal/languages/dbml ./services`: ok. `go vet` de los dos paquetes de `internal` sin avisos. `golangci-lint run --allow-parallel-runners` de ambos, normal y con `--build-tags server`: 0 incidencias. No se ejecutaron `wails3 task verify` ni las pruebas de extremo a extremo.
+
+**Límites.**
+
+- El renombrado de una columna nombrada en `records` sigue rechazándose (no aprobado).
+- No se ha comprobado el borrado de una tabla nombrada en `records`.
+- Sin recorrido en la interfaz ni con ventana nativa; no hay cambios de interfaz.
