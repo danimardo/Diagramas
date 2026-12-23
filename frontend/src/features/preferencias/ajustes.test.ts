@@ -14,7 +14,7 @@ describe("ajustes de guardado", () => {
   it("la categoría Guardado y recuperación existe y contiene el interruptor y el intervalo", () => {
     expect(CATEGORIAS.map((c) => c.id)).toContain("guardado");
     expect(t(CATEGORIAS.find((c) => c.id === "guardado")!.texto)).toBe("Guardado y recuperación");
-    expect(AJUSTES.filter((a) => a.categoria === "guardado").map((a) => a.clave)).toEqual(["autoguardado", "intervaloGuardado"]);
+    expect(AJUSTES.filter((a) => a.categoria === "guardado").map((a) => a.clave)).toEqual(["autoguardado", "intervaloGuardado", "cierre"]);
   });
 
   it("ofrece 5, 10, 30, 60 y 120 s de intervalo", () => {
@@ -34,7 +34,7 @@ describe("ajustes de guardado", () => {
 
 describe("sección Guardado y recuperación", () => {
   const iniciales: Preferencias = {
-    idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10",
+    idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar",
   };
 
   function montar(cambiar = vi.fn(async () => {}), preferencias = iniciales, errores = {}) {
@@ -66,11 +66,28 @@ describe("sección Guardado y recuperación", () => {
   });
 });
 
+describe("arranque y cierre (RF-006, RF-007)", () => {
+  it("General ofrece restaurar o Bienvenida y Guardado el cierre silencioso, en los cuatro idiomas", () => {
+    expect(AJUSTES.find((a) => a.clave === "inicio")).toMatchObject({ categoria: "general", opciones: [{ valor: "restaurar" }, { valor: "bienvenida" }] });
+    expect(AJUSTES.find((a) => a.clave === "cierre")).toMatchObject({ categoria: "guardado", opciones: [{ valor: "preguntar" }, { valor: "silencioso" }] });
+    const claves = AJUSTES.filter((a) => a.clave === "inicio" || a.clave === "cierre").flatMap((a) => [a.etiqueta, a.ayuda, ...a.opciones.map((o) => o.texto)]);
+    for (const catalogo of Object.values(CATALOGOS)) for (const c of claves) expect(catalogo[c]).toBeTruthy();
+  });
+
+  it("con el almacén degradado el cierre silencioso se deshabilita con su motivo (RF-008)", async () => {
+    const preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar" };
+    render(PreferenciasPrueba, { estado: { preferencias, errores: {}, ilegibles: false, cambiar: vi.fn() } as never, almacenDegradado: true });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardado y recuperación" }));
+    expect(screen.getByRole("radio", { name: "Cerrar sin preguntar" }).closest("fieldset")?.disabled).toBe(true);
+    expect(screen.getByText(/no está protegiendo/)).toBeTruthy();
+  });
+});
+
 // RF-018a: ajuste general de recálculo de las migraciones.
 describe("sección Rendimiento", () => {
   const iniciales: Preferencias = {
     idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30",
-    recalculoModo: "predeterminado", recalculoUmbral: "10",
+    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar",
   };
 
   it("la categoría Rendimiento contiene el modo y el umbral de aviso", () => {

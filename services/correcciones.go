@@ -110,11 +110,12 @@ func (s *CorreccionesService) preparar(documentoID string, revision int64, codig
 	sintaxis := diagrams.SintaxisDeTipo(inst.Tipo)
 	ds := s.diagnosticos(lenguaje, sintaxis, documentoID, vigente, texto)
 	filtrados := ds[:0:0]
+	apagadas := s.reglas.apagadas()
 	for _, d := range ds {
 		if len(codigos) > 0 && !slices.Contains(codigos, d.Codigo) {
 			continue
 		}
-		if !s.reglas.activa(string(lenguaje), d.Codigo) {
+		if apagadas[string(lenguaje)+"/"+d.Codigo] {
 			continue
 		}
 		filtrados = append(filtrados, d)

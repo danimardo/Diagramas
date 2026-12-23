@@ -5,7 +5,7 @@ import { validarCambio, type ClavePreferencia, type EstadoAplicacion, type Estad
 import { resolverIdioma } from "./i18n/index.svelte";
 import { FalloDominio, type Puertos } from "./puertos";
 
-const INICIALES: Preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10" };
+const INICIALES: Preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar" };
 const APP_INICIAL: EstadoAplicacion = {
   version: "",
   depuracion: false,

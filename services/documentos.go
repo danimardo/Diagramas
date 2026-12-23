@@ -389,6 +389,10 @@ func (s *DocumentosService) Cerrar(c CerrarDTO) (ResultadoCierreDTO, error) {
 				continue
 			}
 			if i.Estado != documents.Limpio {
+				// RF-008: una base temporal no protege nada.
+				if s.n.op.SinProteccion {
+					return res, validation.Nuevo(CodigoProteccion, nil)
+				}
 				if _, err = s.n.hist.CrearPunto(ctx, id, []byte(i.Texto), history.Borrador, ""); err != nil {
 					s.n.degradado(err)
 					return res, validation.Nuevo(CodigoProteccion, nil)

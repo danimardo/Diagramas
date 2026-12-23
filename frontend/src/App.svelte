@@ -10,6 +10,7 @@
   import { fijarPuertos, type Puertos } from "./shared/puertos";
   import { fijarPuertosEspacio, type PuertosEspacio } from "./shared/puertos-espacio";
   import { crearEspacio } from "./features/proyectos/espacio.svelte";
+  import { fijarMemoriaVistas } from "./features/lienzo/vista";
   import { fijarPuertosEscena, type PuertosEscena } from "./shared/puertos-escena";
   import { fijarPuertosEditor, type PuertosEditor } from "./shared/puertos-editor";
   import { fijarPuertosLienzo, type PuertosLienzo } from "./shared/puertos-lienzo";
@@ -90,6 +91,7 @@
   /** Documento cuyo lienzo está a la vista: su modo decide los efectos de la ventana. */
   let enRendimiento = $state(false);
   const espacio = crearEspacio(pe);
+  fijarMemoriaVistas(espacio);
   const escena = new EstadoEscena(pesc);
   const estado = crearEstado(p);
   const i18n = crearTraductor("es");
@@ -121,9 +123,9 @@
     };
     window.addEventListener("error", alError);
     window.addEventListener("unhandledrejection", alError);
-    void estado.cargar();
+    // El arranque (RF-006) depende de las preferencias: se restaura al tenerlas.
+    void estado.cargar().then(() => espacio.restaurarSesion({ inicio: estado.preferencias.inicio }));
     void espacio.comprobarRecuperacion();
-    void espacio.restaurarSesion();
     return () => {
       liberar.forEach((f) => f());
       window.removeEventListener("error", alError);

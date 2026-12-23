@@ -18,11 +18,13 @@
     documentoId: string;
     /** Lenguaje de la solicitud, para los parámetros del fallo de adaptador. */
     lenguaje?: string | undefined;
+    /** 004 · Reglas desactivadas: sus diagnósticos no se listan (RF-050). */
+    inactivas?: ReadonlySet<string> | undefined;
     onCancelar: () => void;
     onIrA: (rango: { desde: number; hasta: number }) => void;
   }
 
-  let { vista, documentoId, lenguaje, onCancelar, onIrA }: Props = $props();
+  let { vista, documentoId, lenguaje, inactivas, onCancelar, onIrA }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
 
@@ -35,7 +37,7 @@
 
   let visibles = $state(LOTE_PROBLEMAS);
   const todos = $derived.by(() => {
-    const lista: Diagnostico[] = vista.diagnosticos.map(aDiagnostico);
+    const lista: Diagnostico[] = vista.diagnosticos.filter((d) => !inactivas?.has(d.codigo)).map(aDiagnostico);
     if (vista.fallo) {
       lista.push({ codigo: vista.fallo, gravedad: "error", clase: "semantica", documentoId, parametros: lenguaje ? { lenguaje } : {} });
     }

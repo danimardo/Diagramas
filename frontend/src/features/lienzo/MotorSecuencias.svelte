@@ -7,10 +7,27 @@
   import { onDestroy, onMount } from "svelte";
   import { CAPA_MENSAJES, capaDe, estiloMensaje, formaDe, rotuloDe, seCruzan, zoomInicial, type Extension } from "./secuencia";
   import type { PropsMotor } from "./motor";
+  import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
   let { escena, cajas, estilos, seleccion, movimientoReducido }: PropsMotor = $props();
   const t = usarTraductor().t;
+  // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
+  const vistas = usarMemoriaVistas();
+  let visto = "";
+
+  function recordar() {
+    if (stage) vistas?.recordarLienzo(escena.documentoId, { x: stage.x(), y: stage.y(), zoom: stage.scaleX() });
+  }
+  /** Repone la vista guardada del documento; false si no tiene. */
+  function reponer(): boolean {
+    visto = escena.documentoId;
+    const v = vistas?.vistaLienzo(visto);
+    if (!v || !stage) return false;
+    stage.scale({ x: v.zoom, y: v.zoom });
+    stage.position({ x: v.x, y: v.y });
+    return true;
+  }
 
   let contenedor: HTMLDivElement;
   let K: typeof Konva | undefined;
@@ -163,14 +180,18 @@
         stage.scale({ x: nueva, y: nueva });
         stage.position({ x: p.x - origen.x * nueva, y: p.y - origen.y * nueva });
         recortar();
+        recordar();
       });
-      stage.on("dragmove", recortar);
+      stage.on("dragmove", () => {
+        recortar();
+        recordar();
+      });
       stage.on("click tap", (ev) => {
         if (ev.target === stage) seleccion.limpiar();
       });
       observador = new ResizeObserver(ajustar);
       observador.observe(contenedor);
-      encuadrar();
+      if (!reponer()) encuadrar();
       listo = true;
     });
     return () => {
@@ -184,6 +205,7 @@
 
   $effect(() => {
     void [escena, cajas, estilos, seleccion.ids, listo];
+    if (listo && visto !== escena.documentoId) reponer();
     if (listo) dibujar();
   });
 

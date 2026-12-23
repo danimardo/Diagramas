@@ -432,6 +432,36 @@ func (d *documento) reemplazarTexto(nuevo string, origen Origen) {
 	}
 }
 
+// AplicarBorrador pone sobre un documento limpio el borrador creado en el
+// instante dado, sin escribir el archivo (RF-007). Si el archivo se modificó
+// después, queda en conflicto para que no se sobrescriba sin decidir (RF-005).
+// Sin diferencias, con cambios ya hechos o en solo lectura no hace nada.
+func (a *Almacen) AplicarBorrador(id, texto string, creado time.Time) (Instantanea, error) {
+	d, err := a.doc(id)
+	if err != nil {
+		return Instantanea{}, err
+	}
+	if err := validation.BytesMax("texto", texto, MaxTexto); err != nil {
+		return Instantanea{}, err
+	}
+	d.mu.Lock()
+	if d.estado != Limpio || d.soloLectura || d.texto == texto {
+		defer d.mu.Unlock()
+		return d.instantanea(), nil
+	}
+	d.reemplazarTexto(texto, OrigenCodigo)
+	d.estado = Modificado
+	// El instante del punto se guarda al segundo: solo es posterior con seguridad
+	// lo que pasa de ese segundo.
+	if d.base.Modificado.After(creado.Add(time.Second)) {
+		d.estado, d.conflicto = EnConflicto, d.base
+	}
+	res, ev := d.instantanea(), d.eventoEstado()
+	d.mu.Unlock()
+	a.notificar(ev)
+	return res, nil
+}
+
 // Cerrar libera la fuente en memoria de un documento. Quien llama decide
 // antes qué hacer con sus cambios (RF-007).
 func (a *Almacen) Cerrar(id string) {

@@ -2,10 +2,13 @@ package services
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"testing"
 
+	"diagramas/internal/clock"
 	"diagramas/internal/diagrams"
 	"diagramas/internal/languages"
+	"diagramas/internal/preferences"
 	"diagramas/internal/validation"
 )
 
@@ -79,5 +82,38 @@ func TestReglasSinNucleoNiLenguajes(t *testing.T) {
 	s := NuevoReglas(nil)
 	if rs, err := s.Listar(LenguajeReglasDTO{Lenguaje: "dbml"}); !validation.Es(err, CodigoReglaLenguajeSinAdaptador) || rs != nil {
 		t.Fatalf("sin adaptadores: %v %v", rs, err)
+	}
+}
+
+// 004 T062 · RF-050: la activación sobrevive al reinicio (almacén de preferencias de 001).
+func TestReglasActivacionPersiste(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	abrirServicio := func() (*ReglasService, *preferences.Servicio) {
+		p, err := preferences.Abrir(t.Context(), ruta, clock.Sistema())
+		if err != nil {
+			t.Fatal(err)
+		}
+		reg := languages.NuevoRegistro()
+		if err := reg.Registrar(diagrams.LenguajeDBML, lenguajeDelimitador{}); err != nil {
+			t.Fatal(err)
+		}
+		return NuevoReglas(&Dependencias{Lenguajes: reg, Preferencias: p}), p
+	}
+	s, p := abrirServicio()
+	if _, err := s.Activar(ActivarReglaDTO{Lenguaje: "dbml", Codigo: "DBML-SIN-CLAVE", Activa: false}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Cerrar(); err != nil {
+		t.Fatal(err)
+	}
+	// Con el almacén cerrado el cambio falla y no se da por hecho.
+	if _, err := s.Activar(ActivarReglaDTO{Lenguaje: "dbml", Codigo: "DBML-SIN-CLAVE", Activa: true}); err == nil {
+		t.Fatal("sin almacén no se confirma el cambio")
+	}
+	s, p = abrirServicio()
+	t.Cleanup(func() { _ = p.Cerrar() })
+	rs, err := s.Listar(LenguajeReglasDTO{Lenguaje: "dbml"})
+	if err != nil || rs[1].Activa {
+		t.Fatalf("tras reiniciar: %+v %v", rs, err)
 	}
 }

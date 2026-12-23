@@ -6,7 +6,7 @@ import { crearEstado } from "./estado.svelte";
 import { FalloDominio, type Puertos } from "./puertos";
 import type { Preferencias } from "./contratos";
 
-const iniciales: Preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10" };
+const iniciales: Preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar" };
 const estadoApp = {
   version: "0.1.0",
   depuracion: true,

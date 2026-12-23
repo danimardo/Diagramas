@@ -21,6 +21,8 @@ Servicios registrados en `application.Options.Services`. Cada método valida en 
 | `Actualizar(cambio)` | `CambioPreferenciaDTO{clave, valor}` | `PreferenciasDTO` | `PRF-CLAVE-DESCONOCIDA`, `PRF-VALOR-NO-ADMITIDO`, `PRF-SOLO-LECTURA`, `VAL-TOPE-SUPERADO` |
 | `Restablecer()` | — | `PreferenciasDTO` | `PRF-ALMACEN-NO-DISPONIBLE` |
 
+`PreferenciasDTO` incluye además, desde 002 T084, `inicio` (`restaurar` o `bienvenida`) y `cierre` (`preguntar` o `silencioso`).
+
 - **Topes.** Clave de hasta 64 caracteres; valor de hasta 4 KiB.
 - **Orden.** Las actualizaciones se serializan en Go. La respuesta devuelve siempre el estado completo; el frontend aplica la última respuesta recibida para la última petición enviada y descarta las anteriores.
 - **Fallo.** Un error no cambia el valor anterior. Con `preferenciasIlegibles`, `Actualizar` devuelve `PRF-SOLO-LECTURA` hasta `Restablecer`.
