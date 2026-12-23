@@ -100,6 +100,11 @@ type ComparacionDTO struct {
 	Recuento       map[string]int     `json:"recuento"`
 	SinDiferencias bool               `json:"sinDiferencias"`
 	Informe        string             `json:"informe,omitempty"`
+	// Solo al comparar vistas: tablas que un filtro deja fuera de una de las
+	// dos (no son altas ni bajas) y tablas que una vista nombra y el modelo ya
+	// no tiene, de las que no se puede confirmar la causa (RF-062a, CA-062b).
+	FueraDeVista []string `json:"fueraDeVista,omitempty"`
+	SinConfirmar []string `json:"sinConfirmar,omitempty"`
 }
 
 // ResolverConflictosDTO resuelve conflictos, uno o varios (selección múltiple).
@@ -124,6 +129,8 @@ type VistasDTO struct {
 	DocumentoID string `json:"documentoId"`
 	VistaA      string `json:"vistaA"`
 	VistaB      string `json:"vistaB"`
+	// Ruta, si se indica, recibe el informe comparativo.
+	Ruta string `json:"ruta,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -362,6 +369,12 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 	if err != nil {
 		return ComparacionDTO{}, err
 	}
+	deImportacion := x.Base != nil && x.Base.Tipo == "importacion"
+	if deImportacion {
+		if err = comparableConImportacion(x); err != nil {
+			return ComparacionDTO{}, err
+		}
+	}
 	ctx := context.Background()
 	o, err := dm.Origen(ctx, x.ProyectoID, x.Origen)
 	if err != nil {
@@ -386,8 +399,19 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 		if errB != nil {
 			return ComparacionDTO{}, errB
 		}
+		// El «catálogo actual» es el de la conexión que se importó; comparar
+		// con otra presentaría su estructura entera como cambios.
+		local, remoto := o.Instantanea, d.Instantanea
+		if deImportacion {
+			if x.Destino.ConexionID != b.ConexionID {
+				return ComparacionDTO{}, validation.Nuevo(CodigoCmpSinImportacion, nil)
+			}
+			if local, remoto, cob, err = s.ladosDeImportacion(ctx, b, o, d); err != nil {
+				return ComparacionDTO{}, err
+			}
+		}
 		c.ModoTres = true
-		c.Tres = compare.TresBandas(b.Instantanea, o.Instantanea, d.Instantanea, cob)
+		c.Tres = compare.TresBandas(b.Instantanea, local, remoto, cob)
 	}
 	dm.mu.Lock()
 	dm.comparaciones[c.ID] = c
@@ -450,6 +474,12 @@ func (s *ComparacionService) CompararVistas(x VistasDTO) (ComparacionDTO, error)
 	if err != nil {
 		return ComparacionDTO{}, err
 	}
+	completo, err := dm.Origen(ctx, x.ProyectoID, OrigenDTO{Tipo: "documento", DocumentoID: x.DocumentoID})
+	if err != nil {
+		return ComparacionDTO{}, err
+	}
+	comunes, fuera, sinConfirmar := repartirTablas(completo.Instantanea, a.TablasVista, b.TablasVista)
+	a.Instantanea, b.Instantanea = soloTablas(a.Instantanea, comunes), soloTablas(b.Instantanea, comunes)
 	v := compare.Vistas(a.Instantanea, b.Instantanea)
 	c := &comparacionViva{ID: nuevoIDMig("cmp"), ProyectoID: x.ProyectoID, Origen: b, Destino: a, Res: diff.Resultado{Diferencias: v.Diferencias},
 		Confirmados: map[string]bool{}, Vinculos: map[string]string{}, Creada: dm.ahora()}
@@ -458,6 +488,24 @@ func (s *ComparacionService) CompararVistas(x VistasDTO) (ComparacionDTO, error)
 	dm.mu.Unlock()
 	r := c.dto(dm)
 	r.Informe = v.Informe()
+	r.FueraDeVista, r.SinConfirmar = fuera, sinConfirmar
+	for _, n := range fuera {
+		r.Informe += "- fuera-de-vista tabla " + n + "\n"
+	}
+	for _, n := range sinConfirmar {
+		r.Informe += "- sin-confirmar tabla " + n + "\n"
+	}
+	if x.Ruta != "" {
+		if err = s.n.exigir(policy.OpExportarCopia); err != nil {
+			return ComparacionDTO{}, err
+		}
+		if !filepath.IsAbs(x.Ruta) {
+			return ComparacionDTO{}, validation.Nuevo(CodigoMigRutaNoValida, nil)
+		}
+		if err = recovery.EscribirSeguro(x.Ruta, []byte(r.Informe)); err != nil {
+			return ComparacionDTO{}, err
+		}
+	}
 	return r, nil
 }
 

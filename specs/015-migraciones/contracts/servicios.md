@@ -8,8 +8,20 @@ Versión 1 · 015 · [Modelo de datos](../data-model.md) · [Equivalencias](equi
 |---|---|---|
 | `Comparar(origen, destino, alcance)` | `ComparacionDTO` | `CMP-MOTOR-NO-ADMITIDO`, `CMP-MODELO-CON-ERRORES` |
 | `Resolver(comparacionId, conflictos[], resolucion)` | — | — |
-| `CompararVistas(vistaA, vistaB)` | Diferencias estructurales e informe exportable | — |
+| `CompararVistas(documentoId, vistaA, vistaB, ruta?)` | Diferencias estructurales, `fueraDeVista`, `sinConfirmar` e informe; con `ruta` absoluta lo escribe | `CMP-NO-ENCONTRADA`, `MIG-RUTA-NO-VALIDA` |
 | `Correspondencias(…)`, `Vincular(…)`, `Publicar(…)`, `Exportar(…)` e `Importar(…)` | — | `CMP-CONJUNTO-CONFLICTO`, `CMP-CONJUNTO-NO-VALIDO` |
+
+### Tres versiones (RF-060)
+
+`Comparar` admite `base = {tipo: "importacion", documentoId}`: la importación original de 014 del mismo documento que `origen`, con `destino` en la conexión de la que salió. Si no hay importación o la conexión es otra, `CMP-SIN-IMPORTACION`; si `origen` o `destino` no son de esos tipos, `CMP-ORIGEN-NO-ADMITIDO`.
+
+- **Local.** Solo lo que cambió entre la importación leída como modelo y el modelo actual, llevado sobre la importación. Lo que el DBML comparado no expresa (vistas, rutinas, índices, únicas, nulos, predeterminados) no figura como cambio local.
+- **Remoto.** El catálogo actual filtrado con el perfil de la importación; las partes no leídas no infieren bajas.
+- **Migración.** `Preparar` sobre una comparación a tres bandas responde `MIG-TRES-VERSIONES-NO-ADMITIDA`: las resoluciones aún no se trasladan a las operaciones.
+
+### Vistas guardadas (RF-062a, RF-062b)
+
+Se comparan las tablas que están en las dos vistas. Las que un filtro deja fuera de una van en `fueraDeVista` y las que una vista nombra y el modelo ya no tiene en `sinConfirmar`; ninguna de las dos es una baja (CA-062b).
 
 `Correspondencias` recibe una `accion`:
 

@@ -9,7 +9,9 @@ import { llamar, oir } from "./wails-espacio";
 export function crearPuertosMigracionesWails(): PuertosMigraciones {
   return {
     comparacion: {
-      comparar: (proyectoId, origen, destino) => llamar(ComparacionService.Comparar({ proyectoId, origen, destino } as never), c.comparacionCmpDTO),
+      comparar: (proyectoId, origen, destino, base) => llamar(ComparacionService.Comparar({ proyectoId, origen, destino, ...(base ? { base } : {}) } as never), c.comparacionCmpDTO),
+      compararVistas: (proyectoId, documentoId, vistaA, vistaB, ruta) =>
+        llamar(ComparacionService.CompararVistas({ proyectoId, documentoId, vistaA, vistaB, ...(ruta ? { ruta } : {}) }), c.comparacionCmpDTO),
       resolver: (comparacionId, conflictos, resolucion, manual) => llamar(ComparacionService.Resolver({ comparacionId, conflictos, resolucion, manual: manual ?? "" }), c.comparacionCmpDTO),
       correspondencias: (x) => llamar(ComparacionService.Correspondencias(x), c.resultadoCorrespondenciasDTO),
       vincular: (proyectoId, conjuntoId, modo, origenes) => llamar(ComparacionService.Vincular({ proyectoId, conjuntoId, modo, ...(origenes ? { origenes } : {}) }), c.conjuntoDTO),

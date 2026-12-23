@@ -8,6 +8,9 @@ export interface Dobles {
   puertos: PuertosMigraciones;
   enlaces: { origen: string; destino: string }[];
   generaciones: string[];
+  /** Comparaciones pedidas: base de tres bandas e informes de vistas escritos. */
+  bases: (string | undefined)[];
+  informes: string[];
   /** Emite un estado de la simulación «t1» como haría el servicio. */
   progreso(estado: string): void;
   /** Simula que la simulación anterior superó el umbral (RF-063q): solo ofrece pasar a manual. */
@@ -37,13 +40,20 @@ export const COMPARACION: ComparacionCmp = {
 };
 
 export function crearDobles(): Dobles {
+  const conflicto = (id: string) => ({ id, objeto: `columna:public.t.${id}`, aspecto: "tipo", base: "varchar(100)", local: "varchar(200)", remoto: "varchar(150)", resolucion: "pendiente" });
+  const TRES_BANDAS: ComparacionCmp = {
+    ...COMPARACION,
+    id: "cmp-3",
+    diferencias: [{ id: "r1", tipo: "alta", elementoTipo: "tabla", objeto: "tabla:public.remota", nombre: "remota", origen: "remoto" }],
+    conflictos: [conflicto("a"), conflicto("b")],
+  };
   let simulado = false;
   let excluidas = new Set<string>(["op-baja"]);
   let autorizadas = new Set<string>();
   let motor = "postgres";
   let todoBloqueado = false;
   let escuchas: ((p: ProgresoSimulacion) => void)[] = [];
-  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bloquearTodo: () => (todoBloqueado = true), ofrecerManual: () => (ofertaManual = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
+  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bases: [], informes: [], bloquearTodo: () => (todoBloqueado = true), ofrecerManual: () => (ofertaManual = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
 
   const estado = (): Migracion => {
     const ops: OperacionMig[] = [
@@ -97,8 +107,19 @@ export function crearDobles(): Dobles {
     }));
   d.puertos = {
     comparacion: {
-      comparar: async () => comparacion(),
-      resolver: async () => comparacion(),
+      comparar: async (_p, _o, _d, base) => {
+        d.bases.push(base?.tipo);
+        return base ? TRES_BANDAS : comparacion();
+      },
+      compararVistas: async (_p, _doc, _a, _b, ruta) => {
+        if (ruta) d.informes.push(ruta);
+        return { ...COMPARACION, id: "cmp-v", diferencias: [], sinDiferencias: true, fueraDeVista: ["public.clientes"], sinConfirmar: ["public.pagos"] };
+      },
+      resolver: async (id, ids, resolucion) => {
+        if (id !== TRES_BANDAS.id) return comparacion();
+        TRES_BANDAS.conflictos = TRES_BANDAS.conflictos.map((c) => (ids.includes(c.id) ? { ...c, resolucion } : c));
+        return { ...TRES_BANDAS };
+      },
       correspondencias: async (x) => {
         const c = conjuntos.find((y) => y.id === x.conjuntoId);
         let aplicacion;

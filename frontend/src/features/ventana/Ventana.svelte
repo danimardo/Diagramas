@@ -940,6 +940,7 @@
             restringido={Boolean(distribucion?.restringido)}
             dialogos={puertosEspacio.dialogos}
             {revisionModelos}
+            listarVistas={puertosModeloBase ? (id) => puertosModeloBase.vistasGuardadas(id) : undefined}
           />
         {/key}
       </div>
