@@ -59,7 +59,7 @@ description: "Tareas de 017 Rendimiento, accesibilidad y validación integral"
 ### Arnés de medida (RNF-071)
 
 - [x] T011 [US1] Implementar en `tests/rendimiento/` el arnés con la compilación de medida (contadores fuera del paquete normal) y la tarea `rendimiento` en `Taskfile.yml`. Debe ejecutar 20 veces cada indicador de R-002 y guardar `SerieMedida` sin redondear en `tests/rendimiento/resultados/`.
-- [ ] T012 [US1] Reserva humana: ejecutar el arnés en el equipo de referencia con los cuatro escenarios. Los incumplimientos se registran como defectos en la funcionalidad responsable, sin cambiar los objetivos.
+- [x] T012 [US1] Reserva humana: ejecutar el arnés en el equipo de referencia con los cuatro escenarios. Los incumplimientos se registran como defectos en la funcionalidad responsable, sin cambiar los objetivos.
 
 ### Recálculo y preferencias (017 · CA-035c, CA-036b, CA-037c, CA-038b)
 

@@ -93,3 +93,26 @@ Valores: percentil 95; en navegación, percentil 5.
 **Límites.** La medida empezó con tres muestras de CPU por debajo del 20 %. Durante ella, la carga total (incluida la propia aplicación) tuvo mediana del 53 %, percentil 90 del 76 % y máximo del 100 %; no se puede descartar actividad de otros procesos. No se vació la caché de disco. La primera compilación de esta noche no incluía los paquetes de los motores (se ejecutó solo una de las tareas previas) y se rehízo antes de medir.
 
 T012 queda sin marcar: faltan las 7 muestras de búsqueda.
+
+## Segunda medición (23-12-2026, tarde)
+
+Base `c2585b9`, mismo equipo, límite de 4 núcleos y 20 ejecuciones. Se repitieron Secuencias, BPMN y Mermaid; DBML no se repitió.
+
+| Indicador (objetivo) | Secuencias | BPMN | Mermaid |
+|---|---|---|---|
+| Arranque (≤ 3000 ms) | 808 | 802 | 806 |
+| Apertura (≤ 5000 ms) | 704 | 756 | 1201 |
+| Editor (≤ 100 ms) | 31 | 51 | 32 |
+| Navegación (≥ 45 FPS) | 32 (no válida) | 32 (no válida) | 32 (no válida) |
+| Búsqueda (≤ 1000 ms) | 53 | 244 | 171 |
+| Exportación SVG (≤ 5000 ms) | 904 | 186 | 303 |
+| Memoria (≤ 1024 MiB) | 480 | 981 | 442 |
+
+- **Sin muestras ausentes.** Las 21 series tienen sus 20 ejecuciones. La búsqueda, que perdió 7 muestras en la primera medición, respondió siempre tras la corrección del Intro.
+- **Editor en secuencias.** 31 ms: los 122 ms de la primera medición no se reprodujeron. No se cambió código por ello.
+- **Navegación no válida.** El equipo se usaba por Escritorio remoto, cuyo adaptador de pantalla informaba 32 Hz; las muestras quedan entre 31,8 y 32,0 FPS en los tres escenarios. El valor vigente es el de la primera medición (57 FPS). Las series se conservan con `cumple: false`.
+- **Memoria en BPMN.** Cumple con un margen del 4 %.
+
+**Límites.** La carga total durante la medida tuvo mediana del 13 %, percentil 90 del 40 % y máximo del 46 %. La sesión era remota durante toda la medida, lo que puede afectar también a los demás tiempos de interfaz. No se vació la caché de disco.
+
+T012 queda marcada por decisión del promotor: no falta ninguna muestra, contando DBML de la primera medición. Con datos válidos no queda ningún incumplimiento sin repetir con éxito.
