@@ -235,6 +235,17 @@ func ejecutar() error {
 		}
 	}
 
+	// 013: reintentos del planificador de lecturas. Se cierra antes que las
+	// bases de 013 y 014 (los defer van al revés).
+	if d.Conexiones != nil {
+		reintentosCtx, pararReintentos := context.WithCancel(context.Background())
+		defer func() {
+			pararReintentos()
+			services.CerrarLecturas(d)
+		}()
+		go services.CicloReintentos(reintentosCtx, d)
+	}
+
 	// 015: comparación y migraciones. Solo leen; nunca ejecutan SQL.
 	d.Migraciones = &services.DependenciasMigraciones{Origen: services.OrigenesMigraciones(d), Emisor: em,
 		DirBiblioteca: filepath.Join(ent.rutas.Datos, "correspondencias")}

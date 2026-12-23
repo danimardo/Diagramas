@@ -632,6 +632,11 @@ export interface ConexionDTO {
     "conectarS"?: number;
     "catalogoS"?: number;
     "confirmarSalida"?: string;
+
+    /**
+     * Reintentos ausente conserva los guardados.
+     */
+    "reintentos"?: ReintentosDTO | null;
 }
 
 /**
@@ -2501,6 +2506,15 @@ export interface ReglaDTO {
     "orden": number;
     "condicion": CondicionDTO;
     "estilo": string;
+}
+
+/**
+ * ReintentosDTO configura los reintentos de una conexión (RF-CRED-03):
+ * hasta 16 esperas de 1 a 1440 minutos.
+ */
+export interface ReintentosDTO {
+    "activos": boolean;
+    "esperasMin": number[] | null;
 }
 
 /**

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"diagramas/internal/connections"
 	"diagramas/internal/notices"
 	"diagramas/internal/reverse"
 	"diagramas/internal/scheduling"
@@ -106,6 +107,20 @@ func codigoErrorInversa(err error) string {
 func (di *DependenciasIngenieria) Comprobar(ctx context.Context, proyecto, conexion string, origen scheduling.Origen) (ResultadoComprobacion, error) {
 	di.emitir(EventoComprobacionEstado, ComprobacionEstadoDTO{ProyectoID: proyecto, ConexionID: conexion, Estado: "ejecutando", Origen: string(origen)})
 	r, err := di.comprobar(ConOrigenLectura(ctx, origen), proyecto, conexion)
+	di.cerrarComprobacion(ctx, proyecto, conexion, origen, r, err)
+	switch {
+	case esCodigo(err, connections.CodigoSinAutorizacion):
+		// No era elegible (pausa, horario o autorización): sigue pendiente.
+		di.programador().Omitida(conexion, proyecto)
+	default:
+		// El turno se consume también si falla: los reintentos son del
+		// planificador de 013 y una credencial rechazada no se reenvía.
+		di.programador().Ejecutada(conexion, proyecto)
+	}
+	return r, err
+}
+
+func (di *DependenciasIngenieria) cerrarComprobacion(ctx context.Context, proyecto, conexion string, origen scheduling.Origen, r ResultadoComprobacion, err error) {
 	estado := "ok"
 	if err != nil {
 		estado = "fallo"
@@ -114,29 +129,51 @@ func (di *DependenciasIngenieria) Comprobar(ctx context.Context, proyecto, conex
 	}
 	di.emitir(EventoComprobacionEstado, ComprobacionEstadoDTO{ProyectoID: proyecto, ConexionID: conexion, Estado: estado, Origen: string(origen), Codigo: codigoErrorInversa(err)})
 	if err == nil {
-		di.programador().Ejecutada(conexion, proyecto)
 		_ = di.guardarUltima(ctx, proyecto, conexion)
 		di.emitirContadores()
-	} else {
-		di.programador().Omitida(conexion, proyecto)
 	}
-	return r, err
 }
 
-func (di *DependenciasIngenieria) comprobar(ctx context.Context, proyecto, conexion string) (ResultadoComprobacion, error) {
+// entregarReintento compara con la lectura de un reintento del planificador,
+// sin volver a leer y sin desplazar el turno ordinario (RF-CRED-04).
+func (di *DependenciasIngenieria) entregarReintento(s scheduling.Solicitud, x scheduling.Resultado) {
+	ctx := context.Background()
 	var r ResultadoComprobacion
+	var err error
+	if x.Fallo != nil {
+		err = falloFrontera(x.Fallo)
+	} else {
+		r, err = di.comparar(ctx, s.ProyectoID, s.ConexionID, di.propios(s.ProyectoID, s.ConexionID), reverse.DesdeCatalogo(x.Catalogo, reverse.Ampliacion{}))
+	}
+	di.cerrarComprobacion(ctx, s.ProyectoID, s.ConexionID, scheduling.OrigenReintento, r, err)
+}
+
+func (di *DependenciasIngenieria) propios(proyecto, conexion string) []reverse.Registro {
 	var propios []reverse.Registro
 	for _, g := range di.registrosDe(proyecto) {
 		if g.ConexionID == conexion {
 			propios = append(propios, g)
 		}
 	}
+	return propios
+}
+
+func (di *DependenciasIngenieria) comprobar(ctx context.Context, proyecto, conexion string) (ResultadoComprobacion, error) {
+	propios := di.propios(proyecto, conexion)
 	if len(propios) == 0 {
-		return r, nil
+		return ResultadoComprobacion{}, nil
 	}
 	f, err := di.Leer(ctx, proyecto, conexion)
 	if err != nil {
-		return r, err
+		return ResultadoComprobacion{}, err
+	}
+	return di.comparar(ctx, proyecto, conexion, propios, f)
+}
+
+func (di *DependenciasIngenieria) comparar(ctx context.Context, proyecto, conexion string, propios []reverse.Registro, f reverse.Fuente) (ResultadoComprobacion, error) {
+	var r ResultadoComprobacion
+	if len(propios) == 0 {
+		return r, nil
 	}
 	f.Normalizar()
 	vigentes := map[string]bool{}

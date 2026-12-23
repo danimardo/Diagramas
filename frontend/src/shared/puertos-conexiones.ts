@@ -8,6 +8,8 @@ export interface PuertosConexiones {
   guardar(c: Conexion): Promise<Guardado>;
   borrar(id: string): Promise<void>;
   categorias(): Promise<Categoria[]>;
+  /** Comprobación manual que confirma reutilizar las credenciales rechazadas (RF-CRED-02). */
+  probarReutilizando(id: string): Promise<InfoServidor>;
   probar(id: string): Promise<InfoServidor>;
   /** El secreto solo viaja hacia Go; con `guardar` se guarda en el almacén de Windows. */
   credenciales(id: string, secreto: string, guardar: boolean): Promise<void>;
