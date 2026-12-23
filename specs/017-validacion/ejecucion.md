@@ -120,3 +120,12 @@ T012 queda marcada por decisión del promotor: no falta ninguna muestra, contand
 ## Prueba de accesibilidad intermitente (23-12-2026)
 
 `tests/accesibilidad/automatica.spec.ts`, «Explorador con las vistas guardadas de un modelo», tema claro: falló en `wails3 task verify` por contraste (4,40–4,45 frente a 4,5) y 1 de 20 veces al repetirla. Los colores variaban entre fallos: axe analizaba el diálogo durante el fundido de entrada. Defecto de la prueba. `revisar` espera ahora a que terminen las animaciones finitas, sin cambiar reglas ni umbrales: 60 de 60 pasadas y 18 de 18 en la suite.
+
+## RNF-072a (23-12-2026, rama `noche-migraciones`)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 23-12-2026 | T022 (rojo) | `go test ./internal/performance`; `go test -run "TopeDe200\|InformaDelTamano" ./services` | FAIL | `m.Distribucion undefined`; con 201 tablas y al rechazar la distribución el modo seguía inactivo. |
+| 23-12-2026 | T022 (verde) | Las mismas órdenes | ok | La prueba de T009 cambia su límite DBML de 1.000 a 200 tablas. |
+
+**Abierto.** No está escrito si la disposición que BPMN y Mermaid calculan al dibujar cuenta como «distribución automática» a efectos del tope; hoy solo lo activan el dibujo de DBML y la orden de distribuir.

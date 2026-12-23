@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"diagramas/internal/diagrams"
+	"diagramas/internal/layout"
 	"diagramas/internal/performance"
 	"diagramas/internal/validation"
 )
@@ -197,6 +198,25 @@ func FijarTamanoRendimiento(s *RendimientoService, documentoID string, t perform
 	return nil
 }
 
+// informarDistribucion pasa al monitor si una distribución del documento
+// supera el tope de RF-104a (RNF-072a). Como el tamaño, lo sabe Go: el método
+// no se expone a la interfaz.
+func (n *Nucleo) informarDistribucion(doc string, superaTope bool) {
+	s := n.rendimiento.Load()
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	mon, err := s.monitor(doc, superaTope)
+	if err != nil || mon == nil {
+		return
+	}
+	if modo, cambio := mon.Distribucion(superaTope, n.op.Reloj.Ahora().UTC()); cambio {
+		s.emitir(doc, modo)
+	}
+}
+
 // tamanoDeEscena cuenta las magnitudes de RNF-071 y D-017-1 por el tipo de
 // los identificadores de la escena. Notas, grupos y demás adornos no cuentan.
 func tamanoDeEscena(e *diagrams.Escena, l diagrams.Lenguaje) performance.Tamano {
@@ -232,7 +252,17 @@ func (n *Nucleo) informarTamano(doc, operacionID string) {
 	l := n.lenguajes[doc]
 	n.mu.Unlock()
 	// El modo es una ayuda: si no hay sitio para más monitores, la escena se dibuja igual.
-	_ = FijarTamanoRendimiento(s, doc, tamanoDeEscena(r.Escena, l), n.op.Reloj.Ahora())
+	t := tamanoDeEscena(r.Escena, l)
+	_ = FijarTamanoRendimiento(s, doc, t, n.op.Reloj.Ahora())
+	// Un modelo DBML sobre el tope ya se coloca en cuadrícula (RF-104a). En el
+	// resto el tope lo comunica la distribución que se pida; una escena que ya
+	// cabe en él retira el aviso.
+	switch {
+	case l == diagrams.LenguajeDBML:
+		n.informarDistribucion(doc, t.Tablas > layout.MaxTablas)
+	case len(r.Escena.Elementos) <= layout.MaxTablas:
+		n.informarDistribucion(doc, false)
+	}
 }
 
 // OlvidarRendimiento libera el estado de un documento cerrado.
