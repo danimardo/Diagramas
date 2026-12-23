@@ -135,7 +135,10 @@ export function crearEspacio(p: PuertosEspacio) {
   function programarSesion() {
     if (restaurando || pestanasAlCerrar) return;
     clearTimeout(temporizadorSesion);
-    temporizadorSesion = setTimeout(() => void guardarSesion(documentos), 500);
+    temporizadorSesion = setTimeout(() => {
+      temporizadorSesion = undefined;
+      void guardarSesion(documentos);
+    }, 500);
   }
 
   async function reabrir(vista: VistaSesion, documentoId: string): Promise<DocumentoDTO> {
@@ -522,7 +525,9 @@ export function crearEspacio(p: PuertosEspacio) {
     recordarLienzo(id: string, v: { x: number; y: number; zoom: number }) {
       if (![v.x, v.y, v.zoom].every(Number.isFinite) || v.zoom <= 0) return;
       lienzos.set(id, { x: v.x, y: v.y, zoom: v.zoom });
-      programarSesion();
+      // Mover la vista no aplaza un guardado ya pendiente, que la leerá al disparar:
+      // si no, el encuadre y los desplazamientos retrasan la sesión sin límite.
+      if (temporizadorSesion === undefined) programarSesion();
     },
     conCambios(ids: string[]) {
       return documentos.filter((d) => ids.includes(d.id) && d.estado !== "limpio");
@@ -530,6 +535,7 @@ export function crearEspacio(p: PuertosEspacio) {
     /** Fija la sesión con las pestañas actuales mientras dura el cierre de la ventana. */
     iniciarCierreVentana() {
       clearTimeout(temporizadorSesion);
+      temporizadorSesion = undefined;
       pestanasAlCerrar = [...documentos];
       descartadas.clear();
     },

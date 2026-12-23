@@ -548,3 +548,25 @@ describe("convertir (RF-096)", () => {
     expect(espacio.documentos.map((d) => d.id)).toEqual(["d1"]);
   });
 });
+
+// RF-006: mover la vista no puede dejar la sesión sin guardar.
+describe("sesión: movimientos del lienzo", () => {
+  it("los movimientos seguidos no aplazan el guardado pendiente", async () => {
+    vi.useFakeTimers();
+    try {
+      const { p } = puertos();
+      const e = crearEspacio(p);
+      await e.abrirDocumento({ rutaLocal: "C:\\a.dbml" });
+      for (let i = 1; i <= 5; i++) {
+        await vi.advanceTimersByTimeAsync(200);
+        e.recordarLienzo("d1", { x: i, y: 0, zoom: 1 });
+      }
+      expect(p.sesion.guardar).toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(600);
+      const [pestanas] = vi.mocked(p.sesion.guardar).mock.calls.at(-1)!;
+      expect(JSON.parse(pestanas[0]!.vista).lienzo).toEqual({ x: 5, y: 0, zoom: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
