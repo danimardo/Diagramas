@@ -74,7 +74,7 @@ tasks:
       - task: claves:comprobar
         vars: {CLAVES_POLITICA: '{{.CLAVES_POLITICA}}', CLAVE_ACTUALIZADOR: '{{.CLAVE_ACTUALIZADOR}}'}
       - cmd: mkdir -p "{{.ORIGEN}}" && mkdir -p bin && cp "{{.NODE}}" "{{.ORIGEN}}/node.exe"
-      - go build -tags production -ldflags "-H windowsgui -X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.claveActualizador={{.CLAVE_ACTUALIZADOR}} -X main.urlPolitica={{.URL_POLITICA}} -X main.urlActualizaciones={{.URL_ACTUALIZACIONES | replace "@platform@" "{{platform}}" | replace "@arch@" "{{arch}}" | replace "@channel@" "{{channel}}"}}" -o "{{.ORIGEN}}/Diagramas.exe" .
+      - go build -tags production -ldflags "-H windowsgui -X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.claveActualizador={{.CLAVE_ACTUALIZADOR}} -X main.urlPolitica={{.URL_POLITICA}} -X main.urlActualizaciones={{.URL_ACTUALIZACIONES | default "" | replace "@platform@" "{{platform}}" | replace "@arch@" "{{arch}}" | replace "@channel@" "{{channel}}"}}" -o "{{.ORIGEN}}/Diagramas.exe" .
       - go build -tags production -ldflags "-X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.urlPolitica={{.URL_POLITICA}}" -o "{{.ORIGEN}}/diagramas-cli.exe" ./cmd/diagramas-cli
       - cmd: >-
           "{{.NSIS}}" -V2 -WX -DVERSION={{.VERSION}} "-DORIGEN={{.ORIGEN}}"
@@ -151,6 +151,8 @@ tasks:
       - npm run build
 
   motores:js:
+    # Varias tareas dependen de ella; dos npm ci a la vez se pisan.
+    run: once
     summary: Construye los paquetes JS de producción (motores/js) en internal/engines/js/paquetes/generados, que Go incrusta (006, R-006). Necesita frontend/node_modules para rolldown.
     dir: motores/js
     sources: ["entradas/**/*", "construir.mjs", "package-lock.json", "../../internal/languages/mermaid/fuentes/*.json", "../../frontend/package-lock.json"]
