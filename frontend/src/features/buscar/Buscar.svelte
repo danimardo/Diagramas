@@ -35,6 +35,13 @@
     busqueda.grupos.length === 1 && busqueda.total === 1 ? t("buscar.recuentoUna") : t("buscar.recuento", { n: busqueda.truncado ? busqueda.encontrados : busqueda.total, m: busqueda.grupos.length }),
   );
 
+  // Intro lanza la búsqueda sin depender del envío implícito del formulario, que
+  // el navegador omitió a veces en las medidas de RNF-071 (causa desconocida).
+  // Al anular la acción por omisión no hay un segundo envío.
+  function alIntro(e: KeyboardEvent) {
+    if (e.key === "Enter" && !e.isComposing) enviar(e);
+  }
+
   function enviar(e: Event) {
     e.preventDefault();
     void busqueda.buscar(documentoId);
@@ -53,6 +60,7 @@
       aria-invalid={busqueda.validacion ? "true" : "false"}
       aria-describedby={busqueda.validacion ? "buscar-validacion" : undefined}
       oninput={() => busqueda.validar(documentoId)}
+      onkeydown={alIntro}
     />
     {#if busqueda.validacion}
       <p id="buscar-validacion" class="buscar__validacion" role="alert">{mensajeValidacion}</p>

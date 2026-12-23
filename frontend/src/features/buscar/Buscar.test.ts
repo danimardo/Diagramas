@@ -161,6 +161,18 @@ describe("componente Buscar", () => {
     expect(d.busqueda.consultas).toHaveLength(0);
   });
 
+  it("Intro busca aunque el navegador no envíe el formulario, una sola vez y no al componer texto", async () => {
+    const { d } = montar();
+    const campo = screen.getByRole("searchbox", { name: t["buscar.consulta"] });
+    await fireEvent.input(campo, { target: { value: "usuarios" } });
+    await fireEvent.keyDown(campo, { key: "Enter", isComposing: true });
+    expect(d.busqueda.consultas).toHaveLength(0);
+    // Sin envío implícito posterior: se anula la acción por omisión de Intro.
+    const noAnulado = await fireEvent.keyDown(campo, { key: "Enter" });
+    expect(noAnulado).toBe(false);
+    await waitFor(() => expect(d.busqueda.consultas).toHaveLength(1));
+  });
+
   it("sin coincidencias lo dice", async () => {
     const { d } = montar();
     d.busqueda.resultado = resultado([]);

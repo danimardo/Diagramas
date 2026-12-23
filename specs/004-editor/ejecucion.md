@@ -39,3 +39,4 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 - El anuncio de Narrador de F8 (UI-TEST-015) es reserva humana; se comprueba el texto de la región viva.
 - El resaltado cruzado de Buscar solo actúa si el resultado está en el documento activo; si abre otro documento la escena aún no existe y no se resalta nada (límite anotado, conservador).
 - El comentario de cabecera de `editor.spec.ts` citaba `tests/aislado/editor.spec.ts`, que no existe; se corrigió.
+| 23-12-2026 | Defecto: el primer Intro no lanzaba la búsqueda en 7 de 40 medidas de RNF-071 (BPMN y Mermaid) | Rojo y verde: `npx vitest run src/features/buscar`; `svelte-check` y `eslint` | 1 fallo antes (Intro no anulado), 15 de 15 después | El campo lanza la búsqueda en `keydown` y anula el envío implícito; no actúa al componer texto. Causa en el navegador desconocida; solo se vio con pulsaciones automáticas. |
