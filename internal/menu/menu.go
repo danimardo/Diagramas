@@ -38,6 +38,11 @@ const (
 	AccionHistorial   Accion = "historial"
 	AccionComparar    Accion = "comparar"
 	AccionDiagnostico Accion = "diagnostico"
+	// 002 RF-013 y RF-019: Guardar como (sin atajo) y guardado por alcance.
+	AccionGuardarComo     Accion = "guardar-como"
+	AccionGuardarProyecto Accion = "guardar-proyecto"
+	AccionGuardarVentana  Accion = "guardar-ventana"
+	AccionGuardarTodo     Accion = "guardar-todo"
 )
 
 // Habilitadas es el conjunto de acciones condicionales que proceden ahora.
@@ -45,7 +50,8 @@ const (
 type Habilitadas map[Accion]bool
 
 // condicionales son las acciones que la interfaz habilita y deshabilita.
-var condicionales = []Accion{AccionRenombrar, AccionHistorial, AccionComparar}
+var condicionales = []Accion{AccionRenombrar, AccionHistorial, AccionComparar,
+	AccionGuardarComo, AccionGuardarProyecto, AccionGuardarVentana}
 
 // ValidarHabilitadas convierte la lista que envía la interfaz: solo acciones
 // condicionales conocidas y sin repetir.
@@ -94,6 +100,10 @@ func Estructura() []Menu {
 			{AccionNuevo, "menu.archivo.nuevo", "Ctrl+N"},
 			{AccionAbrir, "menu.archivo.abrir", ""},
 			{AccionGuardar, "menu.archivo.guardar", "Ctrl+S"},
+			{AccionGuardarComo, "menu.archivo.guardarComo", ""},
+			{AccionGuardarProyecto, "menu.archivo.guardarProyecto", ""},
+			{AccionGuardarVentana, "menu.archivo.guardarVentana", ""},
+			{AccionGuardarTodo, "menu.archivo.guardarTodo", "Ctrl+Shift+S"},
 			{},
 			{AccionSalir, "menu.archivo.salir", ""},
 		}},

@@ -20,6 +20,7 @@ export function crearPuertosEdicionWails(): PuertosEdicion {
       puntos: (documentoId) => llamar(HistorialService.Puntos({ documentoId }), c.puntosDTO),
       previsualizar: (puntoId) => llamar(HistorialService.Previsualizar({ puntoId }), c.previsualizacionEntradaDTO),
       restaurar: (puntoId) => llamar(HistorialService.Restaurar({ puntoId }), c.revisionDTO),
+      crearPunto: (documentoId) => llamar(HistorialService.CrearPunto({ documentoId }), c.puntoDTO),
     },
   };
 }

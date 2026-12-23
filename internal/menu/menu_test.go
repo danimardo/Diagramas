@@ -52,7 +52,7 @@ func TestEstructuraTieneArchivoEditarVerYAyuda(t *testing.T) {
 			}
 		}
 	}
-	want := []Accion{AccionNuevo, AccionAbrir, AccionGuardar, AccionSalir, AccionRenombrar, AccionHistorial, AccionComparar, AccionPreferencias, AccionDiagnostico, AccionAcercaDe}
+	want := []Accion{AccionNuevo, AccionAbrir, AccionGuardar, AccionGuardarComo, AccionGuardarProyecto, AccionGuardarVentana, AccionGuardarTodo, AccionSalir, AccionRenombrar, AccionHistorial, AccionComparar, AccionPreferencias, AccionDiagnostico, AccionAcercaDe}
 	if len(acciones) != len(want) {
 		t.Fatalf("acciones %v, esperadas %v", acciones, want)
 	}
@@ -165,7 +165,7 @@ func TestReconstruirConOtroIdiomaCambiaLasEtiquetas(t *testing.T) {
 
 // La interfaz pide estas mismas claves (features/ventana/menu.ts y su prueba).
 func TestClavesCoincidenConLaInterfaz(t *testing.T) {
-	want := []string{"menu.archivo", "menu.archivo.nuevo", "menu.archivo.abrir", "menu.archivo.guardar", "menu.archivo.salir", "menu.editar", "menu.editar.renombrar", "menu.ver", "menu.ver.historial", "menu.ver.comparar", "menu.ayuda", "menu.ayuda.preferencias", "menu.ayuda.diagnostico", "menu.ayuda.acercaDe"}
+	want := []string{"menu.archivo", "menu.archivo.nuevo", "menu.archivo.abrir", "menu.archivo.guardar", "menu.archivo.guardarComo", "menu.archivo.guardarProyecto", "menu.archivo.guardarVentana", "menu.archivo.guardarTodo", "menu.archivo.salir", "menu.editar", "menu.editar.renombrar", "menu.ver", "menu.ver.historial", "menu.ver.comparar", "menu.ayuda", "menu.ayuda.preferencias", "menu.ayuda.diagnostico", "menu.ayuda.acercaDe"}
 	got := Claves()
 	if len(got) != len(want) {
 		t.Fatalf("claves %v", got)
@@ -195,12 +195,12 @@ func TestConstruirHabilitaLasEntradasCondicionalesSoloSiProceden(t *testing.T) {
 		return out
 	}
 	ninguna := estado(nil)
-	for _, k := range []string{"T:menu.editar.renombrar", "T:menu.ver.historial", "T:menu.ver.comparar"} {
+	for _, k := range []string{"T:menu.editar.renombrar", "T:menu.ver.historial", "T:menu.ver.comparar", "T:menu.archivo.guardarComo", "T:menu.archivo.guardarProyecto", "T:menu.archivo.guardarVentana"} {
 		if ninguna[k] {
 			t.Errorf("%s debe estar deshabilitada sin documento ni selección", k)
 		}
 	}
-	for _, k := range []string{"T:menu.archivo.nuevo", "T:menu.archivo.salir", "T:menu.ayuda.preferencias", "T:menu.ayuda.diagnostico", "T:menu.ayuda.acercaDe"} {
+	for _, k := range []string{"T:menu.archivo.nuevo", "T:menu.archivo.salir", "T:menu.archivo.guardarTodo", "T:menu.ayuda.preferencias", "T:menu.ayuda.diagnostico", "T:menu.ayuda.acercaDe"} {
 		if !ninguna[k] {
 			t.Errorf("%s debe estar siempre habilitada", k)
 		}
@@ -234,6 +234,19 @@ func TestRenombrarMuestraF2SinRegistrarlo(t *testing.T) {
 	}
 }
 
+// RF-013: Guardar como no tiene atajo y Guardar todo muestra Ctrl+Shift+S.
+func TestGuardarComoSinAtajoYGuardarTodoConAtajo(t *testing.T) {
+	atajos := map[Accion]string{}
+	for _, m := range Estructura() {
+		for _, e := range m.Entradas {
+			atajos[e.Accion] = e.Atajo
+		}
+	}
+	if atajos[AccionGuardarComo] != "" || atajos[AccionGuardarTodo] != "Ctrl+Shift+S" {
+		t.Fatalf("atajos %q %q", atajos[AccionGuardarComo], atajos[AccionGuardarTodo])
+	}
+}
+
 func TestValidarHabilitadas(t *testing.T) {
 	h, err := ValidarHabilitadas([]string{"renombrar", "comparar"})
 	if err != nil || !h[AccionRenombrar] || !h[AccionComparar] || h[AccionHistorial] {
@@ -246,7 +259,7 @@ func TestValidarHabilitadas(t *testing.T) {
 		"desconocida":    {"inventada"},
 		"no condicional": {"guardar"},
 		"repetida":       {"historial", "historial"},
-		"demasiadas":     {"renombrar", "historial", "comparar", "renombrar"},
+		"demasiadas":     {"renombrar", "historial", "comparar", "guardar-como", "guardar-proyecto", "guardar-ventana", "renombrar"},
 		"con control":    {"re\x00nombrar"},
 	}
 	for nombre, in := range casos {

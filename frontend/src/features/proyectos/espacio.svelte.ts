@@ -386,7 +386,10 @@ export function crearEspacio(p: PuertosEspacio) {
         actualizar(id, { revision: r.revision, estado: r.estado || "limpio", error: undefined });
         return r;
       } catch (e) {
-        actualizar(id, { error: codigo(e) });
+        const c = codigo(e);
+        // RF-020: sin ruta no es un fallo; la ventana pide la ubicación.
+        if (c === "DOC-RUTA-NO-VALIDA") return { documentoId: id, revision: buscar(id)?.revision ?? 0, estado: "", codigo: c };
+        actualizar(id, { error: c });
         return undefined;
       }
     },
@@ -394,14 +397,28 @@ export function crearEspacio(p: PuertosEspacio) {
       await vaciar(id);
       const r = await intentar(() => p.documentos.guardarComo(id, destino));
       if (r && !buscar(id)?.proyectoId) rutasDocumento.set(id, destino);
-      if (r) await refrescar(id);
+      if (r) {
+        await refrescar(id);
+        actualizar(id, { error: undefined });
+      }
       programarSesion();
       return r;
     },
-    async guardarTodo() {
+    guardarTodo() {
+      return this.guardarAlcance("todo");
+    },
+    /** RF-019: el proyecto seleccionado. */
+    guardarProyecto(proyectoId: string) {
+      return this.guardarAlcance("proyecto", proyectoId);
+    },
+    /** RF-019: los documentos de esta ventana; la ventana solo la conoce la interfaz. */
+    guardarVentana() {
+      return this.guardarAlcance("ventana", undefined, documentos.map((d) => d.id));
+    },
+    async guardarAlcance(alcance: "todo" | "proyecto" | "ventana", id?: string, ids?: string[]) {
       await Promise.all([...vaciadores.keys()].map(vaciar));
       await Promise.all([...colas.values()]);
-      const res = (await intentar(() => p.documentos.guardarAlcance("todo"))) ?? [];
+      const res = (await intentar(() => p.documentos.guardarAlcance(alcance, id, ids))) ?? [];
       for (const r of res) actualizar(r.documentoId, { ...(r.estado ? { estado: r.estado } : {}), error: r.codigo });
       return res;
     },
