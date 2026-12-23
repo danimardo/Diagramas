@@ -198,20 +198,23 @@
   </div>
 
   <div class="visual__motor" use:sinDesplazamientoAutomatico use:medirFluidez data-movimiento-reducido={movimientoReducido ? "1" : "0"}>
-    <Motor
-      {lenguaje}
-      {escena}
-      {cajas}
-      fijados={estado.fijados}
-      estilos={estado.estilos}
-      seleccion={estado.seleccion}
-      cuadricula={cuadriculaActiva ? PASO_CUADRICULA : null}
-      {minimapa}
-      {movimientoReducido}
-      {editable}
-      {decoraciones}
-      onMover={(m) => void estado.mover(m, escena)}
-    />
+    <!-- El motor encuadra una sola vez, al montarse: con las posiciones guardadas, no con las de la escena. -->
+    {#if estado.leido}
+      <Motor
+        {lenguaje}
+        {escena}
+        {cajas}
+        fijados={estado.fijados}
+        estilos={estado.estilos}
+        seleccion={estado.seleccion}
+        cuadricula={cuadriculaActiva ? PASO_CUADRICULA : null}
+        {minimapa}
+        {movimientoReducido}
+        {editable}
+        {decoraciones}
+        onMover={(m) => void estado.mover(m, escena)}
+      />
+    {/if}
   </div>
 </div>
 
