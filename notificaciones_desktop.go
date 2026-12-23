@@ -8,7 +8,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
-	"diagramas/internal/notices"
 	"diagramas/services"
 )
 
@@ -38,5 +37,5 @@ func conectarNotificaciones(op *application.Options, d *services.Dependencias) {
 	s := notifications.New()
 	op.Services = append(op.Services, application.NewService(s))
 	d.Ingenieria.Notificador = services.NuevoNotificadorSistema(enviadorWails{enviar: s.SendNotification},
-		func(i notices.Importancia) bool { return i != notices.Informativa })
+		services.ImportanciasNotificadas(d.Preferencias))
 }

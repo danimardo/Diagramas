@@ -202,3 +202,30 @@ Aprobado por el promotor el 23-12-2026. Base `6fac4c7`, rama `records-renombrado
 - El renombrado de una columna nombrada en `records` sigue rechazándose (no aprobado).
 - No se ha comprobado el borrado de una tabla nombrada en `records`.
 - Sin recorrido en la interfaz ni con ventana nativa; no hay cambios de interfaz.
+
+## Columnas y borrados con `records` (23-12-2026, T038 y T039)
+
+Aprobado por el promotor el 23-12-2026. Base `3f5d1c6`, rama `noche-records`, Windows x64. Sin extensión `bug` instalada: se registra aquí. Sintaxis contrastada con la documentación de DBML (Context7, `/holistics/dbml`) y con el analizador real (@dbml/core 13.1.1).
+
+**Antes.** Renombrar una columna nombrada en `records` y borrar una tabla o columna con filas en `records` se rechazaban con el genérico `EDI-VERIFICACION-FALLIDA`; la fuente no cambiaba y no quedaba inválida.
+
+| Caso | Rojo | Verde |
+|---|---|---|
+| RF-055k (`dbml_records_test.go`): fuera, calificada, comillas, atributo, alias, dentro y `TablePartial` | `EDI-VERIFICACION-FALLIDA` (o `EDI-AMBIGUA`) | La lista se actualiza, las filas no cambian y el resultado vuelve a analizarse. |
+| RF-055l, Go: 6 borrados que dejarían filas sin tabla o columna y 4 que no | Los 6 daban el error genérico. | `EDI-NO-ADMITIDA (motivo=con-records)` sin cambios; los 4 se aplican y vuelven a analizarse. |
+| RF-055l, texto (Vitest, `edicion.test.ts`) | Se mostraba el texto genérico. | Texto propio en es, en, pt y fr. |
+
+**Validación.** `go test -count=1` de `internal/editing`, `internal/languages/dbml` y `services`: ok (`TestModeloDeEstres` agotó su tiempo con la máquina cargada y pasó al repetirlo). `golangci-lint` de los tres paquetes, también con `--build-tags server` en los dos de `internal`: 0 incidencias. Vitest de `src/features/edicion` y `src/shared`: 119 de 119. `svelte-check --fail-on-warnings` y `eslint` sin incidencias. No se ejecutaron `wails3 task verify` ni las pruebas de extremo a extremo.
+
+**Decisiones para revisar.**
+
+- Borrar se rechaza en lugar de pedir confirmación: recortar valores de las filas o eliminar bloques escritos aparte perdería datos, y no hay un diálogo previo para eso.
+- También se rechaza si el bloque que nombra la tabla o la columna está vacío: la cabecera quedaría colgando.
+- Borrar una tabla elimina los `records` escritos dentro de ella, como antes: se ven en las diferencias antes de aplicar.
+
+**Límites.**
+
+- Añadir una columna a una tabla con un `records` sin lista de columnas y con filas sigue rechazándose con el genérico `EDI-VERIFICACION-FALLIDA`.
+- Las expresiones entre acentos graves dentro de las filas no se revisan.
+- Solo se actualiza el documento que se edita.
+- Sin recorrido en la interfaz ni con ventana nativa.

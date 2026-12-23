@@ -202,7 +202,9 @@ func (s *ProyectosService) AbrirPaquete(r RutaDTO) (ProyectoDTO, error) {
 }
 
 // Convertir crea la otra forma del proyecto (carpeta ↔ paquete) en destino,
-// con los mismos identificadores, y la abre.
+// con los mismos identificadores, y la abre. Con documentos sin guardar no
+// convierte; los abiertos se cierran para que se reabran en la forma nueva y
+// no sigan escribiendo en la anterior.
 func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 	if err := s.n.exigir(policy.OpConvertir); err != nil {
 		return ProyectoDTO{}, err
@@ -221,6 +223,17 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 	if _, err = os.Lstat(c.Destino); err == nil {
 		return ProyectoDTO{}, validation.Nuevo(projects.CodigoRutaNoValida, map[string]string{"motivo": "existe"})
 	}
+	s.n.guardando.Lock()
+	defer s.n.guardando.Unlock()
+	abiertos, err := s.n.alcance(AlcanceDTO{Alcance: "proyecto", ID: p.id})
+	if err != nil {
+		return ProyectoDTO{}, err
+	}
+	for _, id := range abiertos {
+		if s.n.docs.Estado(id).Estado != documents.Limpio {
+			return ProyectoDTO{}, validation.Nuevo(CodigoProyectoConCambios, nil)
+		}
+	}
 	var nuevo *proyectoAbierto
 	if p.paquete == "" {
 		if !strings.EqualFold(filepath.Ext(c.Destino), ".diagramas") {
@@ -238,6 +251,9 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 	}
 	if err != nil {
 		return ProyectoDTO{}, err
+	}
+	for _, id := range abiertos {
+		s.n.cerrar(id)
 	}
 	return s.n.proyectoDTO(ctx, nuevo)
 }

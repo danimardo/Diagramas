@@ -275,3 +275,75 @@ func TestRecalculoGeneralPersisteYSeRestablece(t *testing.T) {
 		t.Fatalf("restablecido: %+v %v", p, err)
 	}
 }
+
+// RF-006 y RF-007: las opciones de arranque y de cierre conservan el
+// comportamiento anterior por omisión y se guardan.
+func TestInicioYCierre(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	s := abrir(t, ruta)
+	p, _ := s.Obtener()
+	if p.Inicio != "restaurar" || p.Cierre != "preguntar" {
+		t.Fatalf("iniciales %+v", p)
+	}
+	for _, c := range [][2]string{{"inicio", "bienvenida"}, {"cierre", "silencioso"}} {
+		if _, err := s.Actualizar(c[0], c[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.Actualizar("cierre", "descartar"); !validation.Es(err, CodigoValorNoAdmitido) {
+		t.Fatalf("valor no admitido: %v", err)
+	}
+	s.Cerrar()
+	s2 := abrir(t, ruta)
+	if p, _ = s2.Obtener(); p.Inicio != "bienvenida" || p.Cierre != "silencioso" {
+		t.Fatalf("no persistido: %+v", p)
+	}
+	if p, _ = s2.Restablecer(); p.Inicio != "restaurar" || p.Cierre != "preguntar" {
+		t.Fatalf("restablecer: %+v", p)
+	}
+}
+
+// RF-050: las reglas desactivadas se guardan por lenguaje y regla.
+func TestReglasDesactivadas(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	s := abrir(t, ruta)
+	if err := s.FijarRegla("dbml", "DBML-TABLA-SIN-PK", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.FijarRegla("secuencias", "SEQ-FLECHA-NO-ADMITIDA", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.FijarRegla("secuencias", "SEQ-FLECHA-NO-ADMITIDA", true); err != nil {
+		t.Fatal(err)
+	}
+	s.Cerrar()
+	s2 := abrir(t, ruta)
+	apagadas := s2.ReglasDesactivadas()
+	if len(apagadas) != 1 || !apagadas["dbml/DBML-TABLA-SIN-PK"] {
+		t.Fatalf("persistidas: %v", apagadas)
+	}
+	if _, err := s2.Restablecer(); err != nil {
+		t.Fatal(err)
+	}
+	if len(s2.ReglasDesactivadas()) != 0 {
+		t.Fatal("restablecer reactiva las reglas")
+	}
+	if err := s2.FijarRegla(strings.Repeat("x", MaxClave), "A", false); err == nil {
+		t.Fatal("se admite una clave fuera de tope")
+	}
+}
+
+// Con las preferencias ilegibles no se escribe ni se pierde nada.
+func TestReglasConPreferenciasIlegibles(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "preferencias.db")
+	if err := os.WriteFile(ruta, []byte("esto no es una base de datos, ni se le parece"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := abrir(t, ruta)
+	if err := s.FijarRegla("dbml", "DBML-TABLA-SIN-PK", false); !validation.Es(err, CodigoSoloLectura) {
+		t.Fatalf("ilegible: %v", err)
+	}
+	if len(s.ReglasDesactivadas()) != 0 {
+		t.Fatal("sin reglas apagadas")
+	}
+}

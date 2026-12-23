@@ -27,6 +27,8 @@ export interface PuertosEdicion {
     puntos(documentoId: string): Promise<PuntoDTO[]>;
     previsualizar(puntoId: string): Promise<PrevisualizacionEntradaDTO>;
     restaurar(puntoId: string): Promise<RevisionDTO>;
+    /** Punto manual con el texto vigente (002 RF-010). */
+    crearPunto(documentoId: string): Promise<PuntoDTO>;
   };
 }
 

@@ -9,9 +9,9 @@ Servicios registrados en `application.Options.Services`. Cada método valida en 
 | Método | Entrada | Salida | Errores | Notas |
 |---|---|---|---|---|
 | `Estado()` | — | `EstadoAplicacionDTO` | — | Versión exacta, depuración activa, idioma de Windows resuelto, tema y transparencia del sistema, `preferenciasIlegibles`. |
-| `FijarMenu(etiquetas)` | `map[string]string` con exactamente las claves de `internal/menu` (`menu.archivo`, `menu.archivo.nuevo`, `menu.archivo.abrir`, `menu.archivo.guardar`, `menu.archivo.salir`, `menu.editar`, `menu.editar.renombrar`, `menu.ver`, `menu.ver.historial`, `menu.ver.comparar`, `menu.ayuda`, `menu.ayuda.preferencias`, `menu.ayuda.diagnostico`, `menu.ayuda.acercaDe`) | — | `MEN-ETIQUETAS-INVALIDAS` | T053. La interfaz envía las etiquetas traducidas al arrancar y al cambiar de idioma; Go reconstruye la barra de menú nativa de la ventana. Cada etiqueta tiene de 1 a 64 caracteres sin caracteres de control. Sin menú nativo (server build) valida y no hace nada. |
+| `FijarMenu(etiquetas)` | `map[string]string` con exactamente las claves de `internal/menu` (`menu.archivo`, `menu.archivo.nuevo`, `menu.archivo.abrir`, `menu.archivo.guardar`, `menu.archivo.guardarComo`, `menu.archivo.guardarProyecto`, `menu.archivo.guardarVentana`, `menu.archivo.guardarTodo`, `menu.archivo.salir`, `menu.editar`, `menu.editar.renombrar`, `menu.ver`, `menu.ver.historial`, `menu.ver.comparar`, `menu.ayuda`, `menu.ayuda.preferencias`, `menu.ayuda.diagnostico`, `menu.ayuda.acercaDe`) | — | `MEN-ETIQUETAS-INVALIDAS` | T053. La interfaz envía las etiquetas traducidas al arrancar y al cambiar de idioma; Go reconstruye la barra de menú nativa de la ventana. Cada etiqueta tiene de 1 a 64 caracteres sin caracteres de control. Sin menú nativo (server build) valida y no hace nada. |
 
-| `FijarMenuHabilitado(acciones)` | `[]string` con las acciones condicionales que proceden ahora: `renombrar`, `historial` y `comparar`, sin repetir | — | `MEN-ACCION-INVALIDA` | T054. La interfaz envía el conjunto completo cada vez que cambia (documento activo, selección única, proyecto con modelos). Go lo conserva y reconstruye la barra con las últimas etiquetas: las entradas condicionales que no figuran quedan deshabilitadas; las demás siempre están habilitadas. Sin menú nativo valida y no hace nada. |
+| `FijarMenuHabilitado(acciones)` | `[]string` con las acciones condicionales que proceden ahora: `renombrar`, `historial`, `comparar`, `guardar-como`, `guardar-proyecto` y `guardar-ventana` (las tres últimas, 002 T046 y T047), sin repetir | — | `MEN-ACCION-INVALIDA` | T054. La interfaz envía el conjunto completo cada vez que cambia (documento activo, selección única, proyecto con modelos). Go lo conserva y reconstruye la barra con las últimas etiquetas: las entradas condicionales que no figuran quedan deshabilitadas; las demás siempre están habilitadas. Sin menú nativo valida y no hace nada. |
 
 ## PreferenciasService
 
@@ -20,6 +20,10 @@ Servicios registrados en `application.Options.Services`. Cada método valida en 
 | `Obtener()` | — | `PreferenciasDTO` | `PRF-ALMACEN-NO-DISPONIBLE` |
 | `Actualizar(cambio)` | `CambioPreferenciaDTO{clave, valor}` | `PreferenciasDTO` | `PRF-CLAVE-DESCONOCIDA`, `PRF-VALOR-NO-ADMITIDO`, `PRF-SOLO-LECTURA`, `VAL-TOPE-SUPERADO` |
 | `Restablecer()` | — | `PreferenciasDTO` | `PRF-ALMACEN-NO-DISPONIBLE` |
+
+`PreferenciasDTO` incluye además, desde 002 T084, `inicio` (`restaurar` o `bienvenida`) y `cierre` (`preguntar` o `silencioso`).
+
+Desde 014 T028 incluye `notificarAlta`, `notificarMedia`, `notificarBaja` y `notificarInformativa` (`activado` o `desactivado`): notificaciones del sistema por importancia del aviso (RF-059e). Inicialmente todas activadas salvo la informativa.
 
 - **Topes.** Clave de hasta 64 caracteres; valor de hasta 4 KiB.
 - **Orden.** Las actualizaciones se serializan en Go. La respuesta devuelve siempre el estado completo; el frontend aplica la última respuesta recibida para la última petición enviada y descarta las anteriores.

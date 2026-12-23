@@ -23,6 +23,13 @@ export function BorrarPerfil(x: $models.BorrarPerfilDTO): $CancellablePromise<vo
 }
 
 /**
+ * Dimensiones calcula el tamaño de la imagen sin escribir nada (CA-041).
+ */
+export function Dimensiones(x: $models.DimensionesDTO): $CancellablePromise<$models.DimensionesImagenDTO> {
+    return $Call.ByID(2270214398, x);
+}
+
+/**
  * Exportar ejecuta el plan en segundo plano; el avance llega por
  * exportacion:progreso. Un plan solo se ejecuta una vez.
  */

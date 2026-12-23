@@ -7,6 +7,8 @@ import type { PuertosEdicion } from "../../shared/puertos-edicion";
 
 /** Etiqueta del punto que Go crea antes de restaurar (history.EtiquetaPrevia). */
 export const ETIQUETA_PREVIA = "previo-a-operacion";
+/** Etiqueta de la versión de un guardado manual (history.EtiquetaGuardado). */
+export const ETIQUETA_GUARDADO = "guardado";
 
 export interface Previa {
   puntoId: string;
@@ -23,6 +25,8 @@ export class EstadoHistorial {
   fallo = $state<string | null>(null);
   /** Última restauración aplicada: anuncia que el estado abandonado se conservó. */
   restaurado = $state(false);
+  /** Anuncia el punto manual recién creado. */
+  creado = $state(false);
   cargando = $state(false);
   #seq = 0;
 
@@ -35,7 +39,8 @@ export class EstadoHistorial {
       const [entradas, puntos] = await Promise.all([this.puertos.historial.entradas(documentoId), this.puertos.historial.puntos(documentoId)]);
       if (n !== this.#seq) return;
       this.entradas = entradas;
-      this.recuperables = puntos.filter((p) => p.etiqueta === ETIQUETA_PREVIA).reverse();
+      // Los borradores y las copias de emergencia tienen su propia recuperación.
+      this.recuperables = puntos.filter((p) => p.clase === "manual" || p.clase === "automatico").reverse();
       this.fallo = null;
     } catch (e) {
       if (n === this.#seq) this.fallo = e instanceof FalloDominio ? e.codigo : "APP-ERROR";
@@ -52,6 +57,21 @@ export class EstadoHistorial {
     this.previa = null;
     this.fallo = null;
     this.restaurado = false;
+    this.creado = false;
+  }
+
+  /** Punto manual del texto vigente (002 RF-010). `antes` envía lo pendiente del editor. */
+  async crearPunto(documentoId: string, antes?: () => Promise<unknown>): Promise<void> {
+    this.creado = false;
+    this.restaurado = false;
+    try {
+      await antes?.();
+      await this.puertos.historial.crearPunto(documentoId);
+      await this.cargar(documentoId);
+      this.creado = true;
+    } catch (e) {
+      this.fallo = e instanceof FalloDominio ? e.codigo : "APP-ERROR";
+    }
   }
 
   async previsualizar(puntoId: string, titulo: string): Promise<void> {

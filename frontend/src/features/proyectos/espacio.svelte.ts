@@ -87,6 +87,9 @@ export function crearEspacio(p: PuertosEspacio) {
   // Selección por documento para recuperarla al volver a su pestaña (PAR-024).
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const selecciones = new Map<string, { desde: number; hasta: number }>();
+  // Zoom y desplazamiento del lienzo por documento (RF-006).
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lo lee el motor al montar; no es estado de la vista
+  const lienzos = new Map<string, { x: number; y: number; zoom: number }>();
 
   const buscar = (id: string) => documentos.find((d) => d.id === id);
 
@@ -116,7 +119,8 @@ export function crearEspacio(p: PuertosEspacio) {
       ref = ruta ? { rutaLocal: ruta } : { sinTitulo: true, nombre: d.nombre, tipo: d.tipo };
     }
     const s = selecciones.get(d.id);
-    return JSON.stringify({ ref, ...(s ? { seleccion: [s.desde, s.hasta] } : {}) });
+    const l = lienzos.get(d.id);
+    return JSON.stringify({ ref, ...(s ? { seleccion: [s.desde, s.hasta] } : {}), ...(l ? { lienzo: l } : {}), ...(d.estado !== "limpio" ? { borrador: true } : {}) });
   }
 
   function guardarSesion(docs: DocumentoAbierto[]) {
@@ -131,7 +135,10 @@ export function crearEspacio(p: PuertosEspacio) {
   function programarSesion() {
     if (restaurando || pestanasAlCerrar) return;
     clearTimeout(temporizadorSesion);
-    temporizadorSesion = setTimeout(() => void guardarSesion(documentos), 500);
+    temporizadorSesion = setTimeout(() => {
+      temporizadorSesion = undefined;
+      void guardarSesion(documentos);
+    }, 500);
   }
 
   async function reabrir(vista: VistaSesion, documentoId: string): Promise<DocumentoDTO> {
@@ -157,14 +164,24 @@ export function crearEspacio(p: PuertosEspacio) {
     if (d) Object.assign(d, cambios);
   }
 
-  function incorporar(dto: DocumentoDTO) {
+  /** Con cambios del archivo sin guardar, el texto está en su borrador (CA-007). */
+  async function conBorrador(dto: DocumentoDTO): Promise<DocumentoDTO> {
+    if (dto.estado !== "limpio") return dto;
+    try {
+      return await p.sesion.recuperarBorrador(dto.id, dto.nombre, dto.tipo);
+    } catch {
+      return dto;
+    }
+  }
+
+  function incorporar(dto: DocumentoDTO, activar = true) {
     const d = buscar(dto.id);
     if (d) {
       Object.assign(d, dto, { error: undefined });
     } else {
       documentos.push({ ...dto });
     }
-    activo = dto.id;
+    if (activar) activo = dto.id;
     programarSesion();
   }
 
@@ -277,7 +294,10 @@ export function crearEspacio(p: PuertosEspacio) {
       if (!d || revision < d.revision) return;
       d.texto = texto;
       d.revision = revision;
-      if (propio && d.estado === "limpio") d.estado = "modificado";
+      if (propio && d.estado === "limpio") {
+        d.estado = "modificado";
+        programarSesion();
+      }
     },
     /** La vista registra cómo enviar a Go sus cambios pendientes; guardar, cerrar y salir lo esperan. */
     registrarVaciado(id: string, vaciado: () => Promise<void>): () => void {
@@ -293,7 +313,13 @@ export function crearEspacio(p: PuertosEspacio) {
     /** Suscribe los eventos de Go; devuelve la función que los libera. */
     conectar(): () => void {
       const liberar = [
-        p.eventos.alEstado((e) => actualizar(e.documentoId, { estado: e.estado, soloLectura: e.soloLectura, motivo: e.motivo })),
+        p.eventos.alEstado((e) => {
+          const d = buscar(e.documentoId);
+          const antes = d?.estado;
+          actualizar(e.documentoId, { estado: e.estado, soloLectura: e.soloLectura, motivo: e.motivo });
+          // La sesión recuerda qué pestañas tienen cambios, por si se interrumpe (RF-007).
+          if (d && antes !== e.estado) programarSesion();
+        }),
         p.eventos.alRevision((e) => {
           const d = buscar(e.documentoId);
           if (d && e.revision > d.revision) void refrescar(e.documentoId).catch(() => {});
@@ -304,7 +330,7 @@ export function crearEspacio(p: PuertosEspacio) {
         p.eventos.alAbrir((e) => {
           e.proyectos.forEach(incorporarProyecto);
           avisoApertura = e.fallidas;
-          for (const id of e.documentos) void p.documentos.abrir({ documentoId: id }).then(incorporar, () => {});
+          for (const id of e.documentos) void p.documentos.abrir({ documentoId: id }).then((dto) => incorporar(dto), () => {});
         }),
       ];
       return () => liberar.forEach((f) => f());
@@ -349,6 +375,30 @@ export function crearEspacio(p: PuertosEspacio) {
       if (dto) incorporar(dto);
       return dto;
     },
+    /**
+     * Convierte carpeta ↔ paquete (RF-096). Go rechaza la conversión con
+     * cambios sin guardar y cierra los documentos; aquí se reabren en la
+     * forma nueva para que no sigan apuntando a la anterior.
+     */
+    async convertir(proyectoId: string, destino: string) {
+      const abiertos = documentos.filter((d) => d.proyectoId === proyectoId).map((d) => d.id);
+      await Promise.all(abiertos.map(vaciar));
+      const pr = await p.proyectos.convertir(proyectoId, destino);
+      incorporarProyecto(pr);
+      rutasProyecto.set(pr.id, { ruta: destino, paquete: pr.paquete });
+      for (const id of abiertos) {
+        try {
+          const dto = await p.documentos.abrir({ proyectoId, documentoId: id });
+          const d = buscar(id);
+          if (d) Object.assign(d, dto, { error: undefined });
+        } catch {
+          documentos = documentos.filter((d) => d.id !== id);
+          if (activo === id) activo = documentos.at(-1)?.id ?? null;
+        }
+      }
+      programarSesion();
+      void cargarRecientes();
+    },
     /** Espera a que el editor envíe a Go sus cambios pendientes de un documento. */
     vaciar,
     /** Incorpora un documento que Go ya abrió (por ejemplo, el resultado de una conversión) y lo activa. */
@@ -386,7 +436,10 @@ export function crearEspacio(p: PuertosEspacio) {
         actualizar(id, { revision: r.revision, estado: r.estado || "limpio", error: undefined });
         return r;
       } catch (e) {
-        actualizar(id, { error: codigo(e) });
+        const c = codigo(e);
+        // RF-020: sin ruta no es un fallo; la ventana pide la ubicación.
+        if (c === "DOC-RUTA-NO-VALIDA") return { documentoId: id, revision: buscar(id)?.revision ?? 0, estado: "", codigo: c };
+        actualizar(id, { error: c });
         return undefined;
       }
     },
@@ -394,14 +447,28 @@ export function crearEspacio(p: PuertosEspacio) {
       await vaciar(id);
       const r = await intentar(() => p.documentos.guardarComo(id, destino));
       if (r && !buscar(id)?.proyectoId) rutasDocumento.set(id, destino);
-      if (r) await refrescar(id);
+      if (r) {
+        await refrescar(id);
+        actualizar(id, { error: undefined });
+      }
       programarSesion();
       return r;
     },
-    async guardarTodo() {
+    guardarTodo() {
+      return this.guardarAlcance("todo");
+    },
+    /** RF-019: el proyecto seleccionado. */
+    guardarProyecto(proyectoId: string) {
+      return this.guardarAlcance("proyecto", proyectoId);
+    },
+    /** RF-019: los documentos de esta ventana; la ventana solo la conoce la interfaz. */
+    guardarVentana() {
+      return this.guardarAlcance("ventana", undefined, documentos.map((d) => d.id));
+    },
+    async guardarAlcance(alcance: "todo" | "proyecto" | "ventana", id?: string, ids?: string[]) {
       await Promise.all([...vaciadores.keys()].map(vaciar));
       await Promise.all([...colas.values()]);
-      const res = (await intentar(() => p.documentos.guardarAlcance("todo"))) ?? [];
+      const res = (await intentar(() => p.documentos.guardarAlcance(alcance, id, ids))) ?? [];
       for (const r of res) actualizar(r.documentoId, { ...(r.estado ? { estado: r.estado } : {}), error: r.codigo });
       return res;
     },
@@ -411,7 +478,9 @@ export function crearEspacio(p: PuertosEspacio) {
       return dto;
     },
 /** Reabre las pestañas de la sesión anterior; las que fallan cuentan en el aviso de apertura. */
-    async restaurarSesion() {
+    async restaurarSesion(opciones: { inicio?: "restaurar" | "bienvenida" } = {}) {
+      // En Bienvenida solo se reabre lo que tiene cambios sin proteger de otro modo (CA-006).
+      const enBienvenida = opciones.inicio === "bienvenida";
       const pestanas = await p.sesion.cargar().catch(() => []);
       let fallidas = 0;
       let activa: string | null = null;
@@ -425,11 +494,14 @@ export function crearEspacio(p: PuertosEspacio) {
             fallidas++;
             continue;
           }
+          if (enBienvenida && !vista.borrador && !("sinTitulo" in vista.ref)) continue;
           try {
-            const dto = await reabrir(vista, x.documentoId);
-            incorporar(dto);
+            let dto = await reabrir(vista, x.documentoId);
+            if (vista.borrador && !("sinTitulo" in vista.ref)) dto = await conBorrador(dto);
             if (vista.seleccion) selecciones.set(dto.id, { desde: vista.seleccion[0], hasta: vista.seleccion[1] });
-            if (x.activa) activa = dto.id;
+            if (vista.lienzo) lienzos.set(dto.id, vista.lienzo);
+            incorporar(dto, !enBienvenida);
+            if (x.activa && !enBienvenida) activa = dto.id;
           } catch {
             fallidas++;
           }
@@ -447,12 +519,23 @@ export function crearEspacio(p: PuertosEspacio) {
     seleccion(id: string) {
       return selecciones.get(id);
     },
+    vistaLienzo(id: string) {
+      return lienzos.get(id);
+    },
+    recordarLienzo(id: string, v: { x: number; y: number; zoom: number }) {
+      if (![v.x, v.y, v.zoom].every(Number.isFinite) || v.zoom <= 0) return;
+      lienzos.set(id, { x: v.x, y: v.y, zoom: v.zoom });
+      // Mover la vista no aplaza un guardado ya pendiente, que la leerá al disparar:
+      // si no, el encuadre y los desplazamientos retrasan la sesión sin límite.
+      if (temporizadorSesion === undefined) programarSesion();
+    },
     conCambios(ids: string[]) {
       return documentos.filter((d) => ids.includes(d.id) && d.estado !== "limpio");
     },
     /** Fija la sesión con las pestañas actuales mientras dura el cierre de la ventana. */
     iniciarCierreVentana() {
       clearTimeout(temporizadorSesion);
+      temporizadorSesion = undefined;
       pestanasAlCerrar = [...documentos];
       descartadas.clear();
     },
@@ -466,6 +549,23 @@ export function crearEspacio(p: PuertosEspacio) {
       const docs = (pestanasAlCerrar ?? documentos).filter((d) => !descartadas.has(d.id));
       await guardarSesion(docs);
       await p.sesion.permitirCierre().catch(() => {});
+    },
+    /**
+     * Cierre silencioso (RF-007): mantiene todo como borradores y autoriza
+     * salir. Devuelve false, sin cerrar la ventana, si no hay protección
+     * (RF-008) o algo no se pudo cerrar: entonces toca preguntar.
+     */
+    async cerrarEnSilencio(): Promise<boolean> {
+      if (almacen === "degradado") return false;
+      this.iniciarCierreVentana();
+      const ids = documentos.map((d) => d.id);
+      await this.cerrar(ids, "mantener-borradores");
+      if (documentos.some((d) => ids.includes(d.id))) {
+        this.cancelarCierreVentana();
+        return false;
+      }
+      await this.salir();
+      return true;
     },
     async cerrar(ids: string[], decision: DecisionCierre): Promise<ResultadoCierreDTO> {
       await Promise.all(ids.map(vaciar));

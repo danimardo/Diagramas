@@ -120,3 +120,26 @@ T012 queda marcada por decisión del promotor: no falta ninguna muestra, contand
 ## Prueba de accesibilidad intermitente (23-12-2026)
 
 `tests/accesibilidad/automatica.spec.ts`, «Explorador con las vistas guardadas de un modelo», tema claro: falló en `wails3 task verify` por contraste (4,40–4,45 frente a 4,5) y 1 de 20 veces al repetirla. Los colores variaban entre fallos: axe analizaba el diálogo durante el fundido de entrada. Defecto de la prueba. `revisar` espera ahora a que terminen las animaciones finitas, sin cambiar reglas ni umbrales: 60 de 60 pasadas y 18 de 18 en la suite.
+
+## Memoria en BPMN (23-12-2026, noche)
+
+**Causa.** Del total, el renderizador de WebView2 ocupaba 460-740 MiB y solo unos 140 MiB tras forzar la recogida de basura. El resto (Go, GPU, navegador y Node) sumaba unos 290 MiB. `MotorGrafos` reconstruía los nodos sin `measured` y, con `onlyRenderVisibleElements`, `@xyflow` volvía a montar en el DOM todo el modelo para medirlo: hasta 175.000 nodos DOM sin recoger, con unos 8.700 tras la recogida. **Cambio:** los nodos que no cambian de tamaño conservan su medida (`features/lienzo/medidas.ts`).
+
+| Fecha | Comando | Resultado |
+|---|---|---|
+| 23-12-2026 | `npx vitest run src/features/lienzo/medidas.test.ts` antes de crear `medidas.ts` | falla (módulo inexistente) |
+| 23-12-2026 | `npx vitest run src/features/lienzo`, `npm run check`, `npx eslint src/features/lienzo` | 45 pruebas ok; 0 errores |
+| 23-12-2026 | `wails3 task test:e2e` | 109 pasadas |
+| 23-12-2026 | `node tests/rendimiento/medir.mjs --escenario=bpmn --ejecuciones=3 --capturas`, afinidad `0xFF`, base `3f5d1c6`, antes y después | Memoria: 810, 1147 y 809 MiB → 592, 438 y 598 MiB. Captura de la apertura sin diferencias visibles. |
+| 23-12-2026 | El mismo arnés, `--escenario=dbml,mermaid --ejecuciones=1` | DBML 644 → 604 MiB; Mermaid 462 → 442 MiB |
+
+**Límites.** Solo memoria: los tiempos no se midieron porque había otra actividad en el equipo. Son 3 ejecuciones, no las 20 de aceptación; no sustituyen a la segunda medición.
+
+## RNF-072a (23-12-2026, rama `noche-migraciones`)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 23-12-2026 | T022 (rojo) | `go test ./internal/performance`; `go test -run "TopeDe200\|InformaDelTamano" ./services` | FAIL | `m.Distribucion undefined`; con 201 tablas y al rechazar la distribución el modo seguía inactivo. |
+| 23-12-2026 | T022 (verde) | Las mismas órdenes | ok | La prueba de T009 cambia su límite DBML de 1.000 a 200 tablas. |
+
+**Abierto.** No está escrito si la disposición que BPMN y Mermaid calculan al dibujar cuenta como «distribución automática» a efectos del tope; hoy solo lo activan el dibujo de DBML y la orden de distribuir.

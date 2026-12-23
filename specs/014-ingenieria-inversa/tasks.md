@@ -135,3 +135,12 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T023 Prueba primero (TST-002). `ModeloService.RenombrarVista` y `BorrarVista` según RF-061c, CA-061g, CA-061h y [el contrato de 006](../006-dbml/contracts/servicios.md): solo lectura, modo restringido, documento sin abrir y fallo de escritura sin pérdida (`services/modelo_vistas_gestion_test.go`).
 - [x] T024 Prueba primero (TST-002). Explorador: F2, Supr, botones y diálogos de UI-DEC-021; actualización del árbol y del selector de vista; textos en es, en, pt y fr (Vitest).
 - [x] T025 E2E de UI-TEST-083 contra la server build y revisión automática de accesibilidad de los dos diálogos.
+
+## Retirada de definiciones, recordatorios y notificaciones (revisión del 23-12-2026)
+
+- [x] T026 Prueba primero (TST-002). RF-058 y CA-058: `IngenieriaInversaService.Definiciones` y `RetirarDefiniciones`, y la retirada con confirmación en la actividad Cambios del catálogo (UI-DEC-024); estructura y linaje conservados sin red, proyecto de solo lectura sin cambios (`services/ingenieria_definiciones_test.go`, `features/ingenieria-inversa/definiciones.test.ts`).
+- [x] T027 Prueba primero (TST-002). RF-059h y CA-059n: configurar y desactivar recordatorios por importancia desde UI-SCR-029 (`services/recordatorios_test.go`, `definiciones.test.ts`).
+- [x] T028 Prueba primero (TST-002). RF-059e: ajuste de las notificaciones del sistema por importancia en Preferencias › Notificaciones (`internal/preferences/notificaciones_test.go`, `services/recordatorios_test.go`, `ajustes.test.ts`, `preferencias.spec.ts`).
+- [ ] T029 Pendiente de decisión del promotor: «excluirlas al compartir» (RF-058) sin retirarlas del proyecto propio. No hay una acción de compartir especificada; hoy se cubre no conservándolas o retirándolas antes.
+- [ ] T030 Abrir la comparación al pulsar la notificación del sistema (RF-059e, CA-059h): no hay manejador de la respuesta de Wails.
+

@@ -24,6 +24,7 @@ const CODIGOS = new Set([
 export function textoErrorEdicion(t: Traductor["t"], codigo: string, parametros?: Record<string, string>): string {
   if (codigo === "EDI-NO-ADMITIDA" && parametros?.["motivo"] === "parcial-sin-columnas") return t("edicion.error.parcialSinColumnas");
   if (codigo === "EDI-NO-ADMITIDA" && parametros?.["motivo"] === "tabla-sin-columnas") return t("edicion.error.tablaSinColumnas");
+  if (codigo === "EDI-NO-ADMITIDA" && parametros?.["motivo"] === "con-records") return t("edicion.error.conRecords");
   if (CODIGOS.has(codigo)) return t(`edicion.error.${codigo}` as ClaveTexto, { documento: parametros?.["documentoId"] ?? "", motivo: parametros?.["motivo"] ?? "" });
   return t("edicion.error.otro", { codigo });
 }

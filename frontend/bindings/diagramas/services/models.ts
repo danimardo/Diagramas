@@ -528,6 +528,14 @@ export interface ComparacionDTO {
     "recuento": { [_ in string]?: number } | null;
     "sinDiferencias": boolean;
     "informe"?: string;
+
+    /**
+     * Solo al comparar vistas: tablas que un filtro deja fuera de una de las
+     * dos (no son altas ni bajas) y tablas que una vista nombra y el modelo ya
+     * no tiene, de las que no se puede confirmar la causa (RF-062a, CA-062b).
+     */
+    "fueraDeVista"?: string[] | null;
+    "sinConfirmar"?: string[] | null;
 }
 
 /**
@@ -632,6 +640,11 @@ export interface ConexionDTO {
     "conectarS"?: number;
     "catalogoS"?: number;
     "confirmarSalida"?: string;
+
+    /**
+     * Reintentos ausente conserva los guardados.
+     */
+    "reintentos"?: ReintentosDTO | null;
 }
 
 /**
@@ -845,6 +858,12 @@ export interface CopiaDTO {
     "creada": string;
     "estado": string;
     "cifrada": boolean;
+
+    /**
+     * Dependencias: archivos vinculados que no han entrado en la copia recién
+     * creada (CA-082). Listar no las informa.
+     */
+    "dependencias"?: number;
 }
 
 /**
@@ -943,6 +962,11 @@ export interface CrearCopiaDTO {
     "destino": string;
     "cifrar"?: boolean;
     "contrasena"?: string;
+
+    /**
+     * IncluirVinculados es la inclusión explícita de RF-082; por omisión no.
+     */
+    "incluirVinculados"?: boolean;
 }
 
 /**
@@ -961,6 +985,15 @@ export interface DecisionSugerenciaDTO {
     "documentoId": string;
     "id": string;
     "decision": string;
+}
+
+/**
+ * DefinicionesInversaDTO indica si la referencia de un documento conserva
+ * definiciones SQL y cuántas. Nunca lleva su texto.
+ */
+export interface DefinicionesInversaDTO {
+    "conservadas": boolean;
+    "cantidad": number;
 }
 
 /**
@@ -1045,6 +1078,25 @@ export interface DiferenciaInversaDTO {
 export interface DiferenciasVistaDTO {
     "altas": string[] | null;
     "bajas": string[] | null;
+}
+
+/**
+ * DimensionesDTO pide el tamaño de una imagen antes de exportarla.
+ */
+export interface DimensionesDTO {
+    "proyectoId": string;
+    "documentoId": string;
+    "opciones": OpcionesExportacionDTO;
+}
+
+/**
+ * DimensionesImagenDTO son los píxeles, la memoria estimada y sus avisos.
+ */
+export interface DimensionesImagenDTO {
+    "ancho": number;
+    "alto": number;
+    "memoriaMb": number;
+    "avisos": IncidenciaImportacionDTO[] | null;
 }
 
 /**
@@ -1207,6 +1259,12 @@ export interface EntradaPlanDTO {
      * gráfico o imagen por encima del tope).
      */
     "error"?: string;
+
+    /**
+     * AnchoPx y AltoPx de PNG, JPEG y WebP; 0 en el resto (CA-041).
+     */
+    "anchoPx": number;
+    "altoPx": number;
 }
 
 /**
@@ -1836,6 +1894,17 @@ export interface OpcionesExportacionDTO {
      * EscalaImagen de PNG, JPEG y WebP; vacío es 2x (RF-041).
      */
     "escalaImagen"?: number | null;
+
+    /**
+     * Ancho, Alto (píxeles) y DPI sustituyen a la escala: solo uno de los
+     * cuatro. Calidad es la de JPEG. Fondo es «transparente» o #rrggbb; vacío,
+     * el del tema y el formato.
+     */
+    "ancho"?: number | null;
+    "alto"?: number | null;
+    "dpi"?: number | null;
+    "calidad"?: number | null;
+    "fondo"?: string;
 }
 
 /**
@@ -2096,6 +2165,22 @@ export interface PreferenciasDTO {
      */
     "recalculoModo": string;
     "recalculoUmbral": string;
+
+    /**
+     * Arranque (RF-006): `restaurar` o `bienvenida`. Cierre de la ventana con
+     * cambios (RF-007): `preguntar` o `silencioso`.
+     */
+    "inicio": string;
+    "cierre": string;
+
+    /**
+     * Notificaciones del sistema por importancia del aviso (014 RF-059e):
+     * `activado` o `desactivado`.
+     */
+    "notificarAlta": string;
+    "notificarMedia": string;
+    "notificarBaja": string;
+    "notificarInformativa": string;
 }
 
 /**
@@ -2346,6 +2431,15 @@ export interface RecomendacionDTO {
 }
 
 /**
+ * RecordatorioDTO es cada cuántas horas se recuerda un aviso pendiente de una
+ * importancia (RF-059h). Cero es sin recordatorio.
+ */
+export interface RecordatorioDTO {
+    "importancia": string;
+    "horas": number;
+}
+
+/**
  * RectDTO es una geometría de la escena.
  */
 export interface RectDTO {
@@ -2447,6 +2541,15 @@ export interface ReglaDTO {
     "orden": number;
     "condicion": CondicionDTO;
     "estilo": string;
+}
+
+/**
+ * ReintentosDTO configura los reintentos de una conexión (RF-CRED-03):
+ * hasta 16 esperas de 1 a 1440 minutos.
+ */
+export interface ReintentosDTO {
+    "activos": boolean;
+    "esperasMin": number[] | null;
 }
 
 /**
@@ -2819,6 +2922,12 @@ export interface SolicitudExportacionDTO {
     "incluirFuente"?: boolean;
     "incluirSql"?: boolean;
     "opciones": OpcionesExportacionDTO;
+
+    /**
+     * Incompleto: la persona pidió «Exportar de todos modos (incompleto)»
+     * (RF-053). Un PDF sin gráfico se planifica con su sección de error.
+     */
+    "incompleto"?: boolean;
 }
 
 /**
@@ -3003,4 +3112,9 @@ export interface VistasDTO {
     "documentoId": string;
     "vistaA": string;
     "vistaB": string;
+
+    /**
+     * Ruta, si se indica, recibe el informe comparativo.
+     */
+    "ruta"?: string;
 }

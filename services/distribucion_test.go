@@ -13,6 +13,7 @@ import (
 
 	"diagramas/internal/diagrams"
 	"diagramas/internal/layout"
+	"diagramas/internal/performance"
 	"diagramas/internal/validation"
 )
 
@@ -323,12 +324,17 @@ func TestDistribucionErroresDelContrato(t *testing.T) {
 // RF-107a: por encima de 200 tablas se rechaza antes de calcular.
 func TestDistribucionTopeDe200Tablas(t *testing.T) {
 	l := nuevoLienzo(t, layout.MaxTablas+1)
+	// Se olvida lo que informó la escena para ver el aviso del rechazo (RNF-072a).
+	OlvidarRendimiento(l.c.Rendimiento, l.doc.ID)
 	_, err := l.dist.Distribuir(SolicitudDistribucionDTO{DocumentoID: l.doc.ID, Revision: revision(l.rev), Modo: "automatica", Alcance: "todo"})
 	if !validation.Es(err, diagrams.CodigoTopeSuperado) {
 		t.Fatalf("se esperaba %s, hay %v", diagrams.CodigoTopeSuperado, err)
 	}
 	if _, n := l.fake.ultima(); n != 0 {
 		t.Fatalf("no debía llegar al motor, recibió %d nodos", n)
+	}
+	if m, errM := l.c.Rendimiento.Estado(l.doc.ID); errM != nil || !m.Activo || m.Motivo != string(performance.MotivoTamano) {
+		t.Fatalf("el rechazo por tope activa el modo de rendimiento: %+v %v", m, errM)
 	}
 	// Con una selección dentro del tope sí se distribuye.
 	op := l.solicitar(t, SolicitudDistribucionDTO{Modo: "automatica", Alcance: "seleccion", Seleccion: []string{idT(0), idT(1)}})

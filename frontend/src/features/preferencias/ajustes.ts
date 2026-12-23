@@ -3,7 +3,7 @@
 import { ADMITIDOS, IDIOMAS, type ClavePreferencia } from "../../shared/contratos";
 import type { ClaveTexto } from "../../shared/i18n/index.svelte";
 
-export type Categoria = "general" | "apariencia" | "guardado" | "editor" | "rendimiento";
+export type Categoria = "general" | "apariencia" | "guardado" | "editor" | "rendimiento" | "notificaciones";
 
 export interface Ajuste {
   clave: ClavePreferencia;
@@ -20,6 +20,7 @@ export const CATEGORIAS: ReadonlyArray<{ id: Categoria; texto: ClaveTexto }> = [
   { id: "guardado", texto: "pref.cat.guardado" },
   { id: "editor", texto: "pref.cat.editor" },
   { id: "rendimiento", texto: "pref.cat.rendimiento" },
+  { id: "notificaciones", texto: "pref.cat.notificaciones" },
 ];
 
 export const AJUSTES: readonly Ajuste[] = [
@@ -33,6 +34,15 @@ export const AJUSTES: readonly Ajuste[] = [
       { valor: "sistema", texto: "pref.idioma.sistema" },
       ...IDIOMAS.map((i) => ({ valor: i, texto: `idioma.${i}` as ClaveTexto })),
     ],
+  },
+  // RF-006: restaurar la sesión anterior o empezar en Bienvenida.
+  {
+    clave: "inicio",
+    categoria: "general",
+    etiqueta: "pref.inicio",
+    ayuda: "pref.inicio.ayuda",
+    control: "opciones",
+    opciones: ADMITIDOS.inicio.map((v) => ({ valor: v, texto: `pref.inicio.${v}` as ClaveTexto })),
   },
   {
     clave: "apariencia",
@@ -67,6 +77,15 @@ export const AJUSTES: readonly Ajuste[] = [
     control: "selector",
     opciones: ADMITIDOS.intervaloGuardado.map((v) => ({ valor: v, texto: `pref.intervaloGuardado.${v}` as ClaveTexto })),
   },
+  // RF-007: cierre de la ventana con cambios.
+  {
+    clave: "cierre",
+    categoria: "guardado",
+    etiqueta: "pref.cierre",
+    ayuda: "pref.cierre.ayuda",
+    control: "opciones",
+    opciones: ADMITIDOS.cierre.map((v) => ({ valor: v, texto: `pref.cierre.${v}` as ClaveTexto })),
+  },
   // 015 (RF-018a, RF-063o a RF-063q): ajuste general de recálculo; el proyecto
   // puede tener una excepción local que prevalece y se restablece desde la migración.
   {
@@ -85,6 +104,17 @@ export const AJUSTES: readonly Ajuste[] = [
     control: "selector",
     opciones: ADMITIDOS.recalculoUmbral.map((v) => ({ valor: v, texto: `pref.recalculoUmbral.${v}` as ClaveTexto })),
   },
+  // 014 (RF-059e): notificaciones del sistema por importancia del aviso.
+  ...(["notificarAlta", "notificarMedia", "notificarBaja", "notificarInformativa"] as const).map(
+    (clave): Ajuste => ({
+      clave,
+      categoria: "notificaciones",
+      etiqueta: `pref.${clave}`,
+      ayuda: `pref.${clave}.ayuda`,
+      control: "interruptor",
+      opciones: ADMITIDOS[clave].map((v) => ({ valor: v, texto: `pref.${clave}.${v}` as ClaveTexto })),
+    }),
+  ),
 ];
 
 const normalizar = (s: string) =>

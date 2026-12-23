@@ -6,8 +6,10 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { Caja, Limites } from "./geometria";
   import type { Seleccion } from "./seleccion.svelte";
+  import { usarMemoriaVistas } from "./vista";
 
   interface Props {
+    documentoId: string;
     seleccion: Seleccion;
     /** Caja del nodo que dibuja un elemento, esté o no cargado (017). */
     cajaDe: (id: string) => Caja | undefined;
@@ -17,7 +19,7 @@
     encuadre: number;
     limitesTodo: () => Limites;
   }
-  let { seleccion, cajaDe, minimapa, movimientoReducido, encuadre, limitesTodo }: Props = $props();
+  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, encuadre, limitesTodo }: Props = $props();
   const t = usarTraductor().t;
   const flujo = useSvelteFlow();
   const duracion = $derived(movimientoReducido ? 0 : 200);
@@ -35,6 +37,17 @@
     const h = caja?.height ?? 600;
     void flujo.setViewport({ x: v.x - dx * w * paso, y: v.y - dy * h * paso, zoom: v.zoom }, { duration: duracion });
   }
+
+  // Al cambiar de documento, el mismo lienzo vuelve a la vista que tenía el nuevo (002 RF-006).
+  const vistas = usarMemoriaVistas();
+  let visto = untrack(() => documentoId);
+  $effect(() => {
+    const id = documentoId;
+    if (id === visto) return;
+    visto = id;
+    const v = untrack(() => vistas?.vistaLienzo(id));
+    if (v) void flujo.setViewport(v, { duration: 0 });
+  });
 
   // Encuadre del modelo entero (017): se reintenta hasta que el lienzo tenga medidas.
   $effect(() => {

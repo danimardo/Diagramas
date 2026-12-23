@@ -126,3 +126,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T019 Con la tarea anterior: prueba en rojo con identificadores hostiles por dialecto en migraciones, comentarios y cabeceras (R2-09).
 - [x] T020 Con T011: el arnés solo acepta conexiones a bases creadas por él mismo (loopback y contenedor efímero) y depende de 013 T003; prueba de que rechaza cualquier otra cadena (R2-25).
 - [x] T021 Requisitos previos: T001 depende de 013 T002 (D-013-3), y la comparación con una conexión depende del lector de catálogo de 013 (R2-38). Comprobado el 22-12-2026 (ver [ejecucion.md](ejecucion.md)).
+
+## Correcciones de la revisión de lo implementado (23-12-2026)
+
+- [x] T022 [US1] Prueba primero (TST-002): comparación a tres bandas alcanzable desde la interfaz (RF-060, CA-060). Origen `importacion` en `services/`, comparación sin cambios locales falsos, selección múltiple y «pendiente» en `frontend/src/features/comparacion/`.
+- [x] T023 [US1] Prueba primero (TST-002): elegir dos vistas guardadas en la interfaz, sin presentar como baja lo que un filtro deja fuera, y exportar el informe (RF-062a, CA-062b).

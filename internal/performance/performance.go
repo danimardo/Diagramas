@@ -106,6 +106,7 @@ type Modo struct {
 type Monitor struct {
 	limites   Limites
 	superado  bool
+	sobreTope bool // tope de distribución (RNF-072a)
 	modo      Modo
 	muestras  []Muestra // solo las de los últimos VentanaDesactivar
 	ultimo    time.Time
@@ -129,6 +130,19 @@ func (m *Monitor) Tamano(t Tamano, ahora time.Time) (Modo, bool) {
 	antes := m.modo
 	m.superado = m.limites.superado(t)
 	if m.superado && !m.modo.Activo {
+		m.modo = Modo{Activo: true, Motivo: MotivoTamano, Desde: ahora}
+	}
+	m.evaluarDesactivacion()
+	return m.modo, m.modo != antes
+}
+
+// Distribucion informa de si una distribución supera el tope de RF-104a, que
+// activa el modo con motivo «tamaño» (RNF-072a). Como el tamaño, no desactiva
+// por sí sola: hace falta además la fluidez de VentanaDesactivar.
+func (m *Monitor) Distribucion(superaTope bool, ahora time.Time) (Modo, bool) {
+	antes := m.modo
+	m.sobreTope = superaTope
+	if superaTope && !m.modo.Activo {
 		m.modo = Modo{Activo: true, Motivo: MotivoTamano, Desde: ahora}
 	}
 	m.evaluarDesactivacion()
@@ -201,7 +215,7 @@ func (m *Monitor) evaluarActivacion(ahora time.Time) {
 }
 
 func (m *Monitor) evaluarDesactivacion() {
-	if !m.modo.Activo || m.superado {
+	if !m.modo.Activo || m.superado || m.sobreTope {
 		return
 	}
 	v, cubierta := m.ventana(VentanaDesactivar)

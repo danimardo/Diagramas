@@ -165,6 +165,24 @@ type ExclusionAvisoDTO struct {
 	Creada     string `json:"creada"`
 }
 
+// maxHorasRecordatorio es un año, el mismo tope que admite el almacén.
+const maxHorasRecordatorio = 365 * 24
+
+// RecordatorioDTO es cada cuántas horas se recuerda un aviso pendiente de una
+// importancia (RF-059h). Cero es sin recordatorio.
+type RecordatorioDTO struct {
+	Importancia string `json:"importancia"`
+	Horas       int    `json:"horas"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *RecordatorioDTO) UnmarshalJSON(d []byte) error {
+	type alias RecordatorioDTO
+	a, err := decodificar[alias](d, topeRef)
+	*x = RecordatorioDTO(a)
+	return err
+}
+
 // AvisosService expone el centro de avisos de 014. Las exclusiones solo
 // afectan a los avisos: la comparación manual muestra todo.
 type AvisosService struct{ d *Dependencias }
@@ -277,4 +295,32 @@ func (s *AvisosService) BorrarExclusion(x BorrarExclusionDTO) error {
 		return err
 	}
 	return di.Avisos.BorrarExclusion(context.Background(), x.ProyectoID, x.ID)
+}
+
+// ConfiguracionRecordatorios devuelve el recordatorio de cada importancia.
+// Vale para todos los proyectos de esta cuenta.
+func (s *AvisosService) ConfiguracionRecordatorios() ([]RecordatorioDTO, error) {
+	di, err := s.dep()
+	if err != nil {
+		return nil, err
+	}
+	out := []RecordatorioDTO{}
+	for _, i := range []notices.Importancia{notices.Alta, notices.Media, notices.Baja, notices.Informativa} {
+		out = append(out, RecordatorioDTO{Importancia: string(i), Horas: int(di.Avisos.IntervaloRecordatorio(i) / time.Hour)})
+	}
+	return out, nil
+}
+
+// ConfigurarRecordatorio activa o desactiva el recordatorio de una
+// importancia.
+func (s *AvisosService) ConfigurarRecordatorio(x RecordatorioDTO) error {
+	di, err := s.dep()
+	if err != nil {
+		return err
+	}
+	// El rango se comprueba antes de convertir: las horas podrían desbordar.
+	if x.Horas < 0 || x.Horas > maxHorasRecordatorio {
+		return validation.Nuevo(notices.CodigoResolucionNoValida, map[string]string{"campo": "horas"})
+	}
+	return di.Avisos.ConfigurarRecordatorio(context.Background(), notices.Importancia(x.Importancia), time.Duration(x.Horas)*time.Hour)
 }

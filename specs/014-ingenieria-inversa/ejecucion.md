@@ -87,3 +87,15 @@ Aprobado por el promotor el 23-12-2026. Rama `vista-desde-lienzo` desde `6fac4c7
 | 23-12-2026 | Verde | `go test ./services`; `golangci-lint run ./services/...` (también `--build-tags server`); `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `vistas-explorador lienzo dbml` (`DIAGRAMAS_PUERTO=34641`) | Go ok; lint 0; Vitest 485 de 490; svelte-check 0/0; eslint limpio; bindings sin cambios; e2e 18/18 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. Cubiertos éxito (explorador desplegado y plegado), fallo de escritura sin aviso y recuperación al reintentar. La prueba «ventana separada» anterior devuelve ahora el lienzo antes de cerrar la página. |
 
 Límites: la segunda ventana es otra página de la server build, no una prueba nativa; no se ejecutó `wails3 task verify`.
+
+### RF-058, RF-059e y RF-059h sin conectar (revisión del 23-12-2026)
+
+Rama `noche-avisos`, base `a1d90e6`, Windows 11. `SinDefiniciones` y `ConfigurarRecordatorio` solo se usaban en pruebas y no había ajuste de notificaciones del sistema.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 23-12-2026 | T026 a T028, rojo | `go test ./services -run Definiciones`; `go test ./internal/preferences`; `go test ./services -run "Recordatorios\|Notificaciones"`; `npx vitest run` de `definiciones.test.ts` y `ajustes.test.ts` | Go no compila (faltan `Definiciones`, `RetirarDefiniciones`, `ConfigurarRecordatorio`, `NotificaImportancia`); Vitest: falta el componente y la categoría Notificaciones | Motivo esperado. |
+| 23-12-2026 | T026 a T028, verde | `go test . ./services ./internal/preferences ./internal/notices ./internal/reverse ./internal/cli`; `golangci-lint run` (también `--build-tags server`); `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `preferencias ingenieria-inversa` (`DIAGRAMAS_PUERTO=9471`) | Go ok; lint 0; Vitest 505 de 510; svelte-check 0/0; eslint limpio; e2e 10/10 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. |
+
+Límites: la retirada y los recordatorios se prueban con componentes y servicios, no en la server build (no lleva conexiones a bases). No se entregó ninguna notificación real (T018). La retirada no alcanza copias de seguridad, paquetes ya compartidos ni el historial de control de versiones, y el almacén local SQLite puede conservar páginas borradas. Un recordatorio solo se ve como notificación del sistema. Quedan T029 y T030.
+

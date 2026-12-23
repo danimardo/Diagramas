@@ -114,6 +114,8 @@ export const copiaDTO = z.strictObject({
   creada: z.string().max(64),
   estado: z.string().max(32),
   cifrada: z.boolean(),
+  // Archivos vinculados que no entraron en la copia recién creada (CA-082).
+  dependencias: z.number().int().nonnegative().optional(),
 });
 export type CopiaDTO = z.infer<typeof copiaDTO>;
 export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });
@@ -143,6 +145,13 @@ export const vistaSesion = z.object({
     z.object({ sinTitulo: z.literal(true), nombre: z.string().max(260), tipo: z.string().max(32) }),
   ]),
   seleccion: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+  /** Zoom y desplazamiento del lienzo (RF-006). Uno no válido se ignora sin perder la pestaña. */
+  lienzo: z
+    .object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().positive().max(100) })
+    .optional()
+    .catch(undefined),
+  /** La pestaña tenía cambios sin guardar: al reabrir se recupera su borrador (RF-007). */
+  borrador: z.boolean().optional(),
 });
 export type VistaSesion = z.infer<typeof vistaSesion>;
 

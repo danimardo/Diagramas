@@ -1,40 +1,62 @@
 <script lang="ts">
-  // UI-SCR-014 · Propiedades del proyecto: copias (RF-081 a RF-083).
+  // UI-SCR-014 · Propiedades del proyecto: formato (RF-096) y copias (RF-081 a RF-083).
   import { onMount } from "svelte";
   import { Alert, Button } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { CopiaDTO, ProyectoDTO } from "../../shared/contratos-espacio";
   import { FalloDominio } from "../../shared/puertos";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
+  import DialogoCopia, { type DatosCopia } from "./DialogoCopia.svelte";
   import DialogoRuta from "./DialogoRuta.svelte";
 
   interface Props {
     proyecto: ProyectoDTO;
+    onConvertir: (destino: string) => Promise<void>;
   }
 
-  let { proyecto }: Props = $props();
+  let { proyecto, onConvertir }: Props = $props();
   const t = usarTraductor().t;
   const p = usarPuertosEspacio();
   let copias = $state<CopiaDTO[]>([]);
   let mensaje = $state<string | null>(null);
+  let aviso = $state<string | null>(null);
   let error = $state<string | null>(null);
   let pedirDestino = $state(false);
   let restaurando = $state<CopiaDTO | null>(null);
   let pedirRestaurar = $state(false);
+  let pedirRestaurarCifrada = $state(false);
+  let verificando = $state<CopiaDTO | null>(null);
+  let pedirClave = $state(false);
+  let pedirConversion = $state(false);
+  const hayVinculados = $derived(proyecto.documentos.some((d) => d.vinculado));
 
   async function cargar() {
     copias = await p.copias.listar(proyecto.id).catch(() => []);
   }
 
   async function hacer(f: () => Promise<unknown>, ok: string) {
-    mensaje = error = null;
+    mensaje = aviso = error = null;
     try {
       await f();
       mensaje = ok;
       await cargar();
     } catch (e) {
-      error = t("operacion.error", { codigo: e instanceof FalloDominio ? e.codigo : "APP-ERROR" });
+      const codigo = e instanceof FalloDominio ? e.codigo : "APP-ERROR";
+      error = codigo === "PRY-CON-CAMBIOS" ? t("propiedades.conCambios") : t("operacion.error", { codigo });
     }
+  }
+
+  async function crear({ destino, contrasena, incluirVinculados }: DatosCopia) {
+    let dependencias = 0;
+    await hacer(async () => {
+      const c = await p.copias.crear(proyecto.id, destino, contrasena !== "", contrasena, incluirVinculados);
+      dependencias = c.dependencias ?? 0;
+    }, t("guardado.guardado"));
+    if (dependencias) aviso = t("propiedades.dependencias", { n: dependencias });
+  }
+
+  function verificar(c: CopiaDTO, contrasena?: string) {
+    return hacer(() => p.copias.verificar(c.id, contrasena), t("propiedades.verificada"));
   }
 
   onMount(cargar);
@@ -42,11 +64,19 @@
 
 <section class="propiedades" aria-labelledby="propiedades-titulo">
   <h1 id="propiedades-titulo" class="titulo">{t("propiedades.titulo", { nombre: proyecto.nombre })}</h1>
-  <h2 class="subtitulo">{t("propiedades.copias")}</h2>
   <div role="status">
     {#if mensaje}<Alert tone="success">{mensaje}</Alert>{/if}
+    {#if aviso}<Alert tone="warning">{aviso}</Alert>{/if}
     {#if error}<Alert tone="danger">{error}</Alert>{/if}
   </div>
+  <h2 class="subtitulo">{t("propiedades.formato")}</h2>
+  <p class="nota">{t(proyecto.paquete ? "propiedades.esPaquete" : "propiedades.esCarpeta")}</p>
+  <div>
+    <Button variant="secondary" disabled={proyecto.copia} onclick={() => (pedirConversion = true)}>
+      {t(proyecto.paquete ? "propiedades.aCarpeta" : "propiedades.aPaquete")}
+    </Button>
+  </div>
+  <h2 class="subtitulo">{t("propiedades.copias")}</h2>
   <div><Button variant="secondary" onclick={() => (pedirDestino = true)}>{t("propiedades.crearCopia")}</Button></div>
   {#if copias.length === 0}
     <p class="nota">{t("propiedades.sinCopias")}</p>
@@ -56,13 +86,23 @@
         <li class="copia">
           <span title={c.ruta}>{c.creada}</span>
           <span class="nota">{c.estado}</span>
-          <Button size="sm" variant="ghost" onclick={() => hacer(() => p.copias.verificar(c.id), t("propiedades.verificada"))}>{t("propiedades.verificar")}</Button>
+          {#if c.cifrada}<span class="nota">{t("propiedades.cifrada")}</span>{/if}
+          <Button
+            size="sm"
+            variant="ghost"
+            onclick={() => {
+              if (!c.cifrada) return void verificar(c);
+              verificando = c;
+              pedirClave = true;
+            }}>{t("propiedades.verificar")}</Button
+          >
           <Button
             size="sm"
             variant="ghost"
             onclick={() => {
               restaurando = c;
-              pedirRestaurar = true;
+              if (c.cifrada) pedirRestaurarCifrada = true;
+              else pedirRestaurar = true;
             }}>{t("propiedades.restaurar")}</Button
           >
         </li>
@@ -71,11 +111,19 @@
   {/if}
 </section>
 
+<DialogoCopia bind:open={pedirDestino} modo="crear" {hayVinculados} onAceptar={crear} />
+<DialogoCopia bind:open={pedirClave} modo="verificar" onAceptar={(d) => verificando && verificar(verificando, d.contrasena)} />
+<DialogoCopia
+  bind:open={pedirRestaurarCifrada}
+  modo="restaurar"
+  onAceptar={(d) => restaurando && hacer(() => p.copias.restaurar(restaurando!.id, d.destino, d.contrasena), t("propiedades.restaurada"))}
+/>
 <DialogoRuta
-  bind:open={pedirDestino}
-  titulo={t("ruta.tituloCarpeta")}
-  modo="carpeta"
-  onAceptar={(r) => hacer(() => p.copias.crear(proyecto.id, r), t("guardado.guardado"))}
+  bind:open={pedirConversion}
+  titulo={t("ruta.tituloDestino")}
+  modo="destino"
+  nombre={proyecto.paquete ? proyecto.nombre : `${proyecto.nombre}.diagramas`}
+  onAceptar={(r) => hacer(() => onConvertir(r), t("propiedades.convertido"))}
 />
 <DialogoRuta
   bind:open={pedirRestaurar}

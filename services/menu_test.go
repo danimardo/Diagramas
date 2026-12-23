@@ -75,13 +75,13 @@ func TestPulsarMenuEmiteLaAccionExceptoSalir(t *testing.T) {
 	cerradas := 0
 	d.CerrarVentana = func() { cerradas++ }
 
-	for _, a := range []menu.Accion{menu.AccionNuevo, menu.AccionAbrir, menu.AccionGuardar, menu.AccionPreferencias, menu.AccionAcercaDe, menu.AccionRenombrar, menu.AccionHistorial, menu.AccionComparar, menu.AccionDiagnostico} {
+	for _, a := range []menu.Accion{menu.AccionNuevo, menu.AccionAbrir, menu.AccionGuardar, menu.AccionPreferencias, menu.AccionAcercaDe, menu.AccionRenombrar, menu.AccionHistorial, menu.AccionComparar, menu.AccionDiagnostico, menu.AccionGuardarComo, menu.AccionGuardarProyecto, menu.AccionGuardarVentana, menu.AccionGuardarTodo} {
 		PulsarMenu(d, a)
 	}
 	if cerradas != 0 {
 		t.Fatal("solo «salir» cierra la ventana")
 	}
-	if !slices.Equal(em.nombres, slices.Repeat([]string{EventoMenuAccion}, 9)) {
+	if !slices.Equal(em.nombres, slices.Repeat([]string{EventoMenuAccion}, 13)) {
 		t.Fatalf("eventos %v", em.nombres)
 	}
 	if got := em.cargas[3].(MenuAccionEventoDTO).Accion; got != "preferencias" {
@@ -90,7 +90,7 @@ func TestPulsarMenuEmiteLaAccionExceptoSalir(t *testing.T) {
 
 	// «Salir» pasa por el cierre de la ventana (RF-007), no sale por su cuenta.
 	PulsarMenu(d, menu.AccionSalir)
-	if cerradas != 1 || len(em.nombres) != 9 {
+	if cerradas != 1 || len(em.nombres) != 13 {
 		t.Fatalf("cerradas %d, eventos %v", cerradas, em.nombres)
 	}
 }

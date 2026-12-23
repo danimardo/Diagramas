@@ -11,7 +11,9 @@
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
+  import { usarMemoriaVistas } from "./vista";
   import Panoramica from "./Panoramica.svelte";
+  import { conservarMedidas } from "./medidas";
   import { MIN_ELEMENTOS_PANORAMICA, segmentosDe, usarPanoramica, type NodoPanoramico } from "./panoramica";
   import AvisoCarga from "../rendimiento/AvisoCarga.svelte";
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
@@ -21,6 +23,9 @@
 
   const t = usarTraductor().t;
   const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
+  // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
+  const vistas = usarMemoriaVistas();
+  const guardada = untrack(() => vistas?.vistaLienzo(escena.documentoId));
 
   // 017 · El nivel de detalle se calcula aquí, una vez por paso de zoom, y los nodos lo leen por contexto.
   let zoomVista = 1;
@@ -87,9 +92,11 @@
     untrack(() => {
       if (k === clave) return;
       clave = k;
+      // Con una vista guardada no se encuadra: la repone InteriorGrafos.
+      const vista = vistas?.vistaLienzo(escena.documentoId);
       if (hayPanoramica && !grande) {
-        panoramica = true;
-        encuadre++;
+        panoramica = vista ? usarPanoramica(vista.zoom, total, false) : true;
+        if (!vista) encuadre++;
       }
     });
   });
@@ -148,7 +155,7 @@
       return;
     }
     const sel = new Set(seleccion.ids);
-    nodes = [...zona, ...cargadosAhora.map((e) => {
+    const nuevos = [...zona, ...cargadosAhora.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
       const dec = decoraciones?.nodos.get(e.id);
@@ -166,6 +173,7 @@
       };
       return n;
     })];
+    nodes = conservarMedidas(nuevos, untrack(() => nodes));
   });
   $effect(() => {
     if (panoramica) {
@@ -201,6 +209,7 @@
   // abre por su esquina superior izquierda.
   const inicial = untrack(() => {
     const p = grande ? limitesDe(ordenados.slice(0, 1).map((e) => cajas.get(e.id) ?? { id: e.id, ...e.geometria })) : null;
+    if (guardada) return guardada;
     return p ? { x: 40 - p.x * 0.5, y: 40 - p.y * 0.5, zoom: 0.5 } : { x: 0, y: 0, zoom: 1 };
   });
   untrack(() => {
@@ -275,7 +284,7 @@
     {...snap ? { snapGrid: snap } : {}}
     minZoom={0.02}
     maxZoom={4}
-    fitView={!grande && !hayPanoramica}
+    fitView={!grande && !hayPanoramica && !guardada}
     initialViewport={inicial}
     fitViewOptions={{ duration: movimientoReducido ? 0 : 200 }}
     nodesConnectable={false}
@@ -283,6 +292,7 @@
     nodesDraggable={editable}
     onlyRenderVisibleElements={total > MIN_ELEMENTOS_PANORAMICA}
     onmove={(_, v) => {
+      vistas?.recordarLienzo(escena.documentoId, v);
       zoomVista = v.zoom;
       nivelVista = nivelPorZoom(lenguaje, v.zoom);
       panoramica = usarPanoramica(v.zoom, total, panoramica);
@@ -311,7 +321,7 @@
     proOptions={{ hideAttribution: true }}
   >
     {#if cuadricula}<Background gap={cuadricula} />{/if}
-    <InteriorGrafos {seleccion} {cajaDe} {minimapa} {movimientoReducido} {encuadre} {limitesTodo} />
+    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} {encuadre} {limitesTodo} />
     {#if panoramica}
       <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
     {/if}

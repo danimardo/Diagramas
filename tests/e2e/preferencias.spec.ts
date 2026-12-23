@@ -172,3 +172,23 @@ test("la barra de estado muestra la depuración activa antes de 1.0.0", async ({
   await abrir(page);
   await expect(page.locator("[data-indicador='depuracion']")).toBeVisible();
 });
+
+test("014 RF-059e: las notificaciones del sistema se ajustan por importancia y se conservan", async ({ page }) => {
+  await abrirPreferencias(page);
+  await categoria(page, "Notificaciones");
+  const alta = page.getByRole("switch", { name: "Avisos de importancia alta en el sistema" });
+  const informativa = page.getByRole("switch", { name: "Avisos de importancia informativa en el sistema" });
+  await expect(alta).toBeChecked();
+  await expect(informativa).not.toBeChecked();
+
+  await page.locator("[data-ajuste='notificarAlta'] label").first().click();
+  await expect(alta).not.toBeChecked();
+  await page.reload();
+  await abrirPreferencias(page);
+  await categoria(page, "Notificaciones");
+  await expect(alta).not.toBeChecked();
+
+  // Deja el valor inicial para el resto de las pruebas.
+  await page.locator("[data-ajuste='notificarAlta'] label").first().click();
+  await expect(alta).toBeChecked();
+});

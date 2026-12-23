@@ -557,6 +557,20 @@ func (g *Programador) Estado(conexion, proyecto string) EstadoProgramacion {
 		Pendiente: e.pendiente, ProyectoAbierto: g.abiertos[proyecto]}
 }
 
+// PermiteReintento indica si la programación del par admite ahora un
+// reintento: sin programación no hay restricción; con ella, proyecto abierto,
+// sin pausa, zona aceptada y dentro de la ventana (RF-CRED-01).
+func (g *Programador) PermiteReintento(conexion, proyecto string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.sincronizar()
+	e, ok := g.ents[clave{conexion, proyecto}]
+	if !ok {
+		return true
+	}
+	return g.abiertos[proyecto] && !e.p.Pausada && !g.detenidaPorZona(e) && g.permitida(e, g.pared)
+}
+
 // Proximas calcula las n próximas ejecuciones previstas, en hora local del
 // equipo con fecha y zona, respetando días, ventanas y la zona de la
 // conexión (RF-ACL-061).

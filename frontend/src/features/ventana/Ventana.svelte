@@ -7,6 +7,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import Preferencias from "../preferencias/Preferencias.svelte";
+  import DefinicionesConservadas from "../ingenieria-inversa/DefinicionesConservadas.svelte";
   import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
   import Acceso from "../proyectos/Acceso.svelte";
   import Bienvenida from "../proyectos/Bienvenida.svelte";
@@ -454,12 +455,18 @@
   // Cerrar la ventana con cambios (RF-007): Go cancela el cierre y pide el
   // diálogo agrupado con todos los documentos; al resolverlo se sale.
   let cerrandoVentana = false;
+  function preguntarAlCerrar() {
+    cerrandoVentana = true;
+    espacio.iniciarCierreVentana();
+    cerrarDocumentos(espacio.documentos.map((d) => d.id));
+  }
   $effect(() => {
     if (espacio.cierreVentanaPedido === 0) return;
     untrack(() => {
-      cerrandoVentana = true;
-      espacio.iniciarCierreVentana();
-      cerrarDocumentos(espacio.documentos.map((d) => d.id));
+      if (estado.preferencias.cierre === "silencioso") {
+        // Si no se puede proteger todo, se pregunta como siempre (RF-008).
+        void espacio.cerrarEnSilencio().then((ok) => ok || preguntarAlCerrar());
+      } else preguntarAlCerrar();
     });
   });
   $effect(() => {
@@ -560,12 +567,26 @@
     if (!v.escena || v.obsoleta) return v.fallo ?? "EXP-ESCENA-NO-DISPONIBLE";
     return null;
   });
+  // RF-020: un documento sin ruta pide la ubicación en su primer guardado.
+  async function guardarActivo(id: string) {
+    const r = await espacio.guardar(id);
+    if (r?.codigo === "DOC-RUTA-NO-VALIDA" && docActivo?.id === id) pedirDestino = true;
+  }
+
   const accionesMenu = {
     nuevo: () => (pedirNuevo = true),
     abrir: () => (pedirArchivo = true),
     guardar: () => {
-      if (docActivo) void espacio.guardar(docActivo.id);
+      if (docActivo) void guardarActivo(docActivo.id);
     },
+    guardarComo: () => {
+      if (docActivo) pedirDestino = true;
+    },
+    guardarProyecto: () => {
+      if (proyectoActivo) void espacio.guardarProyecto(proyectoActivo.id);
+    },
+    guardarVentana: () => void espacio.guardarVentana(),
+    guardarTodo: () => void espacio.guardarTodo(),
     renombrar: () => {
       if (puedeRenombrar) edicion?.pedirRenombrar();
     },
@@ -607,10 +628,13 @@
     } else if (!e.shiftKey && k === "n") {
       e.preventDefault();
       accionesMenu.nuevo();
+    } else if (e.shiftKey && k === "s") {
+      // RF-013: Guardar todo. Guardar como no tiene atajo.
+      e.preventDefault();
+      accionesMenu.guardarTodo();
     } else if (k === "s" && docActivo) {
       e.preventDefault();
-      if (e.shiftKey) pedirDestino = true;
-      else accionesMenu.guardar();
+      accionesMenu.guardar();
     } else if (!e.shiftKey && k === "w" && docActivo) {
       e.preventDefault();
       cerrarDocumentos([docActivo.id]);
@@ -676,7 +700,14 @@
     void menu?.sincronizar();
   });
   const habilitadasMenu = $derived(
-    accionesHabilitadas({ renombrar: puedeRenombrar, historial: Boolean(historial && docActivo), comparar: Boolean(puertosMigraciones && proyectoConexiones) }),
+    accionesHabilitadas({
+      renombrar: puedeRenombrar,
+      historial: Boolean(historial && docActivo),
+      comparar: Boolean(puertosMigraciones && proyectoConexiones),
+      guardarComo: Boolean(docActivo),
+      guardarProyecto: Boolean(proyectoActivo),
+      guardarVentana: espacio.documentos.length > 0,
+    }),
   );
   $effect(() => {
     const m = menu;
@@ -796,6 +827,9 @@
           onImportado={(r) => void espacio.abrirDocumento({ documentoId: r.documento.id })}
         />
       {:else if actividad === "cambios" && puertosIngenieria}
+        {#if docActivo && docActivo.tipo === "dbml"}
+          <DefinicionesConservadas puertos={puertosIngenieria} documentoId={docActivo.id} />
+        {/if}
         {#if proyectoConexiones}
           {#if puertosMigraciones}
             <Button variant="secondary" onclick={() => void abrirMigracion()}>{t("cmpr.pantalla")}</Button>
@@ -840,7 +874,7 @@
       </Alert>
     {:else if docActivo?.error}
       <Alert tone="danger" title={t("guardado.error", { nombre: docActivo.nombre, codigo: docActivo.error })}>
-        <Button variant="secondary" size="sm" onclick={() => docActivo && espacio.guardar(docActivo.id)}>{t("guardado.reintentar")}</Button>
+        <Button variant="secondary" size="sm" onclick={() => docActivo && void guardarActivo(docActivo.id)}>{t("guardado.reintentar")}</Button>
       </Alert>
     {/if}
     {#if proyectoActivo?.ajeno}
@@ -940,12 +974,13 @@
             restringido={Boolean(distribucion?.restringido)}
             dialogos={puertosEspacio.dialogos}
             {revisionModelos}
+            listarVistas={puertosModeloBase ? (id) => puertosModeloBase.vistasGuardadas(id) : undefined}
           />
         {/key}
       </div>
     {/if}
     {#if pestanaActiva === "preferencias"}
-      <Preferencias {estado} {estrecha} />
+      <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} />
     {:else if pestanaActiva === "bienvenida"}
       <Bienvenida
         {espacio}
@@ -965,7 +1000,7 @@
     {:else if pestanaActiva === "migracion"}
       <!-- Se monta arriba y sigue viva al cambiar de pestaña. -->
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
-      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} />
+      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} onConvertir={(destino) => espacio.convertir(pestanaActiva.slice(12), destino)} />
     {:else if docActivo}
       {#snippet vistaCodigo()}
         {#key docActivo!.id}
@@ -1065,11 +1100,18 @@
     {/if}
     {#if pestanaInferiorActiva === "historial" && historial && docActivo}
       <div id="inferior-contenido" role={hayHistorial ? "tabpanel" : undefined} aria-labelledby="inferior-historial" class="inferior__contenido">
-        <PanelHistorial estado={historial} documentoId={docActivo.id} revision={docActivo.revision} soloLectura={docActivo.soloLectura} />
+        <PanelHistorial
+          estado={historial}
+          documentoId={docActivo.id}
+          revision={docActivo.revision}
+          soloLectura={docActivo.soloLectura}
+          estadoDocumento={docActivo.estado}
+          antesDeCrear={() => espacio.vaciar(docActivo.id)}
+        />
       </div>
     {:else if hayPanelEscena && vistaEscena && docActivo}
       <div id="inferior-contenido" role={hayHistorial ? "tabpanel" : undefined} aria-labelledby="inferior-problemas" class="inferior__contenido">
-        <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
+        <PanelEscena vista={vistaEscena} documentoId={docActivo.id} lenguaje={lenguajeActivo} {inactivas} onCancelar={() => void escena.cancelar(docActivo.id)} onIrA={irARango} />
       </div>
     {:else}
       <p class="panel__texto">{t("inferior.vacio")}</p>
@@ -1134,6 +1176,7 @@
     puertos={puertosIntercambio}
     documento={docActivo}
     {motivoSinGrafico}
+    dibujoParcial={Boolean(vistaEscena?.escena && !vistaEscena.obsoleta)}
     onPublicar={() => {
       pedirExportar = false;
       pedirPublicar = true;

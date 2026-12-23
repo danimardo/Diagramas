@@ -71,7 +71,7 @@ func columnasDeIndice(frag string, fichas [][]int) [][]int {
 }
 
 // menciones devuelve los cambios que sustituyen el nombre de la columna c en
-// las relaciones e índices de las tablas que la reciben.
+// las relaciones, índices y listas de «records» de las tablas que la reciben.
 func (e *editor) menciones(c *Columna, nuevo string) []Cambio {
 	reciben := e.m.TablasConColumna(c)
 	var out []Cambio
@@ -110,6 +110,16 @@ func (e *editor) menciones(c *Columna, nuevo string) []Cambio {
 		for _, x := range t.Indices {
 			if x.Rango != nil && slices.Contains(x.Columnas, c.Nombre) {
 				sustituir(*x.Rango, columnasDeIndice)
+			}
+		}
+	}
+	for _, b := range bloquesRecords(e.f, e.m) {
+		if !reciben[b.tabla.ID] {
+			continue
+		}
+		for _, k := range b.columnas {
+			if ficha := e.f[k[0]:k[1]]; nombreDe(ficha) == c.Nombre {
+				out = append(out, e.cambio(k[0], k[1], sustituto(ficha, nuevo)))
 			}
 		}
 	}

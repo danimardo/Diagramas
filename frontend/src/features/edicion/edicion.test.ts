@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FalloDominio } from "../../shared/puertos";
 import { aplicacion, propuestaVacia, puertosEdicion } from "./dobles";
 import { EstadoEdicion } from "./edicion.svelte";
+import { textoErrorEdicion } from "./errores";
 
 describe("EstadoEdicion", () => {
   it("una propuesta sin revisión se aplica al momento y deja el informe con su operación", async () => {
@@ -86,5 +87,12 @@ describe("EstadoEdicion", () => {
     await e.proponer({ tipo: "borrar-tabla", documentoId: "d1", revision: 1 }, "T");
     expect(e.informe?.aplicados).toBe(1);
     expect(e.informe?.omitidos).toEqual([{ grupoId: "g2", documentos: [], motivo: "solo-lectura", codigo: undefined }]);
+  });
+});
+
+// RF-055l de 006 · El rechazo por «records» tiene su propio texto.
+describe("textoErrorEdicion", () => {
+  it("explica que el borrado dejaría datos de ejemplo sin tabla o columna", () => {
+    expect(textoErrorEdicion((k) => k, "EDI-NO-ADMITIDA", { motivo: "con-records" })).toBe("edicion.error.conRecords");
   });
 });

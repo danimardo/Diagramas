@@ -18,6 +18,7 @@ export function crearPuertosIntercambioWails(): PuertosIntercambio {
       exportar: (planId, confirmaciones) => llamar(ExportacionService.Exportar({ planId, confirmaciones }), c.tareaExportacionDTO),
       previsualizar: (proyectoId, documentoId, pagina, ancho, opciones) =>
         llamar(ExportacionService.Previsualizar({ proyectoId, documentoId, pagina, ancho, opciones }), c.paginaPrevisualizadaDTO),
+      dimensiones: (proyectoId, documentoId, opciones) => llamar(ExportacionService.Dimensiones({ proyectoId, documentoId, opciones }), c.dimensionesImagenDTO),
       perfiles: (proyectoId) => llamar(ExportacionService.Perfiles({ proyectoId }), c.perfilDTO.array().nullable().transform((v) => v ?? [])),
       plantillas: () => llamar(ExportacionService.Plantillas(), c.plantillaDTO.array().nullable().transform((v) => v ?? [])),
       alProgreso: (cb) => oir(ExportacionProgreso, c.progresoExportacionDTO, cb),

@@ -4,7 +4,10 @@ import type { ComparacionCmp, ConfigurarMig, Conjunto, ConjuntoGenerado, Migraci
 
 export interface PuertosMigraciones {
   comparacion: {
-    comparar(proyectoId: string, origen: OrigenRef, destino: OrigenRef): Promise<ComparacionCmp>;
+    /** Con base «importacion» compara a tres bandas (RF-060). */
+    comparar(proyectoId: string, origen: OrigenRef, destino: OrigenRef, base?: OrigenRef): Promise<ComparacionCmp>;
+    /** Compara dos vistas guardadas (RF-062a); con ruta, escribe además el informe. */
+    compararVistas(proyectoId: string, documentoId: string, vistaA: string, vistaB: string, ruta?: string): Promise<ComparacionCmp>;
     resolver(comparacionId: string, conflictos: string[], resolucion: string, manual?: string): Promise<ComparacionCmp>;
     correspondencias(x: PeticionCorrespondencias): Promise<ResultadoCorrespondencias>;
     /** Incorpora un conjunto de la biblioteca o acepta los cambios elegidos de un vínculo. */

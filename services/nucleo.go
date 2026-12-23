@@ -51,6 +51,9 @@ const (
 	// CodigoProyectoDuplicado avisa de que el identificador ya está abierto
 	// desde otra ruta (RF-015a). Parámetros: ruta de la copia abierta y nombre.
 	CodigoProyectoDuplicado = "PRY-DUPLICADO"
+	// CodigoProyectoConCambios impide convertir un proyecto con documentos
+	// sin guardar: la conversión parte de los archivos (RF-096).
+	CodigoProyectoConCambios = "PRY-CON-CAMBIOS"
 )
 
 // modoApertura decide qué hacer si el proyecto ya está abierto desde otra ruta.
@@ -627,6 +630,35 @@ func (n *Nucleo) guardarUno(ctx context.Context, id string) (documents.Resultado
 		return r, err
 	}
 	return r, n.reempaquetar(n.proyectoDe(id))
+}
+
+// guardarComo escribe en un destino nuevo y deja la versión del guardado manual.
+func (n *Nucleo) guardarComo(ctx context.Context, id, destino string) (documents.ResultadoGuardado, error) {
+	previo, errPrevio := n.docs.Instantanea(id)
+	r, err := n.docs.GuardarComo(ctx, id, destino)
+	if err == nil && errPrevio == nil {
+		n.versionGuardado(ctx, previo, r.Revision)
+	}
+	return r, err
+}
+
+// versionGuardado crea la versión de un guardado manual con cambios (002
+// RF-010). previo es la instantánea tomada antes de escribir y revision la
+// que quedó guardada. El archivo ya está escrito: un fallo del historial solo
+// avisa. El guardado automático no pasa por aquí.
+func (n *Nucleo) versionGuardado(ctx context.Context, previo documents.Instantanea, revision int64) {
+	if previo.Estado == documents.Limpio {
+		return
+	}
+	texto := previo.Texto
+	if t, err := n.docs.TextoDeRevision(previo.ID, revision); err == nil {
+		texto = t
+	}
+	_, err := n.hist.CrearPunto(ctx, previo.ID, []byte(texto), history.Automatico, history.EtiquetaGuardado)
+	if err == nil {
+		_, err = n.hist.Purgar(ctx)
+	}
+	n.degradado(err)
 }
 
 // ResultadoRecibidas resume las rutas recibidas de otra instancia.

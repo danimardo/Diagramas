@@ -38,6 +38,8 @@
   let seccion = $state("general");
   let credencialesDe = $state<Conexion | undefined>();
   let abrirCredenciales = $state(false);
+  let suspendida = $state<Conexion | null>(null);
+  let abrirSuspendida = $state(false);
   let borrando = $state<Conexion | null>(null);
   let abrirBorrado = $state(false);
   let abrirImportar = $state(false);
@@ -76,12 +78,12 @@
     abrirEditor = true;
   }
 
-  async function probar(c: Conexion) {
+  async function probar(c: Conexion, reutilizar = false) {
     if (!c.id) return;
     probando[c.id] = true;
     errorAccion = null;
     try {
-      await puertos.probar(c.id);
+      await (reutilizar ? puertos.probarReutilizando(c.id) : puertos.probar(c.id));
       estado.anotarPrueba(c.id, null);
       delete parametrosFallo[c.id];
     } catch (e) {
@@ -90,6 +92,11 @@
       else delete parametrosFallo[c.id];
       // Sin credenciales es una petición de la persona, que ya pulsó «Probar».
       if (codigoDe(e) === "CON-PEDIR-CREDENCIALES") pedirCredenciales(c);
+      // No se reenvían sin que la persona lo confirme (RF-CRED-02).
+      if (codigoDe(e) === "CON-CREDENCIALES-SUSPENDIDAS") {
+        suspendida = c;
+        abrirSuspendida = true;
+      }
     } finally {
       probando[c.id] = false;
     }
@@ -98,6 +105,16 @@
   function pedirCredenciales(c: Conexion) {
     credencialesDe = c;
     abrirCredenciales = true;
+  }
+
+  function reutilizarRechazadas() {
+    abrirSuspendida = false;
+    if (suspendida) void probar(suspendida, true);
+  }
+
+  function darOtras() {
+    abrirSuspendida = false;
+    if (suspendida) pedirCredenciales(suspendida);
   }
 
   async function borrar() {
@@ -187,6 +204,15 @@
 
 <DialogoConexion bind:open={abrirEditor} {estado} {puertos} {ingenieria} conexion={editando} {seccion} onGuardada={(c) => c.id && estado.activaId === null && estado.activar(c.id)} />
 <DialogoCredenciales bind:open={abrirCredenciales} conexion={credencialesDe} {puertos} onDadas={(id) => estado.anotarCredenciales(id)} />
+
+<Dialog bind:open={abrirSuspendida} title={t("cx.susp.titulo", { nombre: suspendida?.nombre ?? "" })} closeLabel={t("comun.cancelar")} size="sm">
+  <p class="texto">{t("cx.susp.texto")}</p>
+  <div class="acciones acciones--fin">
+    <Button variant="secondary" onclick={() => (abrirSuspendida = false)}>{t("comun.cancelar")}</Button>
+    <Button variant="secondary" onclick={reutilizarRechazadas}>{t("cx.susp.reutilizar")}</Button>
+    <Button variant="primary" onclick={darOtras}>{t("cx.susp.otras")}</Button>
+  </div>
+</Dialog>
 
 <Dialog bind:open={abrirBorrado} title={t("cx.borrar.titulo", { nombre: borrando?.nombre ?? "" })} closeLabel={t("comun.cancelar")} size="sm">
   <p class="texto">{t("cx.borrar.texto")}</p>

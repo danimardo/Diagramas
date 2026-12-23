@@ -8,6 +8,6 @@ Fase 1 del [plan](plan.md).
 | CategoriaEntorno | id, nombre, color, icono, etiqueta, clase (`produccion` o `no-produccion`), avisoAlConectar | La clase no cambia al renombrar. |
 | AutorizacionAutomatica | proyectoId, conexionId, horarios, zona, huellaSensible, aceptadaEn (UTC), suspendidaHasta? | Local. Se invalida si cambia la huella. |
 | CredencialSesion | conexionId, secreto en memoria | Se borra al cerrar. |
-| CicloFallo | conexionId, clase, intentos, proximo?, suspendido | Uno por conexión. |
+| CicloFallo | conexionId, clase, intentos, proximo?, suspendido | Uno por conexión. La suspensión (conexionId y clase) se conserva entre sesiones. |
 | LecturaCatalogo | id, conexionId, proyectos[], origen, inicio y fin (UTC), resultado, claseFallo?, partesNoLeidas[] | Registro LOG-004, 90 días. |
 | Catalogo | motor, version, objetos[], partesNoLeidas[] | Modelo común entregado a 014. |

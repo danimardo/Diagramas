@@ -144,7 +144,8 @@ export class EstadoConexiones {
       return;
     }
     const cod = codigoDe(error);
-    if (cod === "CON-PEDIR-CREDENCIALES" || cod === "CON-DESTINO-CAMBIADO") this.lecturas[id] = { tipo: "sin-credenciales" };
+    if (cod === "CON-CREDENCIALES-SUSPENDIDAS") this.lecturas[id] = { tipo: "fallo", clase: "credenciales-rechazadas" };
+    else if (cod === "CON-PEDIR-CREDENCIALES" || cod === "CON-DESTINO-CAMBIADO") this.lecturas[id] = { tipo: "sin-credenciales" };
     else if (cod.startsWith("CON-")) this.lecturas[id] = { tipo: "fallo", clase: cod.slice(4).toLowerCase() };
   }
 

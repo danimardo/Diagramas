@@ -52,7 +52,8 @@ func TestLaEscenaInformaDelTamano(t *testing.T) {
 		}
 		return m
 	}
-	limite, grande := abrir(1000), abrir(1001)
+	// El tope de distribución (RNF-072a) queda por debajo del tamaño de RNF-071.
+	limite, grande := abrir(200), abrir(201)
 	for range 200 {
 		if modo(grande.ID).Activo {
 			break
@@ -60,10 +61,10 @@ func TestLaEscenaInformaDelTamano(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	if m := modo(grande.ID); !m.Activo || m.Motivo != string(performance.MotivoTamano) {
-		t.Fatalf("1001 tablas: %+v", m)
+		t.Fatalf("201 tablas: %+v", m)
 	}
 	if m := modo(limite.ID); m.Activo {
-		t.Fatalf("1000 tablas no superan el límite: %+v", m)
+		t.Fatalf("200 tablas no superan el tope: %+v", m)
 	}
 	if !slices.Contains(e.em.nombres(), EventoRendimientoModo) {
 		t.Fatal("no se emitió rendimiento:modo")

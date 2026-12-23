@@ -22,6 +22,8 @@ export function crearPuertosIngenieriaWails(): PuertosIngenieria {
         ),
       confirmar: (propuestaId, conservarDefiniciones) => llamar(IngenieriaInversaService.Confirmar({ propuestaId, conservarDefiniciones }), c.resultadoImportacionDTO),
       comparar: (documentoId) => llamar(IngenieriaInversaService.Comparar({ documentoId }), c.comparacionDTO),
+      definiciones: (documentoId) => llamar(IngenieriaInversaService.Definiciones({ documentoId }), c.definicionesDTO),
+      retirarDefiniciones: (documentoId) => llamar(IngenieriaInversaService.RetirarDefiniciones({ documentoId }), c.definicionesDTO),
       aplicar: (a) => llamar(IngenieriaInversaService.AplicarDiferencias(a), c.aplicacionDTO),
       programar: (proyectoId, conexionId, p) =>
         llamar(IngenieriaInversaService.Programar({ proyectoId, conexionId, intervaloMinutos: p.intervaloMinutos ?? 0, zona: p.zona ?? "", alAbrir: p.alAbrir ?? false, produccion: p.produccion ?? false }), c.programacionEstadoDTO),
@@ -39,6 +41,8 @@ export function crearPuertosIngenieriaWails(): PuertosIngenieria {
       borrarRegla: (proyectoId, id) => llamar(AvisosService.BorrarRegla({ proyectoId, id }), null),
       exclusiones: (proyectoId) => llamar(AvisosService.Exclusiones({ proyectoId }), z.array(c.exclusionDTO)),
       borrarExclusion: (proyectoId, id) => llamar(AvisosService.BorrarExclusion({ proyectoId, id }), null),
+      recordatorios: () => llamar(AvisosService.ConfiguracionRecordatorios(), z.array(c.recordatorioDTO)),
+      configurarRecordatorio: (r) => llamar(AvisosService.ConfigurarRecordatorio(r), null),
       alCambiar: (cb) => oir(AvisosCambio, c.contadoresDTO, cb),
     },
   };

@@ -22,6 +22,10 @@ const (
 // el texto previo a restaurar o la rama de rehacer abandonada (RF-012).
 const EtiquetaPrevia = "previo-a-operacion"
 
+// EtiquetaGuardado marca la versión creada al guardar a mano (002 RF-010). Es
+// un punto automático: la retención lo purga como tal (RF-009).
+const EtiquetaGuardado = "guardado"
+
 // Ámbitos del deshacer (T030): el texto del documento o su complemento visual.
 const (
 	AmbitoDocumento   = "documento"

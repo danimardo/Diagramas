@@ -9,6 +9,10 @@ export const CLAVES_MENU = [
   "menu.archivo.nuevo",
   "menu.archivo.abrir",
   "menu.archivo.guardar",
+  "menu.archivo.guardarComo",
+  "menu.archivo.guardarProyecto",
+  "menu.archivo.guardarVentana",
+  "menu.archivo.guardarTodo",
   "menu.archivo.salir",
   "menu.editar",
   "menu.editar.renombrar",
@@ -29,6 +33,10 @@ export interface AccionesMenu {
   nuevo(): void;
   abrir(): void;
   guardar(): void;
+  guardarComo(): void;
+  guardarProyecto(): void;
+  guardarVentana(): void;
+  guardarTodo(): void;
   renombrar(): void;
   historial(): void;
   comparar(): void;
@@ -42,11 +50,22 @@ export interface EstadoMenu {
   renombrar: boolean;
   historial: boolean;
   comparar: boolean;
+  guardarComo: boolean;
+  guardarProyecto: boolean;
+  guardarVentana: boolean;
 }
 
 /** Acciones condicionales habilitadas, en un orden estable, tal como las pide Go. */
 export function accionesHabilitadas(e: EstadoMenu): string[] {
-  return (["renombrar", "historial", "comparar"] as const).filter((a) => e[a]);
+  const procede = {
+    renombrar: e.renombrar,
+    historial: e.historial,
+    comparar: e.comparar,
+    "guardar-como": e.guardarComo,
+    "guardar-proyecto": e.guardarProyecto,
+    "guardar-ventana": e.guardarVentana,
+  };
+  return Object.entries(procede).flatMap(([a, si]) => (si ? [a] : []));
 }
 
 /** ¿Está la pulsación en un campo donde la tecla escribe o edita? F2 no se atiende allí. */
@@ -68,6 +87,14 @@ export function ejecutarAccionMenu(accion: string, a: AccionesMenu): void {
       return a.abrir();
     case "guardar":
       return a.guardar();
+    case "guardar-como":
+      return a.guardarComo();
+    case "guardar-proyecto":
+      return a.guardarProyecto();
+    case "guardar-ventana":
+      return a.guardarVentana();
+    case "guardar-todo":
+      return a.guardarTodo();
     case "renombrar":
       return a.renombrar();
     case "historial":

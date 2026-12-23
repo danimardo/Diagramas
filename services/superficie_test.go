@@ -34,7 +34,7 @@ var superficie = map[string][]string{
 	// 010 · contracts/servicios.md
 	"EdicionService": {"Aplicar", "Capacidades", "Descartar", "DeshacerOperacion", "Proponer", "Renombrar"},
 	// 013 · contracts/servicios.md
-	"ConexionesService": {"Actividad", "Autorizacion", "Autorizar", "Borrar", "Categorias", "Credenciales", "Guardar", "GuardarCategoria", "Listar", "Olvidar", "Probar", "Suspender"},
+	"ConexionesService": {"Actividad", "Autorizacion", "Autorizar", "Borrar", "Categorias", "Credenciales", "Guardar", "GuardarCategoria", "Listar", "Olvidar", "Probar", "ProbarReutilizando", "Suspender"},
 	// 016 · contracts/servicios.md
 	"PoliticaService":      {"Actualizar", "Estado", "Importar"},
 	"ActualizacionService": {"AvisoRestauracion", "Buscar", "Cancelar", "Descargar", "Estado", "FijarPreferencias", "Instalar"},
@@ -45,8 +45,8 @@ var superficie = map[string][]string{
 	// 011 · contracts/servicios.md (T021)
 	"ImportacionService": {"Analizar", "Confirmar", "ExportarDDL", "ExportarDrawio"},
 	// 014 · contracts/servicios.md (T015)
-	"IngenieriaInversaService": {"AplicarDiferencias", "Comparar", "Confirmar", "Explorar", "Linaje", "Pausar", "Programar", "Proponer", "Reanudar"},
-	"AvisosService":            {"BorrarExclusion", "BorrarRegla", "Descartar", "Exclusiones", "GuardarRegla", "Listar", "Reglas", "Resolver"},
+	"IngenieriaInversaService": {"AplicarDiferencias", "Comparar", "Confirmar", "Definiciones", "Explorar", "Linaje", "Pausar", "Programar", "Proponer", "Reanudar", "RetirarDefiniciones"},
+	"AvisosService":            {"BorrarExclusion", "BorrarRegla", "ConfiguracionRecordatorios", "ConfigurarRecordatorio", "Descartar", "Exclusiones", "GuardarRegla", "Listar", "Reglas", "Resolver"},
 	// 017 · contracts/rendimiento.md
 	"RendimientoService": {"Estado", "Muestras"},
 	// 005 T012 · contracts/servicios.md
@@ -55,7 +55,7 @@ var superficie = map[string][]string{
 	// 015 · contracts/servicios.md
 	"ComparacionService": {"Comparar", "CompararVistas", "Correspondencias", "Exportar", "Importar", "Publicar", "Resolver", "Vincular"},
 	"MigracionesService": {"CancelarSimulacion", "Configurar", "DescartarSimulacion", "Generar", "Obtener", "Preparar", "Simular"},
-	"ExportacionService": {"BorrarPerfil", "Exportar", "GuardarPerfil", "Perfiles", "Planificar", "Plantillas", "Previsualizar"},
+	"ExportacionService": {"BorrarPerfil", "Dimensiones", "Exportar", "GuardarPerfil", "Perfiles", "Planificar", "Plantillas", "Previsualizar"},
 }
 
 // ciclo son los métodos de ciclo de vida que Wails no expone como bindings.

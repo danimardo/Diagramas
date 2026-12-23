@@ -9,8 +9,13 @@ Versión 1 · 011 · [Modelo de datos](../data-model.md). Los casos de uso los c
 | `Planificar(solicitud)` | documentos o perfil, formatos y opciones | `PlanExportacionDTO`: páginas, avisos de legibilidad y memoria, y destinos | `EXP-COMBINACION-INVALIDA`, `EXP-PERFIL-EXCLUYE`, `EXP-TOPE-SUPERADO` |
 | `Exportar(planId, confirmaciones)` | autorización de resultados parciales | `{tareaId}` y eventos `exportacion:progreso` | `EXP-PLAN-CADUCADO` |
 | `Previsualizar(documentoId, opciones, pagina)` | — | imagen de la página | — |
+| `Dimensiones(documentoId, opciones)` | antes de elegir destino | ancho, alto, memoria estimada en MB y avisos (CA-041) | `EXP-OPCION-NO-VALIDA`, `EXP-COMBINACION-INVALIDA`, `EXP-TOPE-SUPERADO` |
 | `Perfiles()`, `GuardarPerfil(perfil)` y `BorrarPerfil(nombre)` | — | — | `EXP-PERFIL-NO-VALIDO` |
 | `Plantillas()` | — | `PlantillaDTO[]` | — |
+
+**Opciones de imagen.** `ancho`, `alto`, `dpi` y `escalaImagen`: solo una; sin ninguna, 2x. `calidad` de 1 a 100 (JPEG). `fondo`: `transparente` o `#rrggbb`; vacío, el del tema y el formato. `EntradaPlanDTO` lleva `anchoPx` y `altoPx` en PNG, JPEG y WebP. El tema «actual» no llega a Go: la interfaz lo resuelve a `claro` u `oscuro`.
+
+**Exportación incompleta (RF-053).** Un gráfico con errores figura en `incompletos` y no se escribe sin `permitirParcial`. Con `incompleto: true` en la solicitud, un PDF sin gráfico se planifica y, confirmado, se escribe con su sección de error. Los demás formatos necesitan un gráfico.
 
 Estados de resultado de RF-118. Con `strict`, cada salida afectada conserva su destino anterior: escritura en temporal y renombrado.
 

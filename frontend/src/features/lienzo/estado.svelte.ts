@@ -20,6 +20,8 @@ export type EstadoReorganizacion = "inactiva" | "calculando" | "aplicada" | "fal
 export class EstadoLienzo {
   readonly seleccion = new Seleccion();
   complemento = $state<ComplementoDTO | null>(null);
+  /** La primera lectura del complemento terminó, bien o mal: antes no se sabe dónde va cada elemento. */
+  leido = $state(false);
   estilos = new SvelteMap<string, EstiloElemento>();
   reorganizacion = $state<EstadoReorganizacion>("inactiva");
   /** Código del último error de dominio, para mostrarlo traducido. */
@@ -75,6 +77,7 @@ export class EstadoLienzo {
       this.complemento = await lectura;
       for (const movs of this.#porConfirmar) this.#adelantar(movs);
     });
+    this.leido = true;
     if (mantenerError && previo) this.error = previo;
   }
 

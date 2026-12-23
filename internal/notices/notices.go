@@ -648,6 +648,14 @@ func (a *Almacen) ConfigurarRecordatorio(ctx context.Context, imp Importancia, c
 	return nil
 }
 
+// IntervaloRecordatorio devuelve cada cuánto se recuerda esa importancia;
+// cero, nunca.
+func (a *Almacen) IntervaloRecordatorio(imp Importancia) time.Duration {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.recordatorios[imp]
+}
+
 // Recordatorios devuelve los avisos pendientes cuyo recordatorio vence y los
 // marca como recordados. Un recordatorio no cuenta como detección.
 func (a *Almacen) Recordatorios(ctx context.Context) []Aviso {

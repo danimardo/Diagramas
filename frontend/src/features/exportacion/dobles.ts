@@ -5,7 +5,7 @@ import type { PlanExportacionDTO, PropuestaImportacionDTO, ProgresoExportacionDT
 import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
 
 export function plan(parcial: Partial<PlanExportacionDTO> = {}): PlanExportacionDTO {
-  return { planId: "plan-1", entradas: [{ documento: "d1", nombre: "ventas", formato: "png", destino: "ventas.png", paginas: 0, existe: false }], avisos: [], incompletos: [], caduca: "2026-12-21T12:00:00Z", ...parcial };
+  return { planId: "plan-1", entradas: [{ documento: "d1", nombre: "ventas", formato: "png", destino: "ventas.png", paginas: 0, existe: false, anchoPx: 800, altoPx: 600 }], avisos: [], incompletos: [], caduca: "2026-12-21T12:00:00Z", ...parcial };
 }
 
 export function propuesta(parcial: Partial<PropuestaImportacionDTO> = {}): PropuestaImportacionDTO {
@@ -28,6 +28,7 @@ export interface DoblesIntercambio {
   puertos: PuertosIntercambio;
   planificar: ReturnType<typeof vi.fn>;
   exportar: ReturnType<typeof vi.fn>;
+  dimensiones: ReturnType<typeof vi.fn>;
   analizar: ReturnType<typeof vi.fn>;
   confirmar: ReturnType<typeof vi.fn>;
   emitir(p: ProgresoExportacionDTO): void;
@@ -37,6 +38,7 @@ export function crearDoblesIntercambio(): DoblesIntercambio {
   let oyente: ((p: ProgresoExportacionDTO) => void) | null = null;
   const planificar = vi.fn(async () => plan());
   const exportar = vi.fn(async () => ({ tareaId: "t1" }));
+  const dimensiones = vi.fn(async () => ({ ancho: 800, alto: 600, memoriaMb: 4, avisos: [] as { codigo: string; parametros: Record<string, string> | undefined }[] }));
   const analizar = vi.fn(async (_ruta: string, dialecto?: string) => {
     if (!dialecto) throw new FalloDominio({ codigo: "IMP-DIALECTO-AMBIGUO", parametros: { candidatos: "postgresql,mysql" } });
     return propuesta({ dialecto });
@@ -46,6 +48,7 @@ export function crearDoblesIntercambio(): DoblesIntercambio {
     exportacion: {
       planificar,
       exportar,
+      dimensiones,
       previsualizar: async () => ({ png: "iVBORw0KGgo=", paginas: 2 }),
       perfiles: async () => [{ nombre: "publico", manual: ["modelos/a.dbml", "modelos/b.dbml"], excluidos: ["modelos/b.dbml"], formatos: ["pdf"], fuente: true }],
       plantillas: async () => [{ id: "sobria", nombre: "Sobria", primario: "#334155", acento: "#64748b" }],
@@ -56,5 +59,5 @@ export function crearDoblesIntercambio(): DoblesIntercambio {
     },
     importacion: { analizar, confirmar, exportarDDL: async () => [], exportarDrawio: async () => [] },
   };
-  return { puertos, planificar, exportar, analizar, confirmar, emitir: (p) => oyente?.(p) };
+  return { puertos, planificar, exportar, dimensiones, analizar, confirmar, emitir: (p) => oyente?.(p) };
 }

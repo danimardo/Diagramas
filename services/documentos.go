@@ -320,16 +320,21 @@ func resultadoDTO(id string, r documents.ResultadoGuardado, err error, estado do
 
 // Guardar escribe el documento con el procedimiento seguro (R-005).
 func (s *DocumentosService) Guardar(ref RefDocumentoDTO) (ResultadoGuardadoDTO, error) {
-	r, err := s.n.guardarUno(context.Background(), ref.DocumentoID)
+	ctx := context.Background()
+	previo, errPrevio := s.n.docs.Instantanea(ref.DocumentoID)
+	r, err := s.n.guardarUno(ctx, ref.DocumentoID)
 	if err != nil {
 		return ResultadoGuardadoDTO{}, err
+	}
+	if errPrevio == nil {
+		s.n.versionGuardado(ctx, previo, r.Revision)
 	}
 	return resultadoDTO(ref.DocumentoID, r, nil, s.n.docs.Estado(ref.DocumentoID)), nil
 }
 
 // GuardarComo escribe en un destino nuevo y lo adopta.
 func (s *DocumentosService) GuardarComo(g GuardarComoDTO) (ResultadoGuardadoDTO, error) {
-	r, err := s.n.docs.GuardarComo(context.Background(), g.DocumentoID, g.Destino)
+	r, err := s.n.guardarComo(context.Background(), g.DocumentoID, g.Destino)
 	if err != nil {
 		return ResultadoGuardadoDTO{}, err
 	}
@@ -350,15 +355,27 @@ func (s *DocumentosService) GuardarAlcance(a AlcanceDTO) ([]ResultadoGuardadoDTO
 func (s *DocumentosService) ResolverConflicto(r ResolverDTO) (DocumentoDTO, error) {
 	ctx := context.Background()
 	if r.Accion == "guardar-como" {
-		if _, err := s.n.docs.GuardarComo(ctx, r.DocumentoID, r.Destino); err != nil {
+		if _, err := s.n.guardarComo(ctx, r.DocumentoID, r.Destino); err != nil {
 			return DocumentoDTO{}, err
 		}
 		i, err := s.n.docs.Instantanea(r.DocumentoID)
 		return s.dto(i), err
 	}
+	previo, errPrevio := s.n.docs.Instantanea(r.DocumentoID)
+	enConflicto := errPrevio == nil && previo.Estado == documents.EnConflicto
+	// RF-010: recargar descarta el texto local; sin versión previa no se recarga.
+	if enConflicto && r.Accion == string(documents.Recargar) {
+		if _, err := s.n.hist.CrearPunto(ctx, r.DocumentoID, []byte(previo.Texto), history.Manual, history.EtiquetaPrevia); err != nil {
+			s.n.degradado(err)
+			return DocumentoDTO{}, err
+		}
+	}
 	i, err := s.n.docs.ResolverConflicto(ctx, r.DocumentoID, documents.Accion(r.Accion))
 	if err != nil {
 		return DocumentoDTO{}, err
+	}
+	if enConflicto && r.Accion == string(documents.Sobrescribir) {
+		s.n.versionGuardado(ctx, previo, i.Revision)
 	}
 	if r.Accion == string(documents.Sobrescribir) {
 		err = s.n.reempaquetar(s.n.proyectoDe(r.DocumentoID))
@@ -389,6 +406,10 @@ func (s *DocumentosService) Cerrar(c CerrarDTO) (ResultadoCierreDTO, error) {
 				continue
 			}
 			if i.Estado != documents.Limpio {
+				// RF-008: una base temporal no protege nada.
+				if s.n.op.SinProteccion {
+					return res, validation.Nuevo(CodigoProteccion, nil)
+				}
 				if _, err = s.n.hist.CrearPunto(ctx, id, []byte(i.Texto), history.Borrador, ""); err != nil {
 					s.n.degradado(err)
 					return res, validation.Nuevo(CodigoProteccion, nil)
@@ -455,9 +476,13 @@ func (n *Nucleo) guardarVarios(ctx context.Context, ids []string) []ResultadoGua
 	var res []ResultadoGuardadoDTO
 	porProyecto := map[string][]string{}
 	var sueltos []string
+	previos := map[string]documents.Instantanea{}
 	for _, c := range n.docs.ComprobarVarios(ids) {
 		switch c.Situacion {
 		case "listo":
+			if i, err := n.docs.Instantanea(c.DocumentoID); err == nil {
+				previos[c.DocumentoID] = i
+			}
 			p := n.proyectoDe(c.DocumentoID)
 			if p != nil && n.interno(p, c.DocumentoID) {
 				porProyecto[p.id] = append(porProyecto[p.id], c.DocumentoID)
@@ -486,6 +511,11 @@ func (n *Nucleo) guardarVarios(ctx context.Context, ids []string) []ResultadoGua
 	}
 	for _, r := range n.docs.GuardarVarios(ctx, sueltos) {
 		res = append(res, resultadoDTO(r.DocumentoID, r.Resultado, r.Error, n.docs.Estado(r.DocumentoID)))
+	}
+	for _, r := range res {
+		if i, ok := previos[r.DocumentoID]; ok && r.Codigo == "" {
+			n.versionGuardado(ctx, i, r.Revision)
+		}
 	}
 	return res
 }

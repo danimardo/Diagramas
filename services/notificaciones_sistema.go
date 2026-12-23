@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"diagramas/internal/notices"
+	"diagramas/internal/preferences"
 )
 
 // ErrNotificacionSistema indica que el sistema no entregó la notificación
@@ -44,6 +45,12 @@ type NotificadorSistema struct {
 // importancias se notifican; nil las notifica todas. envio nil no envía.
 func NuevoNotificadorSistema(envio EnviadorNotificaciones, activa func(notices.Importancia) bool) *NotificadorSistema {
 	return &NotificadorSistema{envio: envio, activa: activa}
+}
+
+// ImportanciasNotificadas decide con los ajustes de la persona qué
+// importancias se notifican en el sistema (014 RF-059e).
+func ImportanciasNotificadas(p *preferences.Servicio) func(notices.Importancia) bool {
+	return func(i notices.Importancia) bool { return p.NotificaImportancia(string(i)) }
 }
 
 var nombresCambio = map[string]string{"alta": "Alta", "baja": "Eliminación", "cambio": "Cambio", "renombrado": "Posible renombrado"}

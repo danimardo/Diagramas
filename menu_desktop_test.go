@@ -38,7 +38,7 @@ func TestMenuNativoSeConstruyeEnWails(t *testing.T) {
 		t.Fatal("la barra debe tener exactamente Archivo, Editar, Ver y Ayuda")
 	}
 	a := m.ItemAt(0).GetSubmenu()
-	if a == nil || !strings.HasPrefix(a.ItemAt(0).Label(), "x:menu.archivo.nuevo") || !a.ItemAt(3).IsSeparator() || !strings.HasPrefix(a.ItemAt(4).Label(), "x:menu.archivo.salir") {
+	if a == nil || !strings.HasPrefix(a.ItemAt(0).Label(), "x:menu.archivo.nuevo") || !strings.HasPrefix(a.ItemAt(3).Label(), "x:menu.archivo.guardarComo") || !a.ItemAt(7).IsSeparator() || !strings.HasPrefix(a.ItemAt(8).Label(), "x:menu.archivo.salir") {
 		t.Fatal("estructura de Archivo inesperada")
 	}
 	ed := m.ItemAt(1).GetSubmenu()

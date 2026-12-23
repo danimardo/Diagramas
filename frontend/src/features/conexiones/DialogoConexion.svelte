@@ -385,7 +385,7 @@
           {:else if resultadoPrueba}
             {@const r = resultadoPrueba}
             <span role="alert" class="prueba__fallo">{textoDeError(t, r.codigo, r.parametros)}</span>
-            {#if r.codigo === "CON-PEDIR-CREDENCIALES" || textoDeEstado(t, { tipo: "fallo", clase: r.codigo.slice(4).toLowerCase() }).accion}
+            {#if r.codigo === "CON-PEDIR-CREDENCIALES" || r.codigo === "CON-CREDENCIALES-SUSPENDIDAS" || textoDeEstado(t, { tipo: "fallo", clase: r.codigo.slice(4).toLowerCase() }).accion}
               <Button variant="secondary" onclick={() => (pedirCredenciales = true)}>{t("cx.accion.revisarCredenciales")}</Button>
             {/if}
           {/if}
