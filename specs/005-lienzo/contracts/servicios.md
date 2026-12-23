@@ -45,7 +45,7 @@ Hay una sola ventana de lienzo y sigue al documento activo de la principal. Go g
 | `FijarSeleccion(s)` | `{documentoId, elementos[], origen}`; `origen` es `principal` o `lienzo` | — | `VEN-SOLICITUD-NO-VALIDA` |
 | `Escena(documentoId)` | — | `ResultadoEscenaDTO` con la última escena, sin pedir otra | `DOC-NO-ENCONTRADO` |
 
-Eventos: `lienzo:ventana` lleva el estado completo y `lienzo:complemento` lleva `{documentoId, revisionVisual}` tras cada cambio del complemento. `modelo:vista` lleva `{documentoId, vistaId, borrada}` tras renombrar o borrar una vista guardada ([RF-061c](../../014-ingenieria-inversa/spec.md)): la ventana del lienzo relee su selector y, si la borrada era la abierta, la deja como vista de trabajo sin guardar.
+Eventos: `lienzo:ventana` lleva el estado completo y `lienzo:complemento` lleva `{documentoId, revisionVisual}` tras cada cambio del complemento. `modelo:vista` lleva `{documentoId, vistaId, borrada}` tras guardar, renombrar o borrar una vista ([RF-061c](../../014-ingenieria-inversa/spec.md)): la ventana del lienzo relee su selector y, si la borrada era la abierta, la deja como vista de trabajo sin guardar; la principal relee además las vistas del explorador, también las creadas en la ventana del lienzo.
 
 ## Motor de distribución (Go, interno)
 

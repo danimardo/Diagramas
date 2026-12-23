@@ -76,3 +76,14 @@ Autorizado por el promotor. Rama `noche-lienzo` desde `dd95d6d`. Causa: la venta
 | 22-12-2026 | Verde | `go test -count=1 ./services .`; `golangci-lint run ./services/... .` (también `--build-tags server`); `npx vitest run src/features/paneles src/features/dbml`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `vistas-explorador lienzo dbml` (`DIAGRAMAS_PUERTO=34621`) | Go ok; lint 0; Vitest 48/48; svelte-check 0/0; eslint limpio; e2e 21/21 | La segunda ventana es otra página de la server build: no es una prueba nativa. Cubiertos éxito, rechazo sin aviso, otro documento y fallo al releer con recuperación. |
 
 Límite: guardar una vista nueva en la ventana del lienzo tampoco avisa al explorador de la principal (no se ha probado ni cambiado).
+
+### Defecto corregido: una vista guardada en la ventana del lienzo no salía en el explorador (23-12-2026)
+
+Aprobado por el promotor el 23-12-2026. Rama `vista-desde-lienzo` desde `6fac4c7`. Causa: `GuardarVista` no emitía `modelo:vista` y la ventana principal no había vinculado nada a ese aviso; el explorador solo se releía en la ventana que guardaba. Ahora `GuardarVista` avisa al terminar con éxito y la principal actualiza árbol y selector. Corrige el límite anterior.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 23-12-2026 | Rojo | `vistas-explorador.spec.ts -g "desde la ventana separada"`; `go test ./services -run TestModeloVista` | e2e: la vista «Desde fuera» no aparece en el explorador; Go: sin aviso | Defecto reproducido antes de corregir. |
+| 23-12-2026 | Verde | `go test ./services`; `golangci-lint run ./services/...` (también `--build-tags server`); `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `vistas-explorador lienzo dbml` (`DIAGRAMAS_PUERTO=34641`) | Go ok; lint 0; Vitest 485 de 490; svelte-check 0/0; eslint limpio; bindings sin cambios; e2e 18/18 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. Cubiertos éxito (explorador desplegado y plegado), fallo de escritura sin aviso y recuperación al reintentar. La prueba «ventana separada» anterior devuelve ahora el lienzo antes de cerrar la página. |
+
+Límites: la segunda ventana es otra página de la server build, no una prueba nativa; no se ejecutó `wails3 task verify`.

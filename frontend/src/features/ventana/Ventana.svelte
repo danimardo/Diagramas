@@ -208,6 +208,8 @@
   async function vistaModificada(documentoId: string, vistaId: string, borrada: boolean) {
     await Promise.all([vistasExplorador?.cambio(documentoId), gestorDbml?.existente(documentoId)?.vistaModificada(vistaId, borrada)]);
   }
+  // La ventana del lienzo también guarda vistas: su aviso actualiza el árbol y el selector de esta.
+  untrack(() => enlace?.vincularModelos((documentoId) => ({ vistaModificada: (vistaId, borrada) => vistaModificada(documentoId, vistaId, borrada) })));
   const gestionVistas: GestionVistas | undefined = puertosModeloBase
     ? {
         renombrar: async (documentoId, vistaId, nombre) => {

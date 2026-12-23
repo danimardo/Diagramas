@@ -52,7 +52,7 @@ export class EnlaceLienzo {
     };
   }
 
-  /** Modelos ya cargados en esta ventana: una vista renombrada o borrada fuera de ella los actualiza (014 RF-061c). */
+  /** Quién relee las vistas en esta ventana cuando se guardan, renombran o borran, aquí o en la otra (014 RF-061c). */
   vincularModelos(buscar: (documentoId: string) => ModeloVistas | null | undefined): void {
     this.#modelos = buscar;
   }
