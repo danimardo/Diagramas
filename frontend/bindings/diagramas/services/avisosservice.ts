@@ -31,6 +31,22 @@ export function BorrarRegla(x: $models.BorrarReglaDTO): $CancellablePromise<void
 }
 
 /**
+ * ConfiguracionRecordatorios devuelve el recordatorio de cada importancia.
+ * Vale para todos los proyectos de esta cuenta.
+ */
+export function ConfiguracionRecordatorios(): $CancellablePromise<$models.RecordatorioDTO[] | null> {
+    return $Call.ByID(4024043528);
+}
+
+/**
+ * ConfigurarRecordatorio activa o desactiva el recordatorio de una
+ * importancia.
+ */
+export function ConfigurarRecordatorio(x: $models.RecordatorioDTO): $CancellablePromise<void> {
+    return $Call.ByID(3412548334, x);
+}
+
+/**
  * Descartar resuelve el aviso como descartado y crea la exclusión elegida:
  * durante un plazo, mientras la diferencia sea idéntica o permanente.
  */

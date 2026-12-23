@@ -21,6 +21,11 @@ export const ADMITIDOS = {
   // RF-006 y RF-007: arranque y cierre de la ventana con cambios.
   inicio: ["restaurar", "bienvenida"],
   cierre: ["preguntar", "silencioso"],
+  // 014 RF-059e: notificaciones del sistema por importancia del aviso.
+  notificarAlta: ["desactivado", "activado"],
+  notificarMedia: ["desactivado", "activado"],
+  notificarBaja: ["desactivado", "activado"],
+  notificarInformativa: ["desactivado", "activado"],
 } as const;
 
 export type ClavePreferencia = keyof typeof ADMITIDOS;
@@ -37,6 +42,10 @@ export const preferenciasDTO = z.strictObject({
   recalculoUmbral: z.enum(ADMITIDOS.recalculoUmbral),
   inicio: z.enum(ADMITIDOS.inicio),
   cierre: z.enum(ADMITIDOS.cierre),
+  notificarAlta: z.enum(ADMITIDOS.notificarAlta),
+  notificarMedia: z.enum(ADMITIDOS.notificarMedia),
+  notificarBaja: z.enum(ADMITIDOS.notificarBaja),
+  notificarInformativa: z.enum(ADMITIDOS.notificarInformativa),
 });
 export type Preferencias = z.infer<typeof preferenciasDTO>;
 

@@ -185,7 +185,8 @@ func (di *DependenciasIngenieria) comprobar(ctx context.Context, proyecto, conex
 }
 
 func (di *DependenciasIngenieria) notificar(a notices.Aviso) {
-	if di.Notificador == nil || a.Importancia == notices.Informativa {
+	// Qué importancias se notifican lo decide el notificador (ajustes).
+	if di.Notificador == nil {
 		return
 	}
 	_ = di.Notificador.Notificar(notices.Notificacion{ID: a.ID, ProyectoID: a.ProyectoID, Importancia: a.Importancia, Tipo: a.Tipo, ElementoTipo: a.ElementoTipo})
@@ -274,6 +275,13 @@ func (di *DependenciasIngenieria) Restaurar() error {
 	return nil
 }
 
+// recordar entrega los recordatorios vencidos (RF-059h).
+func (di *DependenciasIngenieria) recordar(ctx context.Context) {
+	for _, a := range di.Avisos.Recordatorios(ctx) {
+		di.notificar(a)
+	}
+}
+
 // Ciclo atiende la programación hasta que ctx termina: cada paso pide al
 // Programador lo que toca para los proyectos abiertos y ejecuta las
 // comprobaciones una a una. abiertos devuelve los proyectos abiertos.
@@ -303,9 +311,7 @@ func (di *DependenciasIngenieria) Ciclo(ctx context.Context, cada time.Duration,
 			}
 			_, _ = di.Comprobar(ctx, d.ProyectoID, d.ConexionID, d.Origen)
 		}
-		for _, a := range di.Avisos.Recordatorios(ctx) {
-			di.notificar(a)
-		}
+		di.recordar(ctx)
 		select {
 		case <-ctx.Done():
 			return

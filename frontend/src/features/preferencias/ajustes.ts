@@ -3,7 +3,7 @@
 import { ADMITIDOS, IDIOMAS, type ClavePreferencia } from "../../shared/contratos";
 import type { ClaveTexto } from "../../shared/i18n/index.svelte";
 
-export type Categoria = "general" | "apariencia" | "guardado" | "editor" | "rendimiento";
+export type Categoria = "general" | "apariencia" | "guardado" | "editor" | "rendimiento" | "notificaciones";
 
 export interface Ajuste {
   clave: ClavePreferencia;
@@ -20,6 +20,7 @@ export const CATEGORIAS: ReadonlyArray<{ id: Categoria; texto: ClaveTexto }> = [
   { id: "guardado", texto: "pref.cat.guardado" },
   { id: "editor", texto: "pref.cat.editor" },
   { id: "rendimiento", texto: "pref.cat.rendimiento" },
+  { id: "notificaciones", texto: "pref.cat.notificaciones" },
 ];
 
 export const AJUSTES: readonly Ajuste[] = [
@@ -103,6 +104,17 @@ export const AJUSTES: readonly Ajuste[] = [
     control: "selector",
     opciones: ADMITIDOS.recalculoUmbral.map((v) => ({ valor: v, texto: `pref.recalculoUmbral.${v}` as ClaveTexto })),
   },
+  // 014 (RF-059e): notificaciones del sistema por importancia del aviso.
+  ...(["notificarAlta", "notificarMedia", "notificarBaja", "notificarInformativa"] as const).map(
+    (clave): Ajuste => ({
+      clave,
+      categoria: "notificaciones",
+      etiqueta: `pref.${clave}`,
+      ayuda: `pref.${clave}.ayuda`,
+      control: "interruptor",
+      opciones: ADMITIDOS[clave].map((v) => ({ valor: v, texto: `pref.${clave}.${v}` as ClaveTexto })),
+    }),
+  ),
 ];
 
 const normalizar = (s: string) =>

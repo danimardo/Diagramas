@@ -313,6 +313,12 @@ type PreferenciasDTO struct {
 	// cambios (RF-007): `preguntar` o `silencioso`.
 	Inicio string `json:"inicio"`
 	Cierre string `json:"cierre"`
+	// Notificaciones del sistema por importancia del aviso (014 RF-059e):
+	// `activado` o `desactivado`.
+	NotificarAlta        string `json:"notificarAlta"`
+	NotificarMedia       string `json:"notificarMedia"`
+	NotificarBaja        string `json:"notificarBaja"`
+	NotificarInformativa string `json:"notificarInformativa"`
 }
 
 // CambioPreferenciaDTO es una actualización de una preferencia.
@@ -336,7 +342,8 @@ func dto(p preferences.Preferencias) PreferenciasDTO {
 	return PreferenciasDTO{Idioma: p.Idioma, Apariencia: p.Apariencia, Efectos: p.Efectos,
 		Autoguardado: p.Autoguardado, IntervaloGuardado: p.IntervaloGuardado,
 		RecalculoModo: p.RecalculoModo, RecalculoUmbral: p.RecalculoUmbral,
-		Inicio: p.Inicio, Cierre: p.Cierre}
+		Inicio: p.Inicio, Cierre: p.Cierre,
+		NotificarAlta: p.NotificarAlta, NotificarMedia: p.NotificarMedia, NotificarBaja: p.NotificarBaja, NotificarInformativa: p.NotificarInformativa}
 }
 
 // PreferenciasService lee y cambia las preferencias.

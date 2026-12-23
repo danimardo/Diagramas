@@ -1,6 +1,6 @@
 # Contrato · Ingeniería inversa
 
-Versión 2 · 014 · [Modelo de datos](../data-model.md)
+Versión 3 · 014 · [Modelo de datos](../data-model.md)
 
 ## IngenieriaInversaService
 
@@ -12,6 +12,8 @@ Versión 2 · 014 · [Modelo de datos](../data-model.md)
 | `Comparar(documentoId)` | `DiferenciaDTO[]` con renombrados propuestos | — |
 | `AplicarDiferencias(documentoId, seleccion, renombrados)` | Revisión nueva y punto previo | `DOC-CONFLICTO` |
 | `Linaje(objetoId, sentido, profundidad)` | Grafo de linaje | — |
+| `Definiciones(documentoId)` (versión 3) | `{conservadas, cantidad}`, sin texto y sin consultar la base | `RI-SIN-IMPORTACION` |
+| `RetirarDefiniciones(documentoId)` (versión 3) | El mismo estado tras retirarlas; conserva estructura y linaje; repetirlo no cambia nada | `RI-SIN-IMPORTACION`, `RI-SOLO-LECTURA` (la referencia está en un proyecto que no admite escritura) |
 | `Programar(…)`, `Pausar(…)` y `Reanudar(…)` | Próximas ejecuciones en hora local, con fecha y zona | `PRG-INTERVALO-NO-VALIDO`, `PRG-ZONA-NO-VALIDA`, `PRG-SIN-CALENDARIO` |
 
 `AplicarDiferencias` admite `simular` (lista lo afectado sin cambiar nada) y `bajasConfirmadas`: la baja de un objeto no leído (esquema sin permiso, categoría sin soporte) solo se aplica si la persona la confirma (D-EJ-03). `Comparar` devuelve `noLeidas` y `pendientes`. Sin importación del documento, `RI-SIN-IMPORTACION`; sin bases configuradas, `RI-NO-DISPONIBLE`.
@@ -23,6 +25,10 @@ Versión 2 · 014 · [Modelo de datos](../data-model.md)
 | `Listar(filtro)` | Avisos pendientes e historial |
 | `Resolver(id, motivo)` y `Descartar(id, modo, hasta?)` | — |
 | `Reglas(proyecto)`, `GuardarRegla(r)`, `BorrarRegla(id)` (añadido en la versión 2), `Exclusiones(proyecto)` y `BorrarExclusion(id)` | — |
+| `ConfiguracionRecordatorios()` (versión 3) | Las cuatro importancias con sus horas; `0` es sin recordatorio, el valor inicial |
+| `ConfigurarRecordatorio({importancia, horas})` (versión 3) | — ; de `0` a `8760` horas, para todos los proyectos de la cuenta; fuera de rango, `AVI-RESOLUCION-NO-VALIDA` |
+
+Las notificaciones del sistema por importancia son preferencias de [001](../../001-infraestructura/contracts/servicios.md): `notificarAlta`, `notificarMedia`, `notificarBaja` (inicial `activado`) y `notificarInformativa` (inicial `desactivado`).
 
 Eventos: `avisos:cambio` (contadores por proyecto) y `comprobacion:estado`.
 

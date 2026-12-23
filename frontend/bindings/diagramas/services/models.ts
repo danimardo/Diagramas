@@ -964,6 +964,15 @@ export interface DecisionSugerenciaDTO {
 }
 
 /**
+ * DefinicionesInversaDTO indica si la referencia de un documento conserva
+ * definiciones SQL y cuántas. Nunca lleva su texto.
+ */
+export interface DefinicionesInversaDTO {
+    "conservadas": boolean;
+    "cantidad": number;
+}
+
+/**
  * DescartarAvisoDTO descarta un aviso y crea la exclusión elegida.
  */
 export interface DescartarAvisoDTO {
@@ -2103,6 +2112,15 @@ export interface PreferenciasDTO {
      */
     "inicio": string;
     "cierre": string;
+
+    /**
+     * Notificaciones del sistema por importancia del aviso (014 RF-059e):
+     * `activado` o `desactivado`.
+     */
+    "notificarAlta": string;
+    "notificarMedia": string;
+    "notificarBaja": string;
+    "notificarInformativa": string;
 }
 
 /**
@@ -2350,6 +2368,15 @@ export interface RecomendacionDTO {
     "compatibles": string[] | null;
     "incompatibles": string[] | null;
     "inciertas": string[] | null;
+}
+
+/**
+ * RecordatorioDTO es cada cuántas horas se recuerda un aviso pendiente de una
+ * importancia (RF-059h). Cero es sin recordatorio.
+ */
+export interface RecordatorioDTO {
+    "importancia": string;
+    "horas": number;
 }
 
 /**

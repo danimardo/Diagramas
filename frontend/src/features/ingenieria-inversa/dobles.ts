@@ -1,5 +1,5 @@
 // Dobles en memoria de los puertos de 014 (pruebas de componente y arnés aislado).
-import type { Aplicacion, Arbol, Aviso, Comparacion, Contadores, Exclusion, ModoDescarte, ProgramacionEstado, Propuesta, Regla } from "../../shared/contratos-ingenieria";
+import type { Aplicacion, Arbol, Aviso, Comparacion, Contadores, Exclusion, ModoDescarte, ProgramacionEstado, Propuesta, Recordatorio, Regla } from "../../shared/contratos-ingenieria";
 import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
 
 export const ARBOL: Arbol = {
@@ -18,6 +18,10 @@ export interface Dobles {
   aplicaciones: { simular: boolean; seleccion: string[]; renombrados: string[]; bajasConfirmadas: string[] }[];
   programaciones: unknown[];
   comparacion: Comparacion;
+  /** Definiciones que conserva la importación del documento. */
+  definiciones: number;
+  retiradas: string[];
+  recordatorios: Recordatorio[];
   avisos: Aviso[];
   reglas: Regla[];
   exclusiones: Exclusion[];
@@ -33,6 +37,9 @@ export function crearDobles(): Dobles {
     aplicaciones: [],
     programaciones: [],
     descartes: [],
+    definiciones: 0,
+    retiradas: [],
+    recordatorios: [],
     comparacion: { diferencias: [], noLeidas: [], pendientes: [] },
     avisos: [],
     reglas: [],
@@ -59,6 +66,12 @@ export function crearDobles(): Dobles {
         return { documento: { id: "doc-1", nombre: "Sin título 1" }, vistas: [] };
       },
       comparar: async () => d.comparacion,
+      definiciones: async () => ({ conservadas: d.definiciones > 0, cantidad: d.definiciones }),
+      retirarDefiniciones: async (documentoId) => {
+        d.retiradas.push(documentoId);
+        d.definiciones = 0;
+        return { conservadas: false, cantidad: 0 };
+      },
       aplicar: async (a): Promise<Aplicacion> => {
         d.aplicaciones.push({ simular: a.simular, seleccion: a.seleccion, renombrados: a.renombrados, bajasConfirmadas: a.bajasConfirmadas });
         return { revision: 2, puntoPrevioId: a.simular ? undefined : "punto-1", afectadas: a.renombrados.length ? ["tabla:ventas.fac_detalle"] : [] };
@@ -90,6 +103,10 @@ export function crearDobles(): Dobles {
       exclusiones: async () => d.exclusiones,
       borrarExclusion: async (_p, id) => {
         d.exclusiones = d.exclusiones.filter((e) => e.id !== id);
+      },
+      recordatorios: async () => (["alta", "media", "baja", "informativa"] as const).map((importancia) => d.recordatorios.find((r) => r.importancia === importancia) ?? { importancia, horas: 0 }),
+      configurarRecordatorio: async (r) => {
+        d.recordatorios = [...d.recordatorios.filter((x) => x.importancia !== r.importancia), r];
       },
       alCambiar: (cb) => {
         escuchas.push(cb);

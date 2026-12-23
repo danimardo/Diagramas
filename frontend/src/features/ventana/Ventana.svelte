@@ -7,6 +7,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import Preferencias from "../preferencias/Preferencias.svelte";
+  import DefinicionesConservadas from "../ingenieria-inversa/DefinicionesConservadas.svelte";
   import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
   import Acceso from "../proyectos/Acceso.svelte";
   import Bienvenida from "../proyectos/Bienvenida.svelte";
@@ -802,6 +803,9 @@
           onImportado={(r) => void espacio.abrirDocumento({ documentoId: r.documento.id })}
         />
       {:else if actividad === "cambios" && puertosIngenieria}
+        {#if docActivo && docActivo.tipo === "dbml"}
+          <DefinicionesConservadas puertos={puertosIngenieria} documentoId={docActivo.id} />
+        {/if}
         {#if proyectoConexiones}
           {#if puertosMigraciones}
             <Button variant="secondary" onclick={() => void abrirMigracion()}>{t("cmpr.pantalla")}</Button>

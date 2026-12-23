@@ -34,7 +34,7 @@ describe("ajustes de guardado", () => {
 
 describe("sección Guardado y recuperación", () => {
   const iniciales: Preferencias = {
-    idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar",
+    idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado",
   };
 
   function montar(cambiar = vi.fn(async () => {}), preferencias = iniciales, errores = {}) {
@@ -75,7 +75,7 @@ describe("arranque y cierre (RF-006, RF-007)", () => {
   });
 
   it("con el almacén degradado el cierre silencioso se deshabilita con su motivo (RF-008)", async () => {
-    const preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar" };
+    const preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", };
     render(PreferenciasPrueba, { estado: { preferencias, errores: {}, ilegibles: false, cambiar: vi.fn() } as never, almacenDegradado: true });
     await fireEvent.click(screen.getByRole("button", { name: "Guardado y recuperación" }));
     expect(screen.getByRole("radio", { name: "Cerrar sin preguntar" }).closest("fieldset")?.disabled).toBe(true);
@@ -87,7 +87,7 @@ describe("arranque y cierre (RF-006, RF-007)", () => {
 describe("sección Rendimiento", () => {
   const iniciales: Preferencias = {
     idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30",
-    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar",
+    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado",
   };
 
   it("la categoría Rendimiento contiene el modo y el umbral de aviso", () => {
@@ -119,5 +119,14 @@ describe("sección Rendimiento", () => {
     expect(cambiar).toHaveBeenCalledWith("recalculoModo", "manual");
     await fireEvent.change(screen.getByLabelText("Avisar si el recálculo tarda más de"), { target: { value: "30" } });
     expect(cambiar).toHaveBeenCalledWith("recalculoUmbral", "30");
+  });
+});
+
+describe("notificaciones del sistema (RF-059e)", () => {
+  it("Notificaciones ofrece un interruptor por importancia", () => {
+    expect(CATEGORIAS.map((c) => c.id)).toContain("notificaciones");
+    expect(AJUSTES.filter((a) => a.categoria === "notificaciones").map((a) => [a.clave, a.control])).toEqual(
+      ["notificarAlta", "notificarMedia", "notificarBaja", "notificarInformativa"].map((c) => [c, "interruptor"]),
+    );
   });
 });

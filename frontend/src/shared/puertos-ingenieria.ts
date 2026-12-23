@@ -15,6 +15,8 @@ import type {
   Propuesta,
   Regla,
   ResultadoImportacion,
+  Definiciones,
+  Recordatorio,
 } from "./contratos-ingenieria";
 
 export interface PuertosIngenieria {
@@ -23,6 +25,8 @@ export interface PuertosIngenieria {
     proponer(proyectoId: string, conexionId: string, perfil: PerfilImportacion): Promise<Propuesta>;
     confirmar(propuestaId: string, conservarDefiniciones: boolean): Promise<ResultadoImportacion>;
     comparar(documentoId: string): Promise<Comparacion>;
+    definiciones(documentoId: string): Promise<Definiciones>;
+    retirarDefiniciones(documentoId: string): Promise<Definiciones>;
     aplicar(a: { documentoId: string; revisionBase: number; seleccion: string[]; renombrados: string[]; bajasConfirmadas: string[]; simular: boolean }): Promise<Aplicacion>;
     programar(proyectoId: string, conexionId: string, p: ProgramacionEntrada): Promise<ProgramacionEstado>;
     pausar(proyectoId: string, conexionId: string): Promise<ProgramacionEstado>;
@@ -38,6 +42,8 @@ export interface PuertosIngenieria {
     borrarRegla(proyectoId: string, id: string): Promise<void>;
     exclusiones(proyectoId: string): Promise<Exclusion[]>;
     borrarExclusion(proyectoId: string, id: string): Promise<void>;
+    recordatorios(): Promise<Recordatorio[]>;
+    configurarRecordatorio(r: Recordatorio): Promise<void>;
     alCambiar(cb: (c: Contadores) => void): () => void;
   };
 }
