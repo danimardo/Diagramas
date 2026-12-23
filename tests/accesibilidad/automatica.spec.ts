@@ -15,6 +15,11 @@ test.setTimeout(90_000);
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 async function revisar(page: Page, pantalla: string, incluir?: string) {
+  // A media entrada, la opacidad mezcla los colores con el fondo y axe mide un
+  // contraste que no es el final. Las animaciones sin fin no cuentan.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+    .map((a) => a.finished.catch(() => {}))));
   const axe = new AxeBuilder({ page });
   if (incluir) axe.include(incluir);
   const r = await axe.options({ runOnly: { type: "tag", values: ETIQUETAS }, rules: { "target-size": { enabled: true } } }).analyze();
