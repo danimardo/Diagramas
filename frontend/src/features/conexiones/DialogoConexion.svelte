@@ -16,6 +16,7 @@
   import DialogoAutorizacion from "./DialogoAutorizacion.svelte";
   import DialogoCredenciales from "./DialogoCredenciales.svelte";
   import { codigoDe, type EstadoConexiones } from "./estado.svelte";
+  import type { GuardaProduccion } from "./guarda.svelte";
   import Insignia from "./Insignia.svelte";
   import { textoDeError, textoDeEstado } from "./textos";
   import { FalloDominio } from "../../shared/puertos";
@@ -29,10 +30,12 @@
     conexion: Conexion | null;
     /** Sección inicial (p. ej. «comprobaciones» desde «Revisar y autorizar»). */
     seccion?: string;
+    /** Aviso previo a conectar a producción (CA-CONEX-05). */
+    guarda?: GuardaProduccion | undefined;
     onGuardada?: (c: Conexion) => void;
   }
 
-  let { open = $bindable(), estado, puertos, ingenieria, conexion, seccion = "general", onGuardada }: Props = $props();
+  let { open = $bindable(), estado, puertos, ingenieria, conexion, seccion = "general", guarda, onGuardada }: Props = $props();
   const t = usarTraductor().t;
 
   /** Borrador del formulario: todo texto, para no arrastrar opcionales indefinidos. */
@@ -54,6 +57,9 @@
     favorita: boolean;
     global: boolean;
     tls: string;
+    reintentosActivos: boolean;
+    /** Esperas en minutos separadas por comas (RF-CRED-03). */
+    esperas: string;
   }
 
   const OPCION_TLS: Record<string, { clave: string; valores: string[] } | undefined> = {
@@ -84,6 +90,8 @@
       favorita: c?.favorita ?? false,
       global: c ? c.ambito === "global" : !estado.proyectoId,
       tls: (op && p.opciones?.[op.clave]) || "",
+      reintentosActivos: c?.reintentos?.activos ?? true,
+      esperas: (c?.reintentos?.esperasMin ?? [1, 5, 15]).join(", "),
     };
   }
 
@@ -115,6 +123,7 @@
     resultadoPrueba = null;
     confirmaSalida = false;
     invalidadas = false;
+    avisos = {};
     autorizacion = null;
     if (conexion?.id && estado.proyectoId && estado.esProduccion(conexion)) void leerAutorizacion(conexion.id);
     void tick().then(() => nombre?.focus());
@@ -129,6 +138,15 @@
   }
 
   const categoria = $derived(estado.categoria(b.categoriaId));
+
+  /** Cambios sin guardar del aviso al conectar, por categoría. */
+  let avisos = $state<Record<string, boolean>>({});
+
+  const esperasMin = $derived.by(() => {
+    const partes = b.esperas.split(",").map((e) => e.trim());
+    const valores = partes.map(Number);
+    return partes.length <= 16 && partes.every((p) => /^\d+$/.test(p)) && valores.every((v) => v >= 1 && v <= 1440) ? valores : null;
+  });
 
   const categoriaPrevia = $derived(guardada ? estado.categoria(guardada.categoriaId) : undefined);
   const saleDeProduccion = $derived(Boolean(guardada?.id && categoriaPrevia?.clase === "produccion" && categoria && categoria.clase !== "produccion"));
@@ -178,6 +196,7 @@
       ...(guardada?.credencialRef ? { credencialRef: guardada.credencialRef } : {}),
       ...(guardada?.conectarS ? { conectarS: guardada.conectarS } : {}),
       ...(guardada?.catalogoS ? { catalogoS: guardada.catalogoS } : {}),
+      ...(esperasMin ? { reintentos: { activos: b.reintentosActivos, esperasMin } } : {}),
     };
     if (saleDeProduccion && confirmaSalida && guardada?.id) x.confirmarSalida = guardada.id;
     return x;
@@ -186,7 +205,14 @@
   async function guardar(): Promise<Conexion | null> {
     guardando = true;
     error = null;
+    if (!esperasMin) {
+      guardando = false;
+      pestana = "comprobaciones";
+      return null;
+    }
     try {
+      const cat = categoria;
+      if (cat && cat.id && cat.id in avisos && avisos[cat.id] !== Boolean(cat.avisoAlConectar)) await puertos.guardarCategoria({ ...cat, avisoAlConectar: avisos[cat.id] === true });
       const g = await puertos.guardar(construir());
       guardada = g.conexion;
       b = desde(g.conexion);
@@ -210,6 +236,7 @@
   async function probar() {
     const g = await guardar();
     if (!g?.id) return;
+    if (guarda && !(await guarda.pedir(g, estado.categoria(g.categoriaId)))) return;
     const secuencia = ++secuenciaPrueba;
     probando = true;
     resultadoPrueba = null;
@@ -409,6 +436,9 @@
             {/snippet}
           </FormField>
           <div class="entorno"><Insignia {categoria} /></div>
+          {#if categoria?.clase === "produccion"}
+            <Checkbox bind:checked={() => avisos[b.categoriaId] ?? Boolean(categoria?.avisoAlConectar), (v) => (avisos[b.categoriaId] = v)} label={t("cx.campo.avisoAlConectar", { categoria: categoria.nombre })} />
+          {/if}
           <FormField label={t("cx.campo.carpeta")}>
             {#snippet children({ id })}
               <Input {id} bind:value={b.carpeta} maxlength={256} />
@@ -432,6 +462,15 @@
       </TabPanel>
 
       <TabPanel value="comprobaciones">
+        <fieldset class="reintentos">
+          <legend>{t("cx.reintentos.titulo")}</legend>
+          <Checkbox bind:checked={b.reintentosActivos} label={t("cx.reintentos.activos")} />
+          <FormField label={t("cx.reintentos.esperas")} description={t("cx.reintentos.ayuda")} error={esperasMin ? undefined : t("cx.reintentos.noValidas")}>
+            {#snippet children({ id, describedBy })}
+              <Input {id} bind:value={b.esperas} aria-describedby={describedBy} inputmode="numeric" />
+            {/snippet}
+          </FormField>
+        </fieldset>
         {#if !estado.proyectoId}
           <p class="texto">{t("cx.comp.sinProyecto")}</p>
         {:else if !guardada?.id}
@@ -466,7 +505,7 @@
     {/if}
     <div class="acciones">
       <Button variant="secondary" onclick={() => (open = false)}>{t("comun.cancelar")}</Button>
-      <Button type="submit" variant="primary" disabled={guardando || (saleDeProduccion && !confirmaSalida)}>{t("cx.guardar")}</Button>
+      <Button type="submit" variant="primary" disabled={guardando || !esperasMin || (saleDeProduccion && !confirmaSalida)}>{t("cx.guardar")}</Button>
     </div>
   </form>
 </Dialog>
@@ -497,6 +536,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
     margin-bottom: var(--space-3);
+  }
+  .reintentos {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
   }
   .entorno {
     display: flex;

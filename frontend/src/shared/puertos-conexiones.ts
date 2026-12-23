@@ -1,6 +1,6 @@
 // Puertos de 013. La ventana los recibe por el adaptador de Wails; las
 // pruebas de componente y el arnés aislado pasan dobles en memoria.
-import type { Autorizacion, AvisoEvento, Categoria, Conexion, EstadoEvento, Guardado, InfoServidor, Lectura } from "./contratos-conexiones";
+import type { Autorizacion, AvisoEvento, Categoria, ComprobacionAhora, Conexion, EstadoEvento, Guardado, InfoServidor, Lectura } from "./contratos-conexiones";
 
 export interface PuertosConexiones {
   /** `ambito` vacío: todas las disponibles para el proyecto. */
@@ -8,6 +8,12 @@ export interface PuertosConexiones {
   guardar(c: Conexion): Promise<Guardado>;
   borrar(id: string): Promise<void>;
   categorias(): Promise<Categoria[]>;
+  /** Personaliza una categoría; la clase no cambia (RF-124). */
+  guardarCategoria(c: Categoria): Promise<Categoria>;
+  /** Fallos sin recuperar (incluida una suspensión anterior) y lecturas en curso. */
+  estados(proyectoId: string): Promise<EstadoEvento[]>;
+  /** Comprobación manual (RF-CRED-05). */
+  comprobarAhora(proyectoId: string, id: string): Promise<ComprobacionAhora>;
   /** Comprobación manual que confirma reutilizar las credenciales rechazadas (RF-CRED-02). */
   probarReutilizando(id: string): Promise<InfoServidor>;
   probar(id: string): Promise<InfoServidor>;

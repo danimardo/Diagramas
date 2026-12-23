@@ -126,4 +126,5 @@ Una revisión encontró que el planificador de T008 no se ejecutaba en la aplica
 - [x] T029 [US1] Credenciales rechazadas: no se reenvían solas, tampoco tras reabrir; se levantan al dar credenciales o al confirmar expresamente su reutilización (`ProbarReutilizando` y diálogo) (RF-CRED-02).
 - [x] T030 [US1] Política de reintentos por conexión en `ConexionDTO.reintentos`, conservada al editar (RF-CRED-03).
 - [x] T031 [US1] Con 014: el turno ordinario se consume también al fallar y un reintento con éxito se compara sin volver a leer y sin desplazar el turno (RF-CRED-04, RF-ACL-063).
-- [ ] T032 [US1] Interfaz pendiente de `ui-spec.md`: «reintento 2 de 3 a las 10:42», configurar los reintentos en el diálogo, mostrar la suspensión al reabrir y «Comprobar ahora» (T5, RF-CRED-03 y 05).
+- [x] T032 [US1] Interfaz pendiente de `ui-spec.md`: «reintento 2 de 3 a las 10:42», configurar los reintentos en el diálogo, mostrar la suspensión al reabrir y «Comprobar ahora» (T5, RF-CRED-03 y 05).
+- [x] T033 [US1] Aviso antes de abrir una conexión manual a producción (probar, comprobar ahora, importar y comparar con una conexión), que identifica conexión y entorno, y su desactivación (RF-CONEX-02, CA-CONEX-04 y 05). El aviso y el control que lo desactiva no están descritos en `ui-spec.md`: ver las propuestas sin aprobar en [ejecución](ejecucion.md).

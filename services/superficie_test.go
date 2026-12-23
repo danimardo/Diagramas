@@ -34,7 +34,7 @@ var superficie = map[string][]string{
 	// 010 · contracts/servicios.md
 	"EdicionService": {"Aplicar", "Capacidades", "Descartar", "DeshacerOperacion", "Proponer", "Renombrar"},
 	// 013 · contracts/servicios.md
-	"ConexionesService": {"Actividad", "Autorizacion", "Autorizar", "Borrar", "Categorias", "Credenciales", "Guardar", "GuardarCategoria", "Listar", "Olvidar", "Probar", "ProbarReutilizando", "Suspender"},
+	"ConexionesService": {"Actividad", "Autorizacion", "Autorizar", "Borrar", "Categorias", "ComprobarAhora", "Credenciales", "Estados", "Guardar", "GuardarCategoria", "Listar", "Olvidar", "Probar", "ProbarReutilizando", "Suspender"},
 	// 016 · contracts/servicios.md
 	"PoliticaService":      {"Actualizar", "Estado", "Importar"},
 	"ActualizacionService": {"AvisoRestauracion", "Buscar", "Cancelar", "Descargar", "Estado", "FijarPreferencias", "Instalar"},
