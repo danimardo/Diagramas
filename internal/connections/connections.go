@@ -193,6 +193,10 @@ var migraciones = []storage.Migracion{{Version: 1, Aplicar: func(ctx context.Con
 		}
 	}
 	return nil
+}}, {Version: 3, Aplicar: func(ctx context.Context, tx *sql.Tx) error {
+	// Suspensiones por credenciales rechazadas (RF-CRED-02).
+	_, err := tx.ExecContext(ctx, `CREATE TABLE suspensiones(conexion TEXT PRIMARY KEY, clase TEXT NOT NULL)`)
+	return err
 }}}
 
 // CategoriasPorDefecto de CA-CONEX-04.
@@ -493,6 +497,11 @@ func (b *Biblioteca) validar(c Conexion) error {
 	if c.Tiempos.Conectar < 0 || c.Tiempos.Catalogo < 0 || c.Reintentos.Numero < 0 || len(c.Reintentos.Esperas) > 16 {
 		return noValida("tiempos")
 	}
+	for _, e := range c.Reintentos.Esperas {
+		if e < time.Minute || e > 24*time.Hour {
+			return noValida("reintentos")
+		}
+	}
 	return nil
 }
 
@@ -628,6 +637,9 @@ func (b *Biblioteca) Borrar(id string) error {
 		return err
 	}
 	if err := b.escribir(context.Background(), `DELETE FROM autorizaciones WHERE conexion = ?`, id); err != nil {
+		return err
+	}
+	if err := b.escribir(context.Background(), `DELETE FROM suspensiones WHERE conexion = ?`, id); err != nil {
 		return err
 	}
 	delete(b.conex, id)

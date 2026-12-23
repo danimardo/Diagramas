@@ -9,6 +9,7 @@ import { FalloDominio } from "../../shared/puertos";
 import { IndicadorAvisos } from "../ingenieria-inversa/indicador.svelte";
 import { aviso, crearDobles } from "../ingenieria-inversa/dobles";
 import DialogoAutorizacion from "./DialogoAutorizacion.svelte";
+import PanelConexiones from "./PanelConexiones.svelte";
 import { CATEGORIAS, conexion, crearDoblesConexiones } from "./dobles";
 import { CLASES_FALLO, EstadoConexiones, colorSeguro, iconoDeCategoria } from "./estado.svelte";
 import { textoDeError, textoDeEstado } from "./textos";
@@ -160,5 +161,22 @@ describe("autorización de producción (UI-SCR-026, UI-TEST-066)", () => {
     await fireEvent.click(screen.getByRole("button", { name: es["cx.aut.autorizar"] }));
     expect((await screen.findByRole("alert")).textContent).toBe(es["cx.error.CON-NO-VALIDA"]);
     expect(d.autorizaciones["b"]).toBeUndefined();
+  });
+});
+
+describe("credenciales suspendidas (RF-CRED-02)", () => {
+  it("«Probar» no las reenvía: pide confirmación y solo entonces las reutiliza", async () => {
+    const d = crearDoblesConexiones();
+    d.conexiones = [conexion({ id: "a" })];
+    d.fallos["a"] = { codigo: "CON-CREDENCIALES-SUSPENDIDAS" };
+    const estado = new EstadoConexiones(d.puertos);
+    await estado.cargar("p1");
+    render(Proveedor, { props: { componente: PanelConexiones, props: { estado, puertos: d.puertos, proyectoId: "p1" } } });
+    await fireEvent.click(screen.getByRole("button", { name: es["cx.accion.probar"].replace("{nombre}", "Ventas") }));
+    const usar = await screen.findByRole("button", { name: es["cx.susp.reutilizar"] });
+    expect(d.reutilizadas).toEqual([]);
+    await fireEvent.click(usar);
+    await waitFor(() => expect(d.reutilizadas).toEqual(["a"]));
+    await waitFor(() => expect(screen.getByText(es["cx.estado.correcta"])).toBeTruthy());
   });
 });

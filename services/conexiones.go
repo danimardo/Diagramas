@@ -5,8 +5,11 @@ import (
 	"errors"
 	"log/slog"
 	"maps"
+	"slices"
+	"sync"
 	"time"
 
+	"diagramas/internal/clock"
 	"diagramas/internal/connections"
 	"diagramas/internal/connectors"
 	"diagramas/internal/connectors/mysql"
@@ -50,6 +53,13 @@ type DependenciasConexiones struct {
 	Credenciales *connections.Credenciales
 	// Conectores por motor; nil usa ConectoresPorDefecto.
 	Conectores map[connectors.Motor]connectors.Conector
+	// Reloj de los reintentos; nil usa el del sistema.
+	Reloj clock.Reloj
+
+	mu   sync.Mutex
+	plan *scheduling.Planificador
+	// avisados guarda cuándo se emitió cada aviso de credenciales.
+	avisados map[ConexionAvisoEventoDTO]time.Time
 }
 
 // ConectoresPorDefecto devuelve los conectores de la primera versión.
@@ -80,6 +90,13 @@ type ParametrosDTO struct {
 	Opciones      map[string]string `json:"opciones,omitempty"`
 }
 
+// ReintentosDTO configura los reintentos de una conexión (RF-CRED-03):
+// hasta 16 esperas de 1 a 1440 minutos.
+type ReintentosDTO struct {
+	Activos    bool  `json:"activos"`
+	EsperasMin []int `json:"esperasMin"`
+}
+
 // ConexionDTO es una conexión sin secretos. CredencialRef solo se lee: la
 // fija Credenciales. ConfirmarSalida, con el ID de la conexión, confirma
 // sacarla de una categoría de producción (RF-124).
@@ -98,6 +115,8 @@ type ConexionDTO struct {
 	ConectarS       int           `json:"conectarS,omitempty"`
 	CatalogoS       int           `json:"catalogoS,omitempty"`
 	ConfirmarSalida string        `json:"confirmarSalida,omitempty"`
+	// Reintentos ausente conserva los guardados.
+	Reintentos *ReintentosDTO `json:"reintentos,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -236,9 +255,35 @@ func falloFrontera(f *connectors.Fallo) error {
 	return validation.Nuevo(f.Codigo(), p)
 }
 
+func reintentosDTO(r connections.Reintentos) *ReintentosDTO {
+	x := &ReintentosDTO{Activos: r.Activos, EsperasMin: []int{}}
+	esperas := r.Esperas
+	if !r.Activos && r.Numero == 0 && len(esperas) == 0 {
+		def := scheduling.PoliticaPorDefecto()
+		x.Activos, esperas = def.Activos, def.Esperas
+	}
+	for _, e := range esperas {
+		x.EsperasMin = append(x.EsperasMin, int(e/time.Minute))
+	}
+	return x
+}
+
+func desdeReintentos(x ReintentosDTO) connections.Reintentos {
+	var esperas []time.Duration
+	for _, m := range x.EsperasMin {
+		esperas = append(esperas, time.Duration(m)*time.Minute)
+	}
+	// Desactivados sin esperas se guardan con las de por defecto, para no
+	// confundirse con «sin configurar».
+	if len(esperas) == 0 && !x.Activos {
+		esperas = slices.Clone(scheduling.PoliticaPorDefecto().Esperas)
+	}
+	return connections.Reintentos{Numero: len(esperas), Esperas: esperas, Activos: x.Activos}
+}
+
 func aDTO(c connections.Conexion) ConexionDTO {
 	p := c.Parametros
-	return ConexionDTO{ID: c.ID, Nombre: c.Nombre, Ambito: string(c.Ambito), ProyectoID: c.ProyectoID, Motor: string(c.Motor),
+	return ConexionDTO{Reintentos: reintentosDTO(c.Reintentos), ID: c.ID, Nombre: c.Nombre, Ambito: string(c.Ambito), ProyectoID: c.ProyectoID, Motor: string(c.Motor),
 		Parametros: ParametrosDTO{Servidor: p.Servidor, Instancia: p.Instancia, Puerto: p.Puerto, Base: p.Base, Ruta: p.Ruta,
 			DSN: p.DSN, Controlador: p.Controlador, Usuario: p.Usuario, Autenticacion: string(p.Autenticacion), Opciones: p.Opciones},
 		CategoriaID: c.CategoriaID, Carpeta: c.Carpeta, Etiquetas: c.Etiquetas, Favorita: c.Favorita, CredencialRef: c.CredencialRef,
@@ -288,6 +333,10 @@ func (s *ConexionesService) Guardar(x ConexionDTO) (GuardadoConexionDTO, error) 
 	c.CredencialRef = ""
 	if anterior, ok := dc.Biblioteca.Conexion(c.ID); ok {
 		c.CredencialRef = anterior.CredencialRef
+		c.Reintentos = anterior.Reintentos
+	}
+	if x.Reintentos != nil {
+		c.Reintentos = desdeReintentos(*x.Reintentos)
 	}
 	var conf *connections.Confirmacion
 	if x.ConfirmarSalida != "" {
@@ -296,6 +345,9 @@ func (s *ConexionesService) Guardar(x ConexionDTO) (GuardadoConexionDTO, error) 
 	g, cambio, err := dc.Biblioteca.GuardarConfirmado(c, conf)
 	if err != nil {
 		return GuardadoConexionDTO{}, frontera(err)
+	}
+	if cambio.Sensible {
+		dc.planificador(s.d).DestinoCambiado(g.ID)
 	}
 	inv := cambio.Invalidadas
 	if inv == nil {
@@ -317,7 +369,11 @@ func (s *ConexionesService) Borrar(id string) error {
 	if err := dc.Credenciales.Retirar(c); err != nil {
 		return frontera(err)
 	}
-	return frontera(dc.Biblioteca.Borrar(id))
+	if err := dc.Biblioteca.Borrar(id); err != nil {
+		return frontera(err)
+	}
+	dc.planificador(s.d).Olvidar(id)
+	return nil
 }
 
 // Categorias devuelve las categorías de entorno.
@@ -385,6 +441,10 @@ func (s *ConexionesService) Probar(id string) (InfoServidorDTO, error) {
 	if !ok {
 		return InfoServidorDTO{}, validation.Nuevo(connections.CodigoNoValida, map[string]string{"campo": "motor"})
 	}
+	p := dc.planificador(s.d)
+	if p.Ciclo(id).Suspendido {
+		return InfoServidorDTO{}, validation.Nuevo(CodigoCredencialesSuspendidas, nil)
+	}
 	secreto, err := dc.Credenciales.Obtener(c, connections.OrigenManual)
 	if err != nil {
 		return InfoServidorDTO{}, frontera(err)
@@ -394,10 +454,25 @@ func (s *ConexionesService) Probar(id string) (InfoServidorDTO, error) {
 	ctx, cancelar := context.WithTimeout(context.Background(), t.Conectar+t.Catalogo)
 	defer cancelar()
 	info, f := con.Probar(ctx, conexionConector(c), secreto)
+	p.Informar(id, f)
+	dc.anotarSuspension(id)
 	if f != nil {
 		return InfoServidorDTO{}, falloFrontera(f)
 	}
 	return InfoServidorDTO{Motor: string(info.Motor), Version: info.Version, Admitida: info.Admitida}, nil
+}
+
+// ProbarReutilizando es la comprobación manual en la que la persona confirma
+// expresamente volver a usar las credenciales rechazadas (RF-CRED-02). Si el
+// servidor las rechaza otra vez, quedan de nuevo suspendidas.
+func (s *ConexionesService) ProbarReutilizando(id string) (InfoServidorDTO, error) {
+	dc, err := conexionesDe(s.d)
+	if err != nil {
+		return InfoServidorDTO{}, err
+	}
+	dc.planificador(s.d).CredencialesCambiadas(id)
+	dc.anotarSuspension(id)
+	return s.Probar(id)
 }
 
 // Credenciales da el secreto de una conexión para la sesión y, con
@@ -414,6 +489,12 @@ func (s *ConexionesService) Credenciales(id, secreto string, guardar bool) error
 		return validation.Nuevo(connections.CodigoNoEncontrada, nil)
 	}
 	ref, err := dc.Credenciales.Usar(c, secreto, guardar)
+	// Credenciales nuevas levantan la suspensión (RF-CRED-02), también si
+	// solo quedan en la sesión porque el llavero falló.
+	if err == nil || validation.Es(frontera(err), connections.CodigoLlavero) {
+		dc.planificador(s.d).CredencialesCambiadas(id)
+		dc.anotarSuspension(id)
+	}
 	if err != nil {
 		return frontera(err)
 	}
@@ -529,7 +610,7 @@ func (s *ConexionesService) Actividad(f FiltroActividadDTO) ([]LecturaCatalogoDT
 	return r, nil
 }
 
-// ---- Integración con el planificador (014 la compone) ----
+// ---- Integración con el planificador ----
 
 // ElegibleConexiones comprueba, para scheduling.Opciones.Elegible, que una
 // solicitud automática tiene autorización vigente en producción y
@@ -555,7 +636,7 @@ func ElegibleConexiones(d *Dependencias) func(scheduling.Solicitud) error {
 		if err != nil {
 			e := frontera(err)
 			if v, ok := errors.AsType[*validation.Error](e); ok && d.Emisor != nil {
-				d.Emisor.Emitir(EventoConexionAviso, ConexionAvisoEventoDTO{ConexionID: c.ID, ProyectoID: sol.ProyectoID, Codigo: v.Codigo})
+				dc.avisar(d.Emisor, ConexionAvisoEventoDTO{ConexionID: c.ID, ProyectoID: sol.ProyectoID, Codigo: v.Codigo})
 			}
 			return e
 		}
@@ -586,6 +667,9 @@ func EjecutorConexiones(d *Dependencias) scheduling.Ejecutor {
 			return connectors.Catalogo{}, connectors.NuevoFallo(connectors.ClaseDesconocido, codigoValidacion(frontera(err)))
 		}
 		defer secreto.Borrar()
+		t := c.Tiempos.Efectivos()
+		ctx, cancelar := context.WithTimeout(ctx, t.Conectar+t.Catalogo)
+		defer cancelar()
 		return con.LeerCatalogo(ctx, conexionConector(c), secreto, connectors.Filtro{})
 	}
 }
@@ -605,7 +689,9 @@ func RegistrarConexiones(d *Dependencias) func(scheduling.LecturaCatalogo) {
 		if err != nil {
 			return
 		}
-		_ = dc.Biblioteca.RegistrarLectura(l) // el fallo del registro no detiene la lectura
+		r := l
+		r.Proyectos = slices.DeleteFunc(slices.Clone(l.Proyectos), func(p string) bool { return p == "" })
+		_ = dc.Biblioteca.RegistrarLectura(r) // el fallo del registro no detiene la lectura
 		if d.Emisor != nil {
 			d.Emisor.Emitir(EventoConexionEstado, ConexionEstadoEventoDTO{ConexionID: l.ConexionID, Resultado: l.Resultado,
 				ClaseFallo: string(l.ClaseFallo)})

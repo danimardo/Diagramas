@@ -117,3 +117,13 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T025 Con T009: piloto de SQLite en solo lectura con WAL, diario en caliente e `immutable`; documentar el comportamiento y el mensaje de «no se puede leer» (R2-22).
 - [x] T026 Con T015: la huella sensible incluye la zona horaria del equipo en producción; 013 es su único dueño y 014 la consume (R2-32).
 - [x] T027 T001 se ejecuta como piloto: versiones de pgx, go-mssqldb, go-sql-driver/mysql y odbc contrastadas, `govulncheck` y revisión de licencias antes de fijar el archivo de bloqueo (R2-39).
+
+## Composición del planificador en la aplicación (22-12-2026)
+
+Una revisión encontró que el planificador de T008 no se ejecutaba en la aplicación. No se renumera ninguna tarea anterior. Prueba primero (TST-002).
+
+- [x] T028 [US1] Las lecturas de catálogo de la aplicación pasan por el planificador, los reintentos se procesan cada 5 s y se cancelan al cerrar; cada lectura queda en la actividad y emite `conexion:estado` (`services/conexiones_planificador.go`, `main.go`).
+- [x] T029 [US1] Credenciales rechazadas: no se reenvían solas, tampoco tras reabrir; se levantan al dar credenciales o al confirmar expresamente su reutilización (`ProbarReutilizando` y diálogo) (RF-CRED-02).
+- [x] T030 [US1] Política de reintentos por conexión en `ConexionDTO.reintentos`, conservada al editar (RF-CRED-03).
+- [x] T031 [US1] Con 014: el turno ordinario se consume también al fallar y un reintento con éxito se compara sin volver a leer y sin desplazar el turno (RF-CRED-04, RF-ACL-063).
+- [ ] T032 [US1] Interfaz pendiente de `ui-spec.md`: «reintento 2 de 3 a las 10:42», configurar los reintentos en el diálogo, mostrar la suspensión al reabrir y «Comprobar ahora» (T5, RF-CRED-03 y 05).

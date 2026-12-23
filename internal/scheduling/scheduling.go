@@ -135,6 +135,9 @@ type Opciones struct {
 	Elegible  func(Solicitud) error
 	Politica  func(conexionID string) PoliticaReintentos
 	Registrar func(LecturaCatalogo)
+	// Entregar recibe los resultados sin nadie esperando: los de los
+	// reintentos (RF-ACL-063). Se llama fuera del planificador.
+	Entregar func(Solicitud, Resultado)
 }
 
 const maxEntregas = 32
@@ -148,6 +151,7 @@ type lectura struct {
 	solicitudes []Solicitud
 	esperas     []*Espera
 	compartidas []bool
+	generacion  int
 }
 
 type pendiente struct {
@@ -159,6 +163,9 @@ type estadoConexion struct {
 	activa *lectura
 	cola   []pendiente
 	ciclo  CicloFallo
+	// generacion cambia con las credenciales o el destino: el resultado de
+	// una lectura anterior al cambio no altera el ciclo.
+	generacion int
 }
 
 // Planificador de lecturas de catálogo.
@@ -187,6 +194,9 @@ func Nuevo(op Opciones) *Planificador {
 	if op.Registrar == nil {
 		op.Registrar = func(LecturaCatalogo) {}
 	}
+	if op.Entregar == nil {
+		op.Entregar = func(Solicitud, Resultado) {}
+	}
 	ctx, cancelar := context.WithCancel(context.Background())
 	return &Planificador{op: op, ctx: ctx, cancelar: cancelar,
 		conexion: map[string]*estadoConexion{}, entregas: map[string][]Resultado{}}
@@ -204,15 +214,19 @@ func (p *Planificador) estado(id string) *estadoConexion {
 func nuevaEspera() *Espera { return &Espera{c: make(chan Resultado, 1)} }
 
 func (p *Planificador) entregar(e *Espera, r Resultado) {
+	p.anotar(r)
+	if e != nil {
+		e.c <- r
+	}
+}
+
+func (p *Planificador) anotar(r Resultado) {
 	h := p.entregas[r.ProyectoID]
 	h = append(h, r)
 	if len(h) > maxEntregas {
 		h = h[len(h)-maxEntregas:]
 	}
 	p.entregas[r.ProyectoID] = h
-	if e != nil {
-		e.c <- r
-	}
 }
 
 // Solicitar pide una lectura. Nunca bloquea: el resultado llega por la
@@ -287,6 +301,7 @@ func (p *Planificador) sumarPendientes(l *lectura, pendientes []Solicitud) {
 
 func (p *Planificador) iniciar(est *estadoConexion, l *lectura) {
 	l.inicio = p.op.Reloj.Ahora()
+	l.generacion = est.generacion
 	est.activa = l
 	p.wg.Go(func() {
 		cat, fallo := p.op.Ejecutar(p.ctx, l.conexion, l.clave)
@@ -312,19 +327,25 @@ func (p *Planificador) terminar(est *estadoConexion, l *lectura, cat connectors.
 		return
 	}
 	recuperacion := false
+	vigente := l.generacion == est.generacion
 	if fallo == nil {
 		reg.Resultado = ResultadoExito
 		for _, parte := range cat.PartesNoLeidas {
 			reg.PartesNoLeidas = append(reg.PartesNoLeidas, parte.Parte)
 		}
-		recuperacion = est.ciclo.Activo()
-		est.ciclo = CicloFallo{ConexionID: l.conexion}
+		if vigente {
+			recuperacion = est.ciclo.Activo()
+			est.ciclo = CicloFallo{ConexionID: l.conexion}
+		}
 	} else {
 		reg.Resultado = ResultadoFallo
 		reg.ClaseFallo = fallo.Clase
-		p.actualizarCiclo(est, l, fallo.Clase, ahora)
+		if vigente {
+			p.actualizarCiclo(est, l, fallo.Clase, ahora)
+		}
 	}
 	reg.Recuperacion = recuperacion
+	var avisos []func()
 	for i, s := range l.solicitudes {
 		r := Resultado{ProyectoID: s.ProyectoID, Compartida: l.compartidas[i], Recuperacion: recuperacion}
 		// Se vuelve a comprobar la elegibilidad antes de entregar (RF-ACL-063).
@@ -333,7 +354,13 @@ func (p *Planificador) terminar(est *estadoConexion, l *lectura, cat connectors.
 		} else {
 			r.Estado, r.Catalogo, r.Fallo = Entregado, cat, fallo
 		}
-		p.entregar(l.esperas[i], r)
+		p.anotar(r)
+		switch e := l.esperas[i]; {
+		case e != nil:
+			avisos = append(avisos, func() { e.c <- r })
+		case r.Estado == Entregado:
+			avisos = append(avisos, func() { p.op.Entregar(s, r) })
+		}
 	}
 	cola := est.cola
 	est.cola = nil
@@ -341,7 +368,11 @@ func (p *Planificador) terminar(est *estadoConexion, l *lectura, cat connectors.
 		p.solicitar(x.s, x.e)
 	}
 	p.mu.Unlock()
+	// Se registra antes de entregar: quien espera ya ve la actividad.
 	p.op.Registrar(reg)
+	for _, avisar := range avisos {
+		avisar()
+	}
 }
 
 func (p *Planificador) actualizarCiclo(est *estadoConexion, l *lectura, clase connectors.Clase, ahora time.Time) {
@@ -436,8 +467,52 @@ func (p *Planificador) CredencialesCambiadas(conexionID string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	est := p.estado(conexionID)
+	est.generacion++
 	if est.ciclo.Suspendido {
 		est.ciclo = CicloFallo{ConexionID: conexionID}
+	}
+}
+
+// DestinoCambiado descarta los reintentos del destino anterior (RF-CONEX-04).
+// La suspensión por credenciales se conserva.
+func (p *Planificador) DestinoCambiado(conexionID string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	est := p.estado(conexionID)
+	est.generacion++
+	if !est.ciclo.Suspendido {
+		est.ciclo = CicloFallo{ConexionID: conexionID}
+	}
+}
+
+// Olvidar descarta el estado de una conexión borrada.
+func (p *Planificador) Olvidar(conexionID string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	est := p.estado(conexionID)
+	est.generacion++
+	est.ciclo = CicloFallo{ConexionID: conexionID}
+}
+
+// Suspender restablece una suspensión guardada de una sesión anterior.
+func (p *Planificador) Suspender(conexionID string, clase connectors.Clase) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.estado(conexionID).ciclo = CicloFallo{ConexionID: conexionID, Clase: clase, Suspendido: true}
+}
+
+// Informar anota el resultado de una comprobación manual hecha fuera de una
+// lectura de catálogo («Probar»): un rechazo suspende y un éxito cancela los
+// reintentos (RF-CRED-02, RF-CRED-05).
+func (p *Planificador) Informar(conexionID string, fallo *connectors.Fallo) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	est := p.estado(conexionID)
+	switch {
+	case fallo == nil:
+		est.ciclo = CicloFallo{ConexionID: conexionID}
+	case connectors.PoliticaDe(fallo.Clase).Suspender:
+		est.ciclo = CicloFallo{ConexionID: conexionID, Clase: fallo.Clase, Suspendido: true}
 	}
 }
 

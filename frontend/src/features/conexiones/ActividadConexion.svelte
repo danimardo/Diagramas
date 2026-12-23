@@ -62,7 +62,7 @@
         {#each lecturas as l (l.id)}
           <tr>
             <td>{fecha(l.inicio)}</td>
-            <td>{l.origen}</td>
+            <td>{t(`cx.act.origen.${l.origen}` as ClaveTexto)}</td>
             <td>{resultado(l)}</td>
             <td>{l.partesNoLeidas.length}</td>
           </tr>

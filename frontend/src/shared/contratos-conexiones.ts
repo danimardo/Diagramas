@@ -40,6 +40,7 @@ export const conexionDTO = z.object({
   conectarS: z.number().optional(),
   catalogoS: z.number().optional(),
   confirmarSalida: z.string().optional(),
+  reintentos: z.object({ activos: z.boolean(), esperasMin: lista(z.number()) }).nullish(),
 });
 
 export const guardadoDTO = z.object({ conexion: conexionDTO, autorizacionInvalidada: lista(z.string()) });

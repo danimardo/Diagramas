@@ -104,6 +104,15 @@ export function Probar(id: string): $CancellablePromise<$models.InfoServidorDTO>
 }
 
 /**
+ * ProbarReutilizando es la comprobación manual en la que la persona confirma
+ * expresamente volver a usar las credenciales rechazadas (RF-CRED-02). Si el
+ * servidor las rechaza otra vez, quedan de nuevo suspendidas.
+ */
+export function ProbarReutilizando(id: string): $CancellablePromise<$models.InfoServidorDTO> {
+    return $Call.ByID(3621198649, id);
+}
+
+/**
  * Suspender pausa las comprobaciones automáticas del par hasta el instante
  * RFC 3339.
  */

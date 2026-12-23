@@ -27,7 +27,8 @@ type Conector interface {
 | `Borrar(id)` | Retira también el secreto de sesión y el del llavero | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE`, `CON-SOLO-LECTURA` |
 | `Categorias()` | `CategoriaDTO[]` | — |
 | `GuardarCategoria(c)` | Sin `id` crea la categoría con su clase; con `id` la personaliza | `CON-CLASE-INMUTABLE`, `CON-NO-ENCONTRADA`, `CON-NO-VALIDA` |
-| `Probar(id)` | `InfoServidorDTO` | `CON-NO-ENCONTRADA`, `CON-PEDIR-CREDENCIALES`, `CON-DESTINO-CAMBIADO` y las clases de RF-123 como `CON-<CLASE>` |
+| `Probar(id)` | `InfoServidorDTO` | `CON-NO-ENCONTRADA`, `CON-PEDIR-CREDENCIALES`, `CON-DESTINO-CAMBIADO` `CON-CREDENCIALES-SUSPENDIDAS` y las clases de RF-123 como `CON-<CLASE>` |
+| `ProbarReutilizando(id)` | `InfoServidorDTO`. Comprobación manual en la que la persona confirma reutilizar las credenciales rechazadas (RF-CRED-02); otro rechazo las vuelve a suspender | Los de `Probar` |
 | `Credenciales(id, secreto, guardar)` | Da el secreto para la sesión y, con `guardar`, lo guarda en el llavero. Dar la credencial confirma el destino actual (CA-CONEX-08a) | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE` (queda solo en la sesión) |
 | `Olvidar(id)` | Borra el secreto de sesión | — |
 | `Autorizar(proyectoId, id, horarios, zona)` | `AutorizacionDTO` | `CON-NO-VALIDA` (`zona`, `horarios`, `proyectoId`), `CON-NO-ENCONTRADA` |
@@ -37,7 +38,7 @@ type Conector interface {
 
 ### DTO
 
-- **`ConexionDTO`**: `id`, `nombre`, `ambito`, `proyectoId`, `motor`, `parametros` (sin secretos), `categoriaId`, `carpeta`, `etiquetas`, `favorita`, `credencialRef`, `conectarS`, `catalogoS` y `confirmarSalida`.
+- **`ConexionDTO`**: `id`, `nombre`, `ambito`, `proyectoId`, `motor`, `parametros` (sin secretos), `categoriaId`, `carpeta`, `etiquetas`, `favorita`, `credencialRef`, `conectarS`, `catalogoS`, `confirmarSalida` y `reintentos` (`activos`, `esperasMin`: hasta 16 esperas de 1 a 1440 minutos; ausente al guardar conserva las actuales; sin configurar se devuelven 1, 5 y 15).
   - `credencialRef` es de solo lectura: la fija `Credenciales` y `Guardar` ignora el valor recibido.
   - `confirmarSalida` lleva el identificador de la conexión para confirmar que sale de una categoría de producción (RF-124).
   - Los campos desconocidos se rechazan (VAL-002).
@@ -58,6 +59,7 @@ type Conector interface {
 | `CON-PEDIR-CREDENCIALES` | Acción de la persona sin credenciales disponibles: la interfaz las pide |
 | `CON-SIN-CREDENCIALES` | Comprobación automática sin credenciales: se omite y se avisa sin diálogo (RF-CRED-06) |
 | `CON-DESTINO-CAMBIADO` | La credencial se consintió para otro destino (A-16): hay que volver a darla |
+| `CON-CREDENCIALES-SUSPENDIDAS` | El servidor las rechazó: no se reenvían hasta dar credenciales o confirmar su reutilización |
 | `CON-SIN-AUTORIZACION` | Comprobación automática en producción sin autorización vigente; lleva `motivo` |
 | `CON-SOLO-LECTURA` | La biblioteca local se abrió en solo lectura |
 | `CON-INTERNO` | Fallo interno sin detalle de usuario |
@@ -70,8 +72,11 @@ Eventos: `conexion:estado` (`conexionId`, `resultado`, `claseFallo?`: ciclo de f
 
 ## Composición del planificador
 
-No son bindings. Funciones del paquete `services` para que la composición arme `scheduling.Opciones`:
+No son bindings. `services` crea un único planificador por proceso en el primer uso y todas las lecturas de catálogo (014 y 015) pasan por él:
 
-- `ElegibleConexiones(d)`: autorización vigente en producción y credenciales disponibles para las automáticas; sin credenciales emite `conexion:aviso`. Las manuales no dependen de la autorización.
-- `EjecutorConexiones(d)`: lee el catálogo con las credenciales de la sesión o del llavero.
+- `ElegibleConexiones(d)`: autorización vigente en producción y credenciales disponibles para las automáticas; sin credenciales emite `conexion:aviso` (como mucho uno cada 15 minutos). La composición añade destino sin cambios y, para las automáticas, proyecto abierto, sin pausa y en horario.
+- `EjecutorConexiones(d)`: lee el catálogo con las credenciales de la sesión o del llavero, con los plazos de la conexión.
 - `RegistrarConexiones(d)`: guarda cada lectura en el registro de actividad y emite `conexion:estado`.
+- `CicloReintentos(ctx, d)` y `CerrarLecturas(d)`: la aplicación procesa los reintentos vencidos cada 5 s y los detiene al cerrar.
+
+El `Programador` de 014 decide cuándo toca un turno ordinario; el planificador de 013 lee y es el único que reintenta. Un reintento con éxito se entrega a 014 para compararlo, sin otra lectura y sin desplazar el turno ordinario.

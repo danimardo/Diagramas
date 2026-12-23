@@ -285,6 +285,7 @@ export type {
     ReglaAvisoDTO,
     ReglaCalidadDTO,
     ReglaDTO,
+    ReintentosDTO,
     RelacionDTO,
     RelacionLogicaDTO,
     RelocalizarDTO,
