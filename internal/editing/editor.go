@@ -38,6 +38,9 @@ const (
 	MotivoPendiente        = "EDI-OPERACION-PENDIENTE"
 	// MotivoParcialSinColumnas: borrar dejaría un TablePartial sin columnas.
 	MotivoParcialSinColumnas = "parcial-sin-columnas"
+	// MotivoConRecords: borrar dejaría filas de «records» sin tabla o sin
+	// columna (RF-055l de 006).
+	MotivoConRecords = "con-records"
 )
 
 // Estado de una operación en la matriz (data-model.md, Capacidad.estado).
