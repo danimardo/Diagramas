@@ -22,7 +22,11 @@ export function textoDeEstado(t: T, e: EstadoLectura, parametros?: Record<string
       return { texto: t("cx.estado.sinCredenciales"), accion: "credenciales", gravedad: "aviso" };
     case "fallo": {
       const clase = (CLASES_FALLO as readonly string[]).includes(e.clase) ? e.clase : "desconocido";
-      const texto = t(`cx.fallo.${clase}` as ClaveTexto, { controlador: parametros?.controlador ?? "", objeto: parametros?.objeto ?? "" });
+      let texto = t(`cx.fallo.${clase}` as ClaveTexto, { controlador: parametros?.controlador ?? "", objeto: parametros?.objeto ?? "" });
+      if (e.reintento) {
+        const hora = new Date(e.reintento.proximo).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        texto = t("cx.reintento", { fallo: texto.replace(/\.$/, ""), intento: e.reintento.intento, intentos: e.reintento.intentos, hora });
+      }
       const accion = clase === "credenciales-rechazadas" || clase === "cuenta-bloqueada" ? "credenciales" : undefined;
       return { texto, ...(accion ? { accion } : {}), gravedad: "error" };
     }

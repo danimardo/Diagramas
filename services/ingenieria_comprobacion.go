@@ -109,6 +109,8 @@ func (di *DependenciasIngenieria) Comprobar(ctx context.Context, proyecto, conex
 	r, err := di.comprobar(ConOrigenLectura(ctx, origen), proyecto, conexion)
 	di.cerrarComprobacion(ctx, proyecto, conexion, origen, r, err)
 	switch {
+	case origen == scheduling.OrigenManual:
+		// La manual no consume el turno programado (RF-CRED-05).
 	case esCodigo(err, connections.CodigoSinAutorizacion):
 		// No era elegible (pausa, horario o autorización): sigue pendiente.
 		di.programador().Omitida(conexion, proyecto)

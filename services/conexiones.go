@@ -200,11 +200,27 @@ type LecturaCatalogoDTO struct {
 	PartesNoLeidas []string `json:"partesNoLeidas"`
 }
 
-// ConexionEstadoEventoDTO es la carga de conexion:estado.
+// ConexionEstadoEventoDTO es la carga de conexion:estado y cada entrada de
+// Estados. Intento, Intentos y Proximo (RFC 3339) describen el reintento
+// pendiente (RF-CRED-03); EnCurso, una lectura activa (RF-CRED-05).
 type ConexionEstadoEventoDTO struct {
 	ConexionID string `json:"conexionId"`
 	Resultado  string `json:"resultado"`
 	ClaseFallo string `json:"claseFallo,omitempty"`
+	Suspendida bool   `json:"suspendida,omitempty"`
+	Intento    int    `json:"intento,omitempty"`
+	Intentos   int    `json:"intentos,omitempty"`
+	Proximo    string `json:"proximo,omitempty"`
+	EnCurso    bool   `json:"enCurso,omitempty"`
+}
+
+// ComprobacionAhoraDTO resume «Comprobar ahora». Comparada es falso cuando el
+// proyecto no tiene importaciones de la conexión: solo se leyó el catálogo.
+type ComprobacionAhoraDTO struct {
+	Comparada bool `json:"comparada"`
+	Nuevos    int  `json:"nuevos"`
+	Resueltos int  `json:"resueltos"`
+	Parcial   bool `json:"parcial"`
 }
 
 // ConexionAvisoEventoDTO es la carga de conexion:aviso.
@@ -610,6 +626,59 @@ func (s *ConexionesService) Actividad(f FiltroActividadDTO) ([]LecturaCatalogoDT
 	return r, nil
 }
 
+// Estados devuelve las conexiones con un fallo sin recuperar, incluida una
+// suspensión de una sesión anterior, o con una lectura en curso. No lee nada.
+func (s *ConexionesService) Estados(proyectoID string) []ConexionEstadoEventoDTO {
+	r := []ConexionEstadoEventoDTO{}
+	dc, err := conexionesDe(s.d)
+	if err != nil {
+		return r
+	}
+	p := dc.planificador(s.d)
+	for _, c := range dc.Biblioteca.Disponibles(proyectoID) {
+		e := ConexionEstadoEventoDTO{ConexionID: c.ID}
+		dc.completarEstado(p, &e)
+		if e.ClaseFallo != "" {
+			e.Resultado = scheduling.ResultadoFallo
+		}
+		if e.ClaseFallo != "" || e.EnCurso {
+			r = append(r, e)
+		}
+	}
+	return r
+}
+
+// ComprobarAhora es la comprobación manual de la persona (RF-CRED-05): se
+// atiende enseguida o comparte la lectura en curso, y no consume el turno
+// programado. Compara con las importaciones del proyecto, si las hay.
+func (s *ConexionesService) ComprobarAhora(proyectoID, id string) (ComprobacionAhoraDTO, error) {
+	var r ComprobacionAhoraDTO
+	dc, err := conexionesDe(s.d)
+	if err != nil {
+		return r, err
+	}
+	if proyectoID == "" {
+		return r, validation.Nuevo(connections.CodigoNoValida, map[string]string{"campo": "proyectoId"})
+	}
+	if _, ok := dc.Biblioteca.Conexion(id); !ok {
+		return r, validation.Nuevo(connections.CodigoNoEncontrada, nil)
+	}
+	di, err := ingenieriaDe(s.d)
+	if err != nil {
+		return r, err
+	}
+	ctx := context.Background()
+	if len(di.propios(proyectoID, id)) == 0 {
+		_, err = di.Leer(ctx, proyectoID, id)
+		return r, err
+	}
+	c, err := di.Comprobar(ctx, proyectoID, id, scheduling.OrigenManual)
+	if err != nil {
+		return r, err
+	}
+	return ComprobacionAhoraDTO{Comparada: true, Nuevos: c.Nuevos, Resueltos: c.Resueltos, Parcial: len(c.NoLeidas) > 0}, nil
+}
+
 // ---- Integración con el planificador ----
 
 // ElegibleConexiones comprueba, para scheduling.Opciones.Elegible, que una
@@ -692,9 +761,7 @@ func RegistrarConexiones(d *Dependencias) func(scheduling.LecturaCatalogo) {
 		r := l
 		r.Proyectos = slices.DeleteFunc(slices.Clone(l.Proyectos), func(p string) bool { return p == "" })
 		_ = dc.Biblioteca.RegistrarLectura(r) // el fallo del registro no detiene la lectura
-		if d.Emisor != nil {
-			d.Emisor.Emitir(EventoConexionEstado, ConexionEstadoEventoDTO{ConexionID: l.ConexionID, Resultado: l.Resultado,
-				ClaseFallo: string(l.ClaseFallo)})
-		}
+		dc.emitirEstado(d.Emisor, ConexionEstadoEventoDTO{ConexionID: l.ConexionID, Resultado: l.Resultado,
+			ClaseFallo: string(l.ClaseFallo)})
 	}
 }

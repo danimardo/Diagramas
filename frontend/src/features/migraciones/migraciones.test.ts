@@ -8,7 +8,7 @@ import PantallaMigracion from "./PantallaMigracion.svelte";
 
 afterEach(() => document.body.replaceChildren());
 
-function montar() {
+function montar(extra: Record<string, unknown> = {}) {
   const dobles = crearDobles();
   render(Proveedor, {
     props: {
@@ -23,12 +23,28 @@ function montar() {
           { id: "v1", nombre: "Pedidos" },
           { id: "v2", nombre: "Pagos" },
         ],
+        ...extra,
       },
     },
   });
   return dobles;
 }
 const elegir = (etiqueta: string | RegExp, valor: string) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
+
+describe("comparar con una conexión (013, CA-CONEX-05)", () => {
+  it("pide paso antes de conectar y no lee si la persona cancela", async () => {
+    const pedidas: string[] = [];
+    let permitir = false;
+    montar({ antesDeConectar: async (id: string) => (pedidas.push(id), permitir) });
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    await waitFor(() => expect(pedidas).toEqual(["c1"]));
+    expect(screen.queryByRole("button", { name: "Preparar migración" })).toBeNull();
+    permitir = true;
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Preparar migración" })).toBeDefined());
+  });
+});
 
 describe("comparación a tres bandas", () => {
   it("sin marcar la importación compara dos lados y permite preparar la migración", async () => {

@@ -127,14 +127,16 @@ type Ejecutor func(ctx context.Context, conexionID, clave string) (connectors.Ca
 
 // Opciones del planificador. Elegible comprueba horario, pausa,
 // autorización y vigencia del destino; se llama antes de cada intento y
-// antes de entregar. Ni Elegible ni Politica ni Registrar pueden llamar al
-// planificador.
+// antes de entregar. Ni Elegible ni Politica pueden llamar al planificador;
+// Iniciada, Registrar y Entregar se llaman fuera de su cerrojo.
 type Opciones struct {
 	Reloj     clock.Reloj
 	Ejecutar  Ejecutor
 	Elegible  func(Solicitud) error
 	Politica  func(conexionID string) PoliticaReintentos
 	Registrar func(LecturaCatalogo)
+	// Iniciada avisa de que empieza la lectura de una conexión (RF-CRED-05).
+	Iniciada func(conexionID string)
 	// Entregar recibe los resultados sin nadie esperando: los de los
 	// reintentos (RF-ACL-063). Se llama fuera del planificador.
 	Entregar func(Solicitud, Resultado)
@@ -193,6 +195,9 @@ func Nuevo(op Opciones) *Planificador {
 	}
 	if op.Registrar == nil {
 		op.Registrar = func(LecturaCatalogo) {}
+	}
+	if op.Iniciada == nil {
+		op.Iniciada = func(string) {}
 	}
 	if op.Entregar == nil {
 		op.Entregar = func(Solicitud, Resultado) {}
@@ -304,6 +309,7 @@ func (p *Planificador) iniciar(est *estadoConexion, l *lectura) {
 	l.generacion = est.generacion
 	est.activa = l
 	p.wg.Go(func() {
+		p.op.Iniciada(l.conexion)
 		cat, fallo := p.op.Ejecutar(p.ctx, l.conexion, l.clave)
 		p.terminar(est, l, cat, fallo)
 	})
@@ -453,6 +459,13 @@ func (p *Planificador) Ciclo(conexionID string) CicloFallo {
 	c := p.estado(conexionID).ciclo
 	c.solicitudes = nil
 	return c
+}
+
+// EnCurso indica si hay una lectura activa en la conexión.
+func (p *Planificador) EnCurso(conexionID string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.estado(conexionID).activa != nil
 }
 
 // Entregas devuelve los últimos resultados entregados a un proyecto.

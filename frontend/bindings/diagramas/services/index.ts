@@ -122,6 +122,7 @@ export type {
     CompararDTO,
     ComplementoCambioDTO,
     ComplementoDTO,
+    ComprobacionAhoraDTO,
     ComprobacionEstadoDTO,
     ConcederDTO,
     CondicionDTO,

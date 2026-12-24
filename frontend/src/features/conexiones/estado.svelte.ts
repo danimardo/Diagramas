@@ -1,14 +1,21 @@
 // Estado de las conexiones (013 T020): biblioteca, categorías, entorno activo,
 // estado de la última lectura por clase de fallo (RF-123) y avisos de
 // credenciales que faltan (RF-CRED-06). No guarda credenciales.
-import type { Autorizacion, Categoria, Conexion, Lectura } from "../../shared/contratos-conexiones";
+import type { Autorizacion, Categoria, Conexion, EstadoEvento, Lectura } from "../../shared/contratos-conexiones";
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosConexiones } from "../../shared/puertos-conexiones";
+
+/** Reintento pendiente de un fallo transitorio (RF-CRED-03). */
+export interface Reintento {
+  intento: number;
+  intentos: number;
+  proximo: string;
+}
 
 export type EstadoLectura =
   | { tipo: "sin-comprobar" }
   | { tipo: "correcta" }
-  | { tipo: "fallo"; clase: string }
+  | { tipo: "fallo"; clase: string; reintento?: Reintento }
   | { tipo: "sin-credenciales" };
 
 /** Clases de RF-123 con texto propio; el resto cae en «desconocido». */
@@ -47,6 +54,8 @@ export class EstadoConexiones {
   lecturas = $state<Record<string, EstadoLectura>>({});
   /** Autorización de producción por conexión, solo con un proyecto abierto (UI-DEC-017). */
   autorizaciones = $state<Record<string, Autorizacion>>({});
+  /** Conexiones con una lectura de catálogo en curso (RF-CRED-05). */
+  enCurso = $state<Record<string, boolean>>({});
   error = $state<string | null>(null);
   cargado = $state(false);
   #proyectoId = "";
@@ -88,6 +97,7 @@ export class EstadoConexiones {
       if (this.activaId && !cs.some((c) => c.id === this.activaId)) this.activaId = null;
       this.error = null;
       await this.cargarAutorizaciones();
+      await this.refrescar();
     } catch (e) {
       this.error = codigoDe(e);
     } finally {
@@ -114,15 +124,38 @@ export class EstadoConexiones {
     this.autorizaciones = r;
   }
 
+  /** Aplica lo que Go sabe de cada conexión, también tras reabrir (suspensión). */
+  async refrescar(): Promise<void> {
+    const es = await this.puertos.estados(this.#proyectoId);
+    for (const c of this.conexiones) {
+      const id = c.id ?? "";
+      const e = es.find((x) => x.conexionId === id);
+      if (e) this.anotarEstado(e);
+      else {
+        delete this.enCurso[id];
+        const l = this.lecturas[id];
+        if (l?.tipo === "fallo" && l.reintento) this.lecturas[id] = { tipo: "fallo", clase: l.clase };
+      }
+    }
+  }
+
+  anotarEstado(e: EstadoEvento): void {
+    if (e.enCurso) this.enCurso[e.conexionId] = true;
+    else delete this.enCurso[e.conexionId];
+    if (e.resultado === "exito") this.lecturas[e.conexionId] = { tipo: "correcta" };
+    else if (e.resultado === "fallo") {
+      const reintento = e.proximo && e.intento && e.intentos ? { reintento: { intento: e.intento, intentos: e.intentos, proximo: e.proximo } } : {};
+      this.lecturas[e.conexionId] = { tipo: "fallo", clase: e.claseFallo ?? "desconocido", ...reintento };
+    }
+  }
+
   activar(id: string | null): void {
     this.activaId = id;
   }
 
   conectar(): () => void {
     this.#liberar.push(
-      this.puertos.alEstado((e) => {
-        this.lecturas[e.conexionId] = e.resultado === "exito" ? { tipo: "correcta" } : e.resultado === "fallo" ? { tipo: "fallo", clase: e.claseFallo ?? "desconocido" } : (this.lecturas[e.conexionId] ?? { tipo: "sin-comprobar" });
-      }),
+      this.puertos.alEstado((e) => this.anotarEstado(e)),
       // Sin diálogo y sin mover el foco: solo se anota el estado (RF-CRED-06).
       this.puertos.alAviso((e) => {
         if (e.codigo === "CON-SIN-CREDENCIALES") this.lecturas[e.conexionId] = { tipo: "sin-credenciales" };

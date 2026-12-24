@@ -143,7 +143,8 @@ func TestReintentosComposicion(t *testing.T) {
 		}
 	}
 	p.em.mu.Unlock()
-	if estados != 3 {
+	// Cada lectura avisa al empezar (en curso) y al terminar.
+	if estados != 6 {
 		t.Fatalf("conexion:estado: %d", estados)
 	}
 	red.caida = true

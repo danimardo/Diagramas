@@ -582,6 +582,17 @@ export interface ComplementoDTO {
 }
 
 /**
+ * ComprobacionAhoraDTO resume «Comprobar ahora». Comparada es falso cuando el
+ * proyecto no tiene importaciones de la conexión: solo se leyó el catálogo.
+ */
+export interface ComprobacionAhoraDTO {
+    "comparada": boolean;
+    "nuevos": number;
+    "resueltos": number;
+    "parcial": boolean;
+}
+
+/**
  * ComprobacionEstadoDTO es el evento comprobacion:estado.
  */
 export interface ComprobacionEstadoDTO {
@@ -648,12 +659,19 @@ export interface ConexionDTO {
 }
 
 /**
- * ConexionEstadoEventoDTO es la carga de conexion:estado.
+ * ConexionEstadoEventoDTO es la carga de conexion:estado y cada entrada de
+ * Estados. Intento, Intentos y Proximo (RFC 3339) describen el reintento
+ * pendiente (RF-CRED-03); EnCurso, una lectura activa (RF-CRED-05).
  */
 export interface ConexionEstadoEventoDTO {
     "conexionId": string;
     "resultado": string;
     "claseFallo"?: string;
+    "suspendida"?: boolean;
+    "intento"?: number;
+    "intentos"?: number;
+    "proximo"?: string;
+    "enCurso"?: boolean;
 }
 
 /**

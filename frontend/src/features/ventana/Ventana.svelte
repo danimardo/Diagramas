@@ -83,6 +83,8 @@
   import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
   import PanelConexiones from "../conexiones/PanelConexiones.svelte";
   import IndicadorEntorno from "../conexiones/IndicadorEntorno.svelte";
+  import AvisoProduccion from "../conexiones/AvisoProduccion.svelte";
+  import { GuardaProduccion } from "../conexiones/guarda.svelte";
   import { EstadoConexiones } from "../conexiones/estado.svelte";
   import CentroAvisos from "../avisos/CentroAvisos.svelte";
   import Comparacion from "../ingenieria-inversa/Comparacion.svelte";
@@ -666,6 +668,13 @@
     }),
   );
   const modelosMigracion = $derived((espacio.proyecto(proyectoMigracion)?.documentos ?? []).filter((d) => d.tipo === "dbml").map((d) => ({ id: d.id, nombre: d.ruta })));
+  /** Aviso antes de que la pantalla de migración lea una conexión (CA-CONEX-05). */
+  const guardaProduccion = new GuardaProduccion();
+  async function antesDeConectar(conexionId: string): Promise<boolean> {
+    const c = conexiones?.conexion(conexionId);
+    return c ? guardaProduccion.pedir(c, conexiones?.categoria(c.categoriaId)) : true;
+  }
+
   async function abrirMigracion() {
     if (conexiones && proyectoConexiones) await conexiones.cargar(proyectoConexiones);
     proyectoMigracion = proyectoConexiones;
@@ -979,6 +988,7 @@
             dialogos={puertosEspacio.dialogos}
             {revisionModelos}
             listarVistas={puertosModeloBase ? (id) => puertosModeloBase.vistasGuardadas(id) : undefined}
+            {antesDeConectar}
           />
         {/key}
       </div>
@@ -1195,6 +1205,8 @@
   />
 {/if}
 {#if puertosIngenieria}
+  <AvisoProduccion guarda={guardaProduccion} />
+
   <Dialog bind:open={pedirComparacion} title={t("cmp.titulo")} closeLabel={t("comun.cancelar")} size="lg">
     {#if docActivo && docActivo.tipo === "dbml"}
       <Comparacion puertos={puertosIngenieria} documentoId={docActivo.id} revision={docActivo.revision} />

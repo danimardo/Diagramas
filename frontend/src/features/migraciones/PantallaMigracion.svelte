@@ -28,8 +28,10 @@
     dialogos?: Dialogos | undefined;
     /** Vistas guardadas de un modelo; ausente, no se ofrece compararlas. */
     listarVistas?: ((documentoId: string) => Promise<{ id: string; nombre: string }[]>) | undefined;
+    /** Aviso previo a leer una conexión de producción (013, CA-CONEX-05). */
+    antesDeConectar?: ((conexionId: string) => Promise<boolean>) | undefined;
   }
-  let { puertos, proyectoId, documentos, documentoInicial, conexiones, restringido = false, dialogos, revisionModelos = 0, listarVistas }: Props = $props();
+  let { puertos, proyectoId, documentos, documentoInicial, conexiones, restringido = false, dialogos, revisionModelos = 0, listarVistas, antesDeConectar }: Props = $props();
   const t = usarTraductor().t;
 
   const SECCIONES = ["comparacion", "correspondencias", "migracion"] as const;
@@ -75,10 +77,11 @@
     nueva();
   }
 
-  function comparar() {
+  async function comparar() {
     const corte = actual.indexOf(":");
     const id = actual.slice(corte + 1);
     const esConexion = actual.startsWith("conexion:");
+    if (esConexion && antesDeConectar && !(await antesDeConectar(id))) return;
     lados = {
       origen: { tipo: "documento", documentoId: modelo },
       destino: esConexion ? { tipo: "conexion", conexionId: id } : { tipo: "documento", documentoId: id },
@@ -90,7 +93,7 @@
 </script>
 
 <div class="pantalla" data-pantalla="migracion">
-  <form class="fila" onsubmit={(e) => { e.preventDefault(); if (!motivo) comparar(); }}>
+  <form class="fila" onsubmit={(e) => { e.preventDefault(); if (!motivo) void comparar(); }}>
     <label>{t("cmpr.modelo")}
       <Select bind:value={modelo}>{#each documentos as d (d.id)}<option value={d.id}>{d.nombre}</option>{/each}</Select>
     </label>

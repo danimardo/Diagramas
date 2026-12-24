@@ -180,3 +180,55 @@ test("UI-TEST-070: sin el controlador ODBC la conexión lo nombra y otra conexi�
   await expect(sqlite.getByRole("status").filter({ hasText: "Última lectura correcta" })).toBeVisible();
   await expect(odbc.getByRole("status").filter({ hasText: "Falta el controlador" })).toBeVisible();
 });
+
+test("CA-CONEX-05: producción avisa antes de conectar y el aviso se puede desactivar", async ({ page }) => {
+  await abrirConexiones(page);
+  await crear(page, { nombre: "ca05-pro", ruta: baseSqlite("ca05"), categoria: "PRO · Producción" });
+  const f = fila(page, "ca05-pro");
+  await f.getByRole("button", { name: "Probar ca05-pro", exact: true }).click();
+  const aviso = dialogo(page, "Vas a conectar a producción");
+  await expect(aviso).toContainText("ca05-pro");
+  await expect(aviso).toContainText("Producción");
+  await aviso.getByRole("button", { name: "Cancelar" }).last().click();
+  await expect(aviso).toBeHidden();
+  await expect(f.getByRole("status").filter({ hasText: "Sin comprobar" })).toBeVisible();
+
+  const casilla = "Avisar antes de conectar a las conexiones de «Producción»";
+  const alternar = async (marcada: boolean) => {
+    await f.getByRole("button", { name: "Editar ca05-pro" }).click();
+    const dlg = dialogo(page, /Conexión «ca05-pro»/);
+    await dlg.getByRole("tab", { name: "Entorno" }).click();
+    await dlg.locator("label").filter({ hasText: casilla }).click();
+    await expect(dlg.getByRole("checkbox", { name: casilla })).toBeChecked({ checked: marcada });
+    await dlg.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(dlg).toBeHidden();
+  };
+  await alternar(false);
+  await f.getByRole("button", { name: "Probar ca05-pro", exact: true }).click();
+  await expect(f.getByRole("status").filter({ hasText: "Última lectura correcta" })).toBeVisible();
+  // La categoría es de la biblioteca del equipo: se deja como estaba.
+  await alternar(true);
+});
+
+test("T032: «Comprobar ahora» real deja el reintento pendiente visible y los reintentos se configuran", async ({ page }) => {
+  await abrirProyecto(page, "t032");
+  await abrirConexiones(page);
+  const ruta = join(datos(), "bases", `ausente-${randomUUID().slice(0, 8)}.db`);
+  await crear(page, { nombre: "t032-ausente", ruta });
+  const f = fila(page, "t032-ausente");
+  await f.getByRole("button", { name: "Editar t032-ausente" }).click();
+  let dlg = dialogo(page, /Conexión «t032-ausente»/);
+  await dlg.getByRole("tab", { name: "Comprobaciones" }).click();
+  await expect(dlg.getByLabel("Esperas en minutos")).toHaveValue("1, 5, 15");
+  await dlg.getByLabel("Esperas en minutos").fill("30, 60");
+  await dlg.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(dlg).toBeHidden();
+
+  await f.getByRole("button", { name: "Comprobar ahora t032-ausente" }).click();
+  // Una comprobación manual fallida no inicia reintentos automáticos (RF-CRED-05).
+  await expect(f.getByRole("status").filter({ hasText: "Sin conexión" })).toBeVisible();
+  await f.getByRole("button", { name: "Editar t032-ausente" }).click();
+  dlg = dialogo(page, /Conexión «t032-ausente»/);
+  await dlg.getByRole("tab", { name: "Comprobaciones" }).click();
+  await expect(dlg.getByLabel("Esperas en minutos")).toHaveValue("30, 60");
+});

@@ -55,6 +55,15 @@ export function Categorias(): $CancellablePromise<$models.CategoriaDTO[] | null>
 }
 
 /**
+ * ComprobarAhora es la comprobación manual de la persona (RF-CRED-05): se
+ * atiende enseguida o comparte la lectura en curso, y no consume el turno
+ * programado. Compara con las importaciones del proyecto, si las hay.
+ */
+export function ComprobarAhora(proyectoID: string, id: string): $CancellablePromise<$models.ComprobacionAhoraDTO> {
+    return $Call.ByID(509685581, proyectoID, id);
+}
+
+/**
  * Credenciales da el secreto de una conexión para la sesión y, con
  * consentimiento, lo guarda en el llavero. Darlo confirma el destino actual
  * (CA-CONEX-08a). Si el llavero falla, queda solo en la sesión y se devuelve
@@ -62,6 +71,14 @@ export function Categorias(): $CancellablePromise<$models.CategoriaDTO[] | null>
  */
 export function Credenciales(id: string, secreto: string, guardar: boolean): $CancellablePromise<void> {
     return $Call.ByID(507412547, id, secreto, guardar);
+}
+
+/**
+ * Estados devuelve las conexiones con un fallo sin recuperar, incluida una
+ * suspensión de una sesión anterior, o con una lectura en curso. No lee nada.
+ */
+export function Estados(proyectoID: string): $CancellablePromise<$models.ConexionEstadoEventoDTO[] | null> {
+    return $Call.ByID(4224033376, proyectoID);
 }
 
 /**

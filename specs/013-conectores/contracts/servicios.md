@@ -34,6 +34,8 @@ type Conector interface {
 | `Autorizar(proyectoId, id, horarios, zona)` | `AutorizacionDTO` | `CON-NO-VALIDA` (`zona`, `horarios`, `proyectoId`), `CON-NO-ENCONTRADA` |
 | `Autorizacion(proyectoId, id)` | `AutorizacionDTO`. Lee el estado sin crearlo: sin autorización devuelve `vigente=false` y `motivo=sin-autorizacion` | `CON-NO-ENCONTRADA` (conexión) |
 | `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339 | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
+| `Estados(proyectoId)` | `ConexionEstadoDTO[]`: conexiones con un fallo sin recuperar (también una suspensión de una sesión anterior) o con una lectura en curso. No lee nada | — |
+| `ComprobarAhora(proyectoId, id)` | `ComprobacionAhoraDTO` (`comparada`, `nuevos`, `resueltos`, `parcial`). Comprobación manual (RF-CRED-05): lee por el planificador, compara con las importaciones del proyecto si las hay (`comparada`) y no consume el turno programado | Los de `Probar`, `CON-NO-VALIDA` (`proyectoId`) |
 | `Actividad(filtro)` | `LecturaCatalogoDTO[]` de la conexión de `filtro.conexionId` | `CON-INTERNO` |
 
 ### DTO
@@ -68,7 +70,7 @@ type Conector interface {
 
 Código de registro: `CON-BIBLIOTECA-ILEGIBLE` (error, campo `motivo`) cuando la base de conexiones no se puede abrir; la aplicación sigue sin conexiones.
 
-Eventos: `conexion:estado` (`conexionId`, `resultado`, `claseFallo?`: ciclo de fallo y suspensión) y `conexion:aviso` (`conexionId`, `proyectoId?`, `codigo`: falta de credenciales, sin diálogo).
+Eventos: `conexion:estado` (`ConexionEstadoDTO`: `conexionId`, `resultado` —vacío al empezar una lectura—, `claseFallo?`, `suspendida?`, `intento?`, `intentos?`, `proximo?` en RFC 3339 y `enCurso?`: ciclo de fallo, suspensión y lectura en curso) y `conexion:aviso` (`conexionId`, `proyectoId?`, `codigo`: falta de credenciales, sin diálogo).
 
 ## Composición del planificador
 
