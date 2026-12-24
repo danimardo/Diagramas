@@ -146,8 +146,13 @@ func (s *HistorialService) CrearPunto(c CrearPuntoDTO) (PuntoDTO, error) {
 		return PuntoDTO{}, err
 	}
 	p, err := s.n.hist.CrearPunto(context.Background(), c.DocumentoID, []byte(i.Texto), history.Manual, c.Etiqueta)
-	s.n.degradado(err)
-	return puntoDTO(p), err
+	if err != nil {
+		s.n.degradado(err)
+		return puntoDTO(p), err
+	}
+	// Un punto manual puede dejar el historial fuera de sus límites (CA-009).
+	s.n.purgar(context.Background())
+	return puntoDTO(p), nil
 }
 
 // Previsualizar devuelve el texto de un punto.

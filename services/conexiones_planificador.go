@@ -36,6 +36,9 @@ func (dc *DependenciasConexiones) planificador(d *Dependencias) *scheduling.Plan
 			dc.anotarSuspension(l.ConexionID)
 			registrar(l)
 		},
+		Iniciada: func(id string) {
+			dc.emitirEstado(d.Emisor, ConexionEstadoEventoDTO{ConexionID: id})
+		},
 		Entregar: func(s scheduling.Solicitud, r scheduling.Resultado) {
 			if d.Ingenieria != nil {
 				d.Ingenieria.entregarReintento(s, r)
@@ -88,6 +91,34 @@ func (dc *DependenciasConexiones) anotarSuspension(conexionID string) {
 		clase = c.Clase
 	}
 	_ = dc.Biblioteca.GuardarSuspension(conexionID, clase) // en memoria sigue suspendida
+}
+
+// completarEstado añade el ciclo de fallo y la lectura en curso.
+func (dc *DependenciasConexiones) completarEstado(p *scheduling.Planificador, e *ConexionEstadoEventoDTO) {
+	c := p.Ciclo(e.ConexionID)
+	e.EnCurso = p.EnCurso(e.ConexionID)
+	if !c.Activo() {
+		return
+	}
+	e.ClaseFallo, e.Suspendida = string(c.Clase), c.Suspendido
+	if e.EnCurso || c.Proximo.IsZero() {
+		return
+	}
+	e.Intento, e.Intentos = c.Intentos+1, len(politicaDe(dc, e.ConexionID).Esperas)
+	e.Proximo = c.Proximo.UTC().Format(time.RFC3339)
+}
+
+func (dc *DependenciasConexiones) emitirEstado(em Emisor, e ConexionEstadoEventoDTO) {
+	if em == nil {
+		return
+	}
+	dc.mu.Lock()
+	p := dc.plan
+	dc.mu.Unlock()
+	if p != nil {
+		dc.completarEstado(p, &e)
+	}
+	em.Emitir(EventoConexionEstado, e)
 }
 
 // elegibleEnPlan añade a la autorización y las credenciales las condiciones

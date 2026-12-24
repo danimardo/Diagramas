@@ -8,7 +8,7 @@ import { FalloDominio } from "../../shared/puertos";
 import type { PuertosLienzo } from "../../shared/puertos-lienzo";
 import { EstadoLienzo } from "./estado.svelte";
 import { describir, nivelPorZoom, registrarNiveles, registrarTipoNodo, seDibujaDentro, tipoNodo } from "./extensiones";
-import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, ladosDeRelacion, limitesDe, type Caja } from "./geometria";
+import { acompanarContenedores, ajustarACuadricula, alinear, desplazar, distribuirUniforme, ladosDeRelacion, limitesDe, redimensionar, TAMANO_MINIMO, type Caja } from "./geometria";
 import { aCss, estiloDe } from "./estilo";
 import { Seleccion } from "./seleccion.svelte";
 
@@ -433,5 +433,47 @@ describe("EstadoLienzo con una recarga que se contesta tarde", () => {
     expect(e.error?.codigo).toBe("CMP-ESCRITURA");
     expect(await mover(e, 400)).toBe(true);
     expect(y(e)).toBe(400);
+  });
+});
+
+describe("redimensionar (010 RF-116)", () => {
+  it("cambia ancho y alto desde la esquina superior izquierda, ajustando a la cuadrícula", () => {
+    expect(redimensionar([caja("a", 3, 5, 100, 50)], 8, 0, null)).toEqual([{ id: "a", x: 3, y: 5, ancho: 108, alto: 50 }]);
+    expect(redimensionar([caja("a", 3, 5, 100, 50)], 0, -8, 8)).toEqual([{ id: "a", x: 3, y: 5, ancho: 100, alto: 40 }]);
+  });
+
+  it("no baja del mínimo ni agranda lo que ya era menor, y omite lo que no cambia", () => {
+    expect(redimensionar([caja("a", 0, 0, 30, 30)], -80, 0, null)).toEqual([{ id: "a", x: 0, y: 0, ancho: TAMANO_MINIMO, alto: 30 }]);
+    expect(redimensionar([caja("a", 0, 0, 10, 10)], -8, -8, null)).toEqual([]);
+  });
+
+  it("aplica posición y tamaño en un solo grupo y solo envía la posición si cambia", async () => {
+    const p = puertos();
+    const aplicar = vi.spyOn(p, "aplicar");
+    const e = new EstadoLienzo(p, "doc");
+    await e.cargar(escena);
+    const antes = e.cajas(escena).get("tabla:b")!;
+    expect(await e.redimensionar([{ id: "tabla:b", x: antes.x, y: antes.y, ancho: 240, alto: 96 }], escena)).toBe(true);
+    expect(aplicar).toHaveBeenLastCalledWith({ documentoId: "doc", revisionVisualBase: 0, grupo: "redimensionar", cambios: [{ tipo: "tamano", elementoId: "tabla:b", ancho: 240, alto: 96 }] });
+    await e.redimensionar([{ id: "tabla:b", x: 8, y: 16, ancho: 250, alto: 96 }], escena);
+    expect(aplicar.mock.calls.at(-1)![0].cambios).toEqual([
+      { tipo: "posicion", elementoId: "tabla:b", x: 8, y: 16 },
+      { tipo: "tamano", elementoId: "tabla:b", ancho: 250, alto: 96 },
+    ]);
+  });
+
+  it("muestra el tamaño pedido antes de que Go conteste y recupera el suyo si lo rechaza", async () => {
+    let rechazar!: () => void;
+    const p = puertos({ aplicar: () => new Promise((_, mal) => (rechazar = () => mal(new FalloDominio({ codigo: "CMP-SOLO-LECTURA" })))) });
+    const e = new EstadoLienzo(p, "doc");
+    await e.cargar(escena);
+    const antes = e.cajas(escena).get("tabla:b")!;
+    const pedido = e.redimensionar([{ id: "tabla:b", x: antes.x, y: antes.y, ancho: 300, alto: 120 }], escena);
+    expect(e.cajas(escena).get("tabla:b")).toMatchObject({ ancho: 300, alto: 120 });
+    await vi.waitFor(() => expect(rechazar).toBeTypeOf("function"));
+    rechazar();
+    expect(await pedido).toBe(false);
+    expect(e.error?.codigo).toBe("CMP-SOLO-LECTURA");
+    expect(e.cajas(escena).get("tabla:b")).toEqual(antes);
   });
 });

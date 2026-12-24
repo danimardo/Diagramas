@@ -71,6 +71,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       alRevision: (cb) => ((oyentes.revision = cb as (d: unknown) => void), () => {}),
       alEstado: (cb) => ((oyentes.estado = cb as (d: unknown) => void), () => {}),
       alAlmacen: (cb) => ((oyentes.almacen = cb as (d: unknown) => void), () => {}),
+      alLimiteHistorial: (cb) => ((oyentes.limite = cb as (d: unknown) => void), () => {}),
       alRecuperacion: (cb) => ((oyentes.recuperacion = cb as (d: unknown) => void), () => {}),
       alAbrir: (cb) => ((oyentes.abrir = cb as (d: unknown) => void), () => {}),
       alCerrarVentana: (cb) => ((oyentes.cerrarVentana = cb as (d: unknown) => void), () => {}),
@@ -162,6 +163,11 @@ describe("espacio de trabajo", () => {
     await vi.waitFor(() => expect(e.documento("d1")?.texto).toBe("de otra vista"));
     emitir("almacen", { estado: "degradado" });
     expect(e.almacen).toBe("degradado");
+    // RF-009, CA-009: solo quedan versiones protegidas; el aviso se retira después.
+    emitir("limite", { soloProtegidos: true });
+    expect(e.historialProtegido).toBe(true);
+    emitir("limite", { soloProtegidos: false });
+    expect(e.historialProtegido).toBe(false);
     emitir("recuperacion", { proyectos: ["p1"] });
     expect(e.recuperacionPendiente).toEqual(["p1"]);
   });
@@ -456,6 +462,20 @@ describe("sesión: vista del lienzo, inicio y borradores", () => {
     await e.restaurarSesion({ inicio: "bienvenida" });
     expect(p.documentos.abrir).not.toHaveBeenCalled();
     expect(e.documentos.map((d) => d.id)).toEqual(["n1"]);
+    expect(e.activo).toBeNull();
+  });
+
+  it("si la persona ya ha elegido algo, la restauración reabre las pestañas sin arrebatarle la vista", async () => {
+    const { p } = puertos();
+    p.documentos.abrir = vi.fn(async (ref) => doc({ id: ref.rutaLocal === "C:\\b.dbml" ? "b" : "a" }));
+    let entregar!: (v: { documentoId: string; activa?: boolean; vista: string }[]) => void;
+    p.sesion.cargar = vi.fn(() => new Promise<{ documentoId: string; activa?: boolean; vista: string }[]>((r) => (entregar = r)));
+    const e = crearEspacio(p);
+    const restauracion = e.restaurarSesion();
+    e.intervenir();
+    entregar([{ documentoId: "a", activa: true, vista: suelto("C:\\a.dbml") }]);
+    await restauracion;
+    expect(e.documentos.map((d) => d.id)).toEqual(["a"]);
     expect(e.activo).toBeNull();
   });
 

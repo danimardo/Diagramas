@@ -322,6 +322,7 @@ test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, desha
   await page.mouse.up();
   await expect.poll(posicion).not.toBe("translate(0px, 400px)");
   const arrastrada = await posicion();
+  expect((await nodo(page, "lineas").boundingBox())!.width, "arrastrar mueve, no redimensiona").toBeCloseTo(caja.width, 0);
   // El navegador redondea los decimales del transform.
   const [vx = 0, vy = 0] = arrastrada.match(/-?[\d.]+/g)!.map(Number);
   await expect.poll(() => Math.abs(guardada().x - vx) + Math.abs(guardada().y - vy)).toBeLessThan(0.01);

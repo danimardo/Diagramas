@@ -83,6 +83,8 @@
   import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
   import PanelConexiones from "../conexiones/PanelConexiones.svelte";
   import IndicadorEntorno from "../conexiones/IndicadorEntorno.svelte";
+  import AvisoProduccion from "../conexiones/AvisoProduccion.svelte";
+  import { GuardaProduccion } from "../conexiones/guarda.svelte";
   import { EstadoConexiones } from "../conexiones/estado.svelte";
   import CentroAvisos from "../avisos/CentroAvisos.svelte";
   import Comparacion from "../ingenieria-inversa/Comparacion.svelte";
@@ -409,13 +411,16 @@
   function mostrar(p: Pantalla) {
     if (!pantallas.includes(p)) pantallas.push(p);
     pestanaActiva = p;
+    espacio.intervenir();
   }
   function quitarPantalla(p: Pantalla) {
     pantallas = pantallas.filter((x) => x !== p);
     if (pestanaActiva === p) pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
   }
   $effect(() => {
-    // Un documento abierto o creado pasa a ser la pestaña activa.
+    // Un documento abierto o creado pasa a ser la pestaña activa, también si
+    // ya era el activo y la ventana mostraba una pantalla.
+    void espacio.activaciones;
     const id = espacio.activo;
     if (id && espacio.documento(id)) pestanaActiva = claveDoc(id);
   });
@@ -647,6 +652,7 @@
 
   const hayAvisos002 = $derived(
     espacio.almacen === "degradado" ||
+      espacio.historialProtegido ||
       espacio.recuperacionPendiente.length > 0 ||
       docActivo?.estado === "en-conflicto" ||
       Boolean(docActivo?.error) ||
@@ -665,6 +671,13 @@
     }),
   );
   const modelosMigracion = $derived((espacio.proyecto(proyectoMigracion)?.documentos ?? []).filter((d) => d.tipo === "dbml").map((d) => ({ id: d.id, nombre: d.ruta })));
+  /** Aviso antes de que la pantalla de migración lea una conexión (CA-CONEX-05). */
+  const guardaProduccion = new GuardaProduccion();
+  async function antesDeConectar(conexionId: string): Promise<boolean> {
+    const c = conexiones?.conexion(conexionId);
+    return c ? guardaProduccion.pedir(c, conexiones?.categoria(c.categoriaId)) : true;
+  }
+
   async function abrirMigracion() {
     if (conexiones && proyectoConexiones) await conexiones.cargar(proyectoConexiones);
     proyectoMigracion = proyectoConexiones;
@@ -859,6 +872,9 @@
     {#if espacio.almacen === "degradado"}
       <Alert tone="danger" title={t("almacen.titulo")}>{t("almacen.texto")}</Alert>
     {/if}
+    {#if espacio.historialProtegido}
+      <Alert tone="warning" title={t("historial.limite.titulo")}>{t("historial.limite.texto")}</Alert>
+    {/if}
     {#if espacio.recuperacionPendiente.length > 0}
       <Alert tone="warning" title={t("recuperacion.titulo")}>
         <p class="aviso__texto">{t("recuperacion.aviso", { n: espacio.recuperacionPendiente.length })}</p>
@@ -915,7 +931,7 @@
       {#each pantallas as p (p)}
         {@const nombre = tituloPantalla(p)}
         <div class="ds-doctab" role="presentation">
-          <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => (pestanaActiva = p)}>
+          <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => mostrar(p)}>
             {nombre}
           </button>
           <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
@@ -975,6 +991,7 @@
             dialogos={puertosEspacio.dialogos}
             {revisionModelos}
             listarVistas={puertosModeloBase ? (id) => puertosModeloBase.vistasGuardadas(id) : undefined}
+            {antesDeConectar}
           />
         {/key}
       </div>
@@ -1191,6 +1208,8 @@
   />
 {/if}
 {#if puertosIngenieria}
+  <AvisoProduccion guarda={guardaProduccion} />
+
   <Dialog bind:open={pedirComparacion} title={t("cmp.titulo")} closeLabel={t("comun.cancelar")} size="lg">
     {#if docActivo && docActivo.tipo === "dbml"}
       <Comparacion puertos={puertosIngenieria} documentoId={docActivo.id} revision={docActivo.revision} />

@@ -66,6 +66,7 @@ export function crearEspacio(p: PuertosEspacio) {
   let activo = $state<string | null>(null);
   let recientes = $state<RecienteDTO[]>([]);
   let almacen = $state<EstadoAlmacen>("normal");
+  let historialProtegido = $state(false);
   let recuperacionPendiente = $state<string[]>([]);
   let avisoApertura = $state(0);
   let ultimoError = $state<string | null>(null);
@@ -91,7 +92,18 @@ export function crearEspacio(p: PuertosEspacio) {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- lo lee el motor al montar; no es estado de la vista
   const lienzos = new Map<string, { x: number; y: number; zoom: number }>();
 
+  // Veces que se ha pedido mostrar un documento, aunque ya fuera el activo: la
+  // ventana puede estar en una pantalla (Bienvenida, Preferencias…).
+  let activaciones = $state(0);
+  // Cuenta lo que la persona elige: la restauración del arranque no se lo arrebata.
+  let elecciones = 0;
+
   const buscar = (id: string) => documentos.find((d) => d.id === id);
+
+  function activar(id: string | null) {
+    activo = id;
+    activaciones++;
+  }
 
   // Origen de cada pestaña para reabrirla en la próxima sesión (PAR-028).
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -174,14 +186,17 @@ export function crearEspacio(p: PuertosEspacio) {
     }
   }
 
-  function incorporar(dto: DocumentoDTO, activar = true) {
+  function incorporar(dto: DocumentoDTO, mostrar = true) {
     const d = buscar(dto.id);
     if (d) {
       Object.assign(d, dto, { error: undefined });
     } else {
       documentos.push({ ...dto });
     }
-    if (activar) activo = dto.id;
+    if (mostrar) {
+      elecciones++;
+      activar(dto.id);
+    }
     programarSesion();
   }
 
@@ -265,11 +280,22 @@ export function crearEspacio(p: PuertosEspacio) {
       return activo;
     },
     set activo(id: string | null) {
-      activo = id;
+      elecciones++;
+      activar(id);
       programarSesion();
+    },
+    get activaciones() {
+      return activaciones;
+    },
+    /** La persona ha elegido una pantalla mientras, quizá, aún se restaura la sesión. */
+    intervenir() {
+      elecciones++;
     },
     get recientes() {
       return recientes;
+    },
+    get historialProtegido() {
+      return historialProtegido;
     },
     get almacen() {
       return almacen;
@@ -325,6 +351,7 @@ export function crearEspacio(p: PuertosEspacio) {
           if (d && e.revision > d.revision) void refrescar(e.documentoId).catch(() => {});
         }),
         p.eventos.alAlmacen((e) => (almacen = e.estado)),
+        p.eventos.alLimiteHistorial((e) => (historialProtegido = e.soloProtegidos)),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
         p.eventos.alCerrarVentana(() => cierreVentanaPedido++),
         p.eventos.alAbrir((e) => {
@@ -481,6 +508,8 @@ export function crearEspacio(p: PuertosEspacio) {
     async restaurarSesion(opciones: { inicio?: "restaurar" | "bienvenida" } = {}) {
       // En Bienvenida solo se reabre lo que tiene cambios sin proteger de otro modo (CA-006).
       const enBienvenida = opciones.inicio === "bienvenida";
+      const antes = elecciones;
+      const sinElegir = () => elecciones === antes;
       const pestanas = await p.sesion.cargar().catch(() => []);
       let fallidas = 0;
       let activa: string | null = null;
@@ -500,7 +529,8 @@ export function crearEspacio(p: PuertosEspacio) {
             if (vista.borrador && !("sinTitulo" in vista.ref)) dto = await conBorrador(dto);
             if (vista.seleccion) selecciones.set(dto.id, { desde: vista.seleccion[0], hasta: vista.seleccion[1] });
             if (vista.lienzo) lienzos.set(dto.id, vista.lienzo);
-            incorporar(dto, !enBienvenida);
+            incorporar(dto, false);
+            if (!enBienvenida && sinElegir()) activar(dto.id);
             if (x.activa && !enBienvenida) activa = dto.id;
           } catch {
             fallidas++;
@@ -509,7 +539,7 @@ export function crearEspacio(p: PuertosEspacio) {
       } finally {
         restaurando = false;
       }
-      if (activa) activo = activa;
+      if (activa && sinElegir()) activar(activa);
       if (fallidas) avisoApertura = fallidas;
     },
     recordarSeleccion(id: string, desde: number, hasta: number) {

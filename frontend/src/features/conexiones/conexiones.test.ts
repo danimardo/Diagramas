@@ -1,7 +1,7 @@
 // 013 T020/T021 a nivel de componente con puertos simulados: textos por clase
 // de fallo (RF-123), estado de conexiones, indicador de avisos de 014 y el
 // diálogo de autorización (UI-DEC-017).
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import Proveedor from "../../aislado/Proveedor.svelte";
 import { CATALOGOS, crearTraductor } from "../../shared/i18n/index.svelte";
@@ -178,5 +178,162 @@ describe("credenciales suspendidas (RF-CRED-02)", () => {
     await fireEvent.click(usar);
     await waitFor(() => expect(d.reutilizadas).toEqual(["a"]));
     await waitFor(() => expect(screen.getByText(es["cx.estado.correcta"])).toBeTruthy());
+  });
+});
+
+const nombreDe = (clave: keyof typeof es, nombre: string) => es[clave].replace("{nombre}", nombre);
+
+async function montarPanel(preparar: (d: ReturnType<typeof crearDoblesConexiones>) => void, proyectoId = "p1") {
+  const d = crearDoblesConexiones();
+  preparar(d);
+  const estado = new EstadoConexiones(d.puertos);
+  await estado.cargar(proyectoId);
+  render(Proveedor, { props: { componente: PanelConexiones, props: { estado, puertos: d.puertos, proyectoId } } });
+  return { d, estado };
+}
+
+describe("aviso antes de conectar a producción (RF-CONEX-02, CA-CONEX-04 y 05)", () => {
+  const produccion = (d: ReturnType<typeof crearDoblesConexiones>) => {
+    d.conexiones = [conexion({ id: "b", nombre: "Pro", categoriaId: "produccion" })];
+  };
+
+  it("identifica conexión y entorno antes de abrirla; cancelar no conecta y aceptar sí", async () => {
+    const { d } = await montarPanel(produccion);
+    const probar = screen.getByRole("button", { name: nombreDe("cx.accion.probar", "Pro") });
+    await fireEvent.click(probar);
+    const aviso = await screen.findByRole("dialog", { name: es["cx.avisoPro.titulo"] });
+    expect(aviso.textContent).toContain("Pro");
+    expect(aviso.textContent).toContain("Producción");
+    expect(aviso.textContent).toContain("db.local");
+    expect(d.probadas).toEqual([]);
+    await fireEvent.click(within(aviso).getAllByRole("button", { name: es["comun.cancelar"] }).at(-1)!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(d.probadas).toEqual([]);
+    await fireEvent.click(probar);
+    await fireEvent.click(await screen.findByRole("button", { name: es["cx.avisoPro.conectar"] }));
+    await waitFor(() => expect(d.probadas).toEqual(["b"]));
+  });
+
+  it("con el aviso desactivado, o fuera de producción, conecta sin preguntar", async () => {
+    const { d } = await montarPanel((x) => {
+      x.categorias = x.categorias.map((c) => ({ ...c, avisoAlConectar: c.id === "desarrollo" }));
+      x.conexiones = [conexion({ id: "a", nombre: "Des" }), conexion({ id: "b", nombre: "Pro", categoriaId: "produccion" })];
+    });
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.probar", "Des") }));
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.probar", "Pro") }));
+    await waitFor(() => expect(d.probadas).toEqual(["a", "b"]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("«Comprobar ahora» también avisa", async () => {
+    const { d } = await montarPanel(produccion);
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.comprobar", "Pro") }));
+    await screen.findByRole("dialog", { name: es["cx.avisoPro.titulo"] });
+    expect(d.comprobadas).toEqual([]);
+    await fireEvent.click(screen.getByRole("button", { name: es["cx.avisoPro.conectar"] }));
+    await waitFor(() => expect(d.comprobadas).toEqual(["b"]));
+  });
+
+  it("desactivar el aviso desde la sección Entorno personaliza la categoría", async () => {
+    const { d } = await montarPanel(produccion);
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.editar", "Pro") }));
+    await fireEvent.click(await screen.findByRole("tab", { name: es["cx.sec.entorno"] }));
+    const casilla = screen.getByRole("checkbox", { name: es["cx.campo.avisoAlConectar"].replace("{categoria}", "Producción") });
+    await fireEvent.click(casilla);
+    await fireEvent.click(screen.getByRole("button", { name: es["cx.guardar"] }));
+    await waitFor(() => expect(d.categorias.find((c) => c.id === "produccion")?.avisoAlConectar).toBe(false));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.probar", "Pro") }));
+    await waitFor(() => expect(d.probadas).toEqual(["b"]));
+  });
+});
+
+describe("estado de reintentos y suspensión (013 T032)", () => {
+  const proximo = "2026-12-21T10:42:00Z";
+  const hora = new Date(proximo).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  it("muestra «reintento 2 de 3 a las HH:MM»", () => {
+    const e = textoDeEstado(t, { tipo: "fallo", clase: "conectividad", reintento: { intento: 2, intentos: 3, proximo } });
+    expect(e.texto).toBe(`Sin conexión · reintento 2 de 3 a las ${hora}`);
+  });
+
+  it("al abrir enseña la suspensión y el reintento pendiente sin pulsar «Probar»", async () => {
+    const { d } = await montarPanel((x) => {
+      x.conexiones = [conexion({ id: "a", nombre: "Uno" }), conexion({ id: "c", nombre: "Dos" })];
+      x.estados = [
+        { conexionId: "a", resultado: "fallo", claseFallo: "credenciales-rechazadas", suspendida: true },
+        { conexionId: "c", resultado: "fallo", claseFallo: "conectividad", intento: 1, intentos: 3, proximo },
+      ];
+    });
+    await waitFor(() => expect(screen.getByText(es["cx.fallo.credenciales-rechazadas"])).toBeTruthy());
+    expect(screen.getByRole("button", { name: es["cx.accion.revisarCredenciales"] })).toBeTruthy();
+    expect(screen.getByText(`Sin conexión · reintento 1 de 3 a las ${hora}`)).toBeTruthy();
+    expect(d.probadas).toEqual([]);
+  });
+});
+
+describe("«Comprobar ahora» (RF-CRED-05)", () => {
+  const una = (d: ReturnType<typeof crearDoblesConexiones>) => {
+    d.conexiones = [conexion({ id: "a", nombre: "Uno" })];
+  };
+  const boton = () => screen.getByRole("button", { name: nombreDe("cx.accion.comprobar", "Uno") }) as HTMLButtonElement;
+
+  it("comprueba y resume el resultado", async () => {
+    const { d } = await montarPanel(una);
+    await fireEvent.click(boton());
+    await waitFor(() => expect(screen.getByText(es["cx.comprobar.hecha"].replace("{nuevos}", "2"))).toBeTruthy());
+    expect(d.comprobadas).toEqual(["a"]);
+  });
+
+  it("se deshabilita con motivo mientras hay una lectura en curso o sin proyecto", async () => {
+    const { d, estado } = await montarPanel(una);
+    estado.conectar();
+    d.emitirEstado({ conexionId: "a", resultado: "", enCurso: true });
+    await waitFor(() => expect(boton().disabled).toBe(true));
+    expect(screen.getByText(es["cx.comprobar.enCurso"])).toBeTruthy();
+    d.emitirEstado({ conexionId: "a", resultado: "exito" });
+    await waitFor(() => expect(boton().disabled).toBe(false));
+    document.body.replaceChildren();
+    await montarPanel(una, "");
+    expect(boton().disabled).toBe(true);
+  });
+
+  it("un fallo muestra su estado y unas credenciales que faltan se piden", async () => {
+    const { d } = await montarPanel(una);
+    d.fallos["a"] = { codigo: "CON-PEDIR-CREDENCIALES" };
+    await fireEvent.click(boton());
+    await screen.findByRole("dialog", { name: nombreDe("cx.cred.titulo", "Uno") });
+  });
+});
+
+describe("reintentos en el diálogo (RF-CRED-03)", () => {
+  const abrir = async () => {
+    const x = await montarPanel((d) => {
+      d.conexiones = [conexion({ id: "a", nombre: "Uno", reintentos: { activos: true, esperasMin: [1, 5, 15] } })];
+    });
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.editar", "Uno") }));
+    await fireEvent.click(await screen.findByRole("tab", { name: es["cx.sec.comprobaciones"] }));
+    return x;
+  };
+  const esperas = () => screen.getByLabelText(es["cx.reintentos.esperas"]) as HTMLInputElement;
+  const guardar = () => screen.getByRole("button", { name: es["cx.guardar"] }) as HTMLButtonElement;
+
+  it("guarda las esperas escritas y permite desactivarlos", async () => {
+    const { d } = await abrir();
+    expect(esperas().value).toBe("1, 5, 15");
+    await fireEvent.input(esperas(), { target: { value: "2, 6" } });
+    await fireEvent.click(screen.getByRole("checkbox", { name: es["cx.reintentos.activos"] }));
+    await fireEvent.click(guardar());
+    await waitFor(() => expect(d.guardados.at(-1)?.reintentos).toEqual({ activos: false, esperasMin: [2, 6] }));
+  });
+
+  it("una espera fuera de rango se explica y no deja guardar", async () => {
+    const { d } = await abrir();
+    for (const malo of ["0", "1441", "uno", "", Array(17).fill("1").join(",")]) {
+      await fireEvent.input(esperas(), { target: { value: malo } });
+      expect(guardar().disabled).toBe(true);
+    }
+    expect(screen.getByText(es["cx.reintentos.noValidas"])).toBeTruthy();
+    expect(d.guardados).toEqual([]);
   });
 });

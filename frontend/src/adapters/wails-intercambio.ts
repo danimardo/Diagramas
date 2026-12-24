@@ -11,6 +11,9 @@ import { llamar, oir } from "./wails-espacio";
 const avisosDDL = z.array(z.object({ codigo: z.string(), parametros: z.record(z.string(), z.string()).nullish().transform((v) => v ?? undefined) })).nullable().transform((v) => v ?? []);
 const textos = z.array(z.string()).nullable().transform((v) => v ?? []);
 
+// Los bindings no admiten claves opcionales con valor undefined.
+const aPerfil = (p: c.PerfilDTO) => JSON.parse(JSON.stringify(p)) as Parameters<typeof ExportacionService.GuardarPerfil>[0]["perfil"];
+
 export function crearPuertosIntercambioWails(): PuertosIntercambio {
   return {
     exportacion: {
@@ -20,6 +23,9 @@ export function crearPuertosIntercambioWails(): PuertosIntercambio {
         llamar(ExportacionService.Previsualizar({ proyectoId, documentoId, pagina, ancho, opciones }), c.paginaPrevisualizadaDTO),
       dimensiones: (proyectoId, documentoId, opciones) => llamar(ExportacionService.Dimensiones({ proyectoId, documentoId, opciones }), c.dimensionesImagenDTO),
       perfiles: (proyectoId) => llamar(ExportacionService.Perfiles({ proyectoId }), c.perfilDTO.array().nullable().transform((v) => v ?? [])),
+      seleccion: (proyectoId, perfil) => llamar(ExportacionService.Seleccion({ proyectoId, perfil: aPerfil(perfil) }), c.seleccionPerfilDTO),
+      guardarPerfil: (proyectoId, perfil) => llamar(ExportacionService.GuardarPerfil({ proyectoId, perfil: aPerfil(perfil) }), null),
+      borrarPerfil: (proyectoId, nombre) => llamar(ExportacionService.BorrarPerfil({ proyectoId, nombre }), null),
       plantillas: () => llamar(ExportacionService.Plantillas(), c.plantillaDTO.array().nullable().transform((v) => v ?? [])),
       alProgreso: (cb) => oir(ExportacionProgreso, c.progresoExportacionDTO, cb),
     },

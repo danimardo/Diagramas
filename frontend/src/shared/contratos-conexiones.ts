@@ -81,7 +81,17 @@ export const lecturaDTO = z.object({
   partesNoLeidas: lista(z.string()),
 });
 
-export const estadoEventoDTO = z.object({ conexionId: z.string(), resultado: z.string(), claseFallo: z.string().optional() });
+export const estadoEventoDTO = z.object({
+  conexionId: z.string(),
+  resultado: z.string(),
+  claseFallo: z.string().optional(),
+  suspendida: z.boolean().optional(),
+  intento: z.number().optional(),
+  intentos: z.number().optional(),
+  proximo: z.string().optional(),
+  enCurso: z.boolean().optional(),
+});
+export const comprobacionAhoraDTO = z.object({ comparada: z.boolean(), nuevos: z.number(), resueltos: z.number(), parcial: z.boolean() });
 export const avisoEventoDTO = z.object({ conexionId: z.string(), proyectoId: z.string().optional(), codigo: z.string() });
 
 export type Parametros = z.infer<typeof parametrosDTO>;
@@ -92,4 +102,5 @@ export type InfoServidor = z.infer<typeof infoServidorDTO>;
 export type Autorizacion = z.infer<typeof autorizacionDTO>;
 export type Lectura = z.infer<typeof lecturaDTO>;
 export type EstadoEvento = z.infer<typeof estadoEventoDTO>;
+export type ComprobacionAhora = z.infer<typeof comprobacionAhoraDTO>;
 export type AvisoEvento = z.infer<typeof avisoEventoDTO>;

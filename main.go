@@ -59,6 +59,7 @@ func init() {
 	application.RegisterEvent[services.DocumentoRevisionEventoDTO](services.EventoDocumentoRevision)
 	application.RegisterEvent[services.DocumentoEstadoEventoDTO](services.EventoDocumentoEstado)
 	application.RegisterEvent[services.AlmacenEstadoEventoDTO](services.EventoAlmacenEstado)
+	application.RegisterEvent[services.HistorialLimiteEventoDTO](services.EventoHistorialLimite)
 	application.RegisterEvent[services.RecuperacionPendienteEventoDTO](services.EventoRecuperacionPendiente)
 	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)

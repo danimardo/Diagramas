@@ -54,6 +54,8 @@ test("UI-TEST-069: conectividad, credenciales rechazadas y permiso insuficiente 
 
   const pro = fila(page, "Ventas producción");
   await pro.getByRole("button", { name: "Probar Ventas producción" }).click();
+  // Producción avisa antes de abrir la conexión (CA-CONEX-05).
+  await page.getByRole("dialog", { name: "Vas a conectar a producción" }).getByRole("button", { name: "Conectar" }).click();
   await expect(pro.getByRole("status").filter({ hasText: "Credenciales rechazadas · reintentos suspendidos" })).toBeVisible();
   await expect(pro.getByRole("button", { name: "Revisar credenciales" })).toBeVisible();
 

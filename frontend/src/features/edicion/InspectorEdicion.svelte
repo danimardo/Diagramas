@@ -76,6 +76,9 @@
     return true;
   };
 
+  /** El atajo solo se anuncia donde el lienzo redimensiona (motor de grafos con DBML y BPMN). */
+  const conAtajoTamano = (c: CapacidadDTO) => c.operacion === "redimensionar" && (c.lenguaje === "dbml" || c.lenguaje === "bpmn");
+
   interface Fila {
     cap: CapacidadDTO;
     clase: Clase;
@@ -269,7 +272,7 @@
           title={f.deshabilitada ? f.motivo : undefined}
           onclick={() => pulsar(f)}
         >
-          {etiquetaOp(f.cap.operacion)}{f.clase === "renombrar" ? " (F2)" : ""}
+          {etiquetaOp(f.cap.operacion)}{f.clase === "renombrar" ? " (F2)" : ""}{conAtajoTamano(f.cap) ? ` (${t("edicion.atajo.redimensionar")})` : ""}
         </Button>
         {#if f.deshabilitada}
           <span class="edi__motivo" id={motivoId}>{f.motivo}</span>

@@ -34,6 +34,8 @@
   const editable = $derived(!soloLectura && !obsoleta);
   const motivo = $derived(soloLectura ? t("lienzo.motivo.soloLectura") : obsoleta ? t("lienzo.motivo.obsoleta") : "");
   const cajas = $derived(estado.cajas(escena));
+  // RF-116: las matrices de DBML y BPMN lo admiten; Mermaid calcula la distribución.
+  const redimensionable = $derived(lenguaje === "dbml" || lenguaje === "bpmn");
 
   let cuadriculaActiva = $state(false);
   let minimapa = $state(false);
@@ -212,6 +214,8 @@
         {movimientoReducido}
         {editable}
         {decoraciones}
+        {redimensionable}
+        onRedimensionar={(r) => void estado.redimensionar(r, escena)}
         onMover={(m) => void estado.mover(m, escena)}
       />
     {/if}

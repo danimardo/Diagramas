@@ -217,7 +217,9 @@ export class Sincronizador {
     if (codigoDe(e) === "DOC-REVISION-OBSOLETA") {
       try {
         const r = await this.#o.puerto.leer();
-        this.#rebasar(r.texto, r.revision, todo);
+        // Lo tecleado durante la lectura ya está compuesto en #pendiente: se rebasa eso,
+        // no la copia anterior a la petición.
+        this.#rebasar(r.texto, r.revision, this.#pendiente);
         return;
       } catch (e2) {
         this.#detenido = true;

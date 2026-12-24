@@ -12,9 +12,11 @@
   import type { PuertosConexiones } from "../../shared/puertos-conexiones";
   import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
   import Importacion from "../ingenieria-inversa/Importacion.svelte";
+  import AvisoProduccion from "./AvisoProduccion.svelte";
   import DialogoConexion from "./DialogoConexion.svelte";
   import DialogoCredenciales from "./DialogoCredenciales.svelte";
   import { codigoDe, type EstadoConexiones } from "./estado.svelte";
+  import { GuardaProduccion } from "./guarda.svelte";
   import Insignia from "./Insignia.svelte";
   import { textoDeError, textoDeEstado } from "./textos";
   import { FalloDominio } from "../../shared/puertos";
@@ -46,6 +48,12 @@
   let probando = $state<Record<string, boolean>>({});
   let parametrosFallo = $state<Record<string, Record<string, string>>>({});
   let errorAccion = $state<string | null>(null);
+  const guarda = new GuardaProduccion();
+  const avisar = (c: Conexion) => guarda.pedir(c, estado.categoria(c.categoriaId));
+  /** «Comprobar ahora» en curso o su resumen, por conexión. */
+  let comprobando = $state<Record<string, boolean>>({});
+  let resumenes = $state<Record<string, string>>({});
+  const turnos: Record<string, number> = {};
 
   onMount(() => estado.conectar());
   $effect(() => {
@@ -80,26 +88,69 @@
 
   async function probar(c: Conexion, reutilizar = false) {
     if (!c.id) return;
+    // Quien reutiliza las credenciales ya pasó el aviso al pedir la prueba.
+    if (!reutilizar && !(await avisar(c))) return;
     probando[c.id] = true;
     errorAccion = null;
     try {
       await (reutilizar ? puertos.probarReutilizando(c.id) : puertos.probar(c.id));
       estado.anotarPrueba(c.id, null);
       delete parametrosFallo[c.id];
+      delete resumenes[c.id];
     } catch (e) {
-      estado.anotarPrueba(c.id, e);
-      if (e instanceof FalloDominio && e.parametros) parametrosFallo[c.id] = e.parametros;
-      else delete parametrosFallo[c.id];
-      // Sin credenciales es una petición de la persona, que ya pulsó «Probar».
-      if (codigoDe(e) === "CON-PEDIR-CREDENCIALES") pedirCredenciales(c);
-      // No se reenvían sin que la persona lo confirme (RF-CRED-02).
-      if (codigoDe(e) === "CON-CREDENCIALES-SUSPENDIDAS") {
-        suspendida = c;
-        abrirSuspendida = true;
-      }
+      anotarFallo(c, e);
     } finally {
       probando[c.id] = false;
+      // Un reintento pendiente sigue ahí tras una prueba fallida.
+      await estado.refrescar().catch(() => {});
     }
+  }
+
+  function anotarFallo(c: Conexion, e: unknown) {
+    const id = c.id!;
+    estado.anotarPrueba(id, e);
+    if (e instanceof FalloDominio && e.parametros) parametrosFallo[id] = e.parametros;
+    else delete parametrosFallo[id];
+    // Sin credenciales es una petición de la persona, que ya pulsó el botón.
+    if (codigoDe(e) === "CON-PEDIR-CREDENCIALES") pedirCredenciales(c);
+    // No se reenvían sin que la persona lo confirme (RF-CRED-02).
+    if (codigoDe(e) === "CON-CREDENCIALES-SUSPENDIDAS") {
+      suspendida = c;
+      abrirSuspendida = true;
+    }
+  }
+
+  async function comprobar(c: Conexion) {
+    const id = c.id;
+    if (!id || !(await avisar(c))) return;
+    const turno = (turnos[id] = (turnos[id] ?? 0) + 1);
+    comprobando[id] = true;
+    delete resumenes[id];
+    errorAccion = null;
+    try {
+      const r = await puertos.comprobarAhora(proyectoId, id);
+      if (turno !== turnos[id]) return;
+      estado.anotarPrueba(id, null);
+      resumenes[id] = !r.comparada ? t("cx.comprobar.sinImportacion") : t(r.parcial ? "cx.comprobar.parcial" : "cx.comprobar.hecha", { nuevos: r.nuevos });
+    } catch (e) {
+      if (turno !== turnos[id]) return;
+      anotarFallo(c, e);
+    } finally {
+      if (turno === turnos[id]) {
+        comprobando[id] = false;
+        await estado.refrescar().catch(() => {});
+      }
+    }
+  }
+
+  /** Cancelar descarta el resultado: la lectura ya enviada termina por sus plazos. */
+  function cancelarComprobacion(id: string) {
+    turnos[id] = (turnos[id] ?? 0) + 1;
+    comprobando[id] = false;
+  }
+
+  async function importar() {
+    if (estado.activa && (await avisar(estado.activa))) abrirImportar = true;
   }
 
   function pedirCredenciales(c: Conexion) {
@@ -136,12 +187,12 @@
     <Button variant="primary" size="sm" onclick={nueva}>
       <Icon name="plus" />{t("cx.nueva")}
     </Button>
-    <Button variant="secondary" size="sm" disabled={motivoImportar !== null} aria-describedby={motivoImportar ? "cx-importar-motivo" : undefined} onclick={() => (abrirImportar = true)}>
+    <Button variant="secondary" size="sm" disabled={motivoImportar !== null} aria-describedby={motivoImportar ? "cx-importar-motivo" : undefined} onclick={importar}>
       <Icon name="download" />{t("cx.importar")}
     </Button>
   </div>
   {#if motivoImportar}<p id="cx-importar-motivo" class="texto">{motivoImportar}</p>{/if}
-  {#if !proyectoId}<p class="texto">{t("cx.sinProyecto")}</p>{/if}
+  {#if !proyectoId}<p id="cx-sin-proyecto" class="texto">{t("cx.sinProyecto")}</p>{/if}
   {#if estado.error}<p role="alert" class="error">{textoDeError(t, estado.error)}</p>{/if}
   {#if errorAccion}<p role="alert" class="error">{textoDeError(t, errorAccion)}</p>{/if}
 
@@ -179,9 +230,29 @@
                 <Button variant="secondary" size="sm" onclick={() => editar(c, "comprobaciones")}>{t("cx.aut.revisar")}</Button>
               </p>
             {/if}
+            {#if comprobando[id] || estado.enCurso[id]}
+              <p class="estado" role="status" data-gravedad="neutro">
+                <span id={`cx-en-curso-${id}`}>{t("cx.comprobar.enCurso")}</span>
+                {#if comprobando[id]}
+                  <Button variant="secondary" size="sm" onclick={() => cancelarComprobacion(id)}>{t("comun.cancelar")}</Button>
+                {/if}
+              </p>
+            {:else if resumenes[id]}
+              <p class="estado" role="status" data-gravedad="neutro">{resumenes[id]}</p>
+            {/if}
             <div class="fila__acciones">
               <Button variant="secondary" size="sm" disabled={restringido || probando[id]} aria-label={t("cx.accion.probar", { nombre: c.nombre })} onclick={() => probar(c)}>
                 <Icon name={probando[id] ? "loader-circle" : "play"} />{probando[id] ? t("cx.probando") : t("cx.probar")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={restringido || !proyectoId || probando[id] || comprobando[id] || estado.enCurso[id]}
+                aria-label={t("cx.accion.comprobar", { nombre: c.nombre })}
+                aria-describedby={restringido ? "cx-importar-motivo" : !proyectoId ? "cx-sin-proyecto" : estado.enCurso[id] ? `cx-en-curso-${id}` : undefined}
+                onclick={() => comprobar(c)}
+              >
+                <Icon name={comprobando[id] || estado.enCurso[id] ? "loader-circle" : "refresh-cw"} />{t("cx.comprobar")}
               </Button>
               <Button variant="secondary" size="sm" aria-label={t("cx.accion.editar", { nombre: c.nombre })} onclick={() => editar(c)}><Icon name="pencil" />{t("cx.editar")}</Button>
               <Button variant="secondary" size="sm" aria-label={t("cx.accion.credenciales", { nombre: c.nombre })} onclick={() => pedirCredenciales(c)}><Icon name="key" />{t("cx.credenciales")}</Button>
@@ -202,8 +273,10 @@
   {/each}
 </div>
 
-<DialogoConexion bind:open={abrirEditor} {estado} {puertos} {ingenieria} conexion={editando} {seccion} onGuardada={(c) => c.id && estado.activaId === null && estado.activar(c.id)} />
+<DialogoConexion bind:open={abrirEditor} {estado} {puertos} {ingenieria} {guarda} conexion={editando} {seccion} onGuardada={(c) => c.id && estado.activaId === null && estado.activar(c.id)} />
 <DialogoCredenciales bind:open={abrirCredenciales} conexion={credencialesDe} {puertos} onDadas={(id) => estado.anotarCredenciales(id)} />
+
+<AvisoProduccion {guarda} />
 
 <Dialog bind:open={abrirSuspendida} title={t("cx.susp.titulo", { nombre: suspendida?.nombre ?? "" })} closeLabel={t("comun.cancelar")} size="sm">
   <p class="texto">{t("cx.susp.texto")}</p>

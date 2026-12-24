@@ -18,6 +18,11 @@ export interface DoblesConexiones {
   /** Fallo que devolverá `probar` por conexión (código de la frontera y parámetros). */
   fallos: Record<string, { codigo: string; parametros?: Record<string, string> }>;
   guardados: Conexion[];
+  categorias: Categoria[];
+  /** Lo que devolverá `estados`. */
+  estados: EstadoEvento[];
+  probadas: string[];
+  comprobadas: string[];
   /** Conexiones en las que se confirmó reutilizar las credenciales rechazadas. */
   reutilizadas: string[];
   credenciales: { id: string; guardar: boolean; longitud: number }[];
@@ -37,6 +42,10 @@ export function crearDoblesConexiones(): DoblesConexiones {
     fallos: {},
     guardados: [],
     reutilizadas: [],
+    categorias: structuredClone(CATEGORIAS),
+    estados: [],
+    probadas: [],
+    comprobadas: [],
     credenciales: [],
     autorizaciones: {},
     almacenNoDisponible: false,
@@ -64,13 +73,25 @@ export function crearDoblesConexiones(): DoblesConexiones {
     borrar: async (id) => {
       d.conexiones = d.conexiones.filter((c) => c.id !== id);
     },
-    categorias: async () => CATEGORIAS,
+    categorias: async () => structuredClone(d.categorias),
+    guardarCategoria: async (x) => {
+      d.categorias = d.categorias.map((c) => (c.id === x.id ? { ...x } : c));
+      return x;
+    },
+    estados: async () => structuredClone(d.estados),
+    comprobarAhora: async (_proyectoId, id) => {
+      d.comprobadas.push(id);
+      const f = d.fallos[id];
+      if (f) throw new FalloDominio({ codigo: f.codigo, ...(f.parametros ? { parametros: f.parametros } : {}) });
+      return { comparada: true, nuevos: 2, resueltos: 0, parcial: false };
+    },
     probarReutilizando: async (id) => {
       d.reutilizadas.push(id);
       delete d.fallos[id];
       return { motor: "postgres", version: "18.1", admitida: true };
     },
     probar: async (id) => {
+      d.probadas.push(id);
       const f = d.fallos[id];
       if (f) throw new FalloDominio({ codigo: f.codigo, ...(f.parametros ? { parametros: f.parametros } : {}) });
       return { motor: "postgres", version: "18.1", admitida: true };

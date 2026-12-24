@@ -80,6 +80,8 @@ export interface PuertosEspacio {
     alRevision(cb: (e: RevisionEvento) => void): Liberar;
     alEstado(cb: (e: EstadoEvento) => void): Liberar;
     alAlmacen(cb: (e: { estado: EstadoAlmacen }) => void): Liberar;
+    /** Los límites del historial se superan y solo quedan protegidos (CA-009). */
+    alLimiteHistorial(cb: (e: { soloProtegidos: boolean }) => void): Liberar;
     alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
     alAbrir(cb: (e: AbrirEvento) => void): Liberar;
     /** La ventana se quiso cerrar con cambios sin guardar. */

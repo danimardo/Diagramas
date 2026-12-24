@@ -5,7 +5,7 @@
 // y barra del documento no cambian.
 import type { Component } from "svelte";
 import type { EscenaDTO } from "../../shared/contratos-escena";
-import type { Caja, Movimiento } from "./geometria";
+import type { Caja, Movimiento, Redimension } from "./geometria";
 import type { Lenguaje } from "./extensiones";
 import type { Seleccion } from "./seleccion.svelte";
 
@@ -54,6 +54,9 @@ export interface PropsMotor {
   /** false con la escena obsoleta o sin permiso de escritura. */
   editable: boolean;
   decoraciones?: Decoraciones | undefined;
+  /** 010 RF-116 · La matriz del lenguaje admite redimensionar (con `editable`). */
+  redimensionable: boolean;
+  onRedimensionar: (cambios: Redimension[]) => void;
   /** El motor avisa al terminar de mover elementos (ya ajustados a la cuadrícula). */
   onMover: (movimientos: Movimiento[]) => void;
 }

@@ -285,6 +285,28 @@ func (x *BorrarPerfilDTO) UnmarshalJSON(d []byte) error {
 	return err
 }
 
+// SeleccionPerfilDTO pide qué documentos elige un perfil o un borrador sin
+// nombre (los filtros del diálogo).
+type SeleccionPerfilDTO struct {
+	ProyectoID string               `json:"proyectoId"`
+	Perfil     PerfilExportacionDTO `json:"perfil"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *SeleccionPerfilDTO) UnmarshalJSON(d []byte) error {
+	type alias SeleccionPerfilDTO
+	a, err := decodificar[alias](d, topeCambios)
+	*x = SeleccionPerfilDTO(a)
+	return err
+}
+
+// SeleccionPerfilResultadoDTO son identificadores de documentos: los elegidos,
+// con las exclusiones ya aplicadas, y los que el perfil excluye.
+type SeleccionPerfilResultadoDTO struct {
+	Documentos []string `json:"documentos"`
+	Excluidos  []string `json:"excluidos"`
+}
+
 // PlantillaDTO describe una plantilla incluida.
 type PlantillaDTO struct {
 	ID       string `json:"id"`
@@ -517,9 +539,10 @@ func (s *ExportacionService) instantanea(ctx context.Context, p *proyectoAbierto
 }
 
 // escena devuelve la escena vigente del documento o el código por el que no
-// la hay. La ventana pide la suya por su cuenta y cada solicitud cancela la
-// anterior del mismo documento: si algo cancela la propia, se espera un momento a la
-// que ha ganado y se reintenta.
+// la hay. La ventana pide la suya por su cuenta: si ya la está calculando se
+// espera a esa, sin cancelarla. Cada solicitud de la ventana cancela la
+// anterior del mismo documento: si cancela la de aquí, se espera un momento a
+// la que ha ganado y se reintenta.
 func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea) (*diagrams.Escena, string) {
 	if s.n.escenas == nil {
 		return nil, CodigoEscenaNoDisponible
@@ -535,9 +558,14 @@ func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea
 	}
 	codigo := CodigoEscenaNoDisponible
 	for range intentosEscena {
-		id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Sintaxis: diagrams.SintaxisDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
+		id, propia, err := s.n.escenas.Compartir(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Sintaxis: diagrams.SintaxisDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
 		if err != nil {
 			return nil, codigoErrorExp(err)
+		}
+		cancelar := func() {
+			if propia {
+				s.n.escenas.Cancelar(id)
+			}
 		}
 		var r diagrams.ResultadoEscena
 		var terminada bool
@@ -546,14 +574,14 @@ func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea
 			r, terminada, errR = s.n.escenas.Resultado(id)
 			return errR != nil || terminada
 		}) {
-			s.n.escenas.Cancelar(id)
+			cancelar()
 			return nil, CodigoEscenaNoDisponible
 		}
 		if errR != nil {
 			return nil, codigoErrorExp(errR)
 		}
 		if !terminada {
-			s.n.escenas.Cancelar(id)
+			cancelar()
 			return nil, CodigoEscenaNoDisponible
 		}
 		if r.Escena != nil && r.Escena.Estado == diagrams.Vigente {
@@ -1144,6 +1172,37 @@ func (s *ExportacionService) BorrarPerfil(x BorrarPerfilDTO) error {
 	}
 	defer raiz.Close()
 	return profiles.NuevoAlmacen(raiz).Borrar(x.Nombre)
+}
+
+// Seleccion calcula, sin escribir nada, qué elige un perfil o un borrador
+// (RF-034 y RF-035). La regla es la misma que aplica la CLI.
+func (s *ExportacionService) Seleccion(x SeleccionPerfilDTO) (SeleccionPerfilResultadoDTO, error) {
+	res := SeleccionPerfilResultadoDTO{Documentos: []string{}, Excluidos: []string{}}
+	p, err := s.n.proyecto(x.ProyectoID)
+	if err != nil {
+		return res, err
+	}
+	pf := x.Perfil.perfil()
+	if pf.Nombre == "" {
+		pf.Nombre = "borrador"
+	}
+	if err = pf.Validar(); err != nil {
+		return res, err
+	}
+	porRuta := map[string]string{}
+	for _, d := range p.m.Documentos {
+		porRuta[d.Ruta] = d.ID
+	}
+	cs := candidatos(p)
+	for _, c := range pf.Seleccionar(cs) {
+		res.Documentos = append(res.Documentos, porRuta[c.Ruta])
+	}
+	for _, c := range cs {
+		if pf.Excluido(c.Ruta) {
+			res.Excluidos = append(res.Excluidos, porRuta[c.Ruta])
+		}
+	}
+	return res, nil
 }
 
 // Plantillas devuelve las plantillas incluidas.
