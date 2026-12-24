@@ -459,6 +459,20 @@ describe("sesión: vista del lienzo, inicio y borradores", () => {
     expect(e.activo).toBeNull();
   });
 
+  it("si la persona ya ha elegido algo, la restauración reabre las pestañas sin arrebatarle la vista", async () => {
+    const { p } = puertos();
+    p.documentos.abrir = vi.fn(async (ref) => doc({ id: ref.rutaLocal === "C:\\b.dbml" ? "b" : "a" }));
+    let entregar!: (v: { documentoId: string; activa?: boolean; vista: string }[]) => void;
+    p.sesion.cargar = vi.fn(() => new Promise<{ documentoId: string; activa?: boolean; vista: string }[]>((r) => (entregar = r)));
+    const e = crearEspacio(p);
+    const restauracion = e.restaurarSesion();
+    e.intervenir();
+    entregar([{ documentoId: "a", activa: true, vista: suelto("C:\\a.dbml") }]);
+    await restauracion;
+    expect(e.documentos.map((d) => d.id)).toEqual(["a"]);
+    expect(e.activo).toBeNull();
+  });
+
   it("un documento con ruta y borrador recupera el texto sin guardar al reabrir (CA-007)", async () => {
     const { p } = puertos();
     p.sesion.cargar = vi.fn(async () => [{ documentoId: "d1", activa: true, vista: suelto("C:\\a.dbml", { borrador: true }) }]);

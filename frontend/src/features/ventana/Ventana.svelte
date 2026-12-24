@@ -409,13 +409,16 @@
   function mostrar(p: Pantalla) {
     if (!pantallas.includes(p)) pantallas.push(p);
     pestanaActiva = p;
+    espacio.intervenir();
   }
   function quitarPantalla(p: Pantalla) {
     pantallas = pantallas.filter((x) => x !== p);
     if (pestanaActiva === p) pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
   }
   $effect(() => {
-    // Un documento abierto o creado pasa a ser la pestaña activa.
+    // Un documento abierto o creado pasa a ser la pestaña activa, también si
+    // ya era el activo y la ventana mostraba una pantalla.
+    void espacio.activaciones;
     const id = espacio.activo;
     if (id && espacio.documento(id)) pestanaActiva = claveDoc(id);
   });
@@ -915,7 +918,7 @@
       {#each pantallas as p (p)}
         {@const nombre = tituloPantalla(p)}
         <div class="ds-doctab" role="presentation">
-          <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => (pestanaActiva = p)}>
+          <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => mostrar(p)}>
             {nombre}
           </button>
           <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
