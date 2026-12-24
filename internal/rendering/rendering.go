@@ -114,6 +114,28 @@ func (p *Planificador) Solicitar(s diagrams.SolicitudEscena) (string, error) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	return p.solicitar(s)
+}
+
+// Compartir es Solicitar para quien solo necesita la escena de esa revisión:
+// si ya hay una operación en curso, devuelve la suya en vez de cancelarla (una
+// operación cancelada no avisa y quien la pidió se quedaría esperando). propia
+// indica que la creó esta llamada y que puede cancelarla.
+func (p *Planificador) Compartir(s diagrams.SolicitudEscena) (string, bool, error) {
+	if err := s.Validar(p.admitidos); err != nil {
+		return "", false, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if d := p.docs[s.DocumentoID]; d != nil && d.activa != nil && d.activa.rev == s.Revision {
+		return d.activa.id, false, nil
+	}
+	id, err := p.solicitar(s)
+	return id, err == nil, err
+}
+
+// solicitar crea la operación; requiere p.mu.
+func (p *Planificador) solicitar(s diagrams.SolicitudEscena) (string, error) {
 	d := p.doc(s.DocumentoID)
 	switch {
 	case d.conVigente && s.Revision < d.vigente:
