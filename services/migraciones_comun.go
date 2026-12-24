@@ -63,6 +63,9 @@ type OrigenLeido struct {
 	// del catálogo (tipo «conexion»), para comparar a tres bandas.
 	Importacion *reverse.Importacion
 	Fuente      *reverse.Fuente
+	// Modelo: la instantánea sale de un modelo DBML (documento o vista), que no
+	// lleva vistas, índices, nulos ni predeterminados.
+	Modelo bool
 	// TablasVista son las tablas que nombra una vista guardada, sigan o no en
 	// el modelo.
 	TablasVista []string

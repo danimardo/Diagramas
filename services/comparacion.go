@@ -105,6 +105,9 @@ type ComparacionDTO struct {
 	// no tiene, de las que no se puede confirmar la causa (RF-062a, CA-062b).
 	FueraDeVista []string `json:"fueraDeVista,omitempty"`
 	SinConfirmar []string `json:"sinConfirmar,omitempty"`
+	// NoComparados: aspectos que no se compararon porque un lado es un modelo
+	// DBML; ninguna operación se deriva de ellos.
+	NoComparados []string `json:"noComparados,omitempty"`
 }
 
 // ResolverConflictosDTO resuelve conflictos, uno o varios (selección múltiple).
