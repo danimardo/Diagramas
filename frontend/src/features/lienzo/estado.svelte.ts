@@ -7,13 +7,16 @@ import type { ComplementoDTO, ResultadoDistribucionDTO, SolicitudDistribucionDTO
 import type { EscenaDTO } from "../../shared/contratos-escena";
 import type { PuertosLienzo } from "../../shared/puertos-lienzo";
 import { FalloDominio } from "../../shared/puertos";
-import { limitesDe, type Caja, type Movimiento } from "./geometria";
+import { limitesDe, type Caja, type Movimiento, type Redimension } from "./geometria";
 import type { EstiloElemento } from "./motor";
 import { estiloDe } from "./estilo";
 import { Seleccion } from "./seleccion.svelte";
 
 /** Más elementos que esto no se resuelven uno a uno: se dibujan con el tema (D-003-1). */
 export const MAX_RESOLVER = 200;
+
+/** Geometría pedida de un elemento: solo lo que cambia. */
+type Ajuste = { id: string; x?: number; y?: number; ancho?: number; alto?: number };
 
 export type EstadoReorganizacion = "inactiva" | "calculando" | "aplicada" | "fallida" | "cancelada";
 
@@ -32,9 +35,9 @@ export class EstadoLienzo {
   /** Las operaciones se encadenan: cada una necesita la revisión visual que dejó la anterior. */
   #cola: Promise<unknown> = Promise.resolve();
   #operacion: string | null = null;
-  /** Posiciones pedidas que Go aún no ha contestado: ninguna recarga debe pisarlas. */
+  /** Posiciones y tamaños pedidos que Go aún no ha contestado: ninguna recarga debe pisarlas. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- contabilidad interna; no se lee desde la interfaz
-  #porConfirmar = new Set<Movimiento[]>();
+  #porConfirmar = new Set<Ajuste[]>();
   /** Cambios que Go ya ha contestado y lecturas del complemento pedidas y aplicadas: descartan respuestas atrasadas. */
   #contestados = 0;
   #lecturas = 0;
@@ -142,7 +145,10 @@ export class EstadoLienzo {
   /** Aplica cambios al complemento y recarga el estado derivado. */
   aplicar(cambios: Parameters<PuertosLienzo["aplicar"]>[0]["cambios"], grupo: string, escena: EscenaDTO | null): Promise<boolean> {
     if (cambios.length === 0) return Promise.resolve(true);
-    const movs = cambios.flatMap((c) => (c.tipo === "posicion" ? [{ id: c.elementoId!, x: c.x!, y: c.y! }] : []));
+    const movs = cambios.flatMap((c): Ajuste[] => {
+      if (c.tipo === "posicion") return [{ id: c.elementoId!, x: c.x!, y: c.y! }];
+      return c.tipo === "tamano" ? [{ id: c.elementoId!, ancho: c.ancho!, alto: c.alto! }] : [];
+    });
     this.#porConfirmar.add(movs);
     return this.#encolar(async () => {
       const ok = await this.#intentar(async () => {
@@ -155,18 +161,19 @@ export class EstadoLienzo {
     });
   }
 
-  /** Muestra ya las posiciones nuevas; Go las confirma (o las corrige) al recargar. */
-  #adelantar(movs: Movimiento[]): void {
+  /** Muestra ya las posiciones y tamaños nuevos; Go los confirma (o los corrige) al recargar. */
+  #adelantar(movs: Ajuste[]): void {
     if (!this.complemento) return;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- índice local de un solo uso
-    const porId = new Map(movs.map((m) => [m.id, m]));
+    const porId = new Map<string, Ajuste>();
+    for (const m of movs) porId.set(m.id, { ...porId.get(m.id), ...m });
     const elementos = this.complemento.elementos.map((e) => {
       const m = porId.get(e.id);
       if (!m) return e;
       porId.delete(e.id);
-      return { ...e, x: m.x, y: m.y };
+      return { ...e, ...m };
     });
-    for (const m of porId.values()) elementos.push({ id: m.id, x: m.x, y: m.y, fijado: false, ajustes: {} });
+    for (const m of porId.values()) elementos.push({ ...m, fijado: false, ajustes: {} });
     this.complemento = { ...this.complemento, elementos };
   }
 
@@ -177,6 +184,21 @@ export class EstadoLienzo {
       "mover",
       escena,
     );
+  }
+
+  /**
+   * 010 RF-116 · El tamaño se guarda en el complemento, como las posiciones, y
+   * en el mismo grupo de deshacer que la posición si esta también cambia.
+   */
+  redimensionar(rs: Redimension[], escena: EscenaDTO | null): Promise<boolean> {
+    const cajas = escena ? this.cajas(escena) : undefined;
+    const cambios = rs.flatMap((r) => {
+      const c = cajas?.get(r.id);
+      const tamano = { tipo: "tamano" as const, elementoId: r.id, ancho: r.ancho, alto: r.alto };
+      return c && c.x === r.x && c.y === r.y ? [tamano] : [{ tipo: "posicion" as const, elementoId: r.id, x: r.x, y: r.y }, tamano];
+    });
+    this.#adelantar(cambios.map(({ elementoId, tipo: _, ...g }) => ({ id: elementoId, ...g })));
+    return this.aplicar(cambios, "redimensionar", escena);
   }
 
   fijar(ids: readonly string[], fijado: boolean, escena: EscenaDTO | null): Promise<boolean> {

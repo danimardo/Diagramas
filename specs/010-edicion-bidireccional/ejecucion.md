@@ -48,3 +48,22 @@ Registro de prueba primero (TST-002) y de las comprobaciones de la implementaci�
 | 22-12-2026 | UI-TEST-044 intermitente: causa en la prueba, corregida | `wails3 task build:server` y, desde `frontend/`, `DIAGRAMAS_PUERTO=34631 npx playwright test -c ../tests/e2e/playwright.config.ts -g UI-TEST-044 --repeat-each=N`; después `edicion.spec.ts lienzo.spec.ts --repeat-each=3` | Rojo: 5 fallos de 40 y, con instrumentación temporal, 2 de 30. Verde: 40 de 40; los dos archivos, 42 de 42 | `abrirDeProyecto` no esperaba a que se abriese el documento: `fill` y Ctrl+S actuaban sobre el editor de `ventas.dbml`, aún en pantalla (su etiqueta accesible lo mostraba en las pasadas fallidas), y `facturas.dbml` nunca entraba en conflicto. Ahora la ayuda espera a «Texto de <documento>», sin cambiar tiempos límite. No es un defecto del producto: el editor visible edita su propio documento. |
 
 - Cierre del lote (21-12-2026): el e2e completo (75 pruebas) detectó que la región `role=alert` permanente del inspector de edición duplicaba el aviso de UI-TEST-030 (005); ahora solo existe mientras hay un error. Tras el arreglo pasan `lienzo.spec` y `edicion.spec` (12 de 12); el resto del e2e completo había pasado (74 de 75 con ese único fallo). Literales de tamaño de `PanelHistorial`, `RevisionConversion` y la pestaña del historial pasados a `vh` y `--focus-width` (prueba `literales.test.ts`).
+
+## Redimensionar en el lienzo (24-12-2026)
+
+Base `823ebf1`, rama `noche2-redimensionar`, Windows 11 Pro.
+
+| Fecha | Tarea | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 24-12-2026 | T020 (rojo) | `npx vitest run src/features/lienzo/lienzo.test.ts`; `wails3 task build:server` y `redimensionar.spec.ts` (`DIAGRAMAS_PUERTO=34221`) | Vitest: 4 rojas. E2E: 2 rojas (asas y Alt+flechas) | Las e2e de solo lectura y Mermaid ya pasaban: quedan como guardas. |
+| 24-12-2026 | T021 (verde) | `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 task build:server` y la e2e completa (`DIAGRAMAS_PUERTO=34221`) | Vitest 537 de 542; svelte-check y eslint sin avisos; e2e 123 de 124 | Las 5 de Vitest son `tests/watchers/exclusiones.test.ts`, que falla por diseño bajo `.local/`. La e2e que falló es UI-TEST-054, intermitente. Sin `wails3 task verify` ni prueba nativa. |
+| 24-12-2026 | Defecto propio detectado y corregido | `bpmn.spec` y RF-107 de `lienzo.spec` | Rojo: con poco zoom, arrastrar junto a una esquina redimensionaba. Verde tras hacer crecer el objetivo del asa solo hacia fuera | RF-107 comprueba ahora que arrastrar no cambia el tamaño. |
+| 24-12-2026 | Intermitentes previos, sin corregir | Los mismos casos repetidos con `frontend/src` de la base `823ebf1` | UI-TEST-015 (Ctrl+Z del editor no deshace): 3 de 45 en la base. UI-TEST-054 (no aparece el motivo en «Exportar»): 2 de 6 en la base | No los causa este cambio. |
+
+Decisiones por delegación, pendientes de confirmar (ningún documento las fijaba):
+
+- **Teclado.** Alt+flecha derecha o izquierda cambia el ancho y Alt+flecha abajo o arriba el alto, 1 paso de cuadrícula; con Mayús, 10. El inspector lo anuncia junto a «Redimensionar». La esquina superior izquierda no se mueve.
+- **Asas.** Cuatro esquinas y cuatro lados sobre el elemento seleccionado, con objetivo de 24×24 px. Sin proporción fija, tampoco en eventos y compuertas de BPMN.
+- **Mínimo.** 24×24; un elemento que ya es menor no crece al tocarlo.
+- **Sin «tamaño original».** Se vuelve atrás con deshacer; «Restablecer formato» sigue quitando solo estilos.
+- **Alcance.** DBML y BPMN. La exportación no usa el complemento, igual que con las posiciones (no cambiado).

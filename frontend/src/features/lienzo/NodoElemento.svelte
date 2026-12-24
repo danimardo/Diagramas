@@ -1,9 +1,10 @@
 <script lang="ts">
   // 005 · Nodo genérico del motor de grafos: título, líneas de detalle según el
   // nivel por zoom, alfiler de fijado y estilo resuelto de Go.
-  import { Handle, Position, useViewport, type NodeProps } from "@xyflow/svelte";
+  import { Handle, NodeResizer, Position, useViewport, type NodeProps } from "@xyflow/svelte";
   import { Icon } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import { TAMANO_MINIMO, type Redimension } from "./geometria";
   import { describir, nivelPorZoom, type FormaNodo, type Lenguaje } from "./extensiones";
   import { getContext } from "svelte";
   import { CONTEXTO_NIVEL, type DecoracionNodo, type ElementoEscena, type EstiloElemento, type NivelCompartido } from "./motor";
@@ -19,8 +20,10 @@
     lenguaje: Lenguaje | undefined;
     /** Elementos seleccionados de los que se dibujan dentro del nodo. */
     marcadas?: readonly string[] | undefined;
+    /** 010 RF-116 · Sin él, el nodo no se puede redimensionar. */
+    alRedimensionar?: ((r: Redimension) => void) | undefined;
   }
-  let { data, selected = false }: NodeProps = $props();
+  let { id, data, selected = false, width, height }: NodeProps = $props();
   const d = $derived(data as Datos);
   const t = usarTraductor().t;
   const vp = useViewport();
@@ -36,6 +39,17 @@
     return previa ? t("lienzo.previsualizacionNombre", { nombre: base }) : base;
   });
 </script>
+
+{#if d.alRedimensionar && selected}
+  <!-- Un nodo que ya es menor que el mínimo no salta de tamaño al tocar un asa. -->
+  <NodeResizer
+    minWidth={Math.min(TAMANO_MINIMO, width ?? TAMANO_MINIMO)}
+    minHeight={Math.min(TAMANO_MINIMO, height ?? TAMANO_MINIMO)}
+    handleClass="nodo__asa"
+    color="var(--focus)"
+    onResizeEnd={(_, p) => d.alRedimensionar?.({ id, x: p.x, y: p.y, ancho: p.width, alto: p.height })}
+  />
+{/if}
 
 <div
   class="nodo"
@@ -190,6 +204,29 @@
   }
   .nodo__alfiler {
     display: inline-flex;
+  }
+  :global(.svelte-flow__resize-control.handle.nodo__asa) {
+    width: var(--space-3);
+    height: var(--space-3);
+  }
+  /* El objetivo del puntero mide 24×24 px (WCAG 2.5.8) y crece solo hacia fuera del
+     nodo: por dentro, arrastrar junto a una esquina sigue moviendo. */
+  :global(.svelte-flow__resize-control.handle.nodo__asa::after) {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  :global(.svelte-flow__resize-control.handle.nodo__asa.top::after) {
+    top: calc(-1 * var(--space-3));
+  }
+  :global(.svelte-flow__resize-control.handle.nodo__asa.bottom::after) {
+    bottom: calc(-1 * var(--space-3));
+  }
+  :global(.svelte-flow__resize-control.handle.nodo__asa.left::after) {
+    left: calc(-1 * var(--space-3));
+  }
+  :global(.svelte-flow__resize-control.handle.nodo__asa.right::after) {
+    right: calc(-1 * var(--space-3));
   }
   :global(.svelte-flow__handle) {
     opacity: 0;
