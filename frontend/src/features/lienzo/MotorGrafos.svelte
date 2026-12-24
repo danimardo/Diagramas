@@ -7,7 +7,7 @@
   import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { dasharray, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
-  import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, type Caja } from "./geometria";
+  import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, redimensionar, type Caja, type Redimension } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
@@ -19,7 +19,7 @@
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
   import NodoZona from "../rendimiento/NodoZona.svelte";
 
-  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, onMover }: PropsMotor = $props();
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
 
   const t = usarTraductor().t;
   const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
@@ -148,6 +148,9 @@
     return [{ id: "zona:sin-cargar", type: "zona", position: { x: l.x, y: l.y }, width: l.ancho, height: l.alto, zIndex: -1, selectable: false, draggable: false, focusable: false, data: {} }];
   });
 
+  // Una sola función para todos los nodos: cambiarla no reconstruye la lista.
+  const alRedimensionar = (r: Redimension) => onRedimensionar([r]);
+
   // La escena y el complemento mandan: cada cambio reconstruye los nodos.
   $effect(() => {
     if (panoramica) {
@@ -155,6 +158,7 @@
       return;
     }
     const sel = new Set(seleccion.ids);
+    const conAsas = editable && redimensionable;
     const nuevos = [...zona, ...cargadosAhora.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
@@ -169,7 +173,7 @@
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
         ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje },
+        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
       };
       return n;
     })];
@@ -257,10 +261,11 @@
     if (movs.length > 0) onMover(conContenido(movs));
   }
 
-  // Flechas: 1 paso de cuadrícula; Mayús, 10 (UI-SPEC T1). Se captura antes de
-  // que @xyflow mueva el nodo por su cuenta para que Go tenga una sola fuente.
+  // Flechas: 1 paso de cuadrícula; Mayús, 10 (UI-SPEC T1). Con Alt, derecha e
+  // izquierda cambian el ancho y abajo y arriba el alto (010 RF-116). Se captura
+  // antes de que @xyflow mueva el nodo por su cuenta para que Go tenga una sola fuente.
   function alTeclear(e: KeyboardEvent) {
-    if (!editable || !e.key.startsWith("Arrow") || e.ctrlKey || e.altKey) return;
+    if (!editable || !e.key.startsWith("Arrow") || e.ctrlKey) return;
     const objetivo = e.target as HTMLElement;
     if (objetivo.closest(".minimapa, input, textarea, select")) return;
     const dx = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
@@ -272,6 +277,12 @@
     e.preventDefault();
     e.stopPropagation();
     const paso = (cuadricula ?? PASO_CUADRICULA) * (e.shiftKey ? 10 : 1);
+    if (e.altKey) {
+      if (!redimensionable) return;
+      const rs = redimensionar(cs, dx * paso, dy * paso, cuadricula);
+      if (rs.length > 0) onRedimensionar(rs);
+      return;
+    }
     onMover(conContenido(desplazar(cs, dx * paso, dy * paso, cuadricula)));
   }
 </script>

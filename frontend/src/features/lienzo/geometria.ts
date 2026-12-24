@@ -15,6 +15,12 @@ export interface Movimiento {
   y: number;
 }
 
+/** Posición y tamaño que pide un redimensionado (010 RF-116). */
+export type Redimension = Movimiento & { ancho: number; alto: number };
+
+/** Lado mínimo: el objetivo de 24×24 px de WCAG 2.5.8. */
+export const TAMANO_MINIMO = 24;
+
 export type ModoAlineacion = "izquierda" | "centro-h" | "derecha" | "arriba" | "centro-v" | "abajo";
 export type EjeDistribucion = "horizontal" | "vertical";
 
@@ -99,6 +105,21 @@ export function desplazar(cajas: readonly Caja[], dx: number, dy: number, cuadri
     x: cuadricula ? ajustarACuadricula(c.x + dx, cuadricula) : c.x + dx,
     y: cuadricula ? ajustarACuadricula(c.y + dy, cuadricula) : c.y + dy,
   }));
+}
+
+/**
+ * Cambia ancho y alto sin mover la esquina superior izquierda. No baja del
+ * mínimo (ni agranda lo que ya era menor) y omite lo que no cambia.
+ */
+export function redimensionar(cajas: readonly Caja[], dAncho: number, dAlto: number, cuadricula: number | null): Redimension[] {
+  const lado = (actual: number, d: number) => {
+    if (d === 0) return actual;
+    const v = cuadricula ? ajustarACuadricula(actual + d, cuadricula) : actual + d;
+    return Math.max(v, Math.min(actual, TAMANO_MINIMO));
+  };
+  return cajas
+    .map((c) => ({ id: c.id, x: c.x, y: c.y, ancho: lado(c.ancho, dAncho), alto: lado(c.alto, dAlto) }))
+    .filter((r, i) => r.ancho !== cajas[i]!.ancho || r.alto !== cajas[i]!.alto);
 }
 
 /**

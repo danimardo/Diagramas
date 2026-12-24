@@ -80,6 +80,16 @@ description: "Tareas de 010 Edición bidireccional"
 - [ ] T016 Reserva humana: recorrido con Narrador del renombrado y del historial, con evidencia.
 - [x] T017 Ejecutar Gremlins sobre la clasificación de ocurrencias y los grupos (TST-003) y `wails3 task verify`.
 
+## Redimensionar en el lienzo (RF-116, CA-116)
+
+Las matrices de DBML y BPMN declaraban `redimensionar` y el lienzo no lo ofrecía (24-12-2026).
+
+- [x] T020 [US1] Escribir en rojo las pruebas de redimensionado: `frontend/src/features/lienzo/lienzo.test.ts` y `tests/e2e/redimensionar.spec.ts`.
+- [x] T021 [US1] Redimensionar con asas y con Alt+flechas en DBML y BPMN: tamaño en el complemento, deshacer y rehacer, elementos fijados y proyectos de solo lectura sin cambios; en Mermaid, deshabilitado con su motivo.
+- [ ] T022 [US1] Decisión del promotor: redimensionar (y mover) en secuencias (`separación y anchura`, matriz de 007). El motor de secuencias no admite hoy ninguna de las dos y ningún documento define su gesto ni qué se guarda.
+- [ ] T023 [US1] Decisión del promotor: con BPMN DI, la matriz de 008 pide escribir la geometría en el DI tras confirmar; mover y redimensionar en el lienzo la guardan solo en el complemento.
+- [ ] T024 [US1] Decisión del promotor: arrastrar y Mayús+flechas siguen moviendo nodos en Mermaid (salvo secuencias), aunque CA-116 pide «mover» deshabilitado.
+
 ## Dependencias y orden
 
 - **Base.** T002←T001; T003 depende de las matrices de 006 a 009.
