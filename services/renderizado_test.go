@@ -133,3 +133,52 @@ func TestRenderizadoSinMotores(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// motorRetenido no dibuja hasta que se libera o se cancela su solicitud.
+type motorRetenido struct {
+	motorServicio
+	llamado, liberar chan struct{}
+}
+
+func (m motorRetenido) Renderizar(ctx context.Context, s diagrams.SolicitudEscena) (diagrams.ResultadoEscena, error) {
+	m.llamado <- struct{}{}
+	select {
+	case <-m.liberar:
+		return m.motorServicio.Renderizar(ctx, s)
+	case <-ctx.Done():
+		return diagrams.ResultadoEscena{}, ctx.Err()
+	}
+}
+
+// Abrir «Exportar» mientras la ventana dibuja no cancela su escena: una
+// operación cancelada no avisa y la ventana se quedaría en «Dibujando…».
+func TestExportarNoCancelaLaEscenaEnCursoDeLaVentana(t *testing.T) {
+	m := motorRetenido{llamado: make(chan struct{}, 8), liberar: make(chan struct{})}
+	e := nuevo002(t, m)
+	p := e.abrirVentas(t, true)
+	doc, err := e.c.Documentos.Abrir(AbrirDTO{ProyectoID: p.ID, DocumentoID: idVentas})
+	if err != nil {
+		t.Fatal(err)
+	}
+	op, err := e.c.Renderizado.Solicitar(SolicitudEscenaDTO{DocumentoID: doc.ID, Revision: revision(doc.Revision), Lenguaje: "dbml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-m.llamado
+	fin := make(chan error, 1)
+	go func() {
+		_, err := NuevoExportacion(&Dependencias{Nucleo: e.n}).Dimensiones(DimensionesDTO{ProyectoID: p.ID, DocumentoID: idVentas})
+		fin <- err
+	}()
+	select { // margen para que la exportación llegue a pedir su escena
+	case <-m.llamado:
+	case <-time.After(500 * time.Millisecond):
+	}
+	close(m.liberar)
+	if err := <-fin; err != nil {
+		t.Fatal(err)
+	}
+	if r := esperarEscena(t, e, op.OperacionID); r.Estado != "terminada" || r.Escena == nil {
+		t.Fatalf("la escena de la ventana: %+v", r)
+	}
+}

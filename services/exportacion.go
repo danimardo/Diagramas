@@ -539,9 +539,10 @@ func (s *ExportacionService) instantanea(ctx context.Context, p *proyectoAbierto
 }
 
 // escena devuelve la escena vigente del documento o el código por el que no
-// la hay. La ventana pide la suya por su cuenta y cada solicitud cancela la
-// anterior del mismo documento: si algo cancela la propia, se espera un momento a la
-// que ha ganado y se reintenta.
+// la hay. La ventana pide la suya por su cuenta: si ya la está calculando se
+// espera a esa, sin cancelarla. Cada solicitud de la ventana cancela la
+// anterior del mismo documento: si cancela la de aquí, se espera un momento a
+// la que ha ganado y se reintenta.
 func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea) (*diagrams.Escena, string) {
 	if s.n.escenas == nil {
 		return nil, CodigoEscenaNoDisponible
@@ -557,9 +558,14 @@ func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea
 	}
 	codigo := CodigoEscenaNoDisponible
 	for range intentosEscena {
-		id, err := s.n.escenas.Solicitar(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Sintaxis: diagrams.SintaxisDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
+		id, propia, err := s.n.escenas.Compartir(diagrams.SolicitudEscena{DocumentoID: i.ID, Revision: i.Revision, Lenguaje: lenguajeDeTipo(i.Tipo), Sintaxis: diagrams.SintaxisDeTipo(i.Tipo), Fuente: i.Texto}) //nolint:contextcheck // el planificador tiene su propio contexto cancelable
 		if err != nil {
 			return nil, codigoErrorExp(err)
+		}
+		cancelar := func() {
+			if propia {
+				s.n.escenas.Cancelar(id)
+			}
 		}
 		var r diagrams.ResultadoEscena
 		var terminada bool
@@ -568,14 +574,14 @@ func (s *ExportacionService) escena(ctx context.Context, i documents.Instantanea
 			r, terminada, errR = s.n.escenas.Resultado(id)
 			return errR != nil || terminada
 		}) {
-			s.n.escenas.Cancelar(id)
+			cancelar()
 			return nil, CodigoEscenaNoDisponible
 		}
 		if errR != nil {
 			return nil, codigoErrorExp(errR)
 		}
 		if !terminada {
-			s.n.escenas.Cancelar(id)
+			cancelar()
 			return nil, CodigoEscenaNoDisponible
 		}
 		if r.Escena != nil && r.Escena.Estado == diagrams.Vigente {

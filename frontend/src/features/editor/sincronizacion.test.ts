@@ -152,6 +152,34 @@ describe("DOC-REVISION-OBSOLETA", () => {
     expect(v.sync.revision).toBe(2);
   });
 
+  it("lo tecleado mientras se lee el texto vigente no se pierde", async () => {
+    const s = new Servidor("Table a {}");
+    const v = new Vista(s);
+    const puerto = s.puerto();
+    let leida!: () => void;
+    const lectura = new Promise<void>((r) => (leida = r));
+    let pedida!: () => void;
+    const enLectura = new Promise<void>((r) => (pedida = r));
+    v.sync = new Sincronizador({
+      texto: s.texto,
+      revision: 0,
+      puerto: { aplicar: puerto.aplicar, leer: async () => (pedida(), await lectura, puerto.leer()) },
+      alRemoto: (c) => {
+        v.doc = c.apply(v.doc);
+      },
+      ahora: () => 0,
+    });
+    s.externo(0, 0, "// otra vista\n");
+    v.escribir(10, 10, "/");
+    await enLectura;
+    v.escribir(11, 11, "/ B");
+    leida();
+    await v.sync.vaciar();
+    expect(v.sync.error).toBeNull();
+    expect(s.texto).toBe("// otra vista\nTable a {}// B");
+    expect(v.texto).toBe(s.texto);
+  });
+
   it("dos vistas que editan a la vez convergen y no pierden pulsaciones (aleatorio con semilla)", async () => {
     for (let semilla = 1; semilla <= 40; semilla++) {
       let x = semilla * 2654435761;

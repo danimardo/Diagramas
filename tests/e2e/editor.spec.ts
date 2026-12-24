@@ -45,14 +45,16 @@ test("UI-TEST-015: Ctrl+Z y Ctrl+Y usan el historial de Go", async ({ page }) =>
   await abrirEditable(page, "Historia");
   await editor(page).click();
   await page.keyboard.press("Control+Home");
-  await page.keyboard.type("// nota\n");
-  await expect(editor(page)).toContainText("// nota");
+  // Sin espacios ni saltos de línea: cada uno abre un paso de deshacer y cuántas
+  // pulsaciones caben en cada petición depende de lo que tarde Go en responder.
+  await page.keyboard.type("//nota");
+  await expect(editor(page)).toContainText("//nota");
   // La pausa cierra el grupo de deshacer.
   await page.waitForTimeout(1300);
   await page.keyboard.press("Control+z");
-  await expect(editor(page)).not.toContainText("// nota");
+  await expect(editor(page)).not.toContainText("//nota");
   await page.keyboard.press("Control+y");
-  await expect(editor(page)).toContainText("// nota");
+  await expect(editor(page)).toContainText("//nota");
 });
 
 test("UI-TEST-016: Ctrl+F busca en el documento con recuento y Escape devuelve el foco al texto", async ({ page }) => {
@@ -148,6 +150,14 @@ test("Escenario 6 (respuesta obsoleta): dos vistas del mismo documento convergen
   await page.keyboard.press("Control+s");
   await expect.poll(() => readFileSync(documento, "utf8")).toMatch(/^\/\/ desde A\n[\s\S]*\/\/ desde B\n$/);
   await otra.close();
+});
+
+test("desde Bienvenida, el documento que ya estaba activo se vuelve a mostrar al pulsarlo en el explorador", async ({ page }) => {
+  await abrirEditable(page, "VolverAlActivo");
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await expect(editor(page)).toBeHidden();
+  await abrirDocumento(page, "VolverAlActivo");
+  await expect(editor(page)).toContainText("Table clientes");
 });
 
 const ROTO = "\n// comentario\nTable roto {\n  id integer\n  nombre varchar [default: 'x']\n";

@@ -80,3 +80,8 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 
 `wails3 task verify` sobre la integración: UI-TEST-025 falló (tras recargar, sesión vacía; 4 de 6 al repetir). Guardar la vista del lienzo (T084) reiniciaba la espera de 500 ms en cada movimiento, incluido el encuadre inicial. Ahora un movimiento no aplaza un guardado pendiente. Prueba unitaria en rojo y después verde; UI-TEST-025, 10 de 10.
 | 24-12-2026 | T085 (rojo y verde) | `go test ./services -run SoloProtegidos`; `npx vitest run src/features/proyectos src/shared/i18n`; `svelte-check`; `eslint src`; `golangci-lint` (rama noche2-perfiles) | Rojo: `undefined: EventoHistorialLimite` y `n.purgar`. Verde: 0 errores y 0 incidencias | Windows 11. Sin e2e ni prueba nativa de la banda: exigiría superar 1 GB de puntos protegidos. |
+
+
+## Vista que no cambiaba al documento pulsado (23-12-2026)
+
+Base 823ebf1. La segunda página de Escenario 6 restaura la sesión de la primera y fallaba por dos causas del producto: (1) pulsar en el explorador el documento que ya era el activo no lo mostraba si la ventana estaba en Bienvenida u otra pantalla; (2) la restauración, que desde T084 espera a las preferencias, arrebataba la vista a quien ya había elegido una pantalla. Rojo: e2e «desde Bienvenida, el documento que ya estaba activo…» (3 de 3) y Vitest `espacio.test.ts` (restauración). Verde: `espacio` cuenta las activaciones pedidas y la restauración no activa nada si la persona ya eligió. Antes, 6 de 20 fallos de Escenario 6 en este punto.
