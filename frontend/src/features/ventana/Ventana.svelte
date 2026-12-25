@@ -78,6 +78,7 @@
   import IndicadorRendimiento from "../rendimiento/Indicador.svelte";
   import type { GestorRendimiento } from "../rendimiento/rendimiento.svelte";
   import Publicar from "../exportacion/Publicar.svelte";
+  import PaletaOrdenes from "./PaletaOrdenes.svelte";
   import Revision from "../importacion/Revision.svelte";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
   import type { PuertosConexiones } from "../../shared/puertos-conexiones";
@@ -628,6 +629,32 @@
     },
     acercaDe: () => (pedirAcerca = true),
   };
+  // 002 T048 · Paleta de órdenes: las del menú, con el motivo cuando no proceden.
+  let pedirPaleta = $state(false);
+  function abrirPaleta() {
+    if (!document.querySelector('[aria-modal="true"]')) pedirPaleta = true;
+  }
+  const motivosOrdenes = $derived.by(() => {
+    const si = (procede: boolean, motivo: ClaveTexto) => (procede ? undefined : t(motivo));
+    const conDocumento = si(Boolean(docActivo), "paleta.motivo.documento");
+    return {
+      guardar: conDocumento,
+      "guardar-como": conDocumento,
+      "guardar-proyecto": si(Boolean(proyectoActivo), "paleta.motivo.documentoProyecto"),
+      "guardar-ventana": si(espacio.documentos.length > 0, "paleta.motivo.sinDocumentos"),
+      "anadir-a-proyecto": si(haySueltos, "paleta.motivo.sinSueltos"),
+      renombrar: si(puedeRenombrar, "paleta.motivo.renombrar"),
+      historial: si(Boolean(historial && docActivo), "paleta.motivo.documento"),
+      comparar: si(Boolean(puertosMigraciones && proyectoConexiones), "paleta.motivo.proyecto"),
+      diagnostico: si(Boolean(puertosDistribucion), "paleta.motivo.noDisponible"),
+      salir: si(Boolean(puertosMenu?.salir), "paleta.motivo.noDisponible"),
+    };
+  });
+  function elegirOrden(accion: string) {
+    // «Salir» lo resuelve Go, como en el menú nativo (RF-007).
+    if (accion === "salir") void puertosMenu?.salir?.().catch(() => {});
+    else ejecutarAccionMenu(accion, accionesMenu);
+  }
   // 001 T054 · Renombrar necesita un único elemento seleccionado (como F2), Historial un documento
   // y Comparar y migrar un proyecto con modelos.
   const puedeRenombrar = $derived(Boolean(edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1));
@@ -645,6 +672,9 @@
     if (!e.shiftKey && e.key === ",") {
       e.preventDefault();
       accionesMenu.preferencias();
+    } else if (e.shiftKey && k === "p") {
+      e.preventDefault();
+      abrirPaleta();
     } else if (e.shiftKey && k === "f") {
       e.preventDefault();
       void abrirBusqueda();
@@ -1138,9 +1168,8 @@
         <div class="ds-vacio__acciones">
           <Button variant="secondary" onclick={() => mostrar("bienvenida")}>{t("vacio.bienvenida")}</Button>
           <Button variant="secondary" onclick={() => (pedirArchivo = true)}>{t("vacio.abrir")}</Button>
-          <Button variant="secondary" disabled aria-describedby="vacio-motivo">{t("vacio.paleta")}</Button>
+          <Button variant="secondary" onclick={abrirPaleta}>{t("vacio.paleta")}</Button>
         </div>
-        <p id="vacio-motivo" class="vacio__nota">{t("vacio.noDisponible")}</p>
         <p class="vacio__nota">{t("vacio.ayudaPaleta")}</p>
       </div>
     {/if}
@@ -1240,6 +1269,7 @@
 {#if puertosDistribucion}
   <Diagnostico bind:open={pedirDiagnostico} puertos={puertosDistribucion.diagnostico} />
 {/if}
+<PaletaOrdenes bind:open={pedirPaleta} motivos={motivosOrdenes} onElegir={elegirOrden} />
 {#if puertosIntercambio}
   <Exportar
     bind:open={pedirExportar}

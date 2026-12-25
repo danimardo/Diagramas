@@ -171,7 +171,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T045 Prueba primero (TST-002). RF-010: crear versión al guardar a mano con cambios (Guardar, Guardar como, por alcance, al cerrar guardando y al sobrescribir un conflicto; el guardado automático no) y antes de «Recargar» tras un conflicto; permitir crear un punto manual desde la pestaña Historial y listar en ella los puntos manuales y las versiones. Pruebas en Go, Vitest y e2e (`tests/e2e/proyectos/alcances.spec.ts`).
 - [x] T046 Prueba primero (TST-002). RF-013 y RF-020: Ctrl+Mayús+S guarda todo; «Guardar como» sin atajo en el menú Archivo; el primer guardado de un documento sin ruta pide la ubicación. Pruebas en Go, Vitest y e2e.
 - [x] T047 Prueba primero (TST-002). RF-019: «Guardar proyecto», «Guardar ventana» y «Guardar todo» en el menú Archivo; el botón «Guardar proyecto» del explorador guarda solo su proyecto. Pruebas en Go, Vitest y e2e.
-- [ ] T048 RF-013 y RF-094: paleta de órdenes (Ctrl+Mayús+P) con todas las órdenes del menú, incluida «Guardar como». La paleta no existe todavía (el botón de la pantalla vacía está deshabilitado) y requiere diseño de la funcionalidad 001.
+- [x] T048 RF-013 y RF-094: paleta de órdenes (Ctrl+Mayús+P) con todas las órdenes del menú, incluida «Guardar como» (diseño aprobado por el promotor el 25-12-2026).
 
 ## Huecos de interfaz frente a la especificación (23-12-2026)
 

@@ -97,6 +97,12 @@ UX-NAV-004, UX-NAV-005, UX-INT-001, UX-INT-002, UX-INT-003, UX-INT-004, UX-INT-0
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.
 
+## Paleta de órdenes (25-12-2026)
+
+Aprobado por el promotor: Ctrl+Mayús+P abre las órdenes del menú con su atajo, búsqueda sin distinguir acentos, las no disponibles atenuadas con su motivo, las recientes arriba y manejo completo por teclado; el botón de la pantalla vacía la abre.
+
+Detalles, propuesta sin aprobar: diálogo con campo de búsqueda y lista (combobox); flechas, Inicio, Fin, Intro y Escape; la opción no disponible se puede recorrer para leer el motivo pero no se ejecuta; se recuerdan las cinco últimas órdenes en este equipo, marcadas «Reciente»; no se abre sobre otro diálogo; solo contiene las entradas del menú, no otras órdenes de la ventana.
+
 ## Crear y ampliar proyectos (24-12-2026)
 
 Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-12-2026**. Los detalles de pantalla siguientes son **propuesta**, pendientes de revisión.

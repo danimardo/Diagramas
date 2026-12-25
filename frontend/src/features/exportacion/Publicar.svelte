@@ -536,26 +536,24 @@
     box-sizing: border-box;
     overflow: auto;
     padding: var(--space-3) var(--space-4);
-    container-type: inline-size;
   }
   h2 {
     margin: 0 0 var(--space-3);
-    font-size: var(--text-heading-sm-size, 1.1rem);
+    font-size: var(--text-h5-size);
   }
-  /* Tres columnas del esquema: selección, previsualización y página. */
+  /* Tres columnas del esquema; se apilan cuando no caben. */
   .rejilla {
-    display: grid;
-    grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.4fr) minmax(14rem, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: var(--space-4);
-    align-items: start;
   }
   .rejilla > section {
+    flex: 1 1 var(--layout-lateral);
     min-width: 0;
   }
-  @container (max-width: 48rem) {
-    .rejilla {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .rejilla > .centro {
+    flex-grow: 2;
   }
   .seccion {
     margin: var(--space-3) 0 var(--space-1);

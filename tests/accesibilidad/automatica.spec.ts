@@ -71,6 +71,13 @@ for (const tema of ["claro", "oscuro"] as const) {
       await revisar(page, "documento con una columna seleccionada");
     });
 
+    test("Paleta de órdenes", async ({ page }) => {
+      await page.keyboard.press("Control+Shift+P");
+      await expect(page.getByRole("combobox", { name: "Buscar una orden" })).toBeFocused();
+      await revisar(page, "paleta");
+      await page.keyboard.press("Escape");
+    });
+
     test("Buscar y Exportar", async ({ page }) => {
       await abrirProyecto(page, `Panel${tema}`);
       await editor(page).click();
