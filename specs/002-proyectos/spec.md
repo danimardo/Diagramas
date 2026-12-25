@@ -116,6 +116,8 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 - **RF-045**. Guardar por defecto en SQLite. Ofrecer nombre.extensión.diagramas.json portable, opción global de generación y reconocimiento automático. Integrar propiedades al incorporar a proyecto.
 - **CA-045 · EV-045**. Compartir la fuente y el complemento, reabrir en otro equipo y verificar posiciones sin metadatos propietarios añadidos a la fuente.
+- **RF-045a** (26-12-2026). Preferencia «Complemento visual»: solo en este equipo (por omisión) o archivo compartible junto al documento. Rige los documentos sueltos; los de un proyecto guardan su complemento dentro del proyecto (RF-096). Un archivo existente se reconoce en ambos modos. Cambiar la preferencia no pierde posiciones ni estilos.
+- **CA-045a**. Mover y colorear un elemento de un documento suelto en modo local: no aparece ningún archivo junto a la fuente. Pasar a compartible: aparece con lo mismo. Volver a local y reiniciar: se conserva.
 
 ### DEC-067 · Diferencias visuales
 

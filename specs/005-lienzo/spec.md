@@ -36,6 +36,13 @@ Seleccionar dos nodos unidos a un tercero externo. Reordenar y deshacer. Compara
 - **CA-044 · EV-044**. Cambiar el fondo a rojo y conservar el borde heredado. Quitar el fondo local y recuperar el azul de la regla.
 
 
+### Estilos con nombre del proyecto y reglas (26-12-2026)
+
+- **RF-043a**. Los estilos reutilizables tienen nombre y se guardan en el proyecto: se pueden crear, aplicar, renombrar y borrar, y viajan con la carpeta o el paquete. Un documento sin proyecto los guarda en su complemento (RF-045).
+- **CA-043b**. Crear un estilo, aplicarlo, renombrarlo y abrir una copia del proyecto en otro equipo: el estilo sigue aplicado con su nombre nuevo. Borrarlo devuelve los elementos a la capa siguiente sin tocar la fuente ni las posiciones.
+- **RF-044a**. Reglas condicionales ordenadas por tipo o por «nombre contiene» (sin distinguir mayúsculas) que aplican un estilo. Gana la primera que coincide. El ajuste manual de un elemento manda sobre la regla (RF-044).
+- **CA-044b**. Dos reglas coinciden con una tabla: se aplica la primera; al subir la segunda, cambia. Un ajuste manual del fondo no se pierde al reordenar.
+
 ### M-5 · Modos de distribución
 
 - **RF-107**. Distinguir tres modos. **Manual**: la persona coloca cada elemento. **Automática**: un algoritmo recoloca todo el diagrama o la selección sin tener en cuenta la disposición anterior. **Inteligente**: recoloca reduciendo cruces y longitud de conexiones, respeta los elementos fijados y minimiza el desplazamiento respecto a la disposición anterior. La reorganización completa aplica la automática o la inteligente a todo el diagrama, crea antes una versión (RF-010) y se deshace en un solo paso.

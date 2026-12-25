@@ -101,3 +101,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Barra del área sobre el lienzo (25-12-2026)
 
 - [x] T019 Prueba primero (TST-002). UI-SPEC T4: al dividir a la derecha, el botón «Distribución» no tapa los controles del lienzo; con el lienzo en la esquina superior derecha la barra del área ocupa su propia fila (propuesta sin aprobar).
+
+## Estilos del proyecto y reglas (26-12-2026)
+
+- [ ] T020 Prueba primero (TST-002). RF-043a: estilos con nombre del proyecto (`internal/styles/proyecto.go`, `ComplementoService.Estilos` y `GuardarEstilos`, diálogo de gestión).
+- [ ] T021 Prueba primero (TST-002). RF-044a: reglas ordenadas por tipo o «nombre contiene» y su edición en el diálogo.

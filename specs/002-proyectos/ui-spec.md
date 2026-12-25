@@ -127,3 +127,7 @@ Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-
 Detalles decididos al implementar, igualmente **propuesta sin aprobar**: en el menú Archivo, «Nuevo proyecto…» va tras «Nuevo documento…» y «Añadir al proyecto…» tras «Abrir…», sin atajos; la ruta propuesta al añadir es el nombre del documento con la extensión de su tipo; el destino inicial es el primer proyecto abierto en que se puede escribir; tras crear o convertir se muestra el explorador; una carpeta sin manifiesto recibida al arrancar no ofrece conversión.
 
 Fuera de alcance: mover o vincular (RF-021) al añadir, y deshacer persistente del documento suelto en el documento nuevo del proyecto.
+
+## Preferencia «Complemento visual» (26-12-2026, propuesta sin aprobar)
+
+En Preferencias › Guardado, grupo de opciones «Complemento visual (posiciones y estilos)»: «Solo en este equipo» (por omisión) y «Archivo junto al documento (.diagramas.json)». La ayuda aclara que los proyectos siempre lo llevan dentro.

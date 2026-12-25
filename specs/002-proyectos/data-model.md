@@ -61,3 +61,9 @@ Solo lectura es un atributo independiente con su motivo: formato incompatible, r
 ## Retención (RF-009, RF-088)
 
 90 días, 100 versiones por documento y 1 GB en total. Se purgan primero los puntos `automatico` más antiguos. Si solo quedan objetos protegidos, se avisa sin borrar. Cachés: renderizado 500 MB y miniaturas 100 MB, reconstruibles.
+
+## Complemento local (26-12-2026, propuesta sin aprobar)
+
+| Tabla | Columnas | Reglas |
+|---|---|---|
+| complemento_local | clave PK, documento_id, datos, huella_archivo, actualizado | Esquema 4 de `historial.db`. Solo documentos sin proyecto. `clave` es la ruta normalizada o `doc:<id>` sin archivo. `huella_archivo` es la del archivo compartible visto o escrito por última vez: si el archivo cambia por fuera, en modo compartible manda el archivo y el estado local queda como paso de deshacer; en modo local manda lo local y el archivo no se toca (CA-046). La pregunta de RF-046 sigue pendiente. |

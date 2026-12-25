@@ -32,6 +32,10 @@ Esquemas: [exportar](design/wireframes/exportar.md), [publicación](design/wiref
 - **B · Solo pestaña.** Sirve para T2, pero convierte un PNG en un recorrido largo.
 - **C · Diálogo para el documento activo y pestaña para publicar** (elegida). El diálogo cubre imágenes, fuente, DDL y Draw.io del documento activo con sus opciones básicas. La pestaña Publicación cubre los formatos de documento con selección, perfil, plantilla, paginación y previsualización. El diálogo ofrece «Publicar documentación…» para pasar a la pestaña.
 
+### UI-DEC-014a · Nivel de detalle (26-12-2026, propuesta sin aprobar)
+
+El diálogo Exportar añade «Nivel de detalle» en los formatos gráficos (no en Draw.io ni SQL) de un documento DBML: Como se ve, Solo títulos, Claves y Completo. «Como se ve» toma el nivel de detalle del zoom actual del lienzo (esquemático → solo títulos, relaciones → claves, el resto → completo); no traslada las posiciones ni los colores del lienzo. Se publica igual que antes.
+
 ## UI-DEC-015 · Importación
 
 - **A · Asistente modal por pasos.** Guía bien, pero oculta la fuente mientras se revisan los errores por línea.

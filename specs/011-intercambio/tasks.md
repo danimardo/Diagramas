@@ -174,3 +174,7 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 ## Publicación como pestaña (25-12-2026)
 
 - [x] T039 Prueba primero (TST-002). UI-SCR-021: Publicación es una pestaña del área de documento, no un diálogo; conserva la selección y las opciones al cambiar de pestaña y el diálogo Exportar la abre con «Publicar documentación…» (UI-DEC-014).
+
+## Nivel de detalle al exportar (26-12-2026)
+
+- [ ] T040 Prueba primero (TST-002). RF-042a: `opciones.nivel` en la exportación y selector en el diálogo Exportar.
