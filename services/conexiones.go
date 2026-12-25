@@ -429,6 +429,15 @@ func (s *ConexionesService) GuardarCategoria(x CategoriaDTO) (CategoriaDTO, erro
 	return categoriaDTO(n), frontera(err)
 }
 
+// BorrarCategoria elimina una categoría sin uso (RF-CONEX-02a).
+func (s *ConexionesService) BorrarCategoria(id string) error {
+	dc, err := conexionesDe(s.d)
+	if err != nil {
+		return err
+	}
+	return frontera(dc.Biblioteca.BorrarCategoria(id))
+}
+
 func (dc *DependenciasConexiones) conector(m connectors.Motor) (connectors.Conector, bool) {
 	cs := dc.Conectores
 	if cs == nil {

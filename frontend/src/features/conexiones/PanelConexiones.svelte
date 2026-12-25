@@ -13,6 +13,7 @@
   import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
   import Importacion from "../ingenieria-inversa/Importacion.svelte";
   import AvisoProduccion from "./AvisoProduccion.svelte";
+  import DialogoCategorias from "./DialogoCategorias.svelte";
   import DialogoConexion from "./DialogoConexion.svelte";
   import DialogoCredenciales from "./DialogoCredenciales.svelte";
   import { codigoDe, type EstadoConexiones } from "./estado.svelte";
@@ -45,6 +46,7 @@
   let borrando = $state<Conexion | null>(null);
   let abrirBorrado = $state(false);
   let abrirImportar = $state(false);
+  let abrirCategorias = $state(false);
   let probando = $state<Record<string, boolean>>({});
   let parametrosFallo = $state<Record<string, Record<string, string>>>({});
   let errorAccion = $state<string | null>(null);
@@ -190,6 +192,9 @@
     <Button variant="secondary" size="sm" disabled={motivoImportar !== null} aria-describedby={motivoImportar ? "cx-importar-motivo" : undefined} onclick={importar}>
       <Icon name="download" />{t("cx.importar")}
     </Button>
+    <Button variant="secondary" size="sm" onclick={() => (abrirCategorias = true)}>
+      <Icon name="settings" />{t("cx.cat.titulo")}
+    </Button>
   </div>
   {#if motivoImportar}<p id="cx-importar-motivo" class="texto">{motivoImportar}</p>{/if}
   {#if !proyectoId}<p id="cx-sin-proyecto" class="texto">{t("cx.sinProyecto")}</p>{/if}
@@ -276,6 +281,7 @@
 <DialogoConexion bind:open={abrirEditor} {estado} {puertos} {ingenieria} {guarda} conexion={editando} {seccion} onGuardada={(c) => c.id && estado.activaId === null && estado.activar(c.id)} />
 <DialogoCredenciales bind:open={abrirCredenciales} conexion={credencialesDe} {puertos} onDadas={(id) => estado.anotarCredenciales(id)} />
 
+<DialogoCategorias bind:open={abrirCategorias} {estado} {puertos} />
 <AvisoProduccion {guarda} />
 
 <Dialog bind:open={abrirSuspendida} title={t("cx.susp.titulo", { nombre: suspendida?.nombre ?? "" })} closeLabel={t("comun.cancelar")} size="sm">

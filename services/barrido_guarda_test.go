@@ -54,6 +54,7 @@ var exentas = map[string]string{
 	// No modifican nada o no ejecutan la acción bloqueable.
 	"ComplementoService.ResolverEstilo":  "solo lectura: calcula el estilo efectivo",
 	"ConexionesService.Guardar":          "guardar la configuración no conecta: usarla se bloquea en ingeniería inversa (OpImportar, OpComparar)",
+	"ConexionesService.BorrarCategoria":  "configuración local de entornos: no toca documentos ni conecta, como Guardar",
 	"IngenieriaInversaService.Programar": "guarda la programación: cada ejecución exige OpComparar al correr",
 }
 

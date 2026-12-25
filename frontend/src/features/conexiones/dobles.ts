@@ -75,8 +75,12 @@ export function crearDoblesConexiones(): DoblesConexiones {
     },
     categorias: async () => structuredClone(d.categorias),
     guardarCategoria: async (x) => {
-      d.categorias = d.categorias.map((c) => (c.id === x.id ? { ...x } : c));
-      return x;
+      const c = x.id ? { ...x } : { ...x, id: `cat-${d.categorias.length + 1}` };
+      d.categorias = x.id ? d.categorias.map((y) => (y.id === x.id ? c : y)) : [...d.categorias, c];
+      return c;
+    },
+    borrarCategoria: async (id) => {
+      d.categorias = d.categorias.filter((c) => c.id !== id);
     },
     estados: async () => structuredClone(d.estados),
     comprobarAhora: async (_proyectoId, id) => {

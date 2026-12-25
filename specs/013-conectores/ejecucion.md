@@ -86,9 +86,22 @@ Propuestas **sin aprobar**: `ui-spec.md` no describe dónde van ni su forma.
 - **PR-013-4 · «Comprobar ahora».** Botón en la fila de cada conexión, con proyecto abierto. Sin importaciones de la conexión solo lee el catálogo y lo dice. «Cancelar» descarta el resultado en la interfaz (como D-EJ-15 d).
 - El texto de conectividad pasa a «Sin conexión.»: el anterior afirmaba que se reintentaba también tras un fallo manual, que no inicia reintentos (RF-CRED-05). Con un reintento pendiente se añade «· reintento n de N a las HH:MM».
 
-**Sin implementar (decisión pendiente).** La pantalla para personalizar categorías (nombre, color, icono, etiqueta y categorías nuevas; RF-CONEX-02, CA-CONEX-04) no está descrita en `spec.md` ni en `ui-spec.md`; `GuardarCategoria` solo lo usa la casilla de PR-013-2. Tampoco hay interfaz para «suspender temporalmente» la autorización (UI-DEC-017 T3): `Suspender` sigue sin consumidor.
+**Sin implementar (decisión pendiente).** No hay interfaz para «suspender temporalmente» la autorización (UI-DEC-017 T3): `Suspender` sigue sin consumidor. La pantalla de categorías se resolvió después (T034).
 
 ## Pendientes
 
 - **P-EJ-01 · Código de parámetros en la frontera (resuelto el 21-12-2026).** Opción conservadora aplicada: `CON-PARAMETRO-PROHIBIDO`, `CON-OPCION-NO-ADMITIDA` y `CON-MOTOR-DESCONOCIDO` llegan a la frontera con `campo=parametros` y sin el valor; el resto sigue siendo `CON-NO-VALIDA`. Texto original: D-EJ-02 dice que los parámetros prohibidos se rechazan con `CON-PARAMETRO-PROHIBIDO`, pero `connections.Biblioteca.validar` traduce cualquier error de `connectors.ValidarParametros` a `CON-NO-VALIDA` con `campo=parametros`, así que `Guardar` nunca devuelve `CON-PARAMETRO-PROHIBIDO`, `CON-OPCION-NO-ADMITIDA` ni `CON-MOTOR-DESCONOCIDO`. El contrato describe lo implementado; decidir si la frontera debe conservar el código específico.
 - **P-EJ-02 · Códigos `CNX-` en el registro de T017.** La fila de T017 cita `CNX-SIN-CREDENCIALES`, `CNX-PEDIR-CREDENCIALES`, `CNX-LLAVERO` y `CNX-DESTINO-CAMBIADO`; el código usa `CON-SIN-CREDENCIALES`, `CON-PEDIR-CREDENCIALES`, `CRED-ALMACEN-NO-DISPONIBLE` y `CON-DESTINO-CAMBIADO`. El registro histórico no se reescribe; vale el código.
+## Categorías de entorno (26-12-2026, T034)
+
+Windows 11, base `c042df8`.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T034 | `go test ./internal/connections/ ./services/ -run Categoria` antes de implementar | No compila: falta `BorrarCategoria` | Prueba primero |
+| 26-12-2026 | T034 | `npx vitest run src/features/conexiones/categorias` antes de implementar | Falla: no existe `DialogoCategorias.svelte` | Prueba primero |
+| 26-12-2026 | T034 | `go test ./internal/connections/ ./services/`; `golangci-lint run ./internal/connections/... ./services/... .` (y con `--build-tags server`) | Correcto, 0 avisos | El barrido de guardas exime `BorrarCategoria`: configuración local |
+| 26-12-2026 | T034 | `npx vitest run src/features/conexiones src/shared`; `npx svelte-check --fail-on-warnings`; `npx eslint .` | Correcto | |
+| 26-12-2026 | T034 | `npx playwright test -c ../tests/e2e/playwright.config.ts conexiones` (server build, puerto 34311) | 8/8 | Incluye CA-CONEX-04 con la biblioteca real; sin prueba nativa |
+
+Propuestas sin aprobar (UI-DEC-026): diálogo «Categorías de entorno» y su formulario, lista cerrada de iconos, elección de clase al crear, la única categoría no se borra y etiqueta limitada a 16 caracteres en la interfaz.

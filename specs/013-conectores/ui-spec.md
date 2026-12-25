@@ -34,6 +34,14 @@ Esquema: [conexiones](design/wireframes/conexiones.md).
 - **B · Diálogo de autorización** (elegida). Activar comprobaciones en una conexión de clase producción abre UI-SCR-026. Muestra conexión, entorno con su icono y texto, servidor y base de datos, franjas autorizadas, zona horaria y las tres próximas ejecuciones en hora local con fecha y zona (RF-ACL-061). «Autorizar» queda deshabilitado hasta marcar «Entiendo que se leerá el catálogo de producción en estos horarios». La autorización vale para esa conexión en este proyecto (RF-124).
 - **Invalidación.** Al guardar un cambio sensible, la sección Comprobaciones pasa a «Suspendidas: la conexión cambió · [Revisar y autorizar]», y el centro de notificaciones añade un aviso. Lo mismo ocurre si cambia la zona del equipo (RF-ACL-061a).
 
+## UI-DEC-026 · Categorías de entorno
+
+Categorías editables (nombre, color, icono, etiqueta y nuevas) sin borrar las que estén en uso: aprobado por el promotor. La forma de la pantalla y la regla de la única categoría son **propuesta sin aprobar**.
+
+- En la actividad Conexiones, «Categorías de entorno» abre un diálogo con la lista (insignia, clase en texto) y «Nueva categoría». Cada fila tiene «Editar» y «Borrar», con el nombre de la categoría en su nombre accesible.
+- El formulario pide nombre y etiqueta (obligatorios), color en formato #rrggbb (vacío: sin color), icono de una lista cerrada, clase (solo al crear; después se muestra como texto) y, en producción, el aviso antes de conectar. El color nunca va solo y la insignia se ve mientras se edita.
+- «Borrar» pide confirmación. Si la categoría está en uso o es la única, el diálogo lo explica y no cambia nada.
+
 ## Recorridos y foco
 
 - **T1.** El diálogo abre en General con el foco en el nombre. Motor, servidor, puerto, base de datos y modo de autenticación. «Probar» lee solo el catálogo y muestra el resultado en línea. Un controlador ausente se nombra: «Falta el controlador ODBC Driver 18 for SQL Server» y no afecta a las demás conexiones (RF-122). «Guardar en la biblioteca global» decide el ámbito.

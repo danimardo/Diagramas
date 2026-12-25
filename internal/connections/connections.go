@@ -35,6 +35,9 @@ const (
 	CodigoConfirmacion = "CON-SALIDA-PRODUCCION-SIN-CONFIRMAR"
 	CodigoSoloLectura  = "CON-SOLO-LECTURA"
 	CodigoClaseFija    = "CON-CLASE-INMUTABLE"
+	// Borrado de categorías (RF-CONEX-02a).
+	CodigoCategoriaEnUso  = "CON-CATEGORIA-EN-USO"
+	CodigoUltimaCategoria = "CON-ULTIMA-CATEGORIA"
 	// CodigoSinAutorizacion: comprobación automática en producción sin
 	// autorización vigente (RF-CONEX-03).
 	CodigoSinAutorizacion = "CON-SIN-AUTORIZACION"
@@ -335,12 +338,10 @@ func (b *Biblioteca) guardarCategoria(ctx context.Context, c CategoriaEntorno) e
 	if err != nil {
 		return err
 	}
-	posicion := slices.Index(b.orden, c.ID)
-	if posicion < 0 {
-		posicion = len(b.orden)
-	}
-	if err := b.escribir(ctx, `INSERT INTO categorias(id, posicion, clase, datos) VALUES (?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET datos = excluded.datos`, c.ID, posicion, string(c.clase), string(datos)); err != nil {
+	// Una nueva va detrás de la última, aunque se hayan borrado otras.
+	if err := b.escribir(ctx, `INSERT INTO categorias(id, posicion, clase, datos)
+		VALUES (?, (SELECT COALESCE(MAX(posicion), -1) + 1 FROM categorias), ?, ?)
+		ON CONFLICT(id) DO UPDATE SET datos = excluded.datos`, c.ID, string(c.clase), string(datos)); err != nil {
 		return err
 	}
 	if _, ok := b.cats[c.ID]; !ok {
@@ -384,6 +385,30 @@ func (b *Biblioteca) PersonalizarCategoria(c CategoriaEntorno) (CategoriaEntorno
 		return CategoriaEntorno{}, err
 	}
 	return c, nil
+}
+
+// BorrarCategoria elimina una categoría que no usa ninguna conexión, global
+// o de proyecto. La única que quede no se borra (RF-CONEX-02a).
+func (b *Biblioteca) BorrarCategoria(id string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if _, ok := b.cats[id]; !ok {
+		return &Error{Codigo: CodigoNoEncontrada, Campo: "categoria"}
+	}
+	for _, c := range b.conex {
+		if c.CategoriaID == id {
+			return &Error{Codigo: CodigoCategoriaEnUso, Campo: "categoria"}
+		}
+	}
+	if len(b.cats) == 1 {
+		return &Error{Codigo: CodigoUltimaCategoria, Campo: "categoria"}
+	}
+	if err := b.escribir(context.Background(), `DELETE FROM categorias WHERE id = ?`, id); err != nil {
+		return err
+	}
+	delete(b.cats, id)
+	b.orden = slices.DeleteFunc(b.orden, func(x string) bool { return x == id })
+	return nil
 }
 
 // Categorias en su orden de creación.

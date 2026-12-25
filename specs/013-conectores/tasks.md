@@ -128,3 +128,6 @@ Una revisión encontró que el planificador de T008 no se ejecutaba en la aplica
 - [x] T031 [US1] Con 014: el turno ordinario se consume también al fallar y un reintento con éxito se compara sin volver a leer y sin desplazar el turno (RF-CRED-04, RF-ACL-063).
 - [x] T032 [US1] Interfaz pendiente de `ui-spec.md`: «reintento 2 de 3 a las 10:42», configurar los reintentos en el diálogo, mostrar la suspensión al reabrir y «Comprobar ahora» (T5, RF-CRED-03 y 05).
 - [x] T033 [US1] Aviso antes de abrir una conexión manual a producción (probar, comprobar ahora, importar y comparar con una conexión), que identifica conexión y entorno, y su desactivación (RF-CONEX-02, CA-CONEX-04 y 05). El aviso y el control que lo desactiva no están descritos en `ui-spec.md`: ver las propuestas sin aprobar en [ejecución](ejecucion.md).
+## Categorías de entorno en la interfaz (26-12-2026)
+
+- [x] T034 [US1] Crear, personalizar y borrar categorías de entorno desde la actividad Conexiones; una en uso o la única no se borra; la clase es fija (RF-CONEX-02a, RF-124, CA-CONEX-04, UI-DEC-026). `BorrarCategoria` en la biblioteca y en la frontera.

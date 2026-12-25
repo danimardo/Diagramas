@@ -232,3 +232,40 @@ test("T032: «Comprobar ahora» real deja el reintento pendiente visible y los r
   await dlg.getByRole("tab", { name: "Comprobaciones" }).click();
   await expect(dlg.getByLabel("Esperas en minutos")).toHaveValue("30, 60");
 });
+
+test("CA-CONEX-04: crear, personalizar y borrar categorías; una en uso no se borra", async ({ page }) => {
+  await abrirProyecto(page, "categorias");
+  await abrirConexiones(page);
+  const nombre = `Ensayo ${randomUUID().slice(0, 6)}`;
+  await page.getByRole("button", { name: "Categorías de entorno" }).click();
+  const dlg = dialogo(page, "Categorías de entorno");
+  await dlg.getByRole("button", { name: "Nueva categoría" }).click();
+  await dlg.getByLabel("Nombre de la categoría").fill(nombre);
+  await dlg.getByLabel("Etiqueta corta").fill("ENS");
+  await dlg.getByLabel("Color (#rrggbb, vacío: sin color)").fill("#336699");
+  await dlg.getByRole("button", { name: "Guardar categoría" }).click();
+  await expect(dlg.getByRole("button", { name: `Editar la categoría ${nombre}` })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const conexion = `cat-${randomUUID().slice(0, 6)}`;
+  await crear(page, { nombre: conexion, ruta: baseSqlite("categorias"), categoria: `ENS · ${nombre}` });
+  await page.getByRole("button", { name: "Categorías de entorno" }).click();
+  await dlg.getByRole("button", { name: `Borrar la categoría ${nombre}` }).click();
+  await dlg.getByRole("group").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(dlg.getByRole("alert")).toContainText("Hay conexiones que usan esta categoría");
+
+  await dlg.getByRole("button", { name: `Editar la categoría ${nombre}` }).click();
+  await dlg.getByLabel("Etiqueta corta").fill("EN2");
+  await dlg.getByRole("button", { name: "Guardar categoría" }).click();
+  await page.keyboard.press("Escape");
+  await expect(fila(page, conexion)).toContainText("EN2");
+
+  // Al borrar la conexión, la categoría se puede borrar.
+  await page.getByRole("button", { name: `Borrar ${conexion}` }).click();
+  await dialogo(page, new RegExp(conexion)).getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(fila(page, conexion)).toHaveCount(0);
+  await page.getByRole("button", { name: "Categorías de entorno" }).click();
+  await dlg.getByRole("button", { name: `Borrar la categoría ${nombre}` }).click();
+  await dlg.getByRole("group").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(dlg.getByRole("button", { name: `Borrar la categoría ${nombre}` })).toHaveCount(0);
+});

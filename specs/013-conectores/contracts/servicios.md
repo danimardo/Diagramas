@@ -27,6 +27,7 @@ type Conector interface {
 | `Borrar(id)` | Retira también el secreto de sesión y el del llavero | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE`, `CON-SOLO-LECTURA` |
 | `Categorias()` | `CategoriaDTO[]` | — |
 | `GuardarCategoria(c)` | Sin `id` crea la categoría con su clase; con `id` la personaliza | `CON-CLASE-INMUTABLE`, `CON-NO-ENCONTRADA`, `CON-NO-VALIDA` |
+| `BorrarCategoria(id)` | — | `CON-NO-ENCONTRADA`, `CON-CATEGORIA-EN-USO`, `CON-ULTIMA-CATEGORIA`, `CON-SOLO-LECTURA` |
 | `Probar(id)` | `InfoServidorDTO` | `CON-NO-ENCONTRADA`, `CON-PEDIR-CREDENCIALES`, `CON-DESTINO-CAMBIADO` `CON-CREDENCIALES-SUSPENDIDAS` y las clases de RF-123 como `CON-<CLASE>` |
 | `ProbarReutilizando(id)` | `InfoServidorDTO`. Comprobación manual en la que la persona confirma reutilizar las credenciales rechazadas (RF-CRED-02); otro rechazo las vuelve a suspender | Los de `Probar` |
 | `Credenciales(id, secreto, guardar)` | Da el secreto para la sesión y, con `guardar`, lo guarda en el llavero. Dar la credencial confirma el destino actual (CA-CONEX-08a) | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE` (queda solo en la sesión) |
@@ -58,6 +59,8 @@ type Conector interface {
 | `CON-NO-ENCONTRADA` | Conexión, categoría o autorización inexistente |
 | `CON-SALIDA-PRODUCCION-SIN-CONFIRMAR` | Sacar una conexión de producción sin `confirmarSalida` |
 | `CON-CLASE-INMUTABLE` | Intento de cambiar la clase de una categoría |
+| `CON-CATEGORIA-EN-USO` | Borrar una categoría que usa alguna conexión |
+| `CON-ULTIMA-CATEGORIA` | Borrar la única categoría que queda |
 | `CON-PEDIR-CREDENCIALES` | Acción de la persona sin credenciales disponibles: la interfaz las pide |
 | `CON-SIN-CREDENCIALES` | Comprobación automática sin credenciales: se omite y se avisa sin diálogo (RF-CRED-06) |
 | `CON-DESTINO-CAMBIADO` | La credencial se consintió para otro destino (A-16): hay que volver a darla |
