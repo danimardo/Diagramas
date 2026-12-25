@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"regexp"
+	"slices"
 	"unicode/utf8"
 
 	"diagramas/internal/ids"
@@ -38,6 +39,8 @@ type Documento struct {
 	Ruta      string // vacía si Vinculado: la ruta del vínculo es local (RF-098)
 	Tipo      string
 	Vinculado bool
+	// Etiquetas portables que filtran los perfiles (011 RF-034).
+	Etiquetas []string
 	resto     resto
 }
 
@@ -163,7 +166,8 @@ func leerDocumento(datos json.RawMessage) (Documento, error) {
 	}
 	d := Documento{}
 	if err = validation.Comprobar(tomar(r, "id", &d.ID, true), tomar(r, "ruta", &d.Ruta, false),
-		tomar(r, "tipo", &d.Tipo, true), tomar(r, "vinculado", &d.Vinculado, false)); err != nil {
+		tomar(r, "tipo", &d.Tipo, true), tomar(r, "vinculado", &d.Vinculado, false),
+		tomar(r, "etiquetas", &d.Etiquetas, false)); err != nil {
 		return d, err
 	}
 	d.resto = r
@@ -187,6 +191,9 @@ func leerVista(datos json.RawMessage) (Vista, error) {
 func validarDocumento(d Documento) error {
 	if !ids.Valido(d.ID) || !reTipo.MatchString(d.Tipo) {
 		return ilegible("documento")
+	}
+	if es, err := normalizarEtiquetas(d.Etiquetas); err != nil || !slices.Equal(es, d.Etiquetas) {
+		return ilegible("etiquetas")
 	}
 	if d.Vinculado {
 		if d.Ruta != "" {
@@ -299,6 +306,9 @@ func (m *Manifiesto) Serializar() ([]byte, error) {
 		c := map[string]any{"id": d.ID, "tipo": d.Tipo, "vinculado": d.Vinculado}
 		if !d.Vinculado {
 			c["ruta"] = d.Ruta
+		}
+		if len(d.Etiquetas) > 0 {
+			c["etiquetas"] = d.Etiquetas
 		}
 		o := fusionar(d.resto, c)
 		if d.Vinculado {

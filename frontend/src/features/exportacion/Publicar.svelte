@@ -19,7 +19,7 @@
     activa?: boolean;
     onCerrar: () => void;
     puertos: PuertosIntercambio;
-    proyecto?: { id: string; nombre: string; documentos: { id: string; ruta: string; tipo: string; pendiente: boolean }[] } | undefined;
+    proyecto?: { id: string; nombre: string; documentos: { id: string; ruta: string; tipo: string; pendiente: boolean; etiquetas?: string[] | undefined }[] } | undefined;
   }
 
   let { activa = true, onCerrar, puertos, proyecto }: Props = $props();
@@ -125,6 +125,7 @@
     return d.carpetas.length + d.nombres.length + d.tipos.length + d.etiquetas.length > 0 ? d : undefined;
   });
   const tiposDisponibles = $derived([...new Set([...docs.map((d) => d.tipo), ...tipos])].sort());
+  const etiquetasDisponibles = $derived([...new Set([...docs.flatMap((d) => d.etiquetas ?? []), ...etiquetas])].sort());
   const excluido = (id: string) => excluidos.includes(id);
 
   // Elegir un perfil aplica sus ajustes y sus filtros.
@@ -398,6 +399,17 @@
                 />
               {/each}
             </div>
+            {#if etiquetasDisponibles.length > 0}
+              <div class="formatos" role="group" aria-label={t("ix.filtro.etiquetas")}>
+                {#each etiquetasDisponibles as etiqueta (etiqueta)}
+                  <Checkbox
+                    label={etiqueta}
+                    checked={etiquetas.includes(etiqueta)}
+                    onchange={(e) => (etiquetas = e.currentTarget.checked ? [...etiquetas, etiqueta] : etiquetas.filter((x) => x !== etiqueta))}
+                  />
+                {/each}
+              </div>
+            {/if}
             <p class="tenue">{t("ix.filtro.ayuda")}</p>
           </fieldset>
           <h3 class="seccion">{t("ix.publicar.documentos")}</h3>

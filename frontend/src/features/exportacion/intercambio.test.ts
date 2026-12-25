@@ -228,6 +228,14 @@ describe("Publicar (UI-SCR-021)", () => {
     await waitFor(() => expect(casilla("modelos/b.dbml").checked).toBe(false));
   });
 
+  it("UI-TEST-092: las etiquetas de los documentos son filtros y se guardan en el perfil", async () => {
+    const d = crearDoblesIntercambio();
+    const conEtiquetas = { ...proyecto, documentos: proyecto.documentos.map((x) => ({ ...x, etiquetas: x.id === "a" ? ["cliente"] : [] })) };
+    montar(Publicar, { puertos: d.puertos, proyecto: conEtiquetas, onCerrar: () => {} });
+    await fireEvent.click(await screen.findByLabelText("cliente"));
+    await waitFor(() => expect(d.seleccion).toHaveBeenCalledWith("p1", expect.objectContaining({ dinamica: expect.objectContaining({ etiquetas: ["cliente"] }) })));
+  });
+
   it("borra el perfil elegido solo tras confirmarlo y muestra el fallo al guardar", async () => {
     const d = crearDoblesIntercambio();
     montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });

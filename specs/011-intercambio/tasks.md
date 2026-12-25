@@ -165,7 +165,8 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 ## Perfiles desde el escritorio (24-12-2026)
 
 - [x] T036 Prueba primero (TST-002). RF-034, RF-035 y CA-034: guardar, sustituir y borrar (con confirmación) perfiles en Publicación; filtros por carpeta, nombre y tipo con selección calculada en Go (`ExportacionService.Seleccion`); exclusiones editables. Corrige que un perfil dinámico no seleccionaba nada en el escritorio. Pruebas en Go, Vitest y e2e.
-- [ ] T037 Decisión pendiente (RF-034): etiquetas de documentos. Los documentos no tienen etiquetas en el manifiesto, así que no hay filtro por etiqueta; un perfil con `etiquetas` no selecciona nada. Falta decidir dónde se guardan y cómo se editan.
+- [x] T037 Decisión pendiente (RF-034): etiquetas de documentos. Los documentos no tienen etiquetas en el manifiesto, así que no hay filtro por etiqueta; un perfil con `etiquetas` no selecciona nada. Falta decidir dónde se guardan y cómo se editan.
+  **Estado (26-12-2026):** hecho según el diseño aprobado. Etiquetas en el manifiesto, «Propiedades del documento» en el explorador y filtro en Publicación (UI-TEST-092). La CLI no selecciona con perfiles dinámicos: recibe las rutas y del perfil aplica las exclusiones.
 
 ## Campos del diálogo Exportar (25-12-2026)
 

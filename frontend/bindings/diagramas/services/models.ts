@@ -1245,6 +1245,11 @@ export interface DocumentoProyectoDTO {
      * Pendiente: falta el archivo o el vínculo local.
      */
     "pendiente": boolean;
+
+    /**
+     * Etiquetas portables del documento (011 RF-034).
+     */
+    "etiquetas": string[] | null;
 }
 
 /**
@@ -1471,6 +1476,15 @@ export interface EstiloDTO {
     "id": string;
     "nombre": string;
     "propiedades": { [_ in string]?: string } | null;
+}
+
+/**
+ * EtiquetarDTO sustituye las etiquetas de un documento (011 RF-034).
+ */
+export interface EtiquetarDTO {
+    "proyectoId": string;
+    "documentoId": string;
+    "etiquetas": string[] | null;
 }
 
 /**

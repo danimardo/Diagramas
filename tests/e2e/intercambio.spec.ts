@@ -280,3 +280,24 @@ test("014 T029: publicar no lleva las definiciones SQL completas si no se marca"
     expect(readFileSync(join(salida, "expdef.html"), "utf8").includes("DEFINICION-SECRETA")).toBe(incluir);
   }
 });
+
+test("UI-TEST-092: una etiqueta puesta desde el explorador filtra la publicación y queda en el proyecto", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpEtiqueta");
+  await page.getByRole("button", { name: "Propiedades de ventas.dbml" }).click();
+  const d = page.getByRole("dialog", { name: "Propiedades de ventas.dbml" });
+  await d.getByLabel("Etiquetas").fill("cliente, facturación");
+  await d.getByRole("button", { name: "Guardar etiquetas" }).click();
+  await expect(d).toHaveCount(0);
+  const manifiesto = () => JSON.parse(readFileSync(join(p.carpeta, "manifest.json"), "utf8"));
+  expect(manifiesto().documentos[0].etiquetas).toEqual(["cliente", "facturación"]);
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
+  await pub.getByLabel("cliente", { exact: true }).check({ force: true });
+  await expect(pub.getByLabel("modelos/ventas.dbml")).toBeChecked();
+  await pub.getByRole("button", { name: "Guardar perfil…" }).click();
+  await pub.getByLabel("Nombre del perfil").fill("porEtiqueta");
+  await pub.getByRole("button", { name: "Guardar el perfil" }).click();
+  await expect(pub.getByLabel("Perfil", { exact: true })).toHaveValue("porEtiqueta");
+  expect(JSON.parse(readFileSync(join(p.carpeta, "perfiles", "porEtiqueta.json"), "utf8")).seleccion.dinamica.etiquetas).toEqual(["cliente"]);
+});

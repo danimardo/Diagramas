@@ -364,7 +364,7 @@ func candidatos(p *proyectoAbierto) []profiles.Candidato {
 		if d.Vinculado || d.Ruta == "" {
 			continue
 		}
-		cs = append(cs, profiles.Candidato{Ruta: d.Ruta, Tipo: d.Tipo})
+		cs = append(cs, profiles.Candidato{Ruta: d.Ruta, Tipo: d.Tipo, Etiquetas: d.Etiquetas})
 	}
 	return cs
 }

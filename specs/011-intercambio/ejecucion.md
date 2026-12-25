@@ -116,3 +116,10 @@ Base 823ebf1. UI-TEST-054 fallaba a veces (1 de 30): `Dimensiones`, al abrir «E
 
 | 25-12-2026 | T038 (rojo y verde) | `wails3 task build:server`; `playwright test recortes.spec.ts` (puerto 34261), 1366x800 | Rojo: un campo terminaba en 1081 px con el diálogo hasta 907 px. Verde. | Prueba de navegador, no nativa. |
 | 25-12-2026 | T039 | `npx vitest run src/features/exportacion src/features/ventana`; `svelte-check`; `eslint`; `wails3 task build:server`; Playwright `intercambio` y accesibilidad «Buscar y Exportar» (puerto 34291) | Vitest 34 de 34, 0 errores, Playwright 8 de 8 y 2 de 2 (claro y oscuro, con la pestaña) | La prueba nueva y la implementación se escribieron en el mismo paso: no se ejecutó el rojo previo. Prueba de navegador, no nativa. |
+
+## Diseño aprobado el 26-12-2026 (rama d25-exportacion-a, base 0c9af9a, Windows 11)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T037 (rojo) | `go test ./internal/projects/`; `go test ./services/ -run Etiquetar`; `npx vitest run src/features/proyectos/etiquetas.test.ts src/features/exportacion` | No compila (`Etiquetar`, `EtiquetarDTO` inexistentes); Vitest 5 fallan y 21 pasan | Fallo esperado. La consulta del botón en la prueba de Alt+Intro era además ambigua y se corrigió. |
+| 26-12-2026 | T037 (verde) | `go test ./internal/projects/ ./internal/profiles/`; `go test ./services/ -run "Etiquetar\|Superficie\|Seleccion\|Exportacion\|Proyecto"`; `golangci-lint run ./internal/... ./services/...`; `vitest run` de proyectos, exportación, i18n y ventana; `svelte-check`; `eslint src`; `wails3 task build:server` y Playwright `intercambio` (puerto 34321) | PASS; 0 incidencias; Vitest 144 de 144; Playwright 10 de 10 | Prueba de navegador, no nativa. |

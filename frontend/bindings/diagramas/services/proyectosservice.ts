@@ -71,6 +71,13 @@ export function CrearProyecto(c: $models.CrearProyectoDTO): $CancellablePromise<
 }
 
 /**
+ * EtiquetarDocumento guarda las etiquetas en el manifiesto del proyecto.
+ */
+export function EtiquetarDocumento(x: $models.EtiquetarDTO): $CancellablePromise<$models.ProyectoDTO> {
+    return $Call.ByID(3653660692, x);
+}
+
+/**
  * ExplorarCarpeta lista lo que incluiría la conversión. No escribe nada.
  */
 export function ExplorarCarpeta(r: $models.RutaDTO): $CancellablePromise<$models.InventarioDTO> {

@@ -75,6 +75,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       concederAcceso: (proyectoId, recurso, lectura, escritura) =>
         llamar(ProyectosService.ConcederAcceso({ proyectoId, recurso, lectura, escritura }), c.accesoDTO),
       relocalizar: (documentoId, r) => llamar(ProyectosService.Relocalizar({ documentoId, ruta: r }), c.documentoDTO),
+      etiquetar: (proyectoId, documentoId, etiquetas) => llamar(ProyectosService.EtiquetarDocumento({ proyectoId, documentoId, etiquetas }), c.proyectoDTO),
     },
     historial: {
       puntos: (documentoId) => llamar(HistorialService.Puntos({ documentoId }), c.puntoDTO.array().nullable()).then((r) => r ?? []),

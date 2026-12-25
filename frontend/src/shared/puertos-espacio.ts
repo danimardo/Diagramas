@@ -66,6 +66,8 @@ export interface PuertosEspacio {
     acceso(proyectoId: string): Promise<AccesoDTO>;
     concederAcceso(proyectoId: string, recurso: string, lectura: boolean, escritura: boolean): Promise<AccesoDTO>;
     relocalizar(documentoId: string, ruta: string): Promise<DocumentoDTO>;
+    /** 011 RF-034: sustituye las etiquetas de un documento. */
+    etiquetar(proyectoId: string, documentoId: string, etiquetas: string[]): Promise<ProyectoDTO>;
   };
   historial: {
     puntos(documentoId: string): Promise<PuntoDTO[]>;
