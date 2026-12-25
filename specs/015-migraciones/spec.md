@@ -25,6 +25,13 @@ Comparar esquemas con una eliminación y una conversión ambigua. Inspeccionar e
 - **RF-060**. Comparar importación original, modelo local y catálogo actual. Resolver por conflicto o selección múltiple con valor local, remoto, manual o pendiente. Permitir cambios compatibles independientes.
 - **CA-060 · EV-060**. Para VARCHAR de 100, 200 y 150, mostrar las tres longitudes. Dejar pendiente no borra el valor local ni modifica la base.
 
+### Migración desde tres versiones
+
+Aprobado por el promotor el 25-12-2026. Completa RF-060.
+
+- **RF-060a**. Permitir preparar la migración de una comparación a tres versiones. La migración lleva la base de datos actual al estado resuelto: un cambio o conflicto resuelto con el valor de la base de datos solo exige actualizar el modelo; uno local o resuelto como «local» o «manual» genera la operación; uno pendiente queda fuera. Antes de preparar se muestra un resumen con esa consecuencia para cada cambio. Lo que el DBML no expresa no produce operaciones (RF-062h) y las destructivas siguen excluidas por defecto (RF-064).
+- **CA-060a · EV-060a**. Con un cambio local, uno remoto, un conflicto resuelto como local, otro como manual y otro pendiente, la migración contiene solo las operaciones del local, del resuelto como local y del manual, y el resumen lo anticipa.
+
 ### DEC-083 · Comparación
 
 - **RF-062**. Comparar diagramas, conexiones y revisiones entre sí, SQL frente a base y motores diferentes mediante modelo común. Mostrar tipos equivalentes, divergencias semánticas y objetos sin correspondencia.

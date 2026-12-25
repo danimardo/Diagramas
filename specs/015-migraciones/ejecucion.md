@@ -115,3 +115,10 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 - **Sin resolver.** Las acciones de las claves foráneas (`delete`, `update`) no se leen del DBML. En la comparación a tres bandas, quitar del modelo un índice que venía de la importación sí se presenta como baja local (no genera operaciones). Un predeterminado de texto o expresión no se traduce entre motores distintos.
 - Cierra los dos puntos abiertos el 23-12-2026 sobre la comparación de dos lados contra una conexión y los índices y nulos editados en el modelo.
 | 25-12-2026 | T026 (rojo y verde) | `npx vitest run src/features/migraciones`; `svelte-check`; `eslint .`; `playwright test migraciones.spec.ts` | Rojo: 2 de 3 pruebas de `codigos.test.ts` contra la pantalla anterior. Verde. | Los archivos generados (informe y revisión manual) conservan los códigos; los identificadores siguen en los nombres accesibles de las casillas. |
+
+## Tres versiones, gráfico en paralelo y comparaciones guardadas (25-12-2026, rama `d25-comparacion-b`, base 6b3dec1)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T027 (rojo) | `go test -count=1 ./services -run TresBandas`; `npx vitest run src/features/migraciones` | FAIL | Go: sin resumen y `MIG-TRES-VERSIONES-NO-ADMITIDA`. Vitest: no existía el resumen. |
+| 25-12-2026 | T027 (verde) | `go test -count=1 ./services ./internal/compare ./internal/migrations/...`; `golangci-lint run ./services/...`; `npx vitest run src/features/migraciones`; `svelte-check --fail-on-warnings`; `eslint src` | ok | Windows 11. Catálogo de `tests/corpus`; ninguna conexión ni SQL ejecutado. «Base» del diseño se entiende como base de datos (resolución `remoto`). |

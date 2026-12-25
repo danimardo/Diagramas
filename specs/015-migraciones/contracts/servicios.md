@@ -17,7 +17,9 @@ Versión 1 · 015 · [Modelo de datos](../data-model.md) · [Equivalencias](equi
 
 - **Local.** Solo lo que cambió entre la importación leída como modelo y el modelo actual, llevado sobre la importación. Lo que el DBML comparado no expresa (vistas, rutinas, índices, únicas, nulos, predeterminados) no figura como cambio local.
 - **Remoto.** El catálogo actual filtrado con el perfil de la importación; las partes no leídas no infieren bajas.
-- **Migración.** `Preparar` sobre una comparación a tres bandas responde `MIG-TRES-VERSIONES-NO-ADMITIDA`: las resoluciones aún no se trasladan a las operaciones.
+- **Resumen.** `ComparacionDTO.resumenMigracion` lista cada cambio y conflicto con `consecuencia` (`operacion`, `solo-modelo`, `pendiente` o `sin-operacion`) y, si no genera operación, `motivo` (`ya-coincide`, `indice-o-unica-no-escrita`, `renombrado-sin-confirmar`, `tabla-no-esta-en-la-base` o `manual-no-aplicable`). Se recalcula al resolver.
+- **Valor manual.** Solo se aplica a `tipo`, `nula` (`true` o `false`) y `predeterminado` (sin `;`, comentarios ni saltos de línea). En otro caso el conflicto queda `sin-operacion` con `manual-no-aplicable`.
+- **Migración.** `Preparar` construye las operaciones del estado de la base de datos (remoto) al estado resuelto (remoto más los cambios locales y los conflictos `local` o `manual`). Los renombrados locales quedan fuera (`pendiente`, `renombrado-sin-confirmar`): a tres versiones no hay dónde confirmarlos (propuesta sin aprobar). El objetivo conserva los índices y únicas de la base de datos que el modelo no escribe. Si después cambia el modelo, la migración queda desfasada y hay que volver a comparar.
 
 ### Vistas guardadas (RF-062a, RF-062b)
 

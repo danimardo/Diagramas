@@ -139,3 +139,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Textos legibles en la preparación (25-12-2026)
 
 - [x] T026 Prueba primero (TST-002). UI-SCR-030: mostrar operaciones, bloqueos, motivos, avisos, errores de simulación y clases de archivo con textos en es, en, pt y fr, con el código como respaldo (redacción: propuesta sin aprobar).
+
+## Migración desde tres versiones, gráfico en paralelo y comparaciones guardadas (25-12-2026)
+
+- [x] T027 [US1] Prueba primero (TST-002): preparar la migración desde una comparación a tres versiones con resumen previo (RF-060a, CA-060a).

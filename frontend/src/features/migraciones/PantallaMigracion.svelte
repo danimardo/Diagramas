@@ -124,13 +124,13 @@
   <p class="nota">{t("cmpr.sinEjecucion")}</p>
 
   {#if lados}
-    <nav class="fila" aria-label={t("cmpr.pasos")} hidden={Boolean(lados.base || lados.vistas)}>
+    <nav class="fila" aria-label={t("cmpr.pasos")} hidden={Boolean(lados.vistas)}>
       {#each SECCIONES as s (s)}
         <Button
           variant="secondary"
           size="sm"
           aria-current={seccion === s ? "page" : undefined}
-          disabled={(s === "correspondencias" && !comparacionId) || (s === "migracion" && preparada === 0)}
+          disabled={(s === "correspondencias" && (!comparacionId || Boolean(lados.base))) || (s === "migracion" && preparada === 0)}
           onclick={() => (seccion = s)}>{t(`cmpr.seccion.${s}`)}</Button
         >
       {/each}

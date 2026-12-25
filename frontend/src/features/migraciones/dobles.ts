@@ -47,6 +47,15 @@ export function crearDobles(): Dobles {
     diferencias: [{ id: "r1", tipo: "alta", elementoTipo: "tabla", objeto: "tabla:public.remota", nombre: "remota", origen: "remoto" }],
     conflictos: [conflicto("a"), conflicto("b")],
   };
+  // Como el servicio: la resolución decide la consecuencia (RF-060a).
+  const consecuencia: Record<string, string> = { pendiente: "pendiente", remoto: "solo-modelo", local: "operacion", manual: "operacion" };
+  const conResumen = (): ComparacionCmp => ({
+    ...TRES_BANDAS,
+    resumenMigracion: [
+      { id: "r1", objeto: "tabla:public.remota", consecuencia: "solo-modelo" },
+      ...TRES_BANDAS.conflictos.map((c) => ({ id: c.id, objeto: c.objeto, aspecto: c.aspecto, consecuencia: consecuencia[c.resolucion]! })),
+    ],
+  });
   let simulado = false;
   let excluidas = new Set<string>(["op-baja"]);
   let autorizadas = new Set<string>();
@@ -109,7 +118,7 @@ export function crearDobles(): Dobles {
     comparacion: {
       comparar: async (_p, _o, _d, base) => {
         d.bases.push(base?.tipo);
-        return base ? TRES_BANDAS : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };
+        return base ? conResumen() : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };
       },
       compararVistas: async (_p, _doc, _a, _b, ruta) => {
         if (ruta) d.informes.push(ruta);
@@ -118,7 +127,7 @@ export function crearDobles(): Dobles {
       resolver: async (id, ids, resolucion) => {
         if (id !== TRES_BANDAS.id) return comparacion();
         TRES_BANDAS.conflictos = TRES_BANDAS.conflictos.map((c) => (ids.includes(c.id) ? { ...c, resolucion } : c));
-        return { ...TRES_BANDAS };
+        return conResumen();
       },
       correspondencias: async (x) => {
         const c = conjuntos.find((y) => y.id === x.conjuntoId);

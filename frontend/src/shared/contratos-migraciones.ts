@@ -40,6 +40,8 @@ export const comparacionCmpDTO = z.object({
   fueraDeVista: z.array(z.string()).optional(),
   sinConfirmar: z.array(z.string()).optional(),
   noComparados: z.array(z.string()).optional(),
+  // A tres bandas: qué hará la migración con cada cambio (RF-060a).
+  resumenMigracion: z.array(z.object({ id: z.string(), objeto: z.string(), aspecto: z.string().optional(), consecuencia: z.string(), motivo: z.string().optional() })).optional(),
 });
 
 export const operacionMigDTO = z.object({

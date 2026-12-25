@@ -33,7 +33,6 @@ const (
 	CodigoMigNoEncontrada     = "MIG-NO-ENCONTRADA"
 	CodigoMigRutaNoValida     = "MIG-RUTA-NO-VALIDA"
 	CodigoMigConfiguracion    = "MIG-CONFIGURACION-NO-VALIDA"
-	CodigoMigTresBandas       = "MIG-TRES-VERSIONES-NO-ADMITIDA"
 )
 
 // EventoSimulacionProgreso informa del avance de una simulación (RF-063o).
@@ -302,5 +301,8 @@ type comparacionViva struct {
 	Cob      diff.Cobertura
 	ModoTres bool
 	Tres     compare.Comparacion
-	Creada   time.Time
+	// Local y Remoto son los lados que se compararon con la base.
+	Local  diff.Instantanea
+	Remoto diff.Instantanea
+	Creada time.Time
 }

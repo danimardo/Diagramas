@@ -108,6 +108,17 @@ type ComparacionDTO struct {
 	// NoComparados: aspectos que no se compararon porque un lado es un modelo
 	// DBML; ninguna operación se deriva de ellos.
 	NoComparados []string `json:"noComparados,omitempty"`
+	// ResumenMigracion: a tres bandas, qué hará la migración con cada cambio.
+	ResumenMigracion []ConsecuenciaDTO `json:"resumenMigracion,omitempty"`
+}
+
+// ConsecuenciaDTO es lo que hará la migración con un cambio (RF-060a).
+type ConsecuenciaDTO struct {
+	ID           string `json:"id"`
+	Objeto       string `json:"objeto"`
+	Aspecto      string `json:"aspecto,omitempty"`
+	Consecuencia string `json:"consecuencia"` // operacion, solo-modelo, pendiente o sin-operacion
+	Motivo       string `json:"motivo,omitempty"`
 }
 
 // ResolverConflictosDTO resuelve conflictos, uno o varios (selección múltiple).
@@ -317,6 +328,7 @@ func (c *comparacionViva) dto(dm *DependenciasMigraciones) ComparacionDTO {
 			r.Conflictos = append(r.Conflictos, ConflictoDTO{ID: x.ID, Objeto: x.Objeto, Aspecto: x.Aspecto, Base: x.Base, Local: x.Local, Remoto: x.Remoto,
 				Resolucion: string(x.Resolucion), Manual: x.ValorManual})
 		}
+		_, r.ResumenMigracion = c.objetivo()
 	} else {
 		for _, d := range c.Res.Diferencias {
 			dd := diferenciaCmpDTO(d)
@@ -417,7 +429,7 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 				return ComparacionDTO{}, err
 			}
 		}
-		c.ModoTres = true
+		c.ModoTres, c.Local, c.Remoto, c.Cob = true, local, remoto, cob
 		c.Tres = compare.TresBandas(b.Instantanea, local, remoto, cob)
 	}
 	dm.mu.Lock()

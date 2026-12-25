@@ -9,6 +9,7 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
+  import ResumenMigracion from "./ResumenMigracion.svelte";
 
   interface Props {
     puertos: PuertosMigraciones;
@@ -58,9 +59,9 @@
     void (vistas ? puertos.comparacion.compararVistas(proyectoId, vistas.documentoId, vistas.a, vistas.b) : puertos.comparacion.comparar(proyectoId, origen, destino, base))
       .then(async (c) => {
         datos = c;
-        if (!simple) return;
-        propuestas = (await pedir(c.id, { accion: "listar" })).propuestas;
+        if (vistas) return;
         onComparada?.(c.id);
+        if (simple) propuestas = (await pedir(c.id, { accion: "listar" })).propuestas;
       })
       .catch(fallo);
   });
@@ -246,7 +247,10 @@
         <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
       </div>
     {:else if base}
-      <p role="note">{t("cmpr.tresSinMigracion")}</p>
+      <ResumenMigracion cambios={datos.resumenMigracion ?? []} />
+      <div class="acciones">
+        <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
+      </div>
     {:else if elegirDestino}
       <div class="acciones">
         <Button variant="secondary" onclick={exportar}>{t("cmpr.vistas.exportar")}</Button>

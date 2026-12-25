@@ -64,7 +64,7 @@ describe("comparación a tres bandas", () => {
     expect(lista.textContent).toContain("Índices que el modelo no escribe");
   });
 
-  it("con la importación muestra quién cambió, resuelve en selección múltiple y no ofrece migrar", async () => {
+  it("con la importación muestra quién cambió, resuelve en selección múltiple y resume antes de preparar", async () => {
     const dobles = montar();
     await elegir("Estado actual (a actualizar)", "conexion:c1");
     await fireEvent.click(screen.getByLabelText("Comparar también con la importación original"));
@@ -73,10 +73,17 @@ describe("comparación a tres bandas", () => {
     expect(dobles.bases).toEqual(["importacion"]);
     expect(conflictos.textContent).toContain("varchar(100)");
     expect(screen.getByRole("list", { name: "Lista de diferencias" }).textContent).toContain("remoto");
-    expect(screen.queryByRole("button", { name: "Preparar migración" })).toBeNull();
+    const resumen = screen.getByRole("region", { name: "Resumen antes de preparar" });
+    const grupo = (n: RegExp) => within(resumen).getByRole("list", { name: n }).textContent;
+    expect(grupo(/Solo actualizan el modelo/)).toContain("public.remota");
+    expect(grupo(/Pendientes/)).toContain("public.t.a");
     for (const casilla of within(conflictos).getAllByRole("checkbox")) await fireEvent.click(casilla);
     await fireEvent.click(within(screen.getByRole("group", { name: "Seleccionados: 2" })).getByRole("button", { name: "Usar remoto" }));
     await waitFor(() => expect(within(conflictos).getAllByText("Valor remoto")).toHaveLength(2));
+    expect(grupo(/Solo actualizan el modelo/)).toContain("public.t.b");
+    expect(within(resumen).queryByRole("list", { name: /Pendientes/ })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Preparar migración" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Simular" })).toBeDefined());
   });
 });
 
