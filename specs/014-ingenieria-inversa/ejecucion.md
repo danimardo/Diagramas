@@ -100,3 +100,26 @@ Rama `noche-avisos`, base `a1d90e6`, Windows 11. `SinDefiniciones` y `Configurar
 Límites: la retirada y los recordatorios se prueban con componentes y servicios, no en la server build (no lleva conexiones a bases). No se entregó ninguna notificación real (T018). La retirada no alcanza copias de seguridad, paquetes ya compartidos ni el historial de control de versiones, y el almacén local SQLite puede conservar páginas borradas. Un recordatorio solo se ve como notificación del sistema. Quedan T029 y T030.
 
 | 25-12-2026 | T029 | Rojo: `go test ./internal/export -run Definiciones` y `./services -run "SinDefiniciones\|ReferenciaIlegible"` no compilaban (`Definicion`, `IncluirDefiniciones` inexistentes). Verde: `go test ./internal/export ./internal/projects ./internal/reverse ./services . ./internal/`; `golangci-lint`; `vitest` (exportacion, proyectos, shared); `svelte-check`; `eslint src`; `wails3 task build:server` y Playwright `intercambio` | Go en verde, 0 incidencias, 0 errores, Playwright 9 de 9 | Las pruebas de componente se escribieron junto con la interfaz, sin rojo previo. Las copias de seguridad del proyecto siguen llevando `ingenieria/` completo: no son una de las tres salidas decididas. La conversión falla con `RI-REFERENCIA-ILEGIBLE` si una referencia no se puede interpretar y no se marca la casilla. Con un proyecto de solo lectura la referencia vive en la cuenta y no se publica. |
+
+### Vistas de la base como elementos del diagrama y panel de linaje (25-12-2026)
+
+Diseño aprobado por el promotor; colocación y controles, propuesta sin aprobar (UI-DEC-025). Rama `d25-catalogo-d`, base `6b3dec1`, Windows 11.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T031, rojo | `go test ./internal/reverse/ ./services/ -run VistasBase\|VistasDeBase`; `npx vitest run src/features/dbml/vistas-bd` | `undefined: VistasDeBase`, `VistasBase undefined`; Vitest no resuelve `./PanelLinaje.svelte` | Motivo esperado. En Vitest el archivo entero falla al importar: no se vio el rojo de cada caso por separado. |
+| 25-12-2026 | T031, verde | `go test ./internal/reverse/ ./services/`; `golangci-lint run ./internal/reverse/... ./services/... .`; `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `dbml lienzo ingenieria vistas-explorador` (puerto 34311) | Go ok; lint 0; Vitest 582 de 587; svelte-check 0/0; eslint limpio; e2e 26/26 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. Los e2e son de regresión: ninguno ejercita las vistas. |
+
+Límites: la exportación del diagrama no incluye las vistas ni existe «Exportar linaje»; la vista estructurada no las lista (se eligen desde el inspector). Dependencias: las del catálogo y, donde no las declara, las que la importación ya derivaba del `SELECT`.
+
+## Pulsación de la notificación del sistema (26-12-2026, T030)
+
+Windows 11, base `d0253de`. API contrastada en el código de Wails v3.1.0 (`pkg/services/notifications`): Context7 no devolvió documentación.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T030 | `go test ./services/ . -run 'Pulsacion\|RespuestaDeNotificacion'` antes de implementar | No compila: faltan `PulsacionNotificacion` y `respuestaNotificacion` | Prueba primero |
+| 26-12-2026 | T030 | `npx vitest run src/features/avisos/pulsacion` antes de implementar el adaptador | Falla: `alAbrirComparacion is not a function` | Prueba primero |
+| 26-12-2026 | T030 | `go test ./services/ .`; `golangci-lint run ./services/... .` (y con `--build-tags server`) | Correcto, 0 avisos | |
+| 26-12-2026 | T030 | `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .` | 588 de 593; el resto, correcto | Los 5 fallos son de `tests/watchers/exclusiones.test.ts`, por estar la copia bajo `.local` |
+| 26-12-2026 | T030 | `npx playwright test -c ../tests/e2e/playwright.config.ts ingenieria-inversa conexiones` (server build, puerto 34311) | 10/10 | La pulsación se simula con `pulsar-notificacion.json`; sin notificación real de Windows (T018) |

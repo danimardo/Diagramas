@@ -113,6 +113,7 @@ Opción C aprobada el 19 de diciembre de 2026. Complementa ADR-004 y ACL-055.
 Opción C aprobada el 19 de diciembre de 2026. Amplía ACL-056.
 
 - **RF-CONEX-02**. Permitir personalizar las categorías de entorno, sus colores, iconos y etiquetas. Mantener visible la identificación del entorno activo y actualizarla al cambiar de conexión. Permitir configurar advertencias antes de conectarse a producción. Mantener el acceso de solo lectura en todos los entornos.
+- **RF-CONEX-02a**. Las categorías se gestionan desde la aplicación: crear una con nombre, etiqueta, color, icono y clase; personalizar nombre, etiqueta, color, icono y aviso de las existentes; y borrar las que ninguna conexión use. La clase se elige al crear y no cambia (RF-124). Una categoría en uso, por una conexión global o de cualquier proyecto, no se borra. Tampoco la única que quede.
 - **CA-CONEX-04**. Configurar desarrollo, pruebas, preproducción y producción. Alternar entre conexiones de dos proyectos y comprobar que el indicador persistente corresponde a la conexión activa. Personalizar una categoría y verificar que su etiqueta sigue siendo legible.
 - **CA-CONEX-05**. Activar la advertencia y solicitar una conexión manual a producción. Comprobar que el aviso identifica el entorno antes de abrir la conexión. Desactivar la advertencia y repetir. Verificar que se mantienen los controles de permisos y solo lectura.
 

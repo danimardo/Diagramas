@@ -66,6 +66,8 @@ export function crearDobles(): Dobles {
         return { documento: { id: "doc-1", nombre: "Sin título 1" }, vistas: [] };
       },
       comparar: async () => d.comparacion,
+      vistasBase: async () => [],
+      linaje: async () => ({ nodos: [], aristas: [] }),
       definiciones: async () => ({ conservadas: d.definiciones > 0, cantidad: d.definiciones }),
       retirarDefiniciones: async (documentoId) => {
         d.retiradas.push(documentoId);
@@ -108,6 +110,7 @@ export function crearDobles(): Dobles {
       configurarRecordatorio: async (r) => {
         d.recordatorios = [...d.recordatorios.filter((x) => x.importancia !== r.importancia), r];
       },
+      alAbrirComparacion: () => () => {},
       alCambiar: (cb) => {
         escuchas.push(cb);
         return () => escuchas.splice(escuchas.indexOf(cb), 1);

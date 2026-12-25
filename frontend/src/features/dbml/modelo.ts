@@ -3,6 +3,7 @@
 // y dibuja las relaciones lógicas y sugeridas. Funciones puras: nunca tocan
 // la fuente ni el complemento.
 import type { EscenaDTO } from "../../shared/contratos-escena";
+import type { VistaBaseDTO } from "../../shared/contratos-ingenieria";
 
 export type ElementoEscena = EscenaDTO["elementos"][number];
 
@@ -22,6 +23,8 @@ export interface OpcionesEscena {
   /** Posiciones guardadas en la vista, por tabla. */
   distribucion?: Readonly<Record<string, { x: number; y: number }>>;
   ocultarSugeridas?: boolean;
+  /** Vistas de la base importadas (014 RF-057a): no están en la fuente. */
+  vistasBd?: readonly VistaBaseDTO[];
 }
 
 export const esTabla = (e: ElementoEscena) => e.tipo === "tabla";
@@ -93,7 +96,49 @@ export function construirEscena(completa: EscenaDTO, o: OpcionesEscena): EscenaD
     relaciones.push({ id: x.id, tipo: x.tipo, origen: x.origen, destino: x.destino, puntos: [] });
   }
    
+  anadirVistasBd(completa, o, visibles, elementos, relaciones);
   return { ...completa, elementos, relaciones };
+}
+
+const VISTA_ANCHO = 240;
+const VISTA_CABECERA = 56;
+const VISTA_LINEA = 20;
+const VISTA_HUECO = 24;
+const VISTA_MARGEN = 80;
+
+/**
+ * Añade las vistas de la base en una columna a la derecha de las tablas. En una
+ * vista de trabajo solo las que dependen, directa o indirectamente, de algo
+ * visible. La posición guardada en el complemento manda sobre esta.
+ */
+function anadirVistasBd(completa: EscenaDTO, o: OpcionesEscena, visibles: ReadonlySet<string>, elementos: ElementoEscena[], relaciones: EscenaDTO["relaciones"]): void {
+  const vistas = o.vistasBd ?? [];
+  if (vistas.length === 0) return;
+  const dentro = new Set(o.tablas === null ? [...visibles, ...vistas.map((v) => v.id)] : visibles);
+  for (let crecio = true; crecio; ) {
+    crecio = false;
+    for (const v of vistas) {
+      if (!dentro.has(v.id) && v.dependeDe.some((d) => dentro.has(d))) {
+        dentro.add(v.id);
+        crecio = true;
+      }
+    }
+  }
+  const presentes = new Set(elementos.map((e) => e.id));
+  const x = completa.limites.x + completa.limites.ancho + VISTA_MARGEN;
+  let y = completa.limites.y;
+  for (const v of vistas) {
+    if (!dentro.has(v.id)) continue;
+    const geometria = { x, y, ancho: VISTA_ANCHO, alto: VISTA_CABECERA + v.columnas.length * VISTA_LINEA };
+    y += geometria.alto + VISTA_HUECO;
+    elementos.push({ id: v.id, tipo: "vista", geometria, etiqueta: `${v.esquema}.${v.nombre}` });
+    for (const c of v.columnas) elementos.push({ id: c.id, tipo: "columna", geometria, etiqueta: c.tipo ? `${c.nombre}: ${c.tipo}` : c.nombre, padre: v.id });
+    presentes.add(v.id);
+  }
+  for (const v of vistas) {
+    if (!dentro.has(v.id)) continue;
+    for (const d of v.dependeDe) if (presentes.has(d)) relaciones.push({ id: `vista-bd:${v.id}->${d}`, tipo: "vista-bd", origen: v.id, destino: d, puntos: [] });
+  }
 }
 
 /** Para cada tabla, las tablas con las que se relaciona (físicas, lógicas y sugeridas). */

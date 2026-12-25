@@ -67,6 +67,7 @@ export {
 };
 
 export type {
+    AbrirComparacionEventoDTO,
     AbrirDTO,
     AbrirEventoDTO,
     AbrirVentanaLienzoDTO,
@@ -119,6 +120,7 @@ export type {
     CitaDTO,
     ClaveDTO,
     CoincidenciaDTO,
+    ColumnaBaseDTO,
     ColumnaDetalleDTO,
     ComparacionDTO,
     ComparacionGuardadaDTO,
@@ -363,6 +365,7 @@ export type {
     VentanaDTO,
     VentanaLienzoDTO,
     VincularDTO,
+    VistaBaseDTO,
     VistaCambioDTO,
     VistaExploradorDTO,
     VistaGuardadaDTO,

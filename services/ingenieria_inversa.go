@@ -704,6 +704,45 @@ func (s *IngenieriaInversaService) Linaje(x LinajeInversaDTO) (GrafoLinajeDTO, e
 	return out, nil
 }
 
+// ColumnaBaseDTO es una columna de una vista de la base de datos.
+type ColumnaBaseDTO struct {
+	ID     string `json:"id"`
+	Nombre string `json:"nombre"`
+	Tipo   string `json:"tipo"`
+}
+
+// VistaBaseDTO es una vista importada para el diagrama, sin su definición.
+type VistaBaseDTO struct {
+	ID            string           `json:"id"`
+	Esquema       string           `json:"esquema"`
+	Nombre        string           `json:"nombre"`
+	Materializada bool             `json:"materializada"`
+	Columnas      []ColumnaBaseDTO `json:"columnas"`
+	DependeDe     []string         `json:"dependeDe"`
+}
+
+// VistasBase devuelve las vistas de la importación del documento (RF-057a)
+// sin consultar la base. Sin importación no hay vistas.
+func (s *IngenieriaInversaService) VistasBase(r RefDocumentoDTO) ([]VistaBaseDTO, error) {
+	_, reg, err := s.registro(r.DocumentoID)
+	out := []VistaBaseDTO{}
+	if validation.Es(err, CodigoInversaSinImportacion) {
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range reverse.VistasDeBase(reg.Importacion) {
+		d := VistaBaseDTO{ID: v.ID, Esquema: v.Esquema, Nombre: v.Nombre, Materializada: v.Materializada,
+			Columnas: []ColumnaBaseDTO{}, DependeDe: v.DependeDe}
+		for _, c := range v.Columnas {
+			d.Columnas = append(d.Columnas, ColumnaBaseDTO(c))
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
 // Programar guarda las comprobaciones de una conexión y devuelve las tres
 // próximas ejecuciones en hora local (RF-ACL-061).
 func (s *IngenieriaInversaService) Programar(x ProgramarDTO) (ProgramacionEstadoDTO, error) {

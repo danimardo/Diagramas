@@ -30,6 +30,8 @@ export interface DecoracionNodo {
   previsualizacion?: boolean;
   /** Lo que el lenguaje quiera pasar a `describir`. */
   extra?: unknown;
+  /** Contorno de la cadena de linaje (014 RF-057b). */
+  resaltado?: boolean;
   /** Contador interactivo, por ejemplo «+2 relacionadas». */
   indicador?: { texto: string; nombre: string; alActivar: () => void };
 }

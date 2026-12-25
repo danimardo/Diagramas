@@ -101,3 +101,11 @@ export function Reanudar(r: $models.RefProgramacionDTO): $CancellablePromise<$mo
 export function RetirarDefiniciones(r: $models.RefDocumentoDTO): $CancellablePromise<$models.DefinicionesInversaDTO> {
     return $Call.ByID(3034533280, r);
 }
+
+/**
+ * VistasBase devuelve las vistas de la importación del documento (RF-057a)
+ * sin consultar la base. Sin importación no hay vistas.
+ */
+export function VistasBase(r: $models.RefDocumentoDTO): $CancellablePromise<$models.VistaBaseDTO[] | null> {
+    return $Call.ByID(4028146920, r);
+}

@@ -116,7 +116,7 @@ export function nivelPorZoom(lenguaje: Lenguaje | undefined, zoom: number): Nive
 // ---- Trazo de las relaciones (RF-055 de 006) ----
 
 /** Cómo se dibuja una relación sin depender del color. */
-export type Trazo = "continuo" | "discontinuo" | "punteado";
+export type Trazo = "continuo" | "discontinuo" | "punteado" | "raya-punto";
 
 const trazosDe = new Map<Lenguaje, Readonly<Record<string, Trazo>>>();
 
@@ -134,5 +134,5 @@ export function trazoDe(lenguaje: Lenguaje | undefined, tipo: string): Trazo {
 
 /** Valor de `stroke-dasharray` de un trazo (cadena vacía: continuo). */
 export function dasharray(t: Trazo): string {
-  return t === "discontinuo" ? "10 6" : t === "punteado" ? "2 5" : "";
+  return t === "discontinuo" ? "10 6" : t === "punteado" ? "2 5" : t === "raya-punto" ? "12 4 2 4" : "";
 }
