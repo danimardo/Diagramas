@@ -96,3 +96,22 @@ UX-NAV-004, UX-NAV-005, UX-INT-001, UX-INT-002, UX-INT-003, UX-INT-004, UX-INT-0
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.
+
+## Crear y ampliar proyectos (24-12-2026)
+
+Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-12-2026**. Los detalles de pantalla siguientes son **propuesta**, pendientes de revisión.
+
+| Elemento | Propuesta |
+|---|---|
+| Entradas | «Nuevo proyecto…» en Bienvenida, en Archivo (menú nativo) y en el explorador. «Añadir al proyecto…» en Archivo y en el explorador, solo con documentos sueltos abiertos. |
+| UI-SCR-032 · Nuevo proyecto | Diálogo con Nombre y Carpeta vacía (escribir o Examinar). Una carpeta inexistente se crea si su carpeta superior existe. El foco empieza en Nombre; Intro crea. |
+| UI-SCR-033 · Convertir carpeta | Se abre al intentar abrir una carpeta sin manifiesto que tenga diagramas. Muestra Nombre (propuesto: el de la carpeta), la lista de archivos que se incluirán y los omitidos con su motivo. Cancelar no escribe nada. Sin diagramas se mantiene el error actual. |
+| UI-SCR-034 · Añadir al proyecto | Lista con casilla y ruta relativa de cada documento suelto (marcado: el activo) y destino: un proyecto abierto en que se pueda escribir, o «Proyecto nuevo». Se **copia** el texto actual; el archivo original no cambia. La pestaña pasa a ser la del documento del proyecto. |
+| Sobrescritura | Si un destino existe, no se escribe nada; el diálogo lo nombra y ofrece «Sobrescribir y añadir». Una ruta que ya está en el manifiesto no se puede sobrescribir. |
+| Archivo ya dentro del proyecto | Si el documento suelto es el propio archivo de destino, solo se añade al manifiesto; con cambios sin guardar se pide guardar antes. |
+| Omisiones al convertir | Carpetas que empiezan por punto y `node_modules` no se recorren; enlaces, rutas no válidas, archivos mayores que el tope y subcarpetas que ya son proyectos se listan como omitidos. |
+| Confianza | El proyecto nuevo y vacío creado por la persona queda con lectura y escritura concedidas (**propuesta sin aprobar**). Una carpeta convertida puede ser ajena: se abre restringida, como cualquier carpeta, y la persona concede con «Revisar acceso…» (RF-022). |
+
+Detalles decididos al implementar, igualmente **propuesta sin aprobar**: en el menú Archivo, «Nuevo proyecto…» va tras «Nuevo documento…» y «Añadir al proyecto…» tras «Abrir…», sin atajos; la ruta propuesta al añadir es el nombre del documento con la extensión de su tipo; el destino inicial es el primer proyecto abierto en que se puede escribir; tras crear o convertir se muestra el explorador; una carpeta sin manifiesto recibida al arrancar no ofrece conversión.
+
+Fuera de alcance: mover o vincular (RF-021) al añadir, y deshacer persistente del documento suelto en el documento nuevo del proyecto.

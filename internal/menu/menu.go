@@ -43,6 +43,9 @@ const (
 	AccionGuardarProyecto Accion = "guardar-proyecto"
 	AccionGuardarVentana  Accion = "guardar-ventana"
 	AccionGuardarTodo     Accion = "guardar-todo"
+	// 002 RF-020a y RF-020c: crear un proyecto y añadir documentos sueltos.
+	AccionNuevoProyecto   Accion = "nuevo-proyecto"
+	AccionAnadirAProyecto Accion = "anadir-a-proyecto"
 )
 
 // Habilitadas es el conjunto de acciones condicionales que proceden ahora.
@@ -51,7 +54,7 @@ type Habilitadas map[Accion]bool
 
 // condicionales son las acciones que la interfaz habilita y deshabilita.
 var condicionales = []Accion{AccionRenombrar, AccionHistorial, AccionComparar,
-	AccionGuardarComo, AccionGuardarProyecto, AccionGuardarVentana}
+	AccionGuardarComo, AccionGuardarProyecto, AccionGuardarVentana, AccionAnadirAProyecto}
 
 // ValidarHabilitadas convierte la lista que envía la interfaz: solo acciones
 // condicionales conocidas y sin repetir.
@@ -98,7 +101,9 @@ func Estructura() []Menu {
 	return []Menu{
 		{Etiqueta: "menu.archivo", Entradas: []Entrada{
 			{AccionNuevo, "menu.archivo.nuevo", "Ctrl+N"},
+			{AccionNuevoProyecto, "menu.archivo.nuevoProyecto", ""},
 			{AccionAbrir, "menu.archivo.abrir", ""},
+			{AccionAnadirAProyecto, "menu.archivo.anadirAProyecto", ""},
 			{AccionGuardar, "menu.archivo.guardar", "Ctrl+S"},
 			{AccionGuardarComo, "menu.archivo.guardarComo", ""},
 			{AccionGuardarProyecto, "menu.archivo.guardarProyecto", ""},

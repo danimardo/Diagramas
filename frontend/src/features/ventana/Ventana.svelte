@@ -17,6 +17,9 @@
   import { EstadoVistasExplorador } from "../proyectos/vistas-explorador.svelte";
   import type { GestionVistas } from "../proyectos/gestion-vistas";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
+  import NuevoProyecto from "../proyectos/NuevoProyecto.svelte";
+  import ConvertirCarpeta from "../proyectos/ConvertirCarpeta.svelte";
+  import AnadirAProyecto from "../proyectos/AnadirAProyecto.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
   import Buscar from "../buscar/Buscar.svelte";
@@ -427,6 +430,15 @@
 
   // Diálogos de 002.
   let pedirNuevo = $state(false);
+  // RF-020a y RF-020c.
+  let pedirNuevoProyecto = $state(false);
+  let pedirAnadir = $state(false);
+  const haySueltos = $derived(espacio.documentos.some((d) => !d.proyectoId));
+  /** El proyecto recién creado se enseña en el explorador. */
+  function mostrarExplorador() {
+    actividad = "explorador";
+    lateralAbierto = true;
+  }
   let pedirArchivo = $state(false);
   let pedirCarpeta = $state(false);
   let pedirDestino = $state(false);
@@ -580,6 +592,10 @@
 
   const accionesMenu = {
     nuevo: () => (pedirNuevo = true),
+    nuevoProyecto: () => (pedirNuevoProyecto = true),
+    anadirAProyecto: () => {
+      if (haySueltos) pedirAnadir = true;
+    },
     abrir: () => (pedirArchivo = true),
     guardar: () => {
       if (docActivo) void guardarActivo(docActivo.id);
@@ -720,6 +736,7 @@
       guardarComo: Boolean(docActivo),
       guardarProyecto: Boolean(proyectoActivo),
       guardarVentana: espacio.documentos.length > 0,
+      anadirAProyecto: haySueltos,
     }),
   );
   $effect(() => {
@@ -814,6 +831,8 @@
           {espacio}
           vistas={vistasExplorador}
           gestion={gestionVistas}
+          onNuevoProyecto={accionesMenu.nuevoProyecto}
+          onAnadir={accionesMenu.anadirAProyecto}
           onAbrirVista={(proyectoId, documentoId, vistaId) => void abrirVistaGuardada(proyectoId, documentoId, vistaId)}
           onAbrir={(proyectoId, documentoId) => espacio.abrirDocumento({ proyectoId, documentoId })}
           onAcceso={(p) => {
@@ -1002,6 +1021,7 @@
       <Bienvenida
         {espacio}
         onNuevo={() => (pedirNuevo = true)}
+        onNuevoProyecto={accionesMenu.nuevoProyecto}
         onAbrirArchivo={() => (pedirArchivo = true)}
         onAbrirCarpeta={() => (pedirCarpeta = true)}
         onRelocalizar={(r) => {
@@ -1219,6 +1239,13 @@
   </Dialog>
 {/if}
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
+<NuevoProyecto bind:open={pedirNuevoProyecto} {espacio} onCreado={mostrarExplorador} />
+{#if espacio.conversion}
+  <ConvertirCarpeta {espacio} conversion={espacio.conversion} onCreado={mostrarExplorador} />
+{/if}
+{#if pedirAnadir}
+  <AnadirAProyecto {espacio} onCerrar={() => (pedirAnadir = false)} />
+{/if}
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
 <DialogoRuta bind:open={pedirCarpeta} titulo={t("ruta.tituloCarpeta")} modo="carpeta" onAceptar={(r) => espacio.abrirCarpeta(r)} />
 <DialogoRuta
