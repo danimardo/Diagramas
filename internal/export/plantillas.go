@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"diagramas/internal/identidad"
 	"diagramas/internal/validation"
 )
 
@@ -72,8 +73,6 @@ var (
 	reColor     = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	reID        = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 	reMarcador  = regexp.MustCompile(`\{[^{}]*\}`)
-	marcadores  = []string{"{titulo}", "{descripcion}", "{autor}", "{fecha}", "{pagina}", "{paginas}"}
-	fuentes     = []string{"Inter", "JetBrains Mono"}
 	extensiones = []string{".png", ".jpg", ".jpeg"}
 )
 
@@ -136,7 +135,7 @@ func (p Plantilla) Validar() error {
 		}
 	}
 	for _, f := range []string{p.Tipografia.Titulos, p.Tipografia.Texto, p.Tipografia.Codigo} {
-		if !slices.Contains(fuentes, f) {
+		if !slices.Contains(identidad.Tipografias, f) {
 			return plantillaNoValida("tipografia")
 		}
 	}
@@ -146,7 +145,7 @@ func (p Plantilla) Validar() error {
 				return err
 			}
 			for _, m := range reMarcador.FindAllString(t, -1) {
-				if !slices.Contains(marcadores, m) {
+				if !slices.Contains(identidad.Marcadores, m) {
 					return plantillaNoValida("marcador")
 				}
 			}

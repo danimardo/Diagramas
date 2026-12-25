@@ -5,6 +5,7 @@ import (
 	"io"
 
 	"diagramas/internal/exporting"
+	"diagramas/internal/identidad"
 )
 
 // Documento es una fuente leída dentro de las raíces autorizadas.
@@ -35,6 +36,8 @@ type Solicitud struct {
 	// Propiedades ordinarias ya resueltas con la precedencia de RF-047
 	// (tema, dpi, página…).
 	Propiedades map[string]string
+	// Identidad que el perfil escribe sobre la plantilla (011 RF-036).
+	Identidad *identidad.Identidad
 	// Documentos son los documentos de un consolidado (--combine, RF-032);
 	// en una solicitud individual, nil. Documento describe entonces al
 	// conjunto y su Fuente solo sirve para la huella incremental.

@@ -301,3 +301,33 @@ test("UI-TEST-092: una etiqueta puesta desde el explorador filtra la publicació
   await expect(pub.getByLabel("Perfil", { exact: true })).toHaveValue("porEtiqueta");
   expect(JSON.parse(readFileSync(join(p.carpeta, "perfiles", "porEtiqueta.json"), "utf8")).seleccion.dinamica.etiquetas).toEqual(["cliente"]);
 });
+
+test("UI-TEST-093: la identidad de la plantilla llega al resultado; SVG se rechaza y el contraste se avisa", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpIdentidad");
+  mkdirSync(join(p.carpeta, "recursos"), { recursive: true });
+  // PNG de 1 × 1.
+  writeFileSync(join(p.carpeta, "recursos", "logo.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNQcEj4DwADBAHAgChw2gAAAABJRU5ErkJggg==", "base64"));
+  writeFileSync(join(p.carpeta, "recursos", "logo.svg"), "<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>");
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
+  await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
+  await pub.getByLabel("PDF", { exact: true }).uncheck({ force: true });
+  await pub.getByLabel("HTML", { exact: true }).check({ force: true });
+  await pub.getByLabel("Carpeta de destino").fill(salida);
+  const logotipo = pub.getByLabel("Logotipo (ruta en el proyecto, PNG o JPEG)");
+  await logotipo.fill("recursos/logo.svg");
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  await expect(pub.getByText(/La identidad no es válida/)).toBeVisible();
+  await logotipo.fill("recursos/logo.png");
+  await pub.getByLabel("Color del texto").fill("#eeeeee");
+  await pub.getByLabel("Autor", { exact: true }).fill("Ana Ruiz");
+  await pub.getByLabel("Descripción", { exact: true }).fill("Resumen para el cliente");
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  await expect(pub.getByText(/Color del texto: contraste .*:1, por debajo de 4\.5:1/)).toBeVisible({ timeout: 60_000 });
+  await pub.getByRole("button", { name: "Generar" }).click();
+  await expect(pub.getByText(/\.html: /)).toBeVisible({ timeout: 60_000 });
+  const html = readFileSync(join(salida, "expidentidad.html"), "utf8");
+  for (const t of ["Ana Ruiz", "Resumen para el cliente", "data:image/png;base64,", "color:#eeeeee"]) expect(html).toContain(t);
+});

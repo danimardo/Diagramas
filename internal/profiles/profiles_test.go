@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"diagramas/internal/identidad"
 	"diagramas/internal/profiles"
 	"diagramas/internal/validation"
 )
@@ -199,5 +200,24 @@ func TestAlmacenEnElProyectoYSimulacionSinArchivos(t *testing.T) {
 	}
 	if err = a.Guardar(p); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// 011 RF-036: el perfil guarda la identidad y rechaza credenciales en ella.
+func TestPerfilConIdentidad(t *testing.T) {
+	p := profiles.Perfil{Formato: "diagramas.perfil", Version: 1, Nombre: "cliente", Salida: profiles.Salida{Identidad: &identidad.Identidad{Autor: "Ana", Logotipo: "recursos/logo.png", ColorTexto: "#000000"}}}
+	b, err := profiles.Codificar(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, err := profiles.Leer(b)
+	if err != nil || q.Salida.Identidad == nil || *q.Salida.Identidad != *p.Salida.Identidad {
+		t.Fatalf("%+v %v", q.Salida.Identidad, err)
+	}
+	for _, mala := range []identidad.Identidad{{Encabezado: "postgres://u:c@servidor/bd"}, {Logotipo: "C:/logo.png"}, {ColorTexto: "x"}} {
+		p.Salida.Identidad = &mala
+		if err := p.Validar(); err == nil {
+			t.Errorf("admitida: %+v", mala)
+		}
 	}
 }

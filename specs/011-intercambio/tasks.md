@@ -180,4 +180,5 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 
 Resuelve las decisiones de T035 (marca en el gráfico parcial; sin gráfico, imágenes deshabilitadas) y de T037 (etiquetas en el manifiesto, editadas desde el explorador).
 
-- [ ] T040 Prueba primero (TST-002). RF-036 y UI-TEST-093: identidad de la plantilla en Publicación (logotipo validado, colores con contraste, tipografía, encabezado, pie, título, descripción y autor), guardada en el perfil y aplicada también por la CLI.
+- [x] T040 Prueba primero (TST-002). RF-036 y UI-TEST-093: identidad de la plantilla en Publicación (logotipo validado, colores con contraste, tipografía, encabezado, pie, título, descripción y autor), guardada en el perfil y aplicada también por la CLI.
+  **Estado (26-12-2026):** hecho (`internal/identidad`, UI-TEST-093). El logotipo solo se dibuja donde ya lo hacía la plantilla: portada del consolidado PDF y HTML; el PDF de un solo documento sin consolidar y el Markdown no lo llevan. La vista previa de una página no muestra encabezado ni pie.

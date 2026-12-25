@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 	"diagramas/internal/export"
 	"diagramas/internal/exporting"
 	"diagramas/internal/exporting/svg"
+	"diagramas/internal/identidad"
 	"diagramas/internal/validation"
 )
 
@@ -28,7 +30,6 @@ const VersionMotor011 = "export-1"
 const (
 	CodigoConsolidadoSinDocumentos = "CLI-CONSOLIDADO-SIN-DOCUMENTOS"
 	CodigoPlantillaDesconocida     = "CLI-PLANTILLA-DESCONOCIDA"
-	maxLogotipoBytes               = 2 << 20
 	idConsolidado                  = "consolidado"
 )
 
@@ -74,6 +75,7 @@ type estilosEfectivos struct {
 	Calidad   int
 	Fondo     *svg.Color
 	Fuente    bool
+	Identidad *identidad.Identidad `json:",omitempty"`
 }
 
 // ajustes convierte las propiedades ya resueltas (RF-047) en opciones del
@@ -147,6 +149,12 @@ func ajustes(s Solicitud) (export.Opciones, error) {
 		}
 		op.Plantilla = &pl
 	}
+	if s.Identidad != nil {
+		if err = s.Identidad.Validar(); err != nil {
+			return op, err
+		}
+		op.Plantilla = export.AplicarIdentidad(op.Plantilla, s.Identidad)
+	}
 	return op, nil
 }
 
@@ -186,7 +194,7 @@ func (Motor011) Dependencias(_ context.Context, s Solicitud) (Dependencias, erro
 	if err != nil {
 		return Dependencias{}, err
 	}
-	est, err := json.Marshal(estilosEfectivos{Tema: *op.Tema, Plantilla: op.Plantilla, Pagina: op.Pagina, Imagen: op.Imagen, Calidad: op.Calidad, Fondo: op.Fondo, Fuente: op.IncluirFuente})
+	est, err := json.Marshal(estilosEfectivos{Tema: *op.Tema, Plantilla: op.Plantilla, Pagina: op.Pagina, Imagen: op.Imagen, Calidad: op.Calidad, Fondo: op.Fondo, Fuente: op.IncluirFuente, Identidad: s.Identidad})
 	if err != nil {
 		return Dependencias{}, err
 	}
@@ -204,9 +212,14 @@ func (m Motor011) Generar(ctx context.Context, s Solicitud, w io.Writer) (export
 		return exporting.Informe{}, err
 	}
 	if r := rutaLogotipo(s, op); r != "" && s.Leer != nil {
-		if b, errL := s.Leer(r, maxLogotipoBytes); errL == nil {
-			op.Logotipo = b
+		b, errL := s.Leer(r, identidad.MaxLogotipo+1)
+		if errL != nil {
+			return exporting.Informe{}, validation.Nuevo(identidad.CodigoLogotipoNoValido, map[string]string{"motivo": "no-encontrado"})
 		}
+		if errL = identidad.ValidarLogotipo(op.Plantilla.Logotipo, b); errL != nil {
+			return exporting.Informe{}, errL
+		}
+		op.Logotipo = b
 	}
 	op.Auxiliar = s.Auxiliar
 	prov := &proveedor011{m: m.Motores, docs: map[string]Documento{}, cache: map[string]export.Contenido{}}
@@ -226,7 +239,11 @@ func (m Motor011) Generar(ctx context.Context, s Solicitud, w io.Writer) (export
 			autor = op.Plantilla.Autor
 		}
 		// Sin fecha: la salida es reproducible (CA-047).
-		cons[idConsolidado] = export.Consolidado{Titulo: s.Documento.Nombre, Autor: autor, Documentos: docs}
+		titulo, descripcion := s.Documento.Nombre, ""
+		if s.Identidad != nil {
+			titulo, descripcion = cmp.Or(s.Identidad.Titulo, titulo), s.Identidad.Descripcion
+		}
+		cons[idConsolidado] = export.Consolidado{Titulo: titulo, Descripcion: descripcion, Autor: autor, Documentos: docs}
 		id = idConsolidado
 	} else {
 		docs = []export.Documento{prov.registrar(s.Documento)}

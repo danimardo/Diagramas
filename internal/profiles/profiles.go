@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"diagramas/internal/identidad"
 	"diagramas/internal/validation"
 )
 
@@ -62,12 +63,14 @@ type Exclusiones struct {
 
 // Salida guardada en el perfil.
 type Salida struct {
-	Formatos    []string `json:"formatos,omitempty"`
-	Plantilla   string   `json:"plantilla,omitempty"`
-	Tema        string   `json:"tema,omitempty"`
-	Pagina      string   `json:"pagina,omitempty"`
-	Escala      *float64 `json:"escala,omitempty"`
-	UmbralTexto *float64 `json:"umbralTexto,omitempty"`
+	Formatos  []string `json:"formatos,omitempty"`
+	Plantilla string   `json:"plantilla,omitempty"`
+	// Identidad escrita sobre la plantilla (RF-036).
+	Identidad   *identidad.Identidad `json:"identidad,omitempty"`
+	Tema        string               `json:"tema,omitempty"`
+	Pagina      string               `json:"pagina,omitempty"`
+	Escala      *float64             `json:"escala,omitempty"`
+	UmbralTexto *float64             `json:"umbralTexto,omitempty"`
 }
 
 // Perfil de exportación (data-model.md, PerfilExportacion).
@@ -195,6 +198,11 @@ func (p Perfil) Validar() error {
 		}
 	}
 	s := p.Salida
+	if id := s.Identidad; id != nil {
+		if id.Validar() != nil || slices.ContainsFunc(id.Textos(), reCredencial.MatchString) {
+			return noValido("salida.identidad")
+		}
+	}
 	switch {
 	case s.Plantilla != "" && !rePlantilla.MatchString(s.Plantilla):
 		return noValido("salida.plantilla")

@@ -1,13 +1,12 @@
 package services
 
 import (
-	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"io"
 	"maps"
 	"os"
 	"path"
@@ -22,6 +21,7 @@ import (
 	"diagramas/internal/documents"
 	"diagramas/internal/export"
 	"diagramas/internal/exporting"
+	"diagramas/internal/identidad"
 	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/profiles"
 	"diagramas/internal/reverse"
@@ -48,7 +48,6 @@ const (
 	intentosEscena      = 3
 	tiempoPrevisualizar = 30 * time.Second
 	tiempoMermaid       = 30 * time.Second
-	maxLogotipo         = 2 << 20
 )
 
 var (
@@ -77,6 +76,8 @@ type OpcionesExportacionDTO struct {
 	DPI     *float64 `json:"dpi,omitempty"`
 	Calidad *int     `json:"calidad,omitempty"`
 	Fondo   string   `json:"fondo,omitempty"`
+	// Identidad sobre la plantilla (RF-036). Ausente, la del perfil.
+	Identidad *identidad.Identidad `json:"identidad,omitempty"`
 }
 
 // SolicitudExportacionDTO pide un plan. Perfil aporta Documentos, Formatos y
@@ -247,18 +248,20 @@ type DinamicaPerfilDTO struct {
 
 // PerfilExportacionDTO refleja el perfil del proyecto (data-model.md).
 type PerfilExportacionDTO struct {
-	Nombre      string             `json:"nombre"`
-	Manual      []string           `json:"manual,omitempty"`
-	Dinamica    *DinamicaPerfilDTO `json:"dinamica,omitempty"`
-	Excluidos   []string           `json:"excluidos,omitempty"`
-	Fuente      *bool              `json:"fuente,omitempty"`
-	SQL         bool               `json:"sql,omitempty"`
-	Formatos    []string           `json:"formatos,omitempty"`
-	Plantilla   string             `json:"plantilla,omitempty"`
-	Tema        string             `json:"tema,omitempty"`
-	Pagina      string             `json:"pagina,omitempty"`
-	Escala      *float64           `json:"escala,omitempty"`
-	UmbralTexto *float64           `json:"umbralTexto,omitempty"`
+	Nombre    string             `json:"nombre"`
+	Manual    []string           `json:"manual,omitempty"`
+	Dinamica  *DinamicaPerfilDTO `json:"dinamica,omitempty"`
+	Excluidos []string           `json:"excluidos,omitempty"`
+	Fuente    *bool              `json:"fuente,omitempty"`
+	SQL       bool               `json:"sql,omitempty"`
+	Formatos  []string           `json:"formatos,omitempty"`
+	Plantilla string             `json:"plantilla,omitempty"`
+	// Identidad sobre la plantilla (RF-036).
+	Identidad   *identidad.Identidad `json:"identidad,omitempty"`
+	Tema        string               `json:"tema,omitempty"`
+	Pagina      string               `json:"pagina,omitempty"`
+	Escala      *float64             `json:"escala,omitempty"`
+	UmbralTexto *float64             `json:"umbralTexto,omitempty"`
 }
 
 // GuardarPerfilDTO guarda un perfil en el proyecto.
@@ -408,6 +411,12 @@ func opcionesDe(o OpcionesExportacionDTO) (export.Opciones, error) {
 			return export.Opciones{}, validation.Nuevo(export.CodigoPlantillaNoValida, map[string]string{"campo": "id"})
 		}
 		op.Plantilla = &pl
+	}
+	if o.Identidad != nil {
+		if err = o.Identidad.Validar(); err != nil {
+			return export.Opciones{}, err
+		}
+		op.Plantilla = export.AplicarIdentidad(op.Plantilla, o.Identidad)
 	}
 	return op, nil
 }
@@ -669,7 +678,9 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 		return PlanExportacionDTO{}, err
 	}
 	if op.Plantilla != nil && op.Plantilla.Logotipo != "" {
-		op.Logotipo = leerLogotipo(raizP, op.Plantilla.Logotipo)
+		if op.Logotipo, err = identidad.LeerLogotipo(raizP, op.Plantilla.Logotipo); err != nil {
+			return PlanExportacionDTO{}, err
+		}
 	}
 	op.IncluirFuente = x.IncluirFuente && !excluirFuente
 	op.IncluirDefiniciones = x.IncluirDefiniciones
@@ -681,7 +692,10 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	pv := &proveedorProyecto{s: s, p: p, fuente: op.IncluirFuente, definiciones: op.IncluirDefiniciones, cache: map[string]export.Contenido{}}
 	cons := map[string]export.Consolidado{}
 	if x.Consolidado {
-		titulo := x.Titulo
+		titulo, descripcion := x.Titulo, x.Descripcion
+		if id := x.Opciones.Identidad; id != nil {
+			titulo, descripcion = cmp.Or(titulo, id.Titulo), cmp.Or(descripcion, id.Descripcion)
+		}
 		if titulo == "" {
 			titulo = p.m.Proyecto.Nombre
 		}
@@ -689,7 +703,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 		if op.Plantilla != nil {
 			autor = op.Plantilla.Autor
 		}
-		cons["consolidado"] = export.Consolidado{Titulo: titulo, Descripcion: x.Descripcion, Autor: autor,
+		cons["consolidado"] = export.Consolidado{Titulo: titulo, Descripcion: descripcion, Autor: autor,
 			Fecha: s.n.op.Reloj.Ahora().Format("2006-01-02"), Documentos: docs}
 	}
 	gen := export.NuevoGenerador(pv, docs, cons, op)
@@ -711,6 +725,11 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	incompletos := []string{}
 	aviso := func(a export.Aviso, doc string) {
 		avisos = append(avisos, IncidenciaImportacionDTO{Codigo: a.Codigo, Parametros: mapaAviso(a.Parametros, doc)})
+	}
+	if slices.ContainsFunc(x.Formatos, func(f string) bool { return f == "pdf" || f == "html" || f == "md" }) {
+		for _, a := range export.AvisosContraste(op.Plantilla, op.Tema) {
+			aviso(a, "")
+		}
 	}
 	if x.Consolidado {
 		c := cons["consolidado"]
@@ -882,22 +901,6 @@ func nombreSeguro(t string) string {
 	return s
 }
 
-func leerLogotipo(raiz *os.Root, ruta string) []byte {
-	if !export.RutaRelativaValida(ruta) {
-		return nil
-	}
-	f, err := raiz.Open(ruta)
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	var b bytes.Buffer
-	if _, err = b.ReadFrom(io.LimitReader(f, maxLogotipo+1)); err != nil || b.Len() > maxLogotipo {
-		return nil
-	}
-	return b.Bytes()
-}
-
 // aplicarPerfil combina el perfil con los parámetros de la solicitud.
 func aplicarPerfil(raiz *os.Root, p *proyectoAbierto, x SolicitudExportacionDTO) (SolicitudExportacionDTO, bool, error) {
 	if x.Perfil == "" {
@@ -932,6 +935,9 @@ func aplicarPerfil(raiz *os.Root, p *proyectoAbierto, x SolicitudExportacionDTO)
 	x.Opciones.Tema = ef.Tema
 	if x.Opciones.Plantilla == "" {
 		x.Opciones.Plantilla = ef.Salida.Plantilla
+	}
+	if x.Opciones.Identidad == nil {
+		x.Opciones.Identidad = ef.Salida.Identidad
 	}
 	if x.Opciones.Pagina == "" {
 		x.Opciones.Pagina = ef.Salida.Pagina
@@ -1102,7 +1108,7 @@ func (s *ExportacionService) Dimensiones(x DimensionesDTO) (DimensionesImagenDTO
 
 func perfilDTO(p profiles.Perfil) PerfilExportacionDTO {
 	d := PerfilExportacionDTO{Nombre: p.Nombre, Manual: p.Seleccion.Manual, Excluidos: p.Exclusiones.Documentos, Fuente: p.Exclusiones.Fuente, SQL: p.Exclusiones.SQL,
-		Formatos: p.Salida.Formatos, Plantilla: p.Salida.Plantilla, Tema: p.Salida.Tema, Pagina: p.Salida.Pagina, Escala: p.Salida.Escala, UmbralTexto: p.Salida.UmbralTexto}
+		Formatos: p.Salida.Formatos, Plantilla: p.Salida.Plantilla, Identidad: p.Salida.Identidad, Tema: p.Salida.Tema, Pagina: p.Salida.Pagina, Escala: p.Salida.Escala, UmbralTexto: p.Salida.UmbralTexto}
 	if x := p.Seleccion.Dinamica; x != nil {
 		d.Dinamica = &DinamicaPerfilDTO{Carpetas: x.Carpetas, Nombres: x.Nombres, Tipos: x.Tipos, Etiquetas: x.Etiquetas}
 	}
@@ -1113,7 +1119,7 @@ func (d PerfilExportacionDTO) perfil() profiles.Perfil {
 	p := profiles.Perfil{Formato: "diagramas.perfil", Version: 1, Nombre: d.Nombre,
 		Seleccion:   profiles.Seleccion{Manual: d.Manual},
 		Exclusiones: profiles.Exclusiones{Documentos: d.Excluidos, Fuente: d.Fuente, SQL: d.SQL},
-		Salida:      profiles.Salida{Formatos: d.Formatos, Plantilla: d.Plantilla, Tema: d.Tema, Pagina: d.Pagina, Escala: d.Escala, UmbralTexto: d.UmbralTexto}}
+		Salida:      profiles.Salida{Formatos: d.Formatos, Plantilla: d.Plantilla, Identidad: d.Identidad, Tema: d.Tema, Pagina: d.Pagina, Escala: d.Escala, UmbralTexto: d.UmbralTexto}}
 	if x := d.Dinamica; x != nil {
 		p.Seleccion.Dinamica = &profiles.Dinamica{Carpetas: x.Carpetas, Nombres: x.Nombres, Tipos: x.Tipos, Etiquetas: x.Etiquetas}
 	}
