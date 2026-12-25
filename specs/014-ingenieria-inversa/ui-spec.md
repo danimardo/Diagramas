@@ -51,7 +51,7 @@ Aprobado por el promotor el 22-12-2026 (RF-061c). Las acciones están en la fila
 
 ## UI-DEC-024 · Retirar definiciones, recordatorios y notificaciones
 
-**Propuesta del 23-12-2026, pendiente de aprobación por el promotor.** La especificación exige las tres funciones (RF-058, RF-059e, RF-059h) y esta ui-spec no decía dónde estaban.
+**Propuesta del 23-12-2026, aprobada por el promotor el 24-12-2026.** La especificación exige las tres funciones (RF-058, RF-059e, RF-059h) y esta ui-spec no decía dónde estaban.
 
 - **Retirar definiciones.** Con un documento DBML importado activo que conserva definiciones, la actividad Cambios del catálogo muestra cuántas son y «Retirar definiciones». Un diálogo explica que la estructura y el linaje se conservan y que no se puede deshacer. No consulta la base.
 - **Recordatorios.** En UI-SCR-029, horas entre recordatorios por importancia; `0`, el valor inicial, no recuerda. Valen para todos los proyectos de la cuenta.
