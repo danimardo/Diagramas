@@ -101,6 +101,14 @@ export class Disposicion {
     return paneles(this.raiz);
   }
 
+  /** Panel que ocupa la esquina superior derecha del área. */
+  get esquina(): Panel | undefined {
+    if (this.maximizado) return this.paneles.find((p) => p.id === this.maximizado);
+    let n: Nodo = this.raiz;
+    while (n.tipo === "division") n = n.direccion === "horizontal" ? n.b : n.a;
+    return n;
+  }
+
   panelDe(vista: VistaId): Panel | undefined {
     return this.paneles.find((p) => p.vistas.includes(vista));
   }

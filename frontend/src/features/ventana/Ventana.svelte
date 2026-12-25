@@ -1053,8 +1053,9 @@
         {/if}
       {/snippet}
       {#if estadoLienzo}
-        <div class="doc doc--paneles">
-          <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
+        <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño).
+             Con el lienzo en esa esquina ocupa una fila, para no tapar sus controles. -->
+        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo && disposicion.esquina?.activa === "lienzo"}>
           <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
             {#if conversion && destinosConversion.length > 0}
               <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
@@ -1323,6 +1324,13 @@
     background: var(--surface-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
+  }
+  .doc--barra-fija {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .doc--barra-fija .doc__barra {
+    position: static;
+    justify-content: flex-end;
   }
   .doc__barra[hidden] {
     display: none;
