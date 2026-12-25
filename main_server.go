@@ -86,6 +86,9 @@ func nuevoEntorno() (entorno, error) {
 					registro.Registrar("PAN-CONTENIDO", "", logging.Campos{"operacion": "simular-interrupcion", "origen": "servicio"})
 				}
 			})
+			go vigilarPulsacion(app.Context(), filepath.Join(datos, "pulsar-notificacion.json"), func(m map[string]any) {
+				services.PulsacionNotificacion(d, m)
+			})
 			go vigilarSistema(app.Context(), ficheroSistema, func() { services.NotificarApariencia(deps) })
 		},
 	}, nil

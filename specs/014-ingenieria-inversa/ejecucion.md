@@ -109,3 +109,15 @@ Diseño aprobado por el promotor; colocación y controles, propuesta sin aprobar
 | 25-12-2026 | T031, verde | `go test ./internal/reverse/ ./services/`; `golangci-lint run ./internal/reverse/... ./services/... .`; `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `dbml lienzo ingenieria vistas-explorador` (puerto 34311) | Go ok; lint 0; Vitest 582 de 587; svelte-check 0/0; eslint limpio; e2e 26/26 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. Los e2e son de regresión: ninguno ejercita las vistas. |
 
 Límites: la exportación del diagrama no incluye las vistas ni existe «Exportar linaje»; la vista estructurada no las lista (se eligen desde el inspector). Dependencias: las del catálogo y, donde no las declara, las que la importación ya derivaba del `SELECT`.
+
+## Pulsación de la notificación del sistema (26-12-2026, T030)
+
+Windows 11, base `d0253de`. API contrastada en el código de Wails v3.1.0 (`pkg/services/notifications`): Context7 no devolvió documentación.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T030 | `go test ./services/ . -run 'Pulsacion\|RespuestaDeNotificacion'` antes de implementar | No compila: faltan `PulsacionNotificacion` y `respuestaNotificacion` | Prueba primero |
+| 26-12-2026 | T030 | `npx vitest run src/features/avisos/pulsacion` antes de implementar el adaptador | Falla: `alAbrirComparacion is not a function` | Prueba primero |
+| 26-12-2026 | T030 | `go test ./services/ .`; `golangci-lint run ./services/... .` (y con `--build-tags server`) | Correcto, 0 avisos | |
+| 26-12-2026 | T030 | `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .` | 588 de 593; el resto, correcto | Los 5 fallos son de `tests/watchers/exclusiones.test.ts`, por estar la copia bajo `.local` |
+| 26-12-2026 | T030 | `npx playwright test -c ../tests/e2e/playwright.config.ts ingenieria-inversa conexiones` (server build, puerto 34311) | 10/10 | La pulsación se simula con `pulsar-notificacion.json`; sin notificación real de Windows (T018) |

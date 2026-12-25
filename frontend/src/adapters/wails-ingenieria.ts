@@ -2,7 +2,7 @@
 // inversa y avisos. Valida con Zod cada respuesta y evento.
 import { z } from "zod";
 import { AvisosService, IngenieriaInversaService } from "../../bindings/diagramas/services";
-import { AvisosCambio, ComprobacionEstado } from "../../bindings/events";
+import { AvisoAbrirComparacion, AvisosCambio, ComprobacionEstado } from "../../bindings/events";
 import * as c from "../shared/contratos-ingenieria";
 import type { PuertosIngenieria } from "../shared/puertos-ingenieria";
 import { llamar, oir } from "./wails-espacio";
@@ -46,6 +46,7 @@ export function crearPuertosIngenieriaWails(): PuertosIngenieria {
       recordatorios: () => llamar(AvisosService.ConfiguracionRecordatorios(), z.array(c.recordatorioDTO)),
       configurarRecordatorio: (r) => llamar(AvisosService.ConfigurarRecordatorio(r), null),
       alCambiar: (cb) => oir(AvisosCambio, c.contadoresDTO, cb),
+      alAbrirComparacion: (cb) => oir(AvisoAbrirComparacion, c.abrirComparacionDTO, cb),
     },
   };
 }

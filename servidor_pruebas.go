@@ -181,6 +181,18 @@ func vigilarInterrupcion(ctx context.Context, ruta string, simular func(carpeta 
 	})
 }
 
+// vigilarPulsacion simula la pulsación de una notificación del sistema (014
+// T030), que la server build no puede mostrar: el archivo lleva sus datos.
+func vigilarPulsacion(ctx context.Context, ruta string, pulsar func(map[string]any)) {
+	alModificarse(ctx, ruta, func() {
+		datos, err := os.ReadFile(ruta) //nolint:gosec // archivo de la carpeta temporal de la prueba
+		var m map[string]any
+		if err == nil && json.Unmarshal(datos, &m) == nil {
+			pulsar(m)
+		}
+	})
+}
+
 // alModificarse llama a cb cada vez que cambia la fecha de modificación de ruta.
 func alModificarse(ctx context.Context, ruta string, cb func()) {
 	var ultima time.Time

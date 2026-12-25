@@ -31,7 +31,7 @@ Versión 4 · 014 · [Modelo de datos](../data-model.md)
 
 Las notificaciones del sistema por importancia son preferencias de [001](../../001-infraestructura/contracts/servicios.md): `notificarAlta`, `notificarMedia`, `notificarBaja` (inicial `activado`) y `notificarInformativa` (inicial `desactivado`).
 
-Eventos: `avisos:cambio` (contadores por proyecto) y `comprobacion:estado`.
+Eventos: `avisos:cambio` (contadores por proyecto), `comprobacion:estado` y `aviso:abrir-comparacion` (`proyectoId`, `avisoId`), que se emite al pulsar la notificación del sistema.
 
 ## Referencia de la importación (decisión del 21-12-2026)
 

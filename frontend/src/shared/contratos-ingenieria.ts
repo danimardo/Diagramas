@@ -83,6 +83,7 @@ export const exclusionDTO = z.object({
   creada: z.string(),
 });
 export const contadoresDTO = z.object({ proyectos: z.record(z.string(), z.object({ pendientes: z.number(), porImportancia: z.record(z.string(), z.number()) })) });
+export const abrirComparacionDTO = z.object({ proyectoId: z.string(), avisoId: z.string() });
 export const comprobacionEstadoDTO = z.object({ proyectoId: z.string(), conexionId: z.string(), estado: z.string(), origen: z.string().optional(), codigo: z.string().optional() });
 
 export type Arbol = z.infer<typeof arbolDTO>;
@@ -96,6 +97,7 @@ export type Aviso = z.infer<typeof avisoDTO>;
 export type Regla = z.infer<typeof reglaDTO>;
 export type Exclusion = z.infer<typeof exclusionDTO>;
 export type Contadores = z.infer<typeof contadoresDTO>;
+export type AbrirComparacion = z.infer<typeof abrirComparacionDTO>;
 export type ComprobacionEstado = z.infer<typeof comprobacionEstadoDTO>;
 export type Importancia = Aviso["importancia"];
 export type Proxima = z.infer<typeof proximaDTO>;

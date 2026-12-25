@@ -6,7 +6,7 @@ import type {
   Aviso,
   ComprobacionEstado,
   Comparacion,
-  Contadores,
+  AbrirComparacion, Contadores,
   Exclusion,
   ModoDescarte,
   PerfilImportacion,
@@ -52,5 +52,7 @@ export interface PuertosIngenieria {
     recordatorios(): Promise<Recordatorio[]>;
     configurarRecordatorio(r: Recordatorio): Promise<void>;
     alCambiar(cb: (c: Contadores) => void): () => void;
+    /** Se pulsó la notificación del sistema de un aviso (CA-059h). */
+    alAbrirComparacion(cb: (e: AbrirComparacion) => void): () => void;
   };
 }

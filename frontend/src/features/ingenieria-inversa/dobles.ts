@@ -110,6 +110,7 @@ export function crearDobles(): Dobles {
       configurarRecordatorio: async (r) => {
         d.recordatorios = [...d.recordatorios.filter((x) => x.importancia !== r.importancia), r];
       },
+      alAbrirComparacion: () => () => {},
       alCambiar: (cb) => {
         escuchas.push(cb);
         return () => escuchas.splice(escuchas.indexOf(cb), 1);

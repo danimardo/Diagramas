@@ -67,6 +67,7 @@ export {
 };
 
 export type {
+    AbrirComparacionEventoDTO,
     AbrirDTO,
     AbrirEventoDTO,
     AbrirVentanaLienzoDTO,

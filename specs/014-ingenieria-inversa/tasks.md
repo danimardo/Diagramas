@@ -142,7 +142,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T027 Prueba primero (TST-002). RF-059h y CA-059n: configurar y desactivar recordatorios por importancia desde UI-SCR-029 (`services/recordatorios_test.go`, `definiciones.test.ts`).
 - [x] T028 Prueba primero (TST-002). RF-059e: ajuste de las notificaciones del sistema por importancia en Preferencias › Notificaciones (`internal/preferences/notificaciones_test.go`, `services/recordatorios_test.go`, `ajustes.test.ts`, `preferencias.spec.ts`).
 - [ ] T029 Pendiente de decisión del promotor: «excluirlas al compartir» (RF-058) sin retirarlas del proyecto propio. No hay una acción de compartir especificada; hoy se cubre no conservándolas o retirándolas antes.
-- [ ] T030 Abrir la comparación al pulsar la notificación del sistema (RF-059e, CA-059h): no hay manejador de la respuesta de Wails.
+- [x] T030 Abrir la comparación al pulsar la notificación del sistema (RF-059e, CA-059h, UI-DEC-028): `OnNotificationResponse` de Wails v3.1.0, evento `aviso:abrir-comparacion` (`services/notificaciones_pulsacion_test.go`, `notificaciones_desktop_test.go`, `features/avisos/pulsacion.test.ts`, `ingenieria-inversa.spec.ts`). La pulsación real de una notificación de Windows queda para T018.
 
 ## Vistas de la base de datos en el diagrama
 

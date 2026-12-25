@@ -66,6 +66,13 @@ Vistas como elementos del diagrama y panel de linaje: aprobado por el promotor. 
 - El inspector lista las vistas (cada una se selecciona con teclado) y, con una tabla, vista o columna seleccionada, ofrece «Linaje»: dirección, profundidad y la lista de enlaces por nivel con su transformación; «(incierto)» marca los indeterminados. El diagrama resalta los elementos de la cadena con contorno.
 - La exportación del diagrama y del linaje no incluye todavía estas vistas.
 
+## UI-DEC-028 · Pulsar la notificación del sistema
+
+RF-059e exige el acceso a la comparación desde el aviso; lo que sigue es **propuesta sin aprobar**.
+
+- Pulsar el cuerpo de la notificación trae la ventana principal al frente y abre la comparación, igual que «Ver comparación»: la del documento DBML activo, sin cambiar de documento ni de proyecto y sin aplicar nada. Sin un documento DBML activo, el diálogo lo explica.
+- Con la aplicación cerrada, la pulsación no abre la comparación.
+
 ## Recorridos y foco
 
 - **T2.** El aviso muestra importancia con icono y texto (alta, media, baja, informativa), proyecto, conexión, objeto, primera y última detección y número de detecciones agrupadas (RF-059h). «Ver comparación» abre UI-SCR-003 en ese objeto sin aplicar nada. Desde la comparación: incorporar al modelo con diferencias y punto de restauración (RF-059), confirmar renombrados propuestos o dejar pendiente. Los avisos resueltos pasan al historial con motivo y fecha (RF-059i).
