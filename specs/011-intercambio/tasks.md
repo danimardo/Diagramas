@@ -160,7 +160,8 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 - [x] T032 Diálogo Exportar de escritorio con anchura, altura, DPI, calidad JPEG, fondo, dimensiones previas y aviso de memoria (RF-041, CA-041); validación en Go compartida con la CLI. Prueba primero (TST-002).
 - [x] T033 «Exportar de todos modos (incompleto)» con confirmación en el diálogo: gráfico parcial en los formatos gráficos salvo Draw.io, y PDF con sección de error sin gráfico (RF-053, RF-033). Prueba primero (TST-002).
 - [x] T034 Tema «actual» en Exportar y Publicación, resuelto a claro u oscuro antes de llegar a Go (RF-042). Prueba primero (TST-002).
-- [ ] T035 Decisión pendiente (RF-053): qué contiene un PNG, JPEG, WebP, SVG o Draw.io «incompleto» de un documento sin ningún gráfico vigente, y si el archivo de un gráfico parcial lleva una marca visible. Hoy esos formatos quedan deshabilitados sin gráfico y la marca está solo en el resultado.
+- [x] T035 Decisión pendiente (RF-053): qué contiene un PNG, JPEG, WebP, SVG o Draw.io «incompleto» de un documento sin ningún gráfico vigente, y si el archivo de un gráfico parcial lleva una marca visible. Hoy esos formatos quedan deshabilitados sin gráfico y la marca está solo en el resultado.
+  **Estado (26-12-2026):** decidido por el promotor y hecho: sin gráfico vigente los formatos de imagen siguen deshabilitados; un gráfico parcial lleva la marca «Incompleto» en PNG, JPEG, WebP, SVG, PDF, HTML y Markdown (UI-TEST-094). Draw.io sigue sin salida incompleta.
 
 ## Perfiles desde el escritorio (24-12-2026)
 

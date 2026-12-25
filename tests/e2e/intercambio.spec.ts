@@ -2,8 +2,8 @@
 // Son pruebas de navegador: los diálogos nativos del sistema no existen en la
 // server build y se sustituyen por la ruta escrita (como en 002).
 import { expect, test, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { abrir, datos, fijarSistema } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto } from "./proyectos/ayuda";
 
@@ -330,4 +330,31 @@ test("UI-TEST-093: la identidad de la plantilla llega al resultado; SVG se recha
   await expect(pub.getByText(/\.html: /)).toBeVisible({ timeout: 60_000 });
   const html = readFileSync(join(salida, "expidentidad.html"), "utf8");
   for (const t of ["Ana Ruiz", "Resumen para el cliente", "data:image/png;base64,", "color:#eeeeee"]) expect(html).toContain(t);
+});
+
+test("UI-TEST-094: un gráfico parcial confirmado se exporta con la marca «Incompleto»", async ({ page }) => {
+  // BPMN con una rama sin destino: hay dibujo vigente y un error.
+  const p = copiaProyecto("ExpParcial");
+  const manifest = join(p.carpeta, "manifest.json");
+  const m = JSON.parse(readFileSync(manifest, "utf8"));
+  Object.assign(m.documentos[0], { ruta: "modelos/rama.bpmn", tipo: "bpmn" });
+  m.vistas = [];
+  writeFileSync(manifest, JSON.stringify(m, null, 2));
+  rmSync(p.documento);
+  copyFileSync(resolve(__dirname, "..", "corpus", "bpmn", "rama-sin-destino.bpmn"), join(p.carpeta, "modelos", "rama.bpmn"));
+  await abrir(page);
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, "ExpParcial", { escritura: true });
+  await page.getByRole("treeitem").getByRole("button", { name: /^rama\.bpmn/ }).click();
+  await expect(page.locator("li[data-codigo='BPMN-RAMA-SIN-DESTINO']")).toBeVisible({ timeout: 15_000 });
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  const d = page.getByRole("dialog", { name: "Exportar" });
+  await d.getByRole("button", { name: "Exportar de todos modos (incompleto)" }).click({ timeout: 15_000 });
+  await d.getByRole("button", { name: "Confirmar exportación incompleta" }).click();
+  await d.getByRole("radio", { name: "SVG" }).check({ force: true });
+  await d.getByLabel("Carpeta de destino").fill(salida);
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  await expect(d.getByText(/^Exportado incompleto en /)).toBeVisible({ timeout: 40_000 });
+  expect(readFileSync(join(salida, "modelos", "rama.svg"), "utf8")).toContain(">Incompleto</text>");
 });

@@ -244,7 +244,7 @@ func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Write
 	}
 	switch e.Formato {
 	case "svg":
-		if it.svg != "" {
+		if it.svg != "" && !it.parcial {
 			_, err = io.WriteString(w, it.svg)
 			return inf, err
 		}
@@ -275,6 +275,9 @@ func codigosAvisos(av []Aviso) []string {
 func (g *Generador) laminaImagen(it item) Lamina {
 	l := LaminaDeDibujo(it.dibujo, MargenImagen)
 	l.Fondo = g.fondoImagen()
+	if it.parcial {
+		l = marcarImagen(l)
+	}
 	return l
 }
 
@@ -376,6 +379,9 @@ func (g *Generador) laminaPagina(it item, plan PlanPaginas, i int) Lamina {
 		y := (m.Punto.Y-it.escena.Limites.Y)*k + ty
 		c := acento
 		l.Figuras = append(l.Figuras, circulo4(x, y, 3, c), textoFigura("p. "+strconv.Itoa(m.Destino+1)+" »", x+5, y-3, 7, true, false, c, svg.Inicio))
+	}
+	if it.parcial {
+		marcarPagina(&l)
 	}
 	return l
 }

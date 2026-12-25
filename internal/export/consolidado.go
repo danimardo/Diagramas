@@ -446,6 +446,9 @@ func (g *Generador) escribirHTML(w io.Writer, c Consolidado, items []numerado, s
 			fmtd("<div class=\"error\" role=\"alert\"><h3>%s</h3><p>%s</p><p>%s: <code>%s</code></p></div>\n", textoErrorTitulo, textoErrorCuerpo, textoCodigo, esc(it.codigo))
 		} else {
 			l := LaminaDeDibujo(it.dibujo, MargenImagen)
+			if it.parcial {
+				l = marcarImagen(l)
+			}
 			frag, fs, _, err := FragmentoSVG(l)
 			if err != nil {
 				return err
