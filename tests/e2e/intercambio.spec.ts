@@ -2,8 +2,8 @@
 // Son pruebas de navegador: los diálogos nativos del sistema no existen en la
 // server build y se sustituyen por la ruta escrita (como en 002).
 import { expect, test, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { abrir, datos, fijarSistema } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto } from "./proyectos/ayuda";
 
@@ -279,4 +279,82 @@ test("014 T029: publicar no lleva las definiciones SQL completas si no se marca"
     await expect(pub.getByText(/\.html: /)).toBeVisible({ timeout: 60_000 });
     expect(readFileSync(join(salida, "expdef.html"), "utf8").includes("DEFINICION-SECRETA")).toBe(incluir);
   }
+});
+
+test("UI-TEST-092: una etiqueta puesta desde el explorador filtra la publicación y queda en el proyecto", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpEtiqueta");
+  await page.getByRole("button", { name: "Propiedades de ventas.dbml" }).click();
+  const d = page.getByRole("dialog", { name: "Propiedades de ventas.dbml" });
+  await d.getByLabel("Etiquetas").fill("cliente, facturación");
+  await d.getByRole("button", { name: "Guardar etiquetas" }).click();
+  await expect(d).toHaveCount(0);
+  const manifiesto = () => JSON.parse(readFileSync(join(p.carpeta, "manifest.json"), "utf8"));
+  expect(manifiesto().documentos[0].etiquetas).toEqual(["cliente", "facturación"]);
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
+  await pub.getByLabel("cliente", { exact: true }).check({ force: true });
+  await expect(pub.getByLabel("modelos/ventas.dbml")).toBeChecked();
+  await pub.getByRole("button", { name: "Guardar perfil…" }).click();
+  await pub.getByLabel("Nombre del perfil").fill("porEtiqueta");
+  await pub.getByRole("button", { name: "Guardar el perfil" }).click();
+  await expect(pub.getByLabel("Perfil", { exact: true })).toHaveValue("porEtiqueta");
+  expect(JSON.parse(readFileSync(join(p.carpeta, "perfiles", "porEtiqueta.json"), "utf8")).seleccion.dinamica.etiquetas).toEqual(["cliente"]);
+});
+
+test("UI-TEST-093: la identidad de la plantilla llega al resultado; SVG se rechaza y el contraste se avisa", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpIdentidad");
+  mkdirSync(join(p.carpeta, "recursos"), { recursive: true });
+  // PNG de 1 × 1.
+  writeFileSync(join(p.carpeta, "recursos", "logo.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNQcEj4DwADBAHAgChw2gAAAABJRU5ErkJggg==", "base64"));
+  writeFileSync(join(p.carpeta, "recursos", "logo.svg"), "<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>");
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
+  await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
+  await pub.getByLabel("PDF", { exact: true }).uncheck({ force: true });
+  await pub.getByLabel("HTML", { exact: true }).check({ force: true });
+  await pub.getByLabel("Carpeta de destino").fill(salida);
+  const logotipo = pub.getByLabel("Logotipo (ruta en el proyecto, PNG o JPEG)");
+  await logotipo.fill("recursos/logo.svg");
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  await expect(pub.getByText(/La identidad no es válida/)).toBeVisible();
+  await logotipo.fill("recursos/logo.png");
+  await pub.getByLabel("Color del texto").fill("#eeeeee");
+  await pub.getByLabel("Autor", { exact: true }).fill("Ana Ruiz");
+  await pub.getByLabel("Descripción", { exact: true }).fill("Resumen para el cliente");
+  await pub.getByRole("button", { name: "Calcular el plan" }).click();
+  await expect(pub.getByText(/Color del texto: contraste .*:1, por debajo de 4\.5:1/)).toBeVisible({ timeout: 60_000 });
+  await pub.getByRole("button", { name: "Generar" }).click();
+  await expect(pub.getByText(/\.html: /)).toBeVisible({ timeout: 60_000 });
+  const html = readFileSync(join(salida, "expidentidad.html"), "utf8");
+  for (const t of ["Ana Ruiz", "Resumen para el cliente", "data:image/png;base64,", "color:#eeeeee"]) expect(html).toContain(t);
+});
+
+test("UI-TEST-094: un gráfico parcial confirmado se exporta con la marca «Incompleto»", async ({ page }) => {
+  // BPMN con una rama sin destino: hay dibujo vigente y un error.
+  const p = copiaProyecto("ExpParcial");
+  const manifest = join(p.carpeta, "manifest.json");
+  const m = JSON.parse(readFileSync(manifest, "utf8"));
+  Object.assign(m.documentos[0], { ruta: "modelos/rama.bpmn", tipo: "bpmn" });
+  m.vistas = [];
+  writeFileSync(manifest, JSON.stringify(m, null, 2));
+  rmSync(p.documento);
+  copyFileSync(resolve(__dirname, "..", "corpus", "bpmn", "rama-sin-destino.bpmn"), join(p.carpeta, "modelos", "rama.bpmn"));
+  await abrir(page);
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, "ExpParcial", { escritura: true });
+  await page.getByRole("treeitem").getByRole("button", { name: /^rama\.bpmn/ }).click();
+  await expect(page.locator("li[data-codigo='BPMN-RAMA-SIN-DESTINO']")).toBeVisible({ timeout: 15_000 });
+  const salida = carpetaSalida();
+  await page.keyboard.press("Control+e");
+  const d = page.getByRole("dialog", { name: "Exportar" });
+  await d.getByRole("button", { name: "Exportar de todos modos (incompleto)" }).click({ timeout: 15_000 });
+  await d.getByRole("button", { name: "Confirmar exportación incompleta" }).click();
+  await d.getByRole("radio", { name: "SVG" }).check({ force: true });
+  await d.getByLabel("Carpeta de destino").fill(salida);
+  await d.getByRole("button", { name: "Exportar", exact: true }).click();
+  await expect(d.getByText(/^Exportado incompleto en /)).toBeVisible({ timeout: 40_000 });
+  expect(readFileSync(join(salida, "modelos", "rama.svg"), "utf8")).toContain(">Incompleto</text>");
 });

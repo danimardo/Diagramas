@@ -316,6 +316,10 @@ export function crearEspacio(p: PuertosEspacio) {
   }
 
   return {
+    /** 011 RF-034: un rechazo llega a quien llama, que lo muestra. */
+    async etiquetar(proyectoId: string, documentoId: string, etiquetas: string[]): Promise<void> {
+      incorporarProyecto(await p.proyectos.etiquetar(proyectoId, documentoId, etiquetas));
+    },
     get proyectos() {
       return proyectos;
     },

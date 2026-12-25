@@ -9,6 +9,7 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { DocumentoProyectoDTO, ProyectoDTO } from "../../shared/contratos-espacio";
   import { marcaDe } from "../guardado/marca";
+  import DialogoDocumento from "./DialogoDocumento.svelte";
   import DialogoGestionVista from "./DialogoGestionVista.svelte";
   import type { Espacio } from "./espacio.svelte";
   import type { GestionVistas } from "./gestion-vistas";
@@ -63,6 +64,24 @@
   function pedir(accion: Pedida["accion"], documentoId: string, v: { id: string; nombre: string }, origen: EventTarget | null) {
     const raiz = origen instanceof HTMLElement ? origen.closest<HTMLElement>('[role="tree"]') : null;
     pedida = { accion, documentoId, vistaId: v.id, nombre: v.nombre, raiz };
+  }
+
+  /** Documento cuyas propiedades están abiertas (011 RF-034). */
+  let conPropiedades = $state<{ proyectoId: string; documentoId: string } | null>(null);
+  const propiedades = $derived.by(() => {
+    const p = espacio.proyectos.find((x) => x.id === conPropiedades?.proyectoId);
+    const d = p?.documentos.find((x) => x.id === conPropiedades?.documentoId);
+    return p && d ? { proyecto: p, documento: d } : null;
+  });
+
+  /** Alt+Intro abre las propiedades; el resto de teclas las atiende el árbol. */
+  function alTeclearDocumento(e: KeyboardEvent, proyectoId: string, documentoId: string, esModelo: boolean) {
+    if (e.key === "Enter" && e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      conPropiedades = { proyectoId, documentoId };
+      return;
+    }
+    alTeclear(e, `d:${documentoId}`, documentoId, esModelo);
   }
 
   /** F2 y Supr sobre una vista; el resto de teclas las atiende el árbol. */
@@ -178,9 +197,10 @@
                 type="button"
                 class="documento__abrir"
                 data-fila={`d:${d.id}`}
+                aria-keyshortcuts="Alt+Enter"
                 tabindex={filaTab === `d:${d.id}` ? 0 : -1}
                 onfocus={() => (filaActiva = `d:${d.id}`)}
-                onkeydown={(e) => alTeclear(e, `d:${d.id}`, d.id, conVistas(d))}
+                onkeydown={(e) => alTeclearDocumento(e, p.id, d.id, conVistas(d))}
                 disabled={d.pendiente}
                 title={d.ruta}
                 onclick={() => onAbrir(p.id, d.id)}
@@ -192,6 +212,9 @@
                 {#if d.vinculado}<span class="nota">{t("explorador.vinculado")}</span>{/if}
                 {#if d.pendiente}<span class="nota">{t("explorador.noEncontrado")}</span>{/if}
               </button>
+              <!-- Para el ratón: con teclado es Alt+Intro y el árbol conserva una sola parada. -->
+              {#snippet ajustes()}<Icon name="settings" />{/snippet}
+              <IconButton size="sm" tabindex={-1} icon={ajustes} label={t("explorador.documento.propiedades", { nombre: n })} onclick={() => (conPropiedades = { proyectoId: p.id, documentoId: d.id })} />
               {#if d.pendiente || d.vinculado}
                 <Button size="sm" variant="ghost" aria-label={t("explorador.relocalizar", { nombre: n })} onclick={() => onRelocalizar(d)}>
                   {t("reciente.relocalizar")}
@@ -242,6 +265,19 @@
       </li>
     {/each}
   </ul>
+{/if}
+
+{#if propiedades}
+  {@const x = propiedades}
+  {#key x.documento.id}
+    <DialogoDocumento
+      nombre={x.documento.ruta ? nombre(x.documento.ruta) : x.documento.id}
+      etiquetas={x.documento.etiquetas ?? []}
+      soloLectura={x.proyecto.soloLectura || x.proyecto.copia}
+      onGuardar={(es) => espacio.etiquetar(x.proyecto.id, x.documento.id, es)}
+      onCerrar={() => (conPropiedades = null)}
+    />
+  {/key}
 {/if}
 
 {#if pedida}

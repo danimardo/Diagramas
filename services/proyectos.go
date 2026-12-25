@@ -119,6 +119,8 @@ type DocumentoProyectoDTO struct {
 	Vinculado bool   `json:"vinculado"`
 	// Pendiente: falta el archivo o el vínculo local.
 	Pendiente bool `json:"pendiente"`
+	// Etiquetas portables del documento (011 RF-034).
+	Etiquetas []string `json:"etiquetas"`
 }
 
 // ProyectoDTO describe un proyecto abierto.
@@ -180,7 +182,8 @@ func (n *Nucleo) proyectoDTO(ctx context.Context, p *proyectoAbierto) (ProyectoD
 	out := ProyectoDTO{ID: p.id, Nombre: p.m.Proyecto.Nombre, Paquete: p.paquete != "", SoloLectura: p.soloLectura,
 		Ajeno: acc.Ajeno, Copia: p.copia, Documentos: make([]DocumentoProyectoDTO, 0, len(p.m.Documentos))}
 	for _, d := range p.m.Documentos {
-		out.Documentos = append(out.Documentos, DocumentoProyectoDTO{ID: d.ID, Ruta: d.Ruta, Tipo: d.Tipo, Vinculado: d.Vinculado, Pendiente: faltan[d.ID]})
+		out.Documentos = append(out.Documentos, DocumentoProyectoDTO{ID: d.ID, Ruta: d.Ruta, Tipo: d.Tipo, Vinculado: d.Vinculado, Pendiente: faltan[d.ID],
+			Etiquetas: append([]string{}, d.Etiquetas...)})
 	}
 	return out, nil
 }

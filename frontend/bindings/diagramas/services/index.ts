@@ -196,6 +196,7 @@ export type {
     EstadoPoliticaDTO,
     EstiloDTO,
     EstructuraDTO,
+    EtiquetarDTO,
     EventoFrontendDTO,
     ExclusionAvisoDTO,
     ExploracionDTO,

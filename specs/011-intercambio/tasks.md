@@ -160,12 +160,14 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 - [x] T032 Diálogo Exportar de escritorio con anchura, altura, DPI, calidad JPEG, fondo, dimensiones previas y aviso de memoria (RF-041, CA-041); validación en Go compartida con la CLI. Prueba primero (TST-002).
 - [x] T033 «Exportar de todos modos (incompleto)» con confirmación en el diálogo: gráfico parcial en los formatos gráficos salvo Draw.io, y PDF con sección de error sin gráfico (RF-053, RF-033). Prueba primero (TST-002).
 - [x] T034 Tema «actual» en Exportar y Publicación, resuelto a claro u oscuro antes de llegar a Go (RF-042). Prueba primero (TST-002).
-- [ ] T035 Decisión pendiente (RF-053): qué contiene un PNG, JPEG, WebP, SVG o Draw.io «incompleto» de un documento sin ningún gráfico vigente, y si el archivo de un gráfico parcial lleva una marca visible. Hoy esos formatos quedan deshabilitados sin gráfico y la marca está solo en el resultado.
+- [x] T035 Decisión pendiente (RF-053): qué contiene un PNG, JPEG, WebP, SVG o Draw.io «incompleto» de un documento sin ningún gráfico vigente, y si el archivo de un gráfico parcial lleva una marca visible. Hoy esos formatos quedan deshabilitados sin gráfico y la marca está solo en el resultado.
+  **Estado (26-12-2026):** decidido por el promotor y hecho: sin gráfico vigente los formatos de imagen siguen deshabilitados; un gráfico parcial lleva la marca «Incompleto» en PNG, JPEG, WebP, SVG, PDF, HTML y Markdown (UI-TEST-094). Draw.io sigue sin salida incompleta.
 
 ## Perfiles desde el escritorio (24-12-2026)
 
 - [x] T036 Prueba primero (TST-002). RF-034, RF-035 y CA-034: guardar, sustituir y borrar (con confirmación) perfiles en Publicación; filtros por carpeta, nombre y tipo con selección calculada en Go (`ExportacionService.Seleccion`); exclusiones editables. Corrige que un perfil dinámico no seleccionaba nada en el escritorio. Pruebas en Go, Vitest y e2e.
-- [ ] T037 Decisión pendiente (RF-034): etiquetas de documentos. Los documentos no tienen etiquetas en el manifiesto, así que no hay filtro por etiqueta; un perfil con `etiquetas` no selecciona nada. Falta decidir dónde se guardan y cómo se editan.
+- [x] T037 Decisión pendiente (RF-034): etiquetas de documentos. Los documentos no tienen etiquetas en el manifiesto, así que no hay filtro por etiqueta; un perfil con `etiquetas` no selecciona nada. Falta decidir dónde se guardan y cómo se editan.
+  **Estado (26-12-2026):** hecho según el diseño aprobado. Etiquetas en el manifiesto, «Propiedades del documento» en el explorador y filtro en Publicación (UI-TEST-092). La CLI no selecciona con perfiles dinámicos: recibe las rutas y del perfil aplica las exclusiones.
 
 ## Campos del diálogo Exportar (25-12-2026)
 
@@ -174,3 +176,10 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 ## Publicación como pestaña (25-12-2026)
 
 - [x] T039 Prueba primero (TST-002). UI-SCR-021: Publicación es una pestaña del área de documento, no un diálogo; conserva la selección y las opciones al cambiar de pestaña y el diálogo Exportar la abre con «Publicar documentación…» (UI-DEC-014).
+
+## Diseño aprobado el 26-12-2026
+
+Resuelve las decisiones de T035 (marca en el gráfico parcial; sin gráfico, imágenes deshabilitadas) y de T037 (etiquetas en el manifiesto, editadas desde el explorador).
+
+- [x] T040 Prueba primero (TST-002). RF-036 y UI-TEST-093: identidad de la plantilla en Publicación (logotipo validado, colores con contraste, tipografía, encabezado, pie, título, descripción y autor), guardada en el perfil y aplicada también por la CLI.
+  **Estado (26-12-2026):** hecho (`internal/identidad`, UI-TEST-093). El logotipo solo se dibuja donde ya lo hacía la plantilla: portada del consolidado PDF y HTML; el PDF de un solo documento sin consolidar y el Markdown no lo llevan. La vista previa de una página no muestra encabezado ni pie.

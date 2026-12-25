@@ -9,6 +9,8 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import { razon } from "../exportacion/razon";
+  import IdentidadPlantilla from "./IdentidadPlantilla.svelte";
+  import { CAMPOS_IDENTIDAD, identidadDe, valoresDe } from "./identidad";
   import { TEMAS, temaEfectivo } from "./tema";
   import type { PerfilDTO, PlanExportacionDTO, PlantillaDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
   import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
@@ -19,7 +21,7 @@
     activa?: boolean;
     onCerrar: () => void;
     puertos: PuertosIntercambio;
-    proyecto?: { id: string; nombre: string; documentos: { id: string; ruta: string; tipo: string; pendiente: boolean }[] } | undefined;
+    proyecto?: { id: string; nombre: string; documentos: { id: string; ruta: string; tipo: string; pendiente: boolean; etiquetas?: string[] | undefined }[] } | undefined;
   }
 
   let { activa = true, onCerrar, puertos, proyecto }: Props = $props();
@@ -52,6 +54,7 @@
   let incluirDefiniciones = $state(false);
   let titulo = $state("");
   let plantilla = $state("");
+  let identidad = $state(valoresDe());
   let tamano = $state("A4");
   let modo = $state("");
   let tema = $state("claro");
@@ -125,6 +128,7 @@
     return d.carpetas.length + d.nombres.length + d.tipos.length + d.etiquetas.length > 0 ? d : undefined;
   });
   const tiposDisponibles = $derived([...new Set([...docs.map((d) => d.tipo), ...tipos])].sort());
+  const etiquetasDisponibles = $derived([...new Set([...docs.flatMap((d) => d.etiquetas ?? []), ...etiquetas])].sort());
   const excluido = (id: string) => excluidos.includes(id);
 
   // Elegir un perfil aplica sus ajustes y sus filtros.
@@ -136,6 +140,8 @@
       nombres = p?.dinamica?.nombres.join(", ") ?? "";
       tipos = [...(p?.dinamica?.tipos ?? [])];
       etiquetas = [...(p?.dinamica?.etiquetas ?? [])];
+      identidad = valoresDe(p?.identidad);
+      titulo = p?.identidad?.titulo ?? "";
       if (!p) return;
       if (p.formatos.length) for (const f of Object.keys(formatos)) formatos[f] = p.formatos.includes(f);
       if (p.plantilla) plantilla = p.plantilla;
@@ -205,6 +211,7 @@
         sql: excluirSql,
         formatos: formatosElegidos,
         ...(plantilla ? { plantilla } : {}),
+        ...(escrita ? { identidad: escrita } : {}),
         tema: temaEfectivo(tema),
         pagina: tamano,
         ...(perfilActivo?.escala !== undefined ? { escala: perfilActivo.escala } : {}),
@@ -235,9 +242,10 @@
   const formatosElegidos = $derived(Object.keys(formatos).filter((f) => formatos[f]));
   const fuenteExcluida = $derived(Boolean(perfilActivo && perfilActivo.fuente !== false));
   const sinSeleccion = $derived(elegidos.length === 0 || formatosElegidos.length === 0);
+  const escrita = $derived(identidadDe(identidad, titulo));
 
   $effect(() => {
-    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, incluirDefiniciones, titulo, plantilla, tamano, modo, tema, destino];
+    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, incluirDefiniciones, titulo, plantilla, tamano, modo, tema, destino, ...CAMPOS_IDENTIDAD.map((c) => identidad[c])];
     plan = null;
     progreso = null;
     previa = null;
@@ -249,7 +257,15 @@
     return razon(i18n, e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO");
   }
   // Función y no derivado: el tema «actual» se lee al pedir, no al elegirlo.
-  const opciones = () => ({ tema: temaEfectivo(tema), ...(plantilla ? { plantilla } : {}), pagina: tamano, ...(modo ? { modo } : {}) });
+  // Con un perfil elegido viaja también la identidad vacía: borrar un campo no
+  // debe recuperar el guardado.
+  const opciones = () => ({
+    tema: temaEfectivo(tema),
+    ...(plantilla ? { plantilla } : {}),
+    pagina: tamano,
+    ...(modo ? { modo } : {}),
+    ...(escrita || perfilActivo?.identidad ? { identidad: escrita ?? {} } : {}),
+  });
 
   async function examinar() {
     const r = await dialogos.elegirCarpeta();
@@ -302,6 +318,7 @@
   }
 
   const ilegible = $derived(plan?.avisos.find((a) => a.codigo === "EXP-TEXTO-ILEGIBLE"));
+  const contraste = $derived(plan?.avisos.filter((a) => a.codigo === "EXP-CONTRASTE") ?? []);
   const totalPaginas = $derived(plan?.entradas.reduce((n, e) => n + e.paginas, 0) ?? 0);
   const hayExistentes = $derived(Boolean(plan?.entradas.some((e) => e.existe)));
   const incompleto = $derived((plan?.incompletos.length ?? 0) > 0);
@@ -398,6 +415,17 @@
                 />
               {/each}
             </div>
+            {#if etiquetasDisponibles.length > 0}
+              <div class="formatos" role="group" aria-label={t("ix.filtro.etiquetas")}>
+                {#each etiquetasDisponibles as etiqueta (etiqueta)}
+                  <Checkbox
+                    label={etiqueta}
+                    checked={etiquetas.includes(etiqueta)}
+                    onchange={(e) => (etiquetas = e.currentTarget.checked ? [...etiquetas, etiqueta] : etiquetas.filter((x) => x !== etiqueta))}
+                  />
+                {/each}
+              </div>
+            {/if}
             <p class="tenue">{t("ix.filtro.ayuda")}</p>
           </fieldset>
           <h3 class="seccion">{t("ix.publicar.documentos")}</h3>
@@ -432,6 +460,11 @@
                 {/if}
               </Alert>
             {/if}
+            {#each contraste as a (a.parametros?.["campo"])}
+              <Alert tone="warning">
+                {t("ix.aviso.contraste", { campo: t(`ix.identidad.${a.parametros?.["campo"]}` as ClaveTexto), ratio: a.parametros?.["ratio"] ?? "?", minimo: a.parametros?.["minimo"] ?? "?" })}
+              </Alert>
+            {/each}
             {#if incompleto}
               <Alert tone="warning">
                 {t("ix.publicar.incompleto", { n: plan.incompletos.length })}
@@ -486,6 +519,7 @@
               </Select>
             {/snippet}
           </FormField>
+          <IdentidadPlantilla bind:valores={identidad} />
           <FormField label={t("ix.publicar.tamano")}>
             {#snippet children(campo)}
               <Select id={campo.id} bind:value={tamano}>

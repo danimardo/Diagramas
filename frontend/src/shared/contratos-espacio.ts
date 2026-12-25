@@ -49,6 +49,8 @@ export const documentoProyectoDTO = z.strictObject({
   tipo: z.string().max(32),
   vinculado: z.boolean(),
   pendiente: z.boolean(),
+  // 011 RF-034: etiquetas portables del documento.
+  etiquetas: z.array(z.string().max(200)).max(20).optional(),
 });
 export type DocumentoProyectoDTO = z.infer<typeof documentoProyectoDTO>;
 
