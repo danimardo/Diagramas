@@ -49,7 +49,7 @@ func TestBorrarCategoria(t *testing.T) {
 	if got := orden(b); !slices.Equal(got, esperado) {
 		t.Fatalf("orden: %v", got)
 	}
-	if err := b.Cerrar(); err != nil {
+	if err = b.Cerrar(); err != nil {
 		t.Fatal(err)
 	}
 	b = abrir()
@@ -58,7 +58,7 @@ func TestBorrarCategoria(t *testing.T) {
 		t.Fatalf("tras reabrir: %v", got)
 	}
 	// Al liberar la conexión se puede borrar; la última nunca.
-	if err := b.Borrar(c.ID); err != nil {
+	if err = b.Borrar(c.ID); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range esperado[:3] {
