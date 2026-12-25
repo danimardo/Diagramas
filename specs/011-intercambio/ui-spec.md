@@ -44,6 +44,8 @@ Esquemas: [exportar](design/wireframes/exportar.md), [publicación](design/wiref
 - **T3.** Imprimir abre la pestaña Publicación con el destino Impresora y después el diálogo de impresión de Windows.
 - **T4.** Ver UI-DEC-015. Draw.io indica qué objetos se reconocen como tablas, relaciones o BPMN y cuáles se conservan como gráficos.
 
+**Pestaña Publicación (25-12-2026, propuesta sin aprobar).** La pestaña se titula «Publicación · proyecto» y queda ligada al proyecto con el que se abrió. Conserva la selección y las opciones al cambiar de pestaña; al volver, el plan y la vista previa se calculan de nuevo porque los documentos pueden haber cambiado. «Cancelar» cierra la pestaña. En una ventana estrecha las tres columnas se apilan.
+
 ## Componentes
 
 Diálogo con formato y opciones dependientes, lista de documentos con casillas y filtros, previsualización de páginas con miniaturas y número, panel de opciones de página, comparación origen y resultado compartida con 007, lista de errores por línea.

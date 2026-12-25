@@ -40,3 +40,11 @@ export function FijarMenu(etiquetas: { [_ in string]?: string } | null): $Cancel
 export function FijarMenuHabilitado(acciones: string[] | null): $CancellablePromise<void> {
     return $Call.ByID(3542390771, acciones);
 }
+
+/**
+ * Salir cierra la ventana como la entrada «Salir» del menú, para la paleta de
+ * órdenes (002 T048): por su camino normal, que conserva el trabajo (RF-007).
+ */
+export function Salir(): $CancellablePromise<void> {
+    return $Call.ByID(3947111542);
+}

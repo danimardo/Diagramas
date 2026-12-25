@@ -5,6 +5,8 @@ export interface PuertosMenu {
   fijarEtiquetas(etiquetas: Record<string, string>): Promise<void>;
   /** Envía a Go qué entradas condicionales proceden ahora (`renombrar`, `historial`, `comparar`). */
   fijarHabilitadas(acciones: string[]): Promise<void>;
+  /** Cierra la ventana como «Salir» del menú, conservando el trabajo (RF-007). */
+  salir?(): Promise<void>;
   /** Acción que se pulsó en el menú; devuelve la función que deja de oír. */
   alAccion(cb: (accion: string) => void): () => void;
 }

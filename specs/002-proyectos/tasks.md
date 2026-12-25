@@ -171,7 +171,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T045 Prueba primero (TST-002). RF-010: crear versión al guardar a mano con cambios (Guardar, Guardar como, por alcance, al cerrar guardando y al sobrescribir un conflicto; el guardado automático no) y antes de «Recargar» tras un conflicto; permitir crear un punto manual desde la pestaña Historial y listar en ella los puntos manuales y las versiones. Pruebas en Go, Vitest y e2e (`tests/e2e/proyectos/alcances.spec.ts`).
 - [x] T046 Prueba primero (TST-002). RF-013 y RF-020: Ctrl+Mayús+S guarda todo; «Guardar como» sin atajo en el menú Archivo; el primer guardado de un documento sin ruta pide la ubicación. Pruebas en Go, Vitest y e2e.
 - [x] T047 Prueba primero (TST-002). RF-019: «Guardar proyecto», «Guardar ventana» y «Guardar todo» en el menú Archivo; el botón «Guardar proyecto» del explorador guarda solo su proyecto. Pruebas en Go, Vitest y e2e.
-- [ ] T048 RF-013 y RF-094: paleta de órdenes (Ctrl+Mayús+P) con todas las órdenes del menú, incluida «Guardar como». La paleta no existe todavía (el botón de la pantalla vacía está deshabilitado) y requiere diseño de la funcionalidad 001.
+- [x] T048 RF-013 y RF-094: paleta de órdenes (Ctrl+Mayús+P) con todas las órdenes del menú, incluida «Guardar como» (diseño aprobado por el promotor el 25-12-2026).
 
 ## Huecos de interfaz frente a la especificación (23-12-2026)
 
@@ -184,7 +184,8 @@ Numeración a partir de T064 para no chocar con otras ramas; no se renumera ning
 ## Aviso de retención (24-12-2026)
 
 - [x] T085 Prueba primero (TST-002). RF-009 y CA-009: cuando se supera un límite del historial y solo quedan objetos protegidos, avisar en la banda de avisos sin borrarlos. Pruebas en Go y Vitest.
-- [ ] T086 Decisión pendiente (RF-088, CA-088): vista de consumo y espacio recuperable, limpieza selectiva y límites configurables. No hay diseño en el [ui-spec](ui-spec.md) ni contrato: falta decidir dónde vive la vista, qué se puede limpiar y los intervalos admitidos de cada límite.
+- [x] T086 Prueba primero (TST-002). RF-088: en Preferencias › Almacenamiento, consumo del historial por proyecto y tipo, liberación de puntos automáticos con vista previa y límites editables, sin borrar borradores, puntos manuales ni copias; el aviso de límite enlaza allí. Pruebas en Go, Vitest, e2e y accesibilidad. Las cachés de CA-088 quedan en T093.
+- [ ] T093 RF-088 y CA-088, parte no cubierta por T086: consumo y limpieza de cachés de renderizado y miniaturas, y regeneración de índices, con sus topes (500 MB y 100 MB).
 
 
 ## Crear y ampliar proyectos (24-12-2026)

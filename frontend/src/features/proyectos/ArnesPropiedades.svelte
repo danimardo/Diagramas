@@ -8,7 +8,7 @@
   interface Props {
     puertos: PuertosEspacio;
     proyecto: ProyectoDTO;
-    onConvertir: (destino: string) => Promise<void>;
+    onConvertir: (destino: string, incluirDefiniciones: boolean) => Promise<void>;
   }
 
   let { puertos, proyecto, onConvertir }: Props = $props();

@@ -78,6 +78,7 @@
   import IndicadorRendimiento from "../rendimiento/Indicador.svelte";
   import type { GestorRendimiento } from "../rendimiento/rendimiento.svelte";
   import Publicar from "../exportacion/Publicar.svelte";
+  import PaletaOrdenes from "./PaletaOrdenes.svelte";
   import Revision from "../importacion/Revision.svelte";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
   import type { PuertosConexiones } from "../../shared/puertos-conexiones";
@@ -133,7 +134,7 @@
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
-  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | "migracion" | `propiedades:${string}`;
+  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | "migracion" | "publicacion" | `propiedades:${string}`;
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
@@ -545,6 +546,13 @@
     lateralAbierto = true;
   }
 
+  // 002 T086 · El aviso de límite del historial enlaza con Almacenamiento.
+  let categoriaPreferencias = $state<"almacenamiento" | undefined>();
+  function irAAlmacenamiento() {
+    categoriaPreferencias = "almacenamiento";
+    abrirPreferencias();
+  }
+
   function abrirPreferencias() {
     if (!preferenciasAbierta) devolverFoco = foco.recordarOrigen();
     mostrar("preferencias");
@@ -561,7 +569,8 @@
   let pedirAcerca = $state(false);
   // 011 · Intercambio: Exportar (Ctrl+E), Publicar documentación e Importar.
   let pedirExportar = $state(false);
-  let pedirPublicar = $state(false);
+  // Publicación es una pestaña (UI-SCR-021): recuerda el proyecto con el que se abrió.
+  let proyectoPublicacion = $state("");
   let pedirImportar = $state(false);
   const proyectoPublicable = $derived(proyectoActivo ?? espacio.proyectos[0]);
   const proyectoConexiones = $derived(proyectoPublicable?.id ?? "");
@@ -570,6 +579,10 @@
     const id = proyectoConexiones;
     if (indicadorAvisos && id) void indicadorAvisos.leer(id);
   });
+  function abrirPublicacion() {
+    proyectoPublicacion = proyectoPublicable?.id ?? "";
+    mostrar("publicacion");
+  }
   // «Ver comparación» de un aviso: la comparación es del documento DBML activo.
   let pedirComparacion = $state(false);
   // El gráfico del documento activo no está disponible si no hay escena
@@ -623,6 +636,32 @@
     },
     acercaDe: () => (pedirAcerca = true),
   };
+  // 002 T048 · Paleta de órdenes: las del menú, con el motivo cuando no proceden.
+  let pedirPaleta = $state(false);
+  function abrirPaleta() {
+    if (!document.querySelector('[aria-modal="true"]')) pedirPaleta = true;
+  }
+  const motivosOrdenes = $derived.by(() => {
+    const si = (procede: boolean, motivo: ClaveTexto) => (procede ? undefined : t(motivo));
+    const conDocumento = si(Boolean(docActivo), "paleta.motivo.documento");
+    return {
+      guardar: conDocumento,
+      "guardar-como": conDocumento,
+      "guardar-proyecto": si(Boolean(proyectoActivo), "paleta.motivo.documentoProyecto"),
+      "guardar-ventana": si(espacio.documentos.length > 0, "paleta.motivo.sinDocumentos"),
+      "anadir-a-proyecto": si(haySueltos, "paleta.motivo.sinSueltos"),
+      renombrar: si(puedeRenombrar, "paleta.motivo.renombrar"),
+      historial: si(Boolean(historial && docActivo), "paleta.motivo.documento"),
+      comparar: si(Boolean(puertosMigraciones && proyectoConexiones), "paleta.motivo.proyecto"),
+      diagnostico: si(Boolean(puertosDistribucion), "paleta.motivo.noDisponible"),
+      salir: si(Boolean(puertosMenu?.salir), "paleta.motivo.noDisponible"),
+    };
+  });
+  function elegirOrden(accion: string) {
+    // «Salir» lo resuelve Go, como en el menú nativo (RF-007).
+    if (accion === "salir") void puertosMenu?.salir?.().catch(() => {});
+    else ejecutarAccionMenu(accion, accionesMenu);
+  }
   // 001 T054 · Renombrar necesita un único elemento seleccionado (como F2), Historial un documento
   // y Comparar y migrar un proyecto con modelos.
   const puedeRenombrar = $derived(Boolean(edicion && docActivo && (estadoLienzo?.seleccion.tamano ?? 0) === 1));
@@ -640,6 +679,9 @@
     if (!e.shiftKey && e.key === ",") {
       e.preventDefault();
       accionesMenu.preferencias();
+    } else if (e.shiftKey && k === "p") {
+      e.preventDefault();
+      abrirPaleta();
     } else if (e.shiftKey && k === "f") {
       e.preventDefault();
       void abrirBusqueda();
@@ -703,6 +745,10 @@
 
   function tituloPantalla(p: Pantalla): string {
     if (p === "migracion") return t("cmpr.pantalla");
+    if (p === "publicacion") {
+      const nombre = espacio.proyecto(proyectoPublicacion)?.nombre;
+      return nombre ? t("ix.publicar.pestana", { nombre }) : t("ix.publicar.pestanaSinProyecto");
+    }
     if (p === "preferencias") return t("pref.titulo");
     if (p === "bienvenida") return t("bienvenida.titulo");
     if (p === "recuperacion") return t("recuperacion.titulo");
@@ -893,7 +939,10 @@
       <Alert tone="danger" title={t("almacen.titulo")}>{t("almacen.texto")}</Alert>
     {/if}
     {#if espacio.historialProtegido}
-      <Alert tone="warning" title={t("historial.limite.titulo")}>{t("historial.limite.texto")}</Alert>
+      <Alert tone="warning" title={t("historial.limite.titulo")}>
+        <p class="aviso__texto">{t("historial.limite.texto")}</p>
+        <Button variant="secondary" size="sm" onclick={irAAlmacenamiento}>{t("alm.ir")}</Button>
+      </Alert>
     {/if}
     {#each espacio.fallosCopia as f (f.proyectoId)}
       <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
@@ -1023,8 +1072,21 @@
         {/key}
       </div>
     {/if}
+    {#if puertosIntercambio && pantallas.includes("publicacion")}
+      <!-- 011 · Conserva la selección y las opciones al cambiar de pestaña. -->
+      <div class="doc__pantalla" hidden={pestanaActiva !== "publicacion"}>
+        {#key proyectoPublicacion}
+          <Publicar
+            activa={pestanaActiva === "publicacion"}
+            puertos={puertosIntercambio}
+            proyecto={espacio.proyecto(proyectoPublicacion)}
+            onCerrar={() => quitarPantalla("publicacion")}
+          />
+        {/key}
+      </div>
+    {/if}
     {#if pestanaActiva === "preferencias"}
-      <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} />
+      <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} bind:irA={categoriaPreferencias} />
     {:else if pestanaActiva === "bienvenida"}
       <Bienvenida
         {espacio}
@@ -1044,8 +1106,10 @@
       <RevisionConversion estado={conversion} onCreado={conversionCreada} onCancelar={cerrarConversion} />
     {:else if pestanaActiva === "migracion"}
       <!-- Se monta arriba y sigue viva al cambiar de pestaña. -->
+    {:else if pestanaActiva === "publicacion"}
+      <!-- Ídem. -->
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
-      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} onConvertir={(destino) => espacio.convertir(pestanaActiva.slice(12), destino)} />
+      <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} onConvertir={(destino, definiciones) => espacio.convertir(pestanaActiva.slice(12), destino, definiciones)} />
     {:else if docActivo}
       {#snippet vistaCodigo()}
         {#key docActivo!.id}
@@ -1114,9 +1178,8 @@
         <div class="ds-vacio__acciones">
           <Button variant="secondary" onclick={() => mostrar("bienvenida")}>{t("vacio.bienvenida")}</Button>
           <Button variant="secondary" onclick={() => (pedirArchivo = true)}>{t("vacio.abrir")}</Button>
-          <Button variant="secondary" disabled aria-describedby="vacio-motivo">{t("vacio.paleta")}</Button>
+          <Button variant="secondary" onclick={abrirPaleta}>{t("vacio.paleta")}</Button>
         </div>
-        <p id="vacio-motivo" class="vacio__nota">{t("vacio.noDisponible")}</p>
         <p class="vacio__nota">{t("vacio.ayudaPaleta")}</p>
       </div>
     {/if}
@@ -1216,6 +1279,7 @@
 {#if puertosDistribucion}
   <Diagnostico bind:open={pedirDiagnostico} puertos={puertosDistribucion.diagnostico} />
 {/if}
+<PaletaOrdenes bind:open={pedirPaleta} motivos={motivosOrdenes} onElegir={elegirOrden} />
 {#if puertosIntercambio}
   <Exportar
     bind:open={pedirExportar}
@@ -1225,10 +1289,9 @@
     dibujoParcial={Boolean(vistaEscena?.escena && !vistaEscena.obsoleta)}
     onPublicar={() => {
       pedirExportar = false;
-      pedirPublicar = true;
+      abrirPublicacion();
     }}
   />
-  <Publicar bind:open={pedirPublicar} puertos={puertosIntercambio} proyecto={proyectoPublicable} />
   <Revision
     bind:open={pedirImportar}
     puertos={puertosIntercambio.importacion}

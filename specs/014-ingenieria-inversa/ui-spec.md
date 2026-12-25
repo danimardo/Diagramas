@@ -96,6 +96,14 @@ Aprobado por el promotor el 22-12-2026 (RF-061c). Las acciones están en la fila
 
 UX-NAV-005, UX-INT-002, UX-INT-003, UX-INT-005, UX-FORM-003, UX-DATA-001, UX-DATA-004.
 
+## Compartir sin definiciones (25-12-2026)
+
+Decisión del promotor: casilla «Incluir definiciones completas», desmarcada por omisión, al exportar, publicar y convertir la carpeta en paquete. Detalles, propuesta sin aprobar:
+
+- En Exportar solo aparece con el formato PDF; los demás formatos no pueden llevarlas. En Publicación afecta a PDF, HTML y Markdown. Se escriben en un apartado «Definiciones SQL» sin truncar.
+- En Propiedades está junto a «Convertir en paquete .diagramas», con el aviso de que la carpeta original las conserva. Convertir un paquete en carpeta no las filtra.
+- La elección no se recuerda ni se guarda en los perfiles. La CLI nunca las incluye.
+
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 4.

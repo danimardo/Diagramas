@@ -286,6 +286,12 @@ func (s *AplicacionService) FijarMenuHabilitado(acciones []string) error {
 	return nil
 }
 
+// Salir cierra la ventana como la entrada «Salir» del menú, para la paleta de
+// órdenes (002 T048): por su camino normal, que conserva el trabajo (RF-007).
+func (s *AplicacionService) Salir() {
+	PulsarMenu(s.d, menu.AccionSalir)
+}
+
 // reconstruirMenu aplica etiquetas y estado vigentes; el llamador tiene menuMu.
 func (s *AplicacionService) reconstruirMenu() {
 	if s.d.AplicarMenu != nil {

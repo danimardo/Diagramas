@@ -1,7 +1,10 @@
 // Puertos de 002 (proyectos, documentos, historial, recuperación y copias).
 // Van aparte de los de 001 para que cada funcionalidad tenga sus dobles.
 import { getContext, setContext } from "svelte";
-import type { AjustesCopiaDTO, FalloCopia,
+import type {
+  AlmacenamientoDTO,
+  LiberacionDTO,
+  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia,
   AbrirEvento,
   AccesoDTO,
   AccionConflicto,
@@ -49,7 +52,8 @@ export interface PuertosEspacio {
     /** `copiaSoloLectura` confirma abrir un duplicado aislado y sin escritura (RF-015a). */
     abrirCarpeta(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     abrirPaquete(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
-    convertir(proyectoId: string, destino: string): Promise<ProyectoDTO>;
+    /** Sin `incluirDefiniciones`, el paquete no lleva las definiciones SQL completas (014 RF-058). */
+    convertir(proyectoId: string, destino: string, incluirDefiniciones?: boolean): Promise<ProyectoDTO>;
     /** Proyecto nuevo en una carpeta vacía o inexistente (RF-020a). */
     crear(ruta: string, nombre: string): Promise<ProyectoDTO>;
     /** Lo que incluiría convertir la carpeta; no escribe (RF-020b). */
@@ -68,6 +72,14 @@ export interface PuertosEspacio {
     crearPunto(documentoId: string, etiqueta?: string): Promise<PuntoDTO>;
     previsualizar(puntoId: string): Promise<PrevisualizacionDTO>;
     restaurar(puntoId: string): Promise<RevisionDTO>;
+  };
+  /** Preferencias › Almacenamiento (RF-088); ausente en los arneses que no la usan. */
+  almacenamiento?: {
+    consultar(): Promise<AlmacenamientoDTO>;
+    previsualizarLiberacion(proyectos: string[]): Promise<LiberacionDTO>;
+    liberar(proyectos: string[]): Promise<LiberacionDTO>;
+    previsualizarLimites(limites: LimitesHistorialDTO): Promise<LiberacionDTO>;
+    guardarLimites(limites: LimitesHistorialDTO): Promise<AlmacenamientoDTO>;
   };
   recuperacion: {
     pendientes(): Promise<PendienteDTO[]>;

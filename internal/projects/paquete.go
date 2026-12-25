@@ -244,8 +244,9 @@ func extraerEn(z *zip.Reader, raiz string, t Topes) error {
 }
 
 // Empaquetar convierte una carpeta en paquete copiando sus entradas, así que
-// conserva los identificadores (R-003). destino no debe existir.
-func Empaquetar(carpeta, destino string, t Topes) error {
+// conserva los identificadores (R-003). destino no debe existir. transformar
+// permite sustituir u omitir entradas en el paquete sin tocar la carpeta.
+func Empaquetar(carpeta, destino string, t Topes, transformar ...Transformacion) error {
 	if err := noExiste(destino); err != nil {
 		return err
 	}
@@ -293,7 +294,7 @@ func Empaquetar(carpeta, destino string, t Topes) error {
 	if err != nil {
 		return rutaNoValida("destino")
 	}
-	if err = escribirZip(tmp, carpeta, rutas); err == nil {
+	if err = escribirZip(tmp, carpeta, rutas, transformar); err == nil {
 		err = tmp.Sync()
 	}
 	if errCerrar := tmp.Close(); err == nil {
@@ -314,7 +315,23 @@ func Empaquetar(carpeta, destino string, t Topes) error {
 	return nil
 }
 
-func escribirZip(w io.Writer, carpeta string, rutas []string) error {
+// Transformacion decide qué se empaqueta de un archivo: datos sustituye su
+// contenido (nil lo copia tal cual) y omitir lo deja fuera.
+type Transformacion func(rel string, leer func() ([]byte, error)) (datos []byte, omitir bool, err error)
+
+func transformada(carpeta, rel string, transformar []Transformacion) (datos []byte, omitir bool, err error) {
+	leer := func() ([]byte, error) {
+		return os.ReadFile(filepath.Join(carpeta, filepath.FromSlash(rel))) //nolint:gosec // ruta validada dentro de la carpeta
+	}
+	for _, f := range transformar {
+		if datos, omitir, err = f(rel, leer); err != nil || omitir || datos != nil {
+			break
+		}
+	}
+	return datos, omitir, err
+}
+
+func escribirZip(w io.Writer, carpeta string, rutas []string, transformar []Transformacion) error {
 	z := zip.NewWriter(w)
 	for _, rel := range rutas {
 		if strings.HasSuffix(rel, "/") {
@@ -332,9 +349,22 @@ func escribirZip(w io.Writer, carpeta string, rutas []string) error {
 			return err
 		}
 		h.Name, h.Method = rel, zip.Deflate
+		datos, omitir, err := transformada(carpeta, rel, transformar)
+		if err != nil {
+			return err
+		}
+		if omitir {
+			continue
+		}
 		dst, err := z.CreateHeader(h)
 		if err != nil {
 			return err
+		}
+		if datos != nil {
+			if _, err = dst.Write(datos); err != nil {
+				return err
+			}
+			continue
 		}
 		src, err := os.Open(filepath.Join(carpeta, filepath.FromSlash(rel))) //nolint:gosec // ruta validada dentro de la carpeta
 		if err != nil {

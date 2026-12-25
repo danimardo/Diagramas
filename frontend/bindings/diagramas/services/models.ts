@@ -84,6 +84,15 @@ export interface AlmacenEstadoEventoDTO {
 }
 
 /**
+ * AlmacenamientoDTO es el estado de la pantalla.
+ */
+export interface AlmacenamientoDTO {
+    "bytes": number;
+    "proyectos": UsoProyectoDTO[] | null;
+    "limites": LimitesHistorialDTO;
+}
+
+/**
  * AnalizarImportacionDTO: ruta absoluta elegida por la persona y dialecto
  * opcional del SQL.
  */
@@ -903,6 +912,12 @@ export interface ConversionDTO {
 export interface ConvertirDTO {
     "proyectoId": string;
     "destino": string;
+
+    /**
+     * IncluirDefiniciones lleva al paquete las definiciones SQL completas
+     * (014 RF-058); por omisión no salen de la carpeta.
+     */
+    "incluirDefiniciones"?: boolean;
 }
 
 /**
@@ -1817,6 +1832,21 @@ export interface LenguajeReglasDTO {
 }
 
 /**
+ * LiberacionDTO es lo que se quita, o se quitaría.
+ */
+export interface LiberacionDTO {
+    "puntos": number;
+    "bytes": number;
+}
+
+/**
+ * LiberarHistorialDTO elige de qué proyectos se liberan puntos automáticos.
+ */
+export interface LiberarHistorialDTO {
+    "proyectos": string[] | null;
+}
+
+/**
  * LicenciaTerceroDTO es un componente de terceros con su licencia.
  */
 export interface LicenciaTerceroDTO {
@@ -1825,6 +1855,15 @@ export interface LicenciaTerceroDTO {
     "ecosistema": string;
     "licencia": string;
     "texto"?: string;
+}
+
+/**
+ * LimitesHistorialDTO son los límites editables.
+ */
+export interface LimitesHistorialDTO {
+    "dias": number;
+    "versiones": number;
+    "megabytes": number;
 }
 
 /**
@@ -3099,6 +3138,12 @@ export interface SolicitudExportacionDTO {
      */
     "destino": string;
     "incluirFuente"?: boolean;
+
+    /**
+     * IncluirDefiniciones escribe en los documentos las definiciones SQL
+     * completas conservadas en el proyecto (014 RF-058).
+     */
+    "incluirDefiniciones"?: boolean;
     "incluirSql"?: boolean;
     "opciones": OpcionesExportacionDTO;
 
@@ -3150,6 +3195,25 @@ export interface TareaExportacionDTO {
  */
 export interface TareaSimulacionDTO {
     "tareaId": string;
+}
+
+/**
+ * UsoProyectoDTO es el espacio de un proyecto. ID vacío reúne los archivos
+ * sueltos y lo que no tiene proyecto conocido.
+ */
+export interface UsoProyectoDTO {
+    "id": string;
+    "nombre": string;
+    "bytes": number;
+    "tipos": UsoTipoDTO[] | null;
+}
+
+/**
+ * UsoTipoDTO es el espacio de un tipo de entrada.
+ */
+export interface UsoTipoDTO {
+    "tipo": string;
+    "bytes": number;
 }
 
 /**

@@ -19,6 +19,19 @@ const documento = { id: "d1", nombre: "ventas.dbml", tipo: "dbml", proyectoId: "
 const montar = (componente: unknown, props: Record<string, unknown>) => render(Proveedor, { props: { componente: Arnes, props: { componente, props } } });
 
 describe("Exportar (UI-SCR-006)", () => {
+  it("014 T029: la casilla de definiciones solo aparece en PDF, desmarcada", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Exportar, { puertos: d.puertos, documento });
+    expect(screen.queryByLabelText(t["ix.definiciones"])).toBeNull();
+    await fireEvent.click(screen.getByRole("radio", { name: "PDF" }));
+    expect((screen.getByLabelText(t["ix.definiciones"]) as HTMLInputElement).checked).toBe(false);
+    await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledTimes(1));
+    expect(d.planificar.mock.calls[0]![0]).not.toHaveProperty("incluirDefiniciones");
+    localStorage.clear();
+  });
+
   it("UI-TEST-053: PNG a 2x y tema claro por omisión, en tres pasos", async () => {
     const d = crearDoblesIntercambio();
     montar(Exportar, { puertos: d.puertos, documento });
@@ -145,9 +158,35 @@ describe("Publicar (UI-SCR-021)", () => {
     ],
   };
 
+  it("014 T029: «Incluir definiciones completas» empieza desmarcada y solo viaja si se marca", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
+    const definiciones = (await screen.findByLabelText(t["ix.definiciones"])) as HTMLInputElement;
+    expect(definiciones.checked).toBe(false);
+    await fireEvent.click(screen.getByLabelText("modelos/a.dbml"));
+    await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.publicar.calcular"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledTimes(1));
+    expect(d.planificar.mock.calls[0]![0]).not.toHaveProperty("incluirDefiniciones");
+    await fireEvent.click(definiciones);
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.publicar.calcular"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledTimes(2));
+    expect(d.planificar.mock.calls[1]![0]).toMatchObject({ incluirDefiniciones: true });
+  });
+
+  it("es el contenido de una pestaña, no un diálogo, y «Cancelar» la cierra", async () => {
+    const d = crearDoblesIntercambio();
+    let cerrada = 0;
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => cerrada++ });
+    expect(await screen.findByRole("heading", { name: t["ix.publicar.titulo"] })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: t["comun.cancelar"] }));
+    expect(cerrada).toBe(1);
+  });
+
   it("UI-TEST-056: un documento excluido por el perfil se ve marcado y no se puede seleccionar", async () => {
     const d = crearDoblesIntercambio();
-    montar(Publicar, { puertos: d.puertos, proyecto });
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
     await fireEvent.change(await screen.findByLabelText(t["ix.publicar.perfil"]), { target: { value: "publico" } });
     const b = (await screen.findByLabelText("modelos/b.dbml")) as HTMLInputElement;
     await waitFor(() => expect(b.disabled).toBe(true));
@@ -162,7 +201,7 @@ describe("Publicar (UI-SCR-021)", () => {
 
   it("RF-034: guarda la selección manual como perfil y queda elegido", async () => {
     const d = crearDoblesIntercambio();
-    montar(Publicar, { puertos: d.puertos, proyecto });
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
     await fireEvent.click(await screen.findByLabelText("modelos/a.dbml"));
     await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.guardar"] }));
     await fireEvent.input(screen.getByLabelText(t["ix.perfil.nombre"]), { target: { value: "cliente" } });
@@ -175,7 +214,7 @@ describe("Publicar (UI-SCR-021)", () => {
 
   it("RF-035: con filtros la selección es dinámica, la calcula Go y se guarda así", async () => {
     const d = crearDoblesIntercambio();
-    montar(Publicar, { puertos: d.puertos, proyecto });
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
     await fireEvent.input(await screen.findByLabelText(t["ix.filtro.carpetas"]), { target: { value: "modelos, docs" } });
     await waitFor(() => expect(casilla("modelos/b.dbml").checked).toBe(true));
     expect(casilla("modelos/b.dbml").disabled).toBe(true);
@@ -191,7 +230,7 @@ describe("Publicar (UI-SCR-021)", () => {
 
   it("borra el perfil elegido solo tras confirmarlo y muestra el fallo al guardar", async () => {
     const d = crearDoblesIntercambio();
-    montar(Publicar, { puertos: d.puertos, proyecto });
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
     expect(screen.queryByRole("button", { name: t["ix.perfil.borrar"] })).toBeNull();
     await elegirPerfil("publico");
     await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.borrar"] }));
@@ -218,7 +257,7 @@ describe("Publicar (UI-SCR-021)", () => {
         avisos: [{ codigo: "EXP-TEXTO-ILEGIBLE", parametros: { pt: "4.2", umbral: "10" } }],
       }),
     );
-    montar(Publicar, { puertos: d.puertos, proyecto });
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
     await fireEvent.click(await screen.findByLabelText("modelos/a.dbml"));
     await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
     expect((screen.getByRole("button", { name: t["ix.publicar.generar"] }) as HTMLButtonElement).disabled).toBe(true);
@@ -234,7 +273,7 @@ describe("Publicar (UI-SCR-021)", () => {
   it("un gráfico fallido exige confirmar el resultado incompleto antes de generar", async () => {
     const d = crearDoblesIntercambio();
     d.planificar.mockResolvedValue(plan({ entradas: [{ documento: "consolidado", nombre: "V", formato: "pdf", destino: "v.pdf", paginas: 3, existe: false, anchoPx: 0, altoPx: 0 }], incompletos: ["a"] }));
-    montar(Publicar, { puertos: d.puertos, proyecto });
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
     await fireEvent.click(await screen.findByLabelText("modelos/a.dbml"));
     await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
     await fireEvent.click(screen.getByRole("button", { name: t["ix.publicar.calcular"] }));

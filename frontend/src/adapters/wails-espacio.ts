@@ -63,7 +63,8 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
     proyectos: {
       abrirCarpeta: (r, copia) => llamar(ProyectosService.AbrirCarpeta({ ruta: r, ...(copia ? { copiaSoloLectura: true } : {}) }), c.proyectoDTO),
       abrirPaquete: (r, copia) => llamar(ProyectosService.AbrirPaquete({ ruta: r, ...(copia ? { copiaSoloLectura: true } : {}) }), c.proyectoDTO),
-      convertir: (proyectoId, destino) => llamar(ProyectosService.Convertir({ proyectoId, destino }), c.proyectoDTO),
+      convertir: (proyectoId, destino, incluirDefiniciones) =>
+        llamar(ProyectosService.Convertir({ proyectoId, destino, ...(incluirDefiniciones ? { incluirDefiniciones } : {}) }), c.proyectoDTO),
       crear: (r, nombre) => llamar(ProyectosService.CrearProyecto({ ruta: r, nombre }), c.proyectoDTO),
       explorar: (r) => llamar(ProyectosService.ExplorarCarpeta({ ruta: r }), c.inventarioDTO),
       crearDesdeCarpeta: (r, nombre, documentos) => llamar(ProyectosService.CrearDesdeCarpeta({ ruta: r, nombre, documentos }), c.proyectoDTO),
@@ -93,6 +94,13 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       configurar: (x) => llamar(CopiasService.Configurar(x), null),
       verificar: (copiaId, contrasena) => llamar(CopiasService.Verificar({ copiaId, ...(contrasena ? { contrasena } : {}) }), null),
       restaurar: (copiaId, destino, contrasena) => llamar(CopiasService.Restaurar({ copiaId, destino, ...(contrasena ? { contrasena } : {}) }), c.restauracionDTO),
+    },
+    almacenamiento: {
+      consultar: () => llamar(HistorialService.Almacenamiento(), c.almacenamientoDTO),
+      previsualizarLiberacion: (proyectos) => llamar(HistorialService.PrevisualizarLiberacion({ proyectos }), c.liberacionDTO),
+      liberar: (proyectos) => llamar(HistorialService.Liberar({ proyectos }), c.liberacionDTO),
+      previsualizarLimites: (l) => llamar(HistorialService.PrevisualizarLimites(l), c.liberacionDTO),
+      guardarLimites: (l) => llamar(HistorialService.GuardarLimites(l), c.almacenamientoDTO),
     },
     sesion: {
       guardar: (pestanas) => llamar(SesionService.Guardar({ pestanas: pestanas.map((x) => ({ documentoId: x.documentoId, vista: x.vista, ...(x.activa ? { activa: true } : {}) })) }), null),

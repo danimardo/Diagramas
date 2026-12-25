@@ -15,6 +15,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * Almacenamiento devuelve el consumo del historial y sus límites.
+ */
+export function Almacenamiento(): $CancellablePromise<$models.AlmacenamientoDTO> {
+    return $Call.ByID(2197305333);
+}
+
+/**
  * CrearPunto guarda un punto manual con el texto vigente.
  */
 export function CrearPunto(c: $models.CrearPuntoDTO): $CancellablePromise<$models.PuntoDTO> {
@@ -30,10 +37,39 @@ export function Entradas(r: $models.RefDocumentoDTO): $CancellablePromise<$model
 }
 
 /**
+ * GuardarLimites guarda los límites y los aplica.
+ */
+export function GuardarLimites(x: $models.LimitesHistorialDTO): $CancellablePromise<$models.AlmacenamientoDTO> {
+    return $Call.ByID(510163902, x);
+}
+
+/**
+ * Liberar quita los puntos automáticos de los proyectos elegidos; nunca
+ * borradores, puntos manuales o de emergencia ni copias.
+ */
+export function Liberar(x: $models.LiberarHistorialDTO): $CancellablePromise<$models.LiberacionDTO> {
+    return $Call.ByID(3788960122, x);
+}
+
+/**
  * Previsualizar devuelve el texto de un punto.
  */
 export function Previsualizar(r: $models.PuntoRefDTO): $CancellablePromise<$models.PrevisualizacionDTO> {
     return $Call.ByID(3096249636, r);
+}
+
+/**
+ * PrevisualizarLiberacion dice qué quitaría Liberar, sin cambiar nada.
+ */
+export function PrevisualizarLiberacion(x: $models.LiberarHistorialDTO): $CancellablePromise<$models.LiberacionDTO> {
+    return $Call.ByID(3202842886, x);
+}
+
+/**
+ * PrevisualizarLimites dice qué quitaría la retención con otros límites.
+ */
+export function PrevisualizarLimites(x: $models.LimitesHistorialDTO): $CancellablePromise<$models.LiberacionDTO> {
+    return $Call.ByID(3541159743, x);
 }
 
 /**
