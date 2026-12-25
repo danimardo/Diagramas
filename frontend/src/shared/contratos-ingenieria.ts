@@ -118,3 +118,19 @@ export const definicionesDTO = z.object({ conservadas: z.boolean(), cantidad: z.
 export type Definiciones = z.infer<typeof definicionesDTO>;
 export const recordatorioDTO = z.object({ importancia: z.enum(["alta", "media", "baja", "informativa"]), horas: z.number() });
 export type Recordatorio = z.infer<typeof recordatorioDTO>;
+
+export const vistaBaseDTO = z.object({
+  id: z.string(),
+  esquema: z.string(),
+  nombre: z.string(),
+  materializada: z.boolean(),
+  columnas: z.array(z.object({ id: z.string(), nombre: z.string(), tipo: z.string() })),
+  dependeDe: z.array(z.string()),
+});
+export type VistaBaseDTO = z.infer<typeof vistaBaseDTO>;
+export const grafoLinajeDTO = z.object({
+  nodos: z.array(z.object({ id: z.string(), nivel: z.number() })),
+  aristas: z.array(z.object({ origen: z.string(), destino: z.string(), transformacion: z.string() })),
+});
+export type GrafoLinaje = z.infer<typeof grafoLinajeDTO>;
+export type SentidoLinaje = "ascendente" | "descendente" | "ambas";

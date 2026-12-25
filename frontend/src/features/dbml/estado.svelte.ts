@@ -3,6 +3,8 @@
 // ausentes, niveles de detalle, sugerencias y vistas guardadas. Habla con
 // ModeloService solo por `PuertosModelo`; nunca cambia la fuente (RF-055).
 import type { EscenaDTO } from "../../shared/contratos-escena";
+import type { GrafoLinaje, SentidoLinaje, VistaBaseDTO } from "../../shared/contratos-ingenieria";
+import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
 import type {
   DiferenciasVistaDTO,
   ExploracionPreviaDTO,
@@ -22,6 +24,9 @@ import type { DecoracionNodo, Decoraciones } from "../lienzo/motor";
 import type { Seleccion } from "../lienzo/seleccion.svelte";
 import { construirEscena, ausentes, idsTablas, relacionadasPorTabla, type RelacionExtra } from "./modelo";
 import { SIN_NIVELES, type ConfigNiveles } from "./niveles";
+
+/** Lo que la vista ER usa de 014: vistas de la base y linaje. */
+export type PuertosVistasBd = Pick<PuertosIngenieria["inversa"], "vistasBase" | "linaje">;
 
 export interface ErrorModelo {
   codigo: string;
@@ -65,6 +70,12 @@ export class EstadoDbml {
   error = $state<ErrorModelo | null>(null);
   /** Diálogo «Guardar como vista» (UI-SCR-018). */
   dialogoVista = $state(false);
+  /** Vistas de la base de la importación (014 RF-057a). */
+  vistasBd = $state.raw<VistaBaseDTO[]>([]);
+  ocultarVistasBd = $state(false);
+  linaje = $state.raw<{ objeto: string; grafo: GrafoLinaje } | null>(null);
+  errorLinaje = $state<ErrorModelo | null>(null);
+  textoVistaBd = $state<(materializada: boolean) => string>((m) => (m ? "Vista materializada" : "Vista de la base de datos"));
   /** Texto accesible del indicador; la interfaz lo sustituye por el traducido. */
   textoIndicador = $state<(n: number) => string>((n) => `Tablas relacionadas fuera de la vista: ${n}`);
 
@@ -77,6 +88,7 @@ export class EstadoDbml {
     private readonly puertos: PuertosModelo,
     readonly documentoId: string,
     readonly seleccion: Seleccion,
+    private readonly ingenieria?: PuertosVistasBd,
   ) {}
 
   // ---- derivados ----
@@ -88,7 +100,7 @@ export class EstadoDbml {
 
   escenaVista = $derived.by<EscenaDTO | null>(() =>
     this.completa
-      ? construirEscena(this.completa, { tablas: this.tablasVista, previsualizadas: this.previsualizadas, extras: this.extras, distribucion: this.distribucionVista, ocultarSugeridas: this.ocultarSugeridas })
+      ? construirEscena(this.completa, { tablas: this.tablasVista, previsualizadas: this.previsualizadas, extras: this.extras, distribucion: this.distribucionVista, ocultarSugeridas: this.ocultarSugeridas, vistasBd: this.ocultarVistasBd ? [] : this.vistasBd })
       : null,
   );
 
@@ -127,8 +139,46 @@ export class EstadoDbml {
       }
       nodos.set(id, d);
     }
+    for (const v of this.vistasBd) nodos.set(v.id, { extra: this.textoVistaBd(v.materializada) });
+    for (const id of this.#cadena) nodos.set(id, { ...nodos.get(id), resaltado: true });
     return { nodos };
   });
+
+  /** Elementos del diagrama que contienen algún nodo de la cadena de linaje. */
+  #cadena = $derived.by<string[]>(() => {
+    const e = this.escenaVista;
+    if (!this.linaje || !e) return [];
+    const padres = new Map(e.elementos.map((x) => [x.id, x.padre])); // eslint-disable-line svelte/prefer-svelte-reactivity -- valor puro
+    const tipos = new Map(e.elementos.map((x) => [x.id, x.tipo])); // eslint-disable-line svelte/prefer-svelte-reactivity -- valor puro
+    const r = this.linaje.grafo.nodos.map((n) => (tipos.get(n.id) === "columna" ? padres.get(n.id) : n.id));
+    return [...new Set(r.filter((x): x is string => x !== undefined && padres.has(x)))]; // eslint-disable-line svelte/prefer-svelte-reactivity -- valor puro
+  });
+
+  async verLinaje(objeto: string, sentido: SentidoLinaje, profundidad: number): Promise<void> {
+    if (!this.ingenieria) return;
+    this.errorLinaje = null;
+    try {
+      this.linaje = { objeto, grafo: await this.ingenieria.linaje(this.documentoId, objeto, sentido, profundidad) };
+    } catch (e) {
+      this.linaje = null;
+      this.errorLinaje = { codigo: e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO" };
+    }
+  }
+
+  cerrarLinaje(): void {
+    this.linaje = null;
+    this.errorLinaje = null;
+  }
+
+  /** Sin importación, sin 014 o con un fallo, el diagrama se ve sin vistas. */
+  async #cargarVistasBd(): Promise<void> {
+    if (!this.ingenieria) return;
+    try {
+      this.vistasBd = await this.ingenieria.vistasBase(this.documentoId);
+    } catch {
+      this.vistasBd = [];
+    }
+  }
 
   ausentesDe(tabla: string): string[] {
     return ausentes(tabla, new Set(this.visibles), this.#relacionadas); // eslint-disable-line svelte/prefer-svelte-reactivity -- valor puro
@@ -155,11 +205,13 @@ export class EstadoDbml {
     this.revision = revision;
     if (escena.estado !== "vigente") return; // el servicio exige la revisión vigente
     this.error = null;
+    this.cerrarLinaje(); // la cadena era de la revisión anterior
     const [sug, log, det, vis] = await Promise.all([
       this.#intentar(() => this.puertos.sugerencias(this.documentoId, revision)),
       this.#intentar(() => this.puertos.logicas(this.documentoId, revision)),
       this.#intentar(() => this.puertos.detalle(this.documentoId, revision)),
       this.#intentar(() => this.puertos.vistas(this.documentoId, revision)),
+      this.#cargarVistasBd(),
     ]);
     if (this.revision !== revision) return; // llegó otra escena mientras tanto
     if (sug) this.sugerencias = sug;

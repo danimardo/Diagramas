@@ -99,3 +99,13 @@ Rama `noche-avisos`, base `a1d90e6`, Windows 11. `SinDefiniciones` y `Configurar
 
 Límites: la retirada y los recordatorios se prueban con componentes y servicios, no en la server build (no lleva conexiones a bases). No se entregó ninguna notificación real (T018). La retirada no alcanza copias de seguridad, paquetes ya compartidos ni el historial de control de versiones, y el almacén local SQLite puede conservar páginas borradas. Un recordatorio solo se ve como notificación del sistema. Quedan T029 y T030.
 
+### Vistas de la base como elementos del diagrama y panel de linaje (25-12-2026)
+
+Diseño aprobado por el promotor; colocación y controles, propuesta sin aprobar (UI-DEC-025). Rama `d25-catalogo-d`, base `6b3dec1`, Windows 11.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T031, rojo | `go test ./internal/reverse/ ./services/ -run VistasBase\|VistasDeBase`; `npx vitest run src/features/dbml/vistas-bd` | `undefined: VistasDeBase`, `VistasBase undefined`; Vitest no resuelve `./PanelLinaje.svelte` | Motivo esperado. En Vitest el archivo entero falla al importar: no se vio el rojo de cada caso por separado. |
+| 25-12-2026 | T031, verde | `go test ./internal/reverse/ ./services/`; `golangci-lint run ./internal/reverse/... ./services/... .`; `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `dbml lienzo ingenieria vistas-explorador` (puerto 34311) | Go ok; lint 0; Vitest 582 de 587; svelte-check 0/0; eslint limpio; e2e 26/26 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` dentro de `.local/worktrees`. Los e2e son de regresión: ninguno ejercita las vistas. |
+
+Límites: la exportación del diagrama no incluye las vistas ni existe «Exportar linaje»; la vista estructurada no las lista (se eligen desde el inspector). Dependencias: las del catálogo y, donde no las declara, las que la importación ya derivaba del `SELECT`.

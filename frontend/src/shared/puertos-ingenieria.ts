@@ -17,6 +17,9 @@ import type {
   ResultadoImportacion,
   Definiciones,
   Recordatorio,
+  GrafoLinaje,
+  SentidoLinaje,
+  VistaBaseDTO,
 } from "./contratos-ingenieria";
 
 export interface PuertosIngenieria {
@@ -26,6 +29,10 @@ export interface PuertosIngenieria {
     confirmar(propuestaId: string, conservarDefiniciones: boolean): Promise<ResultadoImportacion>;
     comparar(documentoId: string): Promise<Comparacion>;
     definiciones(documentoId: string): Promise<Definiciones>;
+    /** Vistas de la base de la importación del documento (RF-057a). */
+    vistasBase(documentoId: string): Promise<VistaBaseDTO[]>;
+    /** Recorrido del linaje ya calculado; profundidad -1 es completa. */
+    linaje(documentoId: string, objetoId: string, sentido: SentidoLinaje, profundidad: number): Promise<GrafoLinaje>;
     retirarDefiniciones(documentoId: string): Promise<Definiciones>;
     aplicar(a: { documentoId: string; revisionBase: number; seleccion: string[]; renombrados: string[]; bajasConfirmadas: string[]; simular: boolean }): Promise<Aplicacion>;
     programar(proyectoId: string, conexionId: string, p: ProgramacionEntrada): Promise<ProgramacionEstado>;

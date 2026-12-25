@@ -30,6 +30,14 @@ Importar un esquema, retirar acceso a una tabla y actualizar. Distinguir acceso 
 - **RF-057**. Rastrear columnas y transformaciones, agregaciones, conversiones, filtros y uniones. Recorrer dependencias ascendentes, descendentes, directas e indirectas y exportar el linaje por separado. El linaje guarda referencias entre columnas y el tipo de transformación, nunca el texto de expresiones, filtros o condiciones de unión, que forma parte de las definiciones de RF-058 y sigue su permiso (A-19). El linaje se exporta en los formatos de documentación de RF-032 y respeta las exclusiones de RF-087.
 - **CA-057 · EV-057**. Seguir Ventas.Importe hasta una vista agregada. Resaltar la cadena y distinguir enlaces inciertos. No leer registros de negocio.
 
+### Vistas de la base de datos en el diagrama
+
+Diseño aprobado por el promotor (vistas como elementos del diagrama y panel de linaje). Concreta RF-056 y RF-057.
+
+- **RF-057a**. En el diagrama de un documento creado por ingeniería inversa, dibujar las vistas y vistas materializadas importadas como elementos propios, con sus columnas, unidas a las tablas y vistas de las que dependen. Las dependencias son las que la importación ya calculó: las que declara el catálogo del motor y, donde no las declara, las que ya obtiene el análisis de RF-057; no se deduce nada más del SQL. Las vistas no se escriben en la fuente DBML, así que no son diferencias al comparar un modelo DBML con una conexión ni llegan a un SQL de migración.
+- **RF-057b**. Ofrecer un panel de linaje para la tabla, vista o columna seleccionada, con dirección y profundidad, que liste los elementos alcanzados por nivel y el tipo de transformación de cada enlace, distinga los enlaces inciertos con texto y resalte la cadena en el diagrama. No lee la base.
+- **CA-057a**. Importar una vista agregada sobre dos tablas. Comprobar que aparece en el diagrama unida a ellas, que el panel de linaje de una columna recorre hasta sus orígenes solo con teclado, que un enlace incierto se distingue sin color, que la fuente DBML no contiene la vista y que la comparación con la conexión no la muestra como diferencia.
+
 ### DEC-079 · Definiciones SQL
 
 - **RF-058**. Guardar por defecto solo estructura y dependencias calculadas. Exigir permiso para conservar definiciones completas, advertir de datos sensibles y permitir excluirlas al compartir o retirarlas conservando estructura.

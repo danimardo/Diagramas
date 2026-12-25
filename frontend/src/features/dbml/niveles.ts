@@ -2,7 +2,7 @@
 // registro de DBML en los puntos de extensión del lienzo (005).
 import type { NivelDetalle } from "../../shared/contratos-modelo";
 import { registrarNiveles, registrarTipoNodo, registrarTrazos } from "../lienzo/extensiones";
-import { describirEnumeracion, describirNota, describirTabla } from "./descripcion";
+import { describirEnumeracion, describirNota, describirTabla, describirVistaBd } from "./descripcion";
 
 /** D-006-1: zoom desde el que se aplica cada nivel. «Detallado» nunca sale del zoom. */
 export const UMBRALES = { relaciones: 0.25, compacto: 0.4, completo: 0.6 } as const;
@@ -38,7 +38,8 @@ export function registrarDbml(): void {
       { nivel: "completo", desde: UMBRALES.completo },
     ],
   });
-  registrarTrazos("dbml", { fisica: "continuo", logica: "discontinuo", sugerida: "punteado", "uso-enumeracion": "continuo" });
+  registrarTrazos("dbml", { fisica: "continuo", logica: "discontinuo", sugerida: "punteado", "uso-enumeracion": "continuo", "vista-bd": "raya-punto" });
+  registrarTipoNodo("dbml", { tipo: "vista", describir: describirVistaBd });
   registrarTipoNodo("dbml", { tipo: "tabla", describir: describirTabla });
   registrarTipoNodo("dbml", { tipo: "grupo", contenedor: true });
   registrarTipoNodo("dbml", { tipo: "enumeracion", describir: describirEnumeracion });

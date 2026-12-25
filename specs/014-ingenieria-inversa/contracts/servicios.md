@@ -1,6 +1,6 @@
 # Contrato · Ingeniería inversa
 
-Versión 3 · 014 · [Modelo de datos](../data-model.md)
+Versión 4 · 014 · [Modelo de datos](../data-model.md)
 
 ## IngenieriaInversaService
 
@@ -12,6 +12,7 @@ Versión 3 · 014 · [Modelo de datos](../data-model.md)
 | `Comparar(documentoId)` | `DiferenciaDTO[]` con renombrados propuestos | — |
 | `AplicarDiferencias(documentoId, seleccion, renombrados)` | Revisión nueva y punto previo | `DOC-CONFLICTO` |
 | `Linaje(objetoId, sentido, profundidad)` | Grafo de linaje | — |
+| `VistasBase(documentoId)` (versión 4) | Vistas y vistas materializadas de la importación: `id`, `esquema`, `nombre`, `materializada`, `columnas` (`id`, `nombre`, `tipo`) y `dependeDe` (identificadores de tablas y vistas), sin definiciones y sin consultar la base. Sin importación, lista vacía | — |
 | `Definiciones(documentoId)` (versión 3) | `{conservadas, cantidad}`, sin texto y sin consultar la base | `RI-SIN-IMPORTACION` |
 | `RetirarDefiniciones(documentoId)` (versión 3) | El mismo estado tras retirarlas; conserva estructura y linaje; repetirlo no cambia nada | `RI-SIN-IMPORTACION`, `RI-SOLO-LECTURA` (la referencia está en un proyecto que no admite escritura) |
 | `Programar(…)`, `Pausar(…)` y `Reanudar(…)` | Próximas ejecuciones en hora local, con fecha y zona | `PRG-INTERVALO-NO-VALIDO`, `PRG-ZONA-NO-VALIDA`, `PRG-SIN-CALENDARIO` |

@@ -45,7 +45,7 @@ var superficie = map[string][]string{
 	// 011 · contracts/servicios.md (T021)
 	"ImportacionService": {"Analizar", "Confirmar", "ExportarDDL", "ExportarDrawio"},
 	// 014 · contracts/servicios.md (T015)
-	"IngenieriaInversaService": {"AplicarDiferencias", "Comparar", "Confirmar", "Definiciones", "Explorar", "Linaje", "Pausar", "Programar", "Proponer", "Reanudar", "RetirarDefiniciones"},
+	"IngenieriaInversaService": {"AplicarDiferencias", "Comparar", "Confirmar", "Definiciones", "Explorar", "Linaje", "Pausar", "Programar", "Proponer", "Reanudar", "RetirarDefiniciones", "VistasBase"},
 	"AvisosService":            {"BorrarExclusion", "BorrarRegla", "ConfiguracionRecordatorios", "ConfigurarRecordatorio", "Descartar", "Exclusiones", "GuardarRegla", "Listar", "Reglas", "Resolver"},
 	// 017 · contracts/rendimiento.md
 	"RendimientoService": {"Estado", "Muestras"},

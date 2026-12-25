@@ -7,6 +7,7 @@
   import { resultadoEscenaDTO, type EscenaDTO } from "../../shared/contratos-escena";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { PuertosEscena } from "../../shared/puertos-escena";
+  import type { PuertosIngenieria } from "../../shared/puertos-ingenieria";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
   import type { PuertosVentanaLienzo } from "../../shared/puertos-ventana-lienzo";
@@ -24,11 +25,13 @@
     puertosEscena: PuertosEscena;
     puertosVentanaLienzo: PuertosVentanaLienzo;
     rendimiento: GestorRendimiento;
+    /** 014 · Vistas de la base en el diagrama; ausente en el arnés aislado. */
+    puertosIngenieria?: PuertosIngenieria | undefined;
   }
-  let { enlace, puertosEscena, puertosVentanaLienzo, rendimiento }: Props = $props();
+  let { enlace, puertosEscena, puertosVentanaLienzo, rendimiento, puertosIngenieria }: Props = $props();
   const t = usarTraductor().t;
   const lienzos = new GestorLienzo(usarPuertosLienzo()!);
-  const modelos = new GestorDbml(usarPuertosModelo()!);
+  const modelos = new GestorDbml(usarPuertosModelo()!, (() => puertosIngenieria?.inversa)());
   untrack(() => enlace.vincularModelos((id) => modelos.existente(id)));
 
   let escena = $state.raw<EscenaDTO | null>(null);

@@ -516,6 +516,15 @@ export interface CoincidenciaDTO {
 }
 
 /**
+ * ColumnaBaseDTO es una columna de una vista de la base de datos.
+ */
+export interface ColumnaBaseDTO {
+    "id": string;
+    "nombre": string;
+    "tipo": string;
+}
+
+/**
  * ColumnaDetalleDTO es el detalle de una columna para los niveles completo y
  * detallado.
  */
@@ -3179,6 +3188,18 @@ export interface VincularDTO {
      */
     "modo": string;
     "origenes"?: string[] | null;
+}
+
+/**
+ * VistaBaseDTO es una vista importada para el diagrama, sin su definición.
+ */
+export interface VistaBaseDTO {
+    "id": string;
+    "esquema": string;
+    "nombre": string;
+    "materializada": boolean;
+    "columnas": ColumnaBaseDTO[] | null;
+    "dependeDe": string[] | null;
 }
 
 /**

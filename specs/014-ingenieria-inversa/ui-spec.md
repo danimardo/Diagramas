@@ -57,6 +57,15 @@ Aprobado por el promotor el 22-12-2026 (RF-061c). Las acciones están en la fila
 - **Recordatorios.** En UI-SCR-029, horas entre recordatorios por importancia; `0`, el valor inicial, no recuerda. Valen para todos los proyectos de la cuenta.
 - **Notificaciones del sistema.** En Preferencias › Notificaciones (categoría de [001](../001-infraestructura/ui-spec.md)), un interruptor por importancia. Inicialmente activadas salvo la informativa, como hasta ahora.
 
+## UI-DEC-025 · Vistas de la base de datos y panel de linaje
+
+Vistas como elementos del diagrama y panel de linaje: aprobado por el promotor. La colocación y los controles concretos son **propuesta sin aprobar**.
+
+- Cada vista es un nodo con el subtítulo «Vista de la base de datos» o «Vista materializada», sus columnas como líneas y un trazo de raya y punto, con entrada en la leyenda, hacia cada tabla o vista de la que depende. El botón «Vistas de la base» de la barra del diagrama las oculta o muestra.
+- Las vistas empiezan en una columna a la derecha de las tablas; se pueden mover y la posición se guarda como la de cualquier elemento. En una vista de trabajo filtrada solo aparecen las que dependen de alguna tabla visible.
+- El inspector lista las vistas (cada una se selecciona con teclado) y, con una tabla, vista o columna seleccionada, ofrece «Linaje»: dirección, profundidad y la lista de enlaces por nivel con su transformación; «(incierto)» marca los indeterminados. El diagrama resalta los elementos de la cadena con contorno.
+- La exportación del diagrama y del linaje no incluye todavía estas vistas.
+
 ## Recorridos y foco
 
 - **T2.** El aviso muestra importancia con icono y texto (alta, media, baja, informativa), proyecto, conexión, objeto, primera y última detección y número de detecciones agrupadas (RF-059h). «Ver comparación» abre UI-SCR-003 en ese objeto sin aplicar nada. Desde la comparación: incorporar al modelo con diferencias y punto de restauración (RF-059), confirmar renombrados propuestos o dejar pendiente. Los avisos resueltos pasan al historial con motivo y fecha (RF-059i).

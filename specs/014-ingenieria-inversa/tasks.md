@@ -144,3 +144,6 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [ ] T029 Pendiente de decisión del promotor: «excluirlas al compartir» (RF-058) sin retirarlas del proyecto propio. No hay una acción de compartir especificada; hoy se cubre no conservándolas o retirándolas antes.
 - [ ] T030 Abrir la comparación al pulsar la notificación del sistema (RF-059e, CA-059h): no hay manejador de la respuesta de Wails.
 
+## Vistas de la base de datos en el diagrama
+
+- [x] T031 Prueba primero (TST-002). RF-057a, RF-057b y CA-057a: `IngenieriaInversaService.VistasBase`, vistas como elementos del diagrama DBML sin escribirlas en la fuente y panel de linaje (`internal/reverse/vistas_base_test.go`, `services/ingenieria_vistas_test.go`, `features/dbml/vistas-bd.test.ts`). CA-057a queda cubierto por servicios y componentes; sin recorrido extremo a extremo (la server build no lleva conexiones) ni nativo. La comparación DBML–conexión no cambia: `TestCmpDbmlNoComparaLoQueNoExpresa`.

@@ -56,6 +56,8 @@
   class:nodo--sel={selected}
   class:nodo--contenedor={d.contenedor}
   class:nodo--previa={previa}
+  class:nodo--resaltado={d.decoracion?.resaltado}
+  data-resaltado={d.decoracion?.resaltado ? "1" : undefined}
   class:nodo--circulo={d.forma === "circulo"}
   class:nodo--redondeada={d.forma === "redondeada"}
   data-forma={d.forma}
@@ -141,6 +143,10 @@
     background-position: 0 0, 0 100%, 0 0, 100% 0;
     background-repeat: no-repeat;
     background-origin: border-box;
+  }
+  .nodo--resaltado {
+    outline: var(--focus-width) double var(--status-warning);
+    outline-offset: var(--focus-offset);
   }
   .nodo--previa {
     border-style: dashed;

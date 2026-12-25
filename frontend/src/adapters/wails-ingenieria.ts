@@ -23,6 +23,8 @@ export function crearPuertosIngenieriaWails(): PuertosIngenieria {
       confirmar: (propuestaId, conservarDefiniciones) => llamar(IngenieriaInversaService.Confirmar({ propuestaId, conservarDefiniciones }), c.resultadoImportacionDTO),
       comparar: (documentoId) => llamar(IngenieriaInversaService.Comparar({ documentoId }), c.comparacionDTO),
       definiciones: (documentoId) => llamar(IngenieriaInversaService.Definiciones({ documentoId }), c.definicionesDTO),
+      vistasBase: (documentoId) => llamar(IngenieriaInversaService.VistasBase({ documentoId }), z.array(c.vistaBaseDTO)),
+      linaje: (documentoId, objetoId, sentido, profundidad) => llamar(IngenieriaInversaService.Linaje({ documentoId, objetoId, sentido, profundidad }), c.grafoLinajeDTO),
       retirarDefiniciones: (documentoId) => llamar(IngenieriaInversaService.RetirarDefiniciones({ documentoId }), c.definicionesDTO),
       aplicar: (a) => llamar(IngenieriaInversaService.AplicarDiferencias(a), c.aplicacionDTO),
       programar: (proyectoId, conexionId, p) =>

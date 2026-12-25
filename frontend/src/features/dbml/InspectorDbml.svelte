@@ -8,6 +8,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoDbml } from "./estado.svelte";
   import { idsTablas } from "./modelo";
+  import PanelLinaje from "./PanelLinaje.svelte";
 
   interface Props {
     dbml: EstadoDbml;
@@ -25,6 +26,13 @@
   const esquemas = $derived([...new Set((dbml.completa ? idsTablas(dbml.completa) : []).map((id) => id.slice("tabla:".length).split(".")[0]!))].sort());  
   const propia = $derived(tabla ? dbml.niveles.porTabla[tabla] : undefined);
   const explorando = $derived(dbml.exploracion.activa);
+  // 014 RF-057b: linaje de una tabla, una vista de la base o una columna de cualquiera.
+  const conLinaje = $derived(dbml.vistasBd.length > 0 && ids.length === 1 && /^(tabla|vista|vista-materializada|columna):/.test(ids[0]!) ? ids[0]! : null);
+
+  // El texto del nodo va traducido.
+  $effect(() => {
+    dbml.textoVistaBd = (m) => t(m ? "dbml.vistabd.materializada" : "dbml.vistabd.vista");
+  });
 
   function alTeclear(e: KeyboardEvent) {
     if (e.key === "Escape" && !e.defaultPrevented && dbml.enPrevisualizacion) {
@@ -93,6 +101,22 @@
         {/if}
       </section>
     {/if}
+  {/if}
+
+  {#if dbml.vistasBd.length > 0}
+    <section aria-label={t("dbml.vistabd.titulo")} data-bloque="vistas-bd">
+      <h3>{t("dbml.vistabd.titulo")}</h3>
+      <ul class="idbml__lista">
+        {#each dbml.vistasBd as v (v.id)}
+          <li>
+            <Button variant="secondary" size="sm" aria-pressed={ids.includes(v.id)} onclick={() => dbml.seleccion.fijar([v.id])}>{v.esquema}.{v.nombre}</Button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+  {#if conLinaje}
+    <PanelLinaje {dbml} elemento={conLinaje} />
   {/if}
 
   {#if explorando}

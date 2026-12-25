@@ -197,7 +197,7 @@
     vistaPendiente = { documentoId, vistaId };
     await espacio.abrirDocumento({ proyectoId, documentoId });
   }
-  const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
+  const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo, (() => puertosIngenieria?.inversa)()) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
   // El detalle de las columnas lo necesita el inspector también con el lienzo en otra ventana (006 RF-055h).
   $effect(() => {
