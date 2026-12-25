@@ -26,7 +26,7 @@ func nuevoEntorno() (entorno, error) {
 	}
 	personal, _ := os.UserHomeDir()
 	return entorno{
-		rutas:          rutas{Datos: r.Datos, Registros: r.Registros, Preferencias: r.Preferencias, Personal: personal},
+		rutas:          rutas{Datos: r.Datos, Registros: r.Registros, Preferencias: r.Preferencias, Personal: personal, Documentos: winplat.CarpetaDocumentos()},
 		credenciales:   credentials.NuevoSistema("Diagramas"),
 		clavesPolitica: func() string { return clavesPolitica },
 		registrarProceso: func(datos string) (io.Closer, error) {

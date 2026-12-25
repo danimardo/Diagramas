@@ -52,15 +52,15 @@ test("UI-TEST-080: excluir una tabla con dependientes muestra el árbol con el r
   await abrir(page, "migracion");
   await page.getByRole("checkbox", { name: "Incluir op-crear" }).uncheck();
   const arbol = page.getByRole("group", { name: "Dependencias afectadas por op-crear" });
-  await expect(arbol).toContainText("op-dep");
-  await expect(arbol).toContainText("falta: op-crear");
+  await expect(arbol).toContainText("foranea:public.nueva.fk");
+  await expect(arbol).toContainText("falta: Crear tabla tabla:public.nueva");
 });
 
 test("UI-TEST-081: con riesgo alto Generar está deshabilitado con motivo hasta simular; cambiar el destino desactualiza la simulación", async ({ page }) => {
   await abrir(page, "migracion");
   const generar = page.getByRole("button", { name: "Generar", exact: true });
   await expect(generar).toBeDisabled();
-  await expect(page.getByText("Generar no está disponible: MIG-SIMULACION-REQUERIDA")).toBeVisible();
+  await expect(page.getByText("Generar no está disponible: hace falta una simulación vigente")).toBeVisible();
   await page.getByRole("button", { name: "Simular" }).click();
   await expect(generar).toBeEnabled();
   await page.getByLabel("Motor de destino").selectOption("mysql");

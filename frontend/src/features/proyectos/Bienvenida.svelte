@@ -10,13 +10,14 @@
   interface Props {
     espacio: Espacio;
     onNuevo: () => void;
+    onNuevoProyecto: () => void;
     onAbrirArchivo: () => void;
     onAbrirCarpeta: () => void;
     onRelocalizar: (r: RecienteDTO) => void;
     onAbierto: () => void;
   }
 
-  let { espacio, onNuevo, onAbrirArchivo, onAbrirCarpeta, onRelocalizar, onAbierto }: Props = $props();
+  let { espacio, onNuevo, onNuevoProyecto, onAbrirArchivo, onAbrirCarpeta, onRelocalizar, onAbierto }: Props = $props();
   const t = usarTraductor().t;
   let lista: HTMLElement | undefined = $state();
 
@@ -35,6 +36,7 @@
   <h1 id="bienvenida-titulo" class="titulo">{t("bienvenida.titulo")}</h1>
   <div class="acciones">
     <Button variant="primary" onclick={onNuevo} aria-keyshortcuts="Control+N">{t("bienvenida.nuevo")}</Button>
+    <Button variant="secondary" onclick={onNuevoProyecto}>{t("bienvenida.nuevoProyecto")}</Button>
     <Button variant="secondary" onclick={onAbrirArchivo}>{t("bienvenida.abrirArchivo")}</Button>
     <Button variant="secondary" onclick={onAbrirCarpeta}>{t("bienvenida.abrirCarpeta")}</Button>
   </div>

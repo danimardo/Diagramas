@@ -356,6 +356,10 @@ func (b *constructor) restriccion(d diff.Diferencia, e diff.Elemento, p diff.Ele
 		}
 		return b.anadir(o)
 	}
+	// Varios aspectos del mismo elemento se resuelven con una sola sustitución.
+	if d.Tipo == diff.Cambio && slices.ContainsFunc(b.ops, func(o Operacion) bool { return o.ID == borrar+":"+e.ID }) {
+		return
+	}
 	viejo := func(det Detalle) {
 		i := b.anadir(Operacion{ID: borrar + ":" + e.ID, Tipo: borrar, Objeto: obj, Detalle: det})
 		b.bajasCons[p.ID] = append(b.bajasCons[p.ID], i)
@@ -370,6 +374,7 @@ func (b *constructor) restriccion(d diff.Diferencia, e diff.Elemento, p diff.Ele
 			antes := *d.Antes
 			da := det
 			da.Columnas = columnas(antes.Propiedades["columnas"])
+			da.Unico = antes.Propiedades["unico"] == "true"
 			viejo(da)
 			i := nuevo()
 			b.ops[i].Dependencias = append(b.ops[i].Dependencias, Dependencia{Operacion: borrar + ":" + e.ID})

@@ -44,7 +44,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 
 ## CopiasService
 
-`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente.
+`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente. `Ajustes(proyectoId)` devuelve `{activas, carpeta, carpetaEfectiva, cifrar, claveGuardada}` y `Configurar({proyectoId, activas, carpeta, cifrar, contrasena, guardarEnLlavero})` los guarda: cifrar exige `guardarEnLlavero`; `contrasena` vacía conserva la guardada; una `carpeta` elegida ha de ser absoluta, existir y estar fuera del proyecto (`COP-DESTINO-NO-VALIDO`).
 
 ## Eventos
 
@@ -55,6 +55,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `almacen:estado` | `{estado: normal, degradado o recuperado}` | RF-008. |
 | `recuperacion:pendiente` | `{proyectos[]}` | UI-DEC-005. |
 | `historial:limite` | `{soloProtegidos}` | RF-009, CA-009: banda de avisos mientras solo queden versiones protegidas por encima de un límite. Se repite cada 5 s mientras dure. |
+| `copia:fallo` | `{proyectoId, nombre, codigo}` | RF-081: la copia automática falla. Se repite cada 5 s mientras dure; `codigo` vacío retira el aviso. |
 
 Los eventos son avisos y el estado se consulta después (contrato de 001).
 
@@ -74,3 +75,17 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 - **Preferencias de guardado (RF-002, RF-004, decidido por delegación, T041).** `PreferenciasDTO` añade `autoguardado` (`desactivado` o `activado`) e `intervaloGuardado` (`5`, `10`, `30`, `60` o `120`, en segundos).
 - **Convertir (RF-096, T064).** Rechaza con `PRY-CON-CAMBIOS` si algún documento del proyecto abierto no está limpio; no crea nada. Si convierte, cierra los documentos del proyecto y la interfaz los reabre en la forma nueva. El original se conserva en su sitio.
 - **Copias (RF-082, RF-083, T065).** `Crear` admite `cifrar`, `contrasena` (8 caracteres como mínimo) e `incluirVinculados`, desactivado por omisión. Solo entran los vinculados con ruta local y permiso de lectura (RF-022); `CopiaDTO.dependencias` cuenta los que quedan fuera (CA-082) y solo viene en la respuesta de `Crear`. La contraseña no se guarda ni se registra.
+
+## ProyectosService: crear y ampliar proyectos (24-12-2026, RF-020a a RF-020c)
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `CrearProyecto` | `{ruta, nombre}` | `ProyectoDTO` | `PRY-RUTA-NO-VALIDA`, `PRY-CARPETA-NO-VACIA`, `PRY-NOMBRE-NO-VALIDO` |
+| `ExplorarCarpeta` | `{ruta}` | `InventarioDTO{nombre, documentos[{ruta, tipo}], omitidos[{ruta, motivo}]}`. No escribe. | `PRY-RUTA-NO-VALIDA`, `PRY-YA-ES-PROYECTO`, `PRY-TOPE-SUPERADO` |
+| `CrearDesdeCarpeta` | `{ruta, nombre, documentos[rutas]}` (las que se mostraron) | `ProyectoDTO` sin permisos concedidos (RF-022) | Los anteriores; una ruta que ya no está en el inventario responde `PRY-RUTA-NO-VALIDA` (`motivo: cambiado`) |
+| `IncorporarDocumentos` | `{proyectoId, documentos[{documentoId, ruta, sobrescribir?}]}` | `IncorporacionDTO{proyecto, documentos[{anterior, documento}]}` | `PRY-DESTINO-EXISTE` (`parametros.rutas`, separadas por `\|`), `PRY-DUPLICADO`, `PRY-RUTA-NO-VALIDA`, `PRY-CON-CAMBIOS`, `DOC-SOLO-LECTURA` |
+
+- Todo se valida en Go antes de escribir. Archivos y manifiesto se escriben con temporal y renombrado; si falla un paso, se deshacen los anteriores.
+- Los documentos incorporados reciben identificador nuevo; el suelto se cierra y su archivo original no se modifica.
+- El menú añade `nuevo-proyecto` y `anadir-a-proyecto` (condicional).
+- **Copias automáticas (RF-081, T091).** Se revisa cada proyecto abierto al abrirlo y después cada minuto, en segundo plano. Se copia si están activadas, el contenido cambió desde la última copia automática (o desde la primera observación) y la última copia, manual o automática, tiene al menos 24 h. Tras un fallo se reintenta a los 10 min. No se copian los duplicados de solo lectura ni los proyectos en recuperación. Los ajustes viven en `preferencia_proyecto` y no viajan con el proyecto. La retención solo borra un archivo registrado cuya huella sigue siendo la que se escribió.

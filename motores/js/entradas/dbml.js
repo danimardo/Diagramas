@@ -89,6 +89,7 @@ function columna(f) {
     tipoEsquema: texto(t.schemaName),
     pk: f.pk === true,
     noNulo: f.not_null === true,
+    nuloEscrito: f.not_null !== undefined,
     unica: f.unique === true,
     incremento: f.increment === true,
     predeterminado: pre ? { valor: texto(pre.value), tipo: texto(pre.type) || "" } : null,

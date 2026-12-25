@@ -3,12 +3,14 @@
 // de la fuente (R-006); aquí se guarda la copia de la vista y su revisión.
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosEspacio } from "../../shared/puertos-espacio";
-import type {
+import type { FalloCopia,
   AccionConflicto,
   Cambio,
   DecisionCierre,
   DocumentoDTO,
   EstadoAlmacen,
+  Incorporado,
+  InventarioDTO,
   ProyectoDTO,
   RecienteDTO,
   RefDocumento,
@@ -56,6 +58,26 @@ export interface DuplicadoPendiente {
   abierto: string;
 }
 
+/** Carpeta sin manifiesto que se ofrece convertir (RF-020b). */
+export interface ConversionCarpeta {
+  ruta: string;
+  inventario: InventarioDTO;
+}
+
+const EXTENSIONES: Record<string, string[]> = {
+  dbml: [".dbml"],
+  mermaid: [".mmd", ".mermaid"],
+  plantuml: [".puml", ".plantuml"],
+  diagrams: [".seq"],
+  bpmn: [".bpmn"],
+};
+
+/** Ruta relativa que se propone al añadir un documento: su nombre con la extensión de su tipo. */
+export function rutaPropuesta(d: { nombre: string; tipo: string }): string {
+  const ext = EXTENSIONES[d.tipo] ?? [];
+  return ext.some((x) => d.nombre.toLowerCase().endsWith(x)) ? d.nombre : d.nombre + (ext[0] ?? "");
+}
+
 function codigo(e: unknown): string {
   return e instanceof FalloDominio ? e.codigo : "APP-ERROR";
 }
@@ -68,6 +90,7 @@ export function crearEspacio(p: PuertosEspacio) {
   let almacen = $state<EstadoAlmacen>("normal");
   let historialProtegido = $state(false);
   let recuperacionPendiente = $state<string[]>([]);
+  let fallosCopia = $state<FalloCopia[]>([]);
   let avisoApertura = $state(0);
   let ultimoError = $state<string | null>(null);
 
@@ -109,6 +132,7 @@ export function crearEspacio(p: PuertosEspacio) {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const rutasProyecto = new Map<string, { ruta: string; paquete: boolean; copia?: boolean }>();
   let duplicado = $state<DuplicadoPendiente | null>(null);
+  let conversion = $state<ConversionCarpeta | null>(null);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const rutasDocumento = new Map<string, string>();
   let restaurando = false;
@@ -230,9 +254,31 @@ export function crearEspacio(p: PuertosEspacio) {
         duplicado = { ruta, paquete, nombre: e.parametros?.nombre ?? "", abierto: e.parametros?.ruta ?? "" };
         return undefined;
       }
-      ultimoError = codigo(e);
+      if (!paquete && e instanceof FalloDominio && e.codigo === "PRY-MANIFIESTO-ILEGIBLE" && e.parametros?.motivo === "sin-manifiesto" && (await ofrecerConversion(ruta))) return undefined;
+      ultimoError ??= codigo(e);
       return undefined;
     }
+  }
+
+  /** RF-020b: true si la carpeta tiene diagramas o hay un tope que informar. */
+  async function ofrecerConversion(ruta: string): Promise<boolean> {
+    try {
+      const inventario = await p.proyectos.explorar(ruta);
+      if (inventario.documentos.length === 0) return false;
+      conversion = { ruta, inventario };
+      return true;
+    } catch (e) {
+      if (codigo(e) !== "PRY-TOPE-SUPERADO") return false;
+      ultimoError = codigo(e);
+      return true;
+    }
+  }
+
+  /** Un proyecto que la persona acaba de crear entra en la sesión y en recientes. */
+  function incorporarNuevo(pr: ProyectoDTO, ruta: string) {
+    incorporarProyecto(pr);
+    rutasProyecto.set(pr.id, { ruta, paquete: false });
+    void cargarRecientes();
   }
 
   async function cargarRecientes() {
@@ -294,6 +340,9 @@ export function crearEspacio(p: PuertosEspacio) {
     get recientes() {
       return recientes;
     },
+    get fallosCopia() {
+      return fallosCopia;
+    },
     get historialProtegido() {
       return historialProtegido;
     },
@@ -352,6 +401,12 @@ export function crearEspacio(p: PuertosEspacio) {
         }),
         p.eventos.alAlmacen((e) => (almacen = e.estado)),
         p.eventos.alLimiteHistorial((e) => (historialProtegido = e.soloProtegidos)),
+        p.eventos.alFalloCopia((e) => {
+          // Go lo repite mientras dura: solo cambia si cambia el aviso.
+          if (fallosCopia.some((f) => f.proyectoId === e.proyectoId && f.codigo === e.codigo)) return;
+          const resto = fallosCopia.filter((f) => f.proyectoId !== e.proyectoId);
+          fallosCopia = e.codigo ? [...resto, e] : resto;
+        }),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
         p.eventos.alCerrarVentana(() => cierreVentanaPedido++),
         p.eventos.alAbrir((e) => {
@@ -388,6 +443,54 @@ export function crearEspacio(p: PuertosEspacio) {
       if (!d) return undefined;
       duplicado = null;
       return abrirProyecto(d.ruta, d.paquete, true);
+    },
+    /** Carpeta pendiente de decidir si se convierte en proyecto (RF-020b). */
+    get conversion() {
+      return conversion;
+    },
+    cancelarConversion() {
+      conversion = null;
+    },
+    /** Los rechazos se propagan para que los muestre el diálogo. */
+    async convertirCarpeta(nombre: string) {
+      const c = conversion;
+      if (!c) return;
+      const pr = await p.proyectos.crearDesdeCarpeta(c.ruta, nombre, c.inventario.documentos.map((d) => d.ruta));
+      conversion = null;
+      incorporarNuevo(pr, c.ruta);
+    },
+    /** RF-020a. */
+    async crearProyecto(ruta: string, nombre: string): Promise<ProyectoDTO> {
+      const pr = await p.proyectos.crear(ruta, nombre);
+      incorporarNuevo(pr, ruta);
+      return pr;
+    },
+    /**
+     * RF-020c: copia documentos sueltos en el proyecto. Go cierra los sueltos;
+     * cada pestaña pasa a ser la del documento del proyecto, en su sitio.
+     */
+    async anadirAProyecto(proyectoId: string, pedidos: Incorporado[]) {
+      await Promise.all(pedidos.map((x) => vaciar(x.documentoId)));
+      const r = await p.proyectos.incorporar(proyectoId, pedidos);
+      incorporarProyecto(r.proyecto);
+      let mostrar: string | null = null;
+      for (const { anterior, documento } of r.documentos) {
+        const i = documentos.findIndex((d) => d.id === anterior);
+        if (i >= 0) documentos[i] = { ...documento };
+        else documentos.push({ ...documento });
+        rutasDocumento.delete(anterior);
+        const s = selecciones.get(anterior);
+        if (s) selecciones.set(documento.id, s);
+        const l = lienzos.get(anterior);
+        if (l) lienzos.set(documento.id, l);
+        if (mostrar === null || activo === anterior) mostrar = documento.id;
+      }
+      if (mostrar !== null) {
+        elecciones++;
+        activar(mostrar);
+      }
+      programarSesion();
+      void cargarRecientes();
     },
     async abrirReciente(r: RecienteDTO) {
       if (r.tipo === "documento") return this.abrirDocumento({ rutaLocal: r.ruta });

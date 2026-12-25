@@ -2,7 +2,9 @@
 const es = {
   "menu.archivo": "Archivo",
   "menu.archivo.nuevo": "Nuevo documento…",
+  "menu.archivo.nuevoProyecto": "Nuevo proyecto…",
   "menu.archivo.abrir": "Abrir archivo o paquete…",
+  "menu.archivo.anadirAProyecto": "Añadir al proyecto…",
   "menu.archivo.guardar": "Guardar",
   "menu.archivo.guardarComo": "Guardar como…",
   "menu.archivo.guardarProyecto": "Guardar proyecto",
@@ -25,7 +27,9 @@ const es = {
 const en: typeof es = {
   "menu.archivo": "File",
   "menu.archivo.nuevo": "New document…",
+  "menu.archivo.nuevoProyecto": "New project…",
   "menu.archivo.abrir": "Open file or package…",
+  "menu.archivo.anadirAProyecto": "Add to project…",
   "menu.archivo.guardar": "Save",
   "menu.archivo.guardarComo": "Save as…",
   "menu.archivo.guardarProyecto": "Save project",
@@ -48,7 +52,9 @@ const en: typeof es = {
 const pt: typeof es = {
   "menu.archivo": "Arquivo",
   "menu.archivo.nuevo": "Novo documento…",
+  "menu.archivo.nuevoProyecto": "Novo projeto…",
   "menu.archivo.abrir": "Abrir arquivo ou pacote…",
+  "menu.archivo.anadirAProyecto": "Adicionar ao projeto…",
   "menu.archivo.guardar": "Guardar",
   "menu.archivo.guardarComo": "Guardar como…",
   "menu.archivo.guardarProyecto": "Guardar projeto",
@@ -71,7 +77,9 @@ const pt: typeof es = {
 const fr: typeof es = {
   "menu.archivo": "Fichier",
   "menu.archivo.nuevo": "Nouveau document…",
+  "menu.archivo.nuevoProyecto": "Nouveau projet…",
   "menu.archivo.abrir": "Ouvrir un fichier ou un paquet…",
+  "menu.archivo.anadirAProyecto": "Ajouter au projet…",
   "menu.archivo.guardar": "Enregistrer",
   "menu.archivo.guardarComo": "Enregistrer sous…",
   "menu.archivo.guardarProyecto": "Enregistrer le projet",

@@ -3,7 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ArnesPropiedades from "./ArnesPropiedades.svelte";
-import type { CopiaDTO, ProyectoDTO } from "../../shared/contratos-espacio";
+import type { AjustesCopiaDTO, CopiaDTO, ProyectoDTO } from "../../shared/contratos-espacio";
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosEspacio } from "../../shared/puertos-espacio";
 
@@ -19,8 +19,14 @@ const proyecto: ProyectoDTO = {
 
 const cifrada: CopiaDTO = { id: "c1", proyectoId: "p1", ruta: "D:\\c.cifrada", creada: "2026-12-19", estado: "verificada", cifrada: true };
 
-function montar(o: { copias?: CopiaDTO[]; proyecto?: ProyectoDTO; creada?: Partial<CopiaDTO>; onConvertir?: (d: string) => Promise<void> } = {}) {
+const ajustes: AjustesCopiaDTO = { activas: true, carpeta: "", carpetaEfectiva: "D:\\Docs\\Diagramas\\Copias\\Ventas", cifrar: false, claveGuardada: false };
+
+function montar(
+  o: { copias?: CopiaDTO[]; proyecto?: ProyectoDTO; creada?: Partial<CopiaDTO>; onConvertir?: (d: string) => Promise<void>; ajustes?: Partial<AjustesCopiaDTO> } = {},
+) {
   const copias = {
+    ajustes: vi.fn(async () => ({ ...ajustes, ...o.ajustes })),
+    configurar: vi.fn(async () => {}),
     listar: vi.fn(async () => o.copias ?? []),
     crear: vi.fn(async () => ({ ...cifrada, ...o.creada })),
     verificar: vi.fn(async () => {}),
@@ -135,5 +141,61 @@ describe("Propiedades · copias (RF-082, RF-083)", () => {
     await escribir(within(d).getByLabelText("Contraseña"), "una-clave-portable");
     await pulsar("Aceptar", d);
     await waitFor(() => expect(copias.restaurar).toHaveBeenCalledWith("c1", "D:\\r", "una-clave-portable"));
+  });
+});
+
+describe("Propiedades · copias automáticas (RF-081, RF-083)", () => {
+  const guardar = () => pulsar("Guardar ajustes de copia");
+  const activas = () => screen.findByRole("checkbox", { name: "Hacer una copia diaria si hay cambios" });
+
+  it("vienen activadas en la carpeta por omisión y se pueden desactivar", async () => {
+    const { copias } = montar();
+    const marca = await activas();
+    await waitFor(() => expect(marca).toBeChecked());
+    expect(screen.getByText(/Vacía usa D:\\Docs\\Diagramas\\Copias\\Ventas/)).toBeInTheDocument();
+    await fireEvent.click(marca);
+    await guardar();
+    await waitFor(() => expect(copias.configurar).toHaveBeenCalledWith({ proyectoId: "p1", activas: false, carpeta: "", cifrar: false }));
+    expect(await screen.findByText("Ajustes de copia guardados.")).toBeInTheDocument();
+  });
+
+  it("cambia la carpeta y explica por qué no sirve una", async () => {
+    const { copias } = montar();
+    await activas();
+    copias.configurar.mockRejectedValueOnce(new FalloDominio({ codigo: "COP-DESTINO-NO-VALIDO" }));
+    await escribir(screen.getByLabelText("Carpeta de las copias"), "E:\\c");
+    await guardar();
+    expect(await screen.findByText(/debe existir/)).toBeInTheDocument();
+    expect(copias.configurar).toHaveBeenCalledWith({ proyectoId: "p1", activas: true, carpeta: "E:\\c", cifrar: false });
+  });
+
+  it("cifrar pide contraseña repetida y consentimiento para el llavero", async () => {
+    const { copias } = montar();
+    await activas();
+    await fireEvent.click(screen.getByRole("checkbox", { name: "Cifrar las copias de este proyecto" }));
+    const boton = screen.getByRole("button", { name: "Guardar ajustes de copia" });
+    expect(screen.getByText(/Si pierdes la contraseña/)).toBeInTheDocument();
+    await escribir(screen.getByLabelText("Contraseña"), "una-clave-portable");
+    await escribir(screen.getByLabelText("Repite la contraseña"), "una-clave-portable");
+    expect(boton).toBeDisabled();
+    await fireEvent.click(screen.getByRole("checkbox", { name: "Guardar la contraseña en el llavero del sistema" }));
+    await fireEvent.click(boton);
+    await waitFor(() =>
+      expect(copias.configurar).toHaveBeenCalledWith({ proyectoId: "p1", activas: true, carpeta: "", cifrar: true, contrasena: "una-clave-portable", guardarEnLlavero: true }),
+    );
+    // La contraseña no se queda en la pantalla.
+    await waitFor(() => expect(screen.queryByDisplayValue("una-clave-portable")).not.toBeInTheDocument());
+  });
+
+  it("con una contraseña ya guardada no la vuelve a pedir", async () => {
+    const { copias } = montar({ ajustes: { cifrar: true, claveGuardada: true } });
+    await screen.findByText(/Hay una contraseña guardada/);
+    await guardar();
+    await waitFor(() => expect(copias.configurar).toHaveBeenCalledWith({ proyectoId: "p1", activas: true, carpeta: "", cifrar: true, guardarEnLlavero: true }));
+  });
+
+  it("no configura una copia de solo lectura", async () => {
+    montar({ proyecto: { ...proyecto, copia: true } });
+    expect(await screen.findByRole("button", { name: "Guardar ajustes de copia" })).toBeDisabled();
   });
 });

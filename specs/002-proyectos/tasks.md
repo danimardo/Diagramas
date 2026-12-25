@@ -186,3 +186,16 @@ Numeración a partir de T064 para no chocar con otras ramas; no se renumera ning
 - [x] T085 Prueba primero (TST-002). RF-009 y CA-009: cuando se supera un límite del historial y solo quedan objetos protegidos, avisar en la banda de avisos sin borrarlos. Pruebas en Go y Vitest.
 - [ ] T086 Decisión pendiente (RF-088, CA-088): vista de consumo y espacio recuperable, limpieza selectiva y límites configurables. No hay diseño en el [ui-spec](ui-spec.md) ni contrato: falta decidir dónde vive la vista, qué se puede limpiar y los intervalos admitidos de cada límite.
 
+
+## Crear y ampliar proyectos (24-12-2026)
+
+Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en [servicios](contracts/servicios.md) y pantallas en el [ui-spec](ui-spec.md).
+
+- [x] T087 Prueba primero (TST-002). RF-020a y CA-020a: «Nuevo proyecto…» en Bienvenida, menú y explorador, con nombre y carpeta vacía. Pruebas en Go, Vitest y e2e.
+- [x] T088 Prueba primero (TST-002). RF-020b y CA-020b: ofrecer convertir una carpeta con diagramas y sin manifiesto, mostrando antes qué entra y qué se omite, sin modificar archivos. Pruebas en Go (incluidas uniones de Windows), Vitest y e2e.
+- [x] T089 Prueba primero (TST-002). RF-020c y CA-020c: «Añadir al proyecto…» para documentos sueltos o nuevos, a un proyecto abierto o nuevo, sin sobrescribir sin confirmación. Pruebas en Go, Vitest y e2e.
+- [x] T090 Textos en es, en, pt y fr, recorrido con teclado y comprobación automática de accesibilidad de los tres diálogos. La comprobación con Narrador y del menú nativo es del recorrido humano.
+## Copias automáticas (25-12-2026)
+
+- [x] T091 Prueba primero (TST-002). RF-081 y CA-081: hacer la copia diaria de cada proyecto abierto y modificado, en `Documentos\Diagramas\Copias\<proyecto>` por omisión, con retención que solo borra copias propias sin cambios y aviso si falla.
+- [x] T092 Prueba primero (TST-002). RF-081 y RF-083: configurar desde Propiedades la desactivación, la carpeta y el cifrado con la contraseña en el llavero; la desinstalación olvida esas contraseñas.

@@ -130,7 +130,16 @@ func tipoSeguro(t string) (string, error) {
 	return t, nil
 }
 
-func predeterminado(p string) (string, error) {
+func predeterminado(d sql.Dialecto, p string) (string, error) {
+	// SQL Server no tiene literales booleanos.
+	if d == sql.SQLServer {
+		switch strings.ToLower(p) {
+		case "true":
+			p = "1"
+		case "false":
+			p = "0"
+		}
+	}
 	if !ddl.ExpresionSegura(p) {
 		return "", rechazo("expresión predeterminada no emitible")
 	}
@@ -159,7 +168,7 @@ func definicion(d sql.Dialecto, c Columna) (string, error) {
 		s += " NOT NULL"
 	}
 	if c.Predeterminado != "" {
-		p, err := predeterminado(c.Predeterminado)
+		p, err := predeterminado(d, c.Predeterminado)
 		if err != nil {
 			return "", err
 		}
@@ -262,7 +271,7 @@ func Sentencias(d sql.Dialecto, o Op) (Resultado, error) {
 		if o.Predeterminado == "" {
 			return uno(alt + "ALTER COLUMN " + c + " DROP DEFAULT;"), nil
 		}
-		p, err := predeterminado(o.Predeterminado)
+		p, err := predeterminado(d, o.Predeterminado)
 		if err != nil {
 			return Resultado{}, err
 		}

@@ -67,6 +67,7 @@ func (e *entorno) historial(t *testing.T) {
 		`INSERT INTO punto(id, documento_id, contenido_hash, clase, creado) VALUES ('p1','d1','h1','borrador','2026-12-20T10:00:00Z'), ('p2','d1','h2','manual','2026-12-20T11:00:00Z'), ('p3','d2','h3','borrador','2026-12-20T12:00:00Z')`,
 		`INSERT INTO reciente(clave, tipo, nombre, ultimo_uso) VALUES ('a','proyecto','ventas','2026-12-20')`,
 		`INSERT INTO confianza(proyecto_id, recurso, lectura, escritura, concedida) VALUES ('p','r',1,0,'2026-12-20')`,
+		`INSERT INTO copia_ajuste(proyecto_id, cifrar, referencia) VALUES ('p', 1, 'ref-copia'), ('q', 0, NULL)`,
 	} {
 		if _, err = b.DB().ExecContext(t.Context(), q); err != nil {
 			t.Fatal(q, err)
@@ -197,7 +198,7 @@ func TestBorradoSelectivoRespetaLoNoElegidoYLoQueNuncaSeBorra(t *testing.T) {
 		t.Error("las conexiones no se eligieron")
 	}
 	slices.Sort(e.olvidadas)
-	if !slices.Equal(e.olvidadas, []string{"ref-dos", "ref-uno"}) || inf.Credenciales != 2 {
+	if !slices.Equal(e.olvidadas, []string{"ref-copia", "ref-dos", "ref-uno"}) || inf.Credenciales != 3 {
 		t.Errorf("credenciales olvidadas: %v (%d)", e.olvidadas, inf.Credenciales)
 	}
 	// Lo que nunca se borra.
@@ -230,7 +231,8 @@ func TestBorradoCompletoYConexiones(t *testing.T) {
 	if !existe(filepath.Join(e.proyecto, "modelo.dbml")) || !existe(filepath.Join(e.datos, "Politica", "estado.json")) {
 		t.Fatal("proyectos y política se conservan siempre")
 	}
-	if n := len(e.olvidadas); n != 2 {
+	// Las de conexiones y la de las copias cifradas (002 RF-083).
+	if n := len(e.olvidadas); n != 3 || !slices.Contains(e.olvidadas, "ref-copia") {
 		t.Fatalf("credenciales: %v", e.olvidadas)
 	}
 }

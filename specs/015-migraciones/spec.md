@@ -73,6 +73,13 @@ Opción A aprobada en la revisión transversal. Delimita ACL-014.
 - **RF-062b**. Comparar exclusivamente la estructura de tablas, columnas, claves, índices y relaciones. Excluir cambios de documentación, comentarios, metadatos descriptivos, posiciones, colores, agrupaciones, tamaños y visibilidad. Aplicar el mismo alcance a la lista, los gráficos, los filtros, los recuentos y el informe exportado.
 - **CA-062e**. Comparar dos vistas que solo difieren en comentarios, documentación, metadatos descriptivos y presentación. Comprobar que se indican cero diferencias estructurales. Añadir un índice y cambiar una clave en la segunda revisión. Verificar que se identifican ambos cambios sin incorporar diferencias de presentación o documentación.
 
+### Alcance frente a un modelo DBML
+
+Aprobado por el promotor el 24-12-2026. Precisa RF-062b cuando un origen es un modelo DBML, que no lo expresa todo.
+
+- **RF-062h**. Cuando un origen sea un modelo DBML, comparar de índices, restricciones únicas, nulos y valores predeterminados solo lo escrito en él. Lo no escrito no será una diferencia ni producirá operaciones, y las vistas, rutinas, disparadores, secuencias y acciones de claves foráneas no se compararán. La comparación y el informe de la migración indicarán qué no se compara.
+- **CA-062t**. Comparar un DBML sin índices, nulos ni predeterminados escritos con un catálogo que los tiene: cero diferencias y cero operaciones. Escribir en el modelo un índice, `not null` o un predeterminado distinto: se identifica cada cambio. Escribir un predeterminado equivalente al del catálogo (`'x'` frente a `'x'::text`): no hay diferencia.
+
 ### ACL-016 · Identificación de renombrados
 
 Opción C aprobada en la revisión transversal. Complementa RF-060, RF-062 y RF-064.

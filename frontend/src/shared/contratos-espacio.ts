@@ -64,6 +64,27 @@ export const proyectoDTO = z.strictObject({
 });
 export type ProyectoDTO = z.infer<typeof proyectoDTO>;
 
+// 002 RF-020b: lo que se muestra antes de convertir una carpeta.
+export const inventarioDTO = z.strictObject({
+  nombre: z.string().max(260),
+  documentos: z.array(z.strictObject({ ruta: texto, tipo: z.string().max(32) })),
+  omitidos: z.array(z.strictObject({ ruta: texto, motivo: z.string().max(32) })),
+});
+export type InventarioDTO = z.infer<typeof inventarioDTO>;
+
+// 002 RF-020c: proyecto ampliado y sustitución de cada documento suelto.
+export const incorporacionDTO = z.strictObject({
+  proyecto: proyectoDTO,
+  documentos: z.array(z.strictObject({ anterior: id, documento: documentoDTO })),
+});
+export type IncorporacionDTO = z.infer<typeof incorporacionDTO>;
+
+export interface Incorporado {
+  documentoId: string;
+  ruta: string;
+  sobrescribir?: boolean;
+}
+
 export const recienteDTO = z.strictObject({
   clave: z.string().max(1024),
   tipo: z.enum(["proyecto", "documento"]),
@@ -118,6 +139,17 @@ export const copiaDTO = z.strictObject({
   dependencias: z.number().int().nonnegative().optional(),
 });
 export type CopiaDTO = z.infer<typeof copiaDTO>;
+// Copias automáticas (RF-081, RF-083). `carpeta` vacía es la carpeta por omisión.
+export const ajustesCopiaDTO = z.strictObject({
+  activas: z.boolean(),
+  carpeta: z.string().max(1024),
+  carpetaEfectiva: z.string().max(1024),
+  cifrar: z.boolean(),
+  claveGuardada: z.boolean(),
+});
+export type AjustesCopiaDTO = z.infer<typeof ajustesCopiaDTO>;
+export const falloCopiaEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), codigo: z.string().max(64) });
+export type FalloCopia = z.infer<typeof falloCopiaEventoDTO>;
 export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });
 export type RestauracionDTO = z.infer<typeof restauracionDTO>;
 

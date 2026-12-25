@@ -97,3 +97,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T017 Antes de T004: generar `frontend/src/design-system/tokens.json` con los colores de lienzo de cada tema desde los tokens CSS y embeberlo en `internal/styles`; prueba de coincidencia en `tests/tokens/` (R1-23).
 - [x] T018 Antes de T009: prueba en rojo de superficie y contrato de `DistribucionService` en `services/distribucion_test.go` (R1-20).
+
+## Barra del área sobre el lienzo (25-12-2026)
+
+- [x] T019 Prueba primero (TST-002). UI-SPEC T4: al dividir a la derecha, el botón «Distribución» no tapa los controles del lienzo; con el lienzo en la esquina superior derecha la barra del área ocupa su propia fila (propuesta sin aprobar).

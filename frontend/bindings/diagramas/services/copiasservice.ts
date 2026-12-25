@@ -15,6 +15,20 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * Ajustes devuelve cómo se copia el proyecto abierto.
+ */
+export function Ajustes(r: $models.ProyectoRefDTO): $CancellablePromise<$models.AjustesCopiaDTO> {
+    return $Call.ByID(3860634138, r);
+}
+
+/**
+ * Configurar guarda los ajustes de copia del proyecto abierto.
+ */
+export function Configurar(c: $models.ConfigurarCopiasDTO): $CancellablePromise<void> {
+    return $Call.ByID(755743303, c);
+}
+
+/**
  * Crear copia el proyecto abierto en destino.
  */
 export function Crear(c: $models.CrearCopiaDTO): $CancellablePromise<$models.CopiaDTO> {

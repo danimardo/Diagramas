@@ -23,11 +23,14 @@
     /** Vistas guardadas por modelo; sin ellas el explorador muestra solo documentos. */
     vistas?: EstadoVistasExplorador | undefined;
     onAbrirVista?: (proyectoId: string, documentoId: string, vistaId: string) => void;
+    /** RF-020a y RF-020c; sin ellos no se ofrecen. */
+    onNuevoProyecto?: () => void;
+    onAnadir?: () => void;
     /** Renombrar y borrar vistas; sin ella las filas solo se abren. */
     gestion?: GestionVistas | undefined;
   }
 
-  let { espacio, onAbrir, onAcceso, onPropiedades, onRelocalizar, vistas, onAbrirVista, gestion }: Props = $props();
+  let { espacio, onAbrir, onAcceso, onPropiedades, onRelocalizar, vistas, onAbrirVista, gestion, onNuevoProyecto, onAnadir }: Props = $props();
   const t = usarTraductor().t;
 
   const nombre = (ruta: string) => ruta.split("/").at(-1) ?? ruta;
@@ -131,6 +134,15 @@
     if (destino) enfocar(raiz, destino);
   }
 </script>
+
+<div class="proyecto__acciones">
+  {#if onNuevoProyecto}
+    <Button size="sm" variant="ghost" onclick={onNuevoProyecto}>{t("bienvenida.nuevoProyecto")}</Button>
+  {/if}
+  {#if onAnadir && espacio.documentos.some((d) => !d.proyectoId)}
+    <Button size="sm" variant="ghost" onclick={onAnadir}>{t("anadir.accion")}</Button>
+  {/if}
+</div>
 
 {#if espacio.proyectos.length === 0}
   <p class="nota">{t("panel.sinProyectos")}</p>

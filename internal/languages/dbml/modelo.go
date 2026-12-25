@@ -84,10 +84,12 @@ type Predeterminado struct {
 
 // Columna de una tabla.
 type Columna struct {
-	ID             diagrams.ID
-	Nombre         string
-	Tipo           string
-	Nulable        bool
+	ID      diagrams.ID
+	Nombre  string
+	Tipo    string
+	Nulable bool
+	// NuloEscrito: la fuente escribe «null» o «not null».
+	NuloEscrito    bool
 	PK             bool
 	Unica          bool
 	Incremento     bool
@@ -229,6 +231,7 @@ type columnaJS struct {
 	TipoEsquema    *string           `json:"tipoEsquema"`
 	PK             bool              `json:"pk"`
 	NoNulo         bool              `json:"noNulo"`
+	NuloEscrito    bool              `json:"nuloEscrito"`
 	Unica          bool              `json:"unica"`
 	Incremento     bool              `json:"incremento"`
 	Predeterminado *predeterminadoJS `json:"predeterminado"`
@@ -499,7 +502,7 @@ func (c *conversor) tabla(t tablaJS) Tabla {
 		cn := c.nombre(k.Nombre)
 		pk := k.PK || pkIndice[cn]
 		col := Columna{
-			ID: c.unico(IDColumna(esq, nombre, cn)), Nombre: cn, Tipo: k.Tipo, PK: pk, Nulable: !k.NoNulo && !pk,
+			ID: c.unico(IDColumna(esq, nombre, cn)), Nombre: cn, Tipo: k.Tipo, PK: pk, Nulable: !k.NoNulo && !pk, NuloEscrito: k.NuloEscrito,
 			Unica: k.Unica, Incremento: k.Incremento, Nota: k.Nota, Rango: c.rango(k.Rango),
 		}
 		if k.Predeterminado != nil {

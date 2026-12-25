@@ -86,13 +86,10 @@ func sobreBase(base, antes, despues diff.Instantanea) diff.Instantanea {
 		}
 		if estaba && esta && !maps.Equal(previo.Propiedades, nuevo.Propiedades) {
 			p := maps.Clone(e.Propiedades)
-			for nombre := range previo.Propiedades {
-				if _, sigue := nuevo.Propiedades[nombre]; !sigue {
-					delete(p, nombre)
-				}
-			}
+			// Dejar de escribir «not null» o un predeterminado es ambiguo en
+			// DBML: se conserva lo de la base.
 			for nombre, v := range nuevo.Propiedades {
-				if previo.Propiedades[nombre] != v {
+				if antes, ok := previo.Propiedades[nombre]; !ok || antes != v {
 					p[nombre] = v
 				}
 			}
@@ -105,6 +102,11 @@ func sobreBase(base, antes, despues diff.Instantanea) diff.Instantanea {
 		previo, estaba := a[k]
 		if hechos[k] || (estaba && maps.Equal(previo.Propiedades, e.Propiedades)) {
 			continue
+		}
+		if e.Tipo == "columna" {
+			p := map[string]string{"nula": "true", "predeterminado": ""}
+			maps.Copy(p, e.Propiedades)
+			e.Propiedades = p
 		}
 		r.Elementos = append(r.Elementos, e)
 	}

@@ -17,6 +17,9 @@
   import { EstadoVistasExplorador } from "../proyectos/vistas-explorador.svelte";
   import type { GestionVistas } from "../proyectos/gestion-vistas";
   import NuevoDocumento from "../proyectos/NuevoDocumento.svelte";
+  import NuevoProyecto from "../proyectos/NuevoProyecto.svelte";
+  import ConvertirCarpeta from "../proyectos/ConvertirCarpeta.svelte";
+  import AnadirAProyecto from "../proyectos/AnadirAProyecto.svelte";
   import Propiedades from "../proyectos/Propiedades.svelte";
   import Editor from "../editor/Editor.svelte";
   import Buscar from "../buscar/Buscar.svelte";
@@ -427,6 +430,15 @@
 
   // Diálogos de 002.
   let pedirNuevo = $state(false);
+  // RF-020a y RF-020c.
+  let pedirNuevoProyecto = $state(false);
+  let pedirAnadir = $state(false);
+  const haySueltos = $derived(espacio.documentos.some((d) => !d.proyectoId));
+  /** El proyecto recién creado se enseña en el explorador. */
+  function mostrarExplorador() {
+    actividad = "explorador";
+    lateralAbierto = true;
+  }
   let pedirArchivo = $state(false);
   let pedirCarpeta = $state(false);
   let pedirDestino = $state(false);
@@ -580,6 +592,10 @@
 
   const accionesMenu = {
     nuevo: () => (pedirNuevo = true),
+    nuevoProyecto: () => (pedirNuevoProyecto = true),
+    anadirAProyecto: () => {
+      if (haySueltos) pedirAnadir = true;
+    },
     abrir: () => (pedirArchivo = true),
     guardar: () => {
       if (docActivo) void guardarActivo(docActivo.id);
@@ -653,6 +669,7 @@
   const hayAvisos002 = $derived(
     espacio.almacen === "degradado" ||
       espacio.historialProtegido ||
+      espacio.fallosCopia.length > 0 ||
       espacio.recuperacionPendiente.length > 0 ||
       docActivo?.estado === "en-conflicto" ||
       Boolean(docActivo?.error) ||
@@ -720,6 +737,7 @@
       guardarComo: Boolean(docActivo),
       guardarProyecto: Boolean(proyectoActivo),
       guardarVentana: espacio.documentos.length > 0,
+      anadirAProyecto: haySueltos,
     }),
   );
   $effect(() => {
@@ -814,6 +832,8 @@
           {espacio}
           vistas={vistasExplorador}
           gestion={gestionVistas}
+          onNuevoProyecto={accionesMenu.nuevoProyecto}
+          onAnadir={accionesMenu.anadirAProyecto}
           onAbrirVista={(proyectoId, documentoId, vistaId) => void abrirVistaGuardada(proyectoId, documentoId, vistaId)}
           onAbrir={(proyectoId, documentoId) => espacio.abrirDocumento({ proyectoId, documentoId })}
           onAcceso={(p) => {
@@ -875,6 +895,13 @@
     {#if espacio.historialProtegido}
       <Alert tone="warning" title={t("historial.limite.titulo")}>{t("historial.limite.texto")}</Alert>
     {/if}
+    {#each espacio.fallosCopia as f (f.proyectoId)}
+      <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
+        {#if f.codigo === "COP-DESTINO-NO-VALIDO"}{t("copia.fallo.destino")}
+        {:else if f.codigo === "COP-CLAVE-NO-DISPONIBLE"}{t("copia.fallo.clave")}
+        {:else}{t("copia.fallo.otro", { codigo: f.codigo })}{/if}
+      </Alert>
+    {/each}
     {#if espacio.recuperacionPendiente.length > 0}
       <Alert tone="warning" title={t("recuperacion.titulo")}>
         <p class="aviso__texto">{t("recuperacion.aviso", { n: espacio.recuperacionPendiente.length })}</p>
@@ -1002,6 +1029,7 @@
       <Bienvenida
         {espacio}
         onNuevo={() => (pedirNuevo = true)}
+        onNuevoProyecto={accionesMenu.nuevoProyecto}
         onAbrirArchivo={() => (pedirArchivo = true)}
         onAbrirCarpeta={() => (pedirCarpeta = true)}
         onRelocalizar={(r) => {
@@ -1045,8 +1073,9 @@
         {/if}
       {/snippet}
       {#if estadoLienzo}
-        <div class="doc doc--paneles">
-          <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
+        <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño).
+             Con el lienzo en esa esquina ocupa una fila, para no tapar sus controles. -->
+        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo && disposicion.esquina?.activa === "lienzo"}>
           <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
             {#if conversion && destinosConversion.length > 0}
               <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
@@ -1219,6 +1248,13 @@
   </Dialog>
 {/if}
 <NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
+<NuevoProyecto bind:open={pedirNuevoProyecto} {espacio} onCreado={mostrarExplorador} />
+{#if espacio.conversion}
+  <ConvertirCarpeta {espacio} conversion={espacio.conversion} onCreado={mostrarExplorador} />
+{/if}
+{#if pedirAnadir}
+  <AnadirAProyecto {espacio} onCerrar={() => (pedirAnadir = false)} />
+{/if}
 <DialogoRuta bind:open={pedirArchivo} titulo={t("ruta.tituloArchivo")} modo="archivo" onAceptar={abrirRuta} />
 <DialogoRuta bind:open={pedirCarpeta} titulo={t("ruta.tituloCarpeta")} modo="carpeta" onAceptar={(r) => espacio.abrirCarpeta(r)} />
 <DialogoRuta
@@ -1315,6 +1351,13 @@
     background: var(--surface-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
+  }
+  .doc--barra-fija {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .doc--barra-fija .doc__barra {
+    position: static;
+    justify-content: flex-end;
   }
   .doc__barra[hidden] {
     display: none;

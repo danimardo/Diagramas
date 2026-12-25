@@ -55,6 +55,15 @@ describe("comparación a tres bandas", () => {
     expect(dobles.bases).toEqual([undefined]);
   });
 
+  it("indica qué no se compara frente a un modelo DBML", async () => {
+    montar();
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    const lista = await screen.findByRole("list", { name: /No se compara/ });
+    expect(lista.textContent).toContain("Vistas, rutinas, disparadores y secuencias");
+    expect(lista.textContent).toContain("Índices que el modelo no escribe");
+  });
+
   it("con la importación muestra quién cambió, resuelve en selección múltiple y no ofrece migrar", async () => {
     const dobles = montar();
     await elegir("Estado actual (a actualizar)", "conexion:c1");

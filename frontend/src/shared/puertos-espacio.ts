@@ -1,7 +1,7 @@
 // Puertos de 002 (proyectos, documentos, historial, recuperación y copias).
 // Van aparte de los de 001 para que cada funcionalidad tenga sus dobles.
 import { getContext, setContext } from "svelte";
-import type {
+import type { AjustesCopiaDTO, FalloCopia,
   AbrirEvento,
   AccesoDTO,
   AccionConflicto,
@@ -11,6 +11,9 @@ import type {
   PestanaSesionDTO,
   EstadoAlmacen,
   EstadoEvento,
+  IncorporacionDTO,
+  Incorporado,
+  InventarioDTO,
   PendienteDTO,
   PrevisualizacionDTO,
   ProyectoDTO,
@@ -47,6 +50,13 @@ export interface PuertosEspacio {
     abrirCarpeta(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     abrirPaquete(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     convertir(proyectoId: string, destino: string): Promise<ProyectoDTO>;
+    /** Proyecto nuevo en una carpeta vacía o inexistente (RF-020a). */
+    crear(ruta: string, nombre: string): Promise<ProyectoDTO>;
+    /** Lo que incluiría convertir la carpeta; no escribe (RF-020b). */
+    explorar(ruta: string): Promise<InventarioDTO>;
+    crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[]): Promise<ProyectoDTO>;
+    /** Copia documentos sueltos en un proyecto abierto (RF-020c). */
+    incorporar(proyectoId: string, documentos: Incorporado[]): Promise<IncorporacionDTO>;
     recientes(): Promise<RecienteDTO[]>;
     quitarReciente(clave: string): Promise<void>;
     acceso(proyectoId: string): Promise<AccesoDTO>;
@@ -66,6 +76,9 @@ export interface PuertosEspacio {
   copias: {
     crear(proyectoId: string, destino: string, cifrar?: boolean, contrasena?: string, incluirVinculados?: boolean): Promise<CopiaDTO>;
     listar(proyectoId: string): Promise<CopiaDTO[]>;
+    ajustes(proyectoId: string): Promise<AjustesCopiaDTO>;
+    /** `contrasena` vacía conserva la guardada en el llavero. */
+    configurar(c: { proyectoId: string; activas: boolean; carpeta: string; cifrar: boolean; contrasena?: string; guardarEnLlavero?: boolean }): Promise<void>;
     verificar(copiaId: string, contrasena?: string): Promise<void>;
     restaurar(copiaId: string, destino: string, contrasena?: string): Promise<RestauracionDTO>;
   };
@@ -82,6 +95,8 @@ export interface PuertosEspacio {
     alAlmacen(cb: (e: { estado: EstadoAlmacen }) => void): Liberar;
     /** Los límites del historial se superan y solo quedan protegidos (CA-009). */
     alLimiteHistorial(cb: (e: { soloProtegidos: boolean }) => void): Liberar;
+    /** La copia automática falla (RF-081); `codigo` vacío retira el aviso. */
+    alFalloCopia(cb: (e: FalloCopia) => void): Liberar;
     alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
     alAbrir(cb: (e: AbrirEvento) => void): Liberar;
     /** La ventana se quiso cerrar con cambios sin guardar. */

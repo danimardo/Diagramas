@@ -39,6 +39,7 @@ export const comparacionCmpDTO = z.object({
   informe: z.string().optional(),
   fueraDeVista: z.array(z.string()).optional(),
   sinConfirmar: z.array(z.string()).optional(),
+  noComparados: z.array(z.string()).optional(),
 });
 
 export const operacionMigDTO = z.object({

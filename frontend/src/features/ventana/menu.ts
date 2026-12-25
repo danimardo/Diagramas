@@ -7,7 +7,9 @@ import type { PuertosMenu } from "../../shared/puertos-menu";
 export const CLAVES_MENU = [
   "menu.archivo",
   "menu.archivo.nuevo",
+  "menu.archivo.nuevoProyecto",
   "menu.archivo.abrir",
+  "menu.archivo.anadirAProyecto",
   "menu.archivo.guardar",
   "menu.archivo.guardarComo",
   "menu.archivo.guardarProyecto",
@@ -31,6 +33,8 @@ export function etiquetasMenu(t: Traductor["t"]): Record<string, string> {
 
 export interface AccionesMenu {
   nuevo(): void;
+  nuevoProyecto(): void;
+  anadirAProyecto(): void;
   abrir(): void;
   guardar(): void;
   guardarComo(): void;
@@ -53,6 +57,7 @@ export interface EstadoMenu {
   guardarComo: boolean;
   guardarProyecto: boolean;
   guardarVentana: boolean;
+  anadirAProyecto: boolean;
 }
 
 /** Acciones condicionales habilitadas, en un orden estable, tal como las pide Go. */
@@ -64,6 +69,7 @@ export function accionesHabilitadas(e: EstadoMenu): string[] {
     "guardar-como": e.guardarComo,
     "guardar-proyecto": e.guardarProyecto,
     "guardar-ventana": e.guardarVentana,
+    "anadir-a-proyecto": e.anadirAProyecto,
   };
   return Object.entries(procede).flatMap(([a, si]) => (si ? [a] : []));
 }
@@ -83,6 +89,10 @@ export function ejecutarAccionMenu(accion: string, a: AccionesMenu): void {
   switch (accion) {
     case "nuevo":
       return a.nuevo();
+    case "nuevo-proyecto":
+      return a.nuevoProyecto();
+    case "anadir-a-proyecto":
+      return a.anadirAProyecto();
     case "abrir":
       return a.abrir();
     case "guardar":
