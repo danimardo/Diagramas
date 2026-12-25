@@ -17,7 +17,7 @@ var superficie = map[string][]string{
 	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
 	"HistorialService":    {"CrearPunto", "Entradas", "Previsualizar", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
-	"CopiasService":       {"Crear", "Listar", "Restaurar", "Verificar"},
+	"CopiasService":       {"Ajustes", "Configurar", "Crear", "Listar", "Restaurar", "Verificar"},
 	"SesionService":       {"Cargar", "Guardar", "PermitirCierre", "RecuperarBorrador"},
 	// 003 · contracts/escena.md
 	"RenderizadoService": {"Cancelar", "Resultado", "Solicitar"},

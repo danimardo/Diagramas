@@ -121,3 +121,17 @@ describe("Disposicion", () => {
     expect(leerGuardadas("x".repeat(200_001))).toEqual([]);
   });
 });
+
+// La barra flotante del área está arriba a la derecha: con el lienzo en esa
+// esquina pasa a ocupar su propia fila para no tapar sus controles.
+describe("panel de la esquina superior derecha", () => {
+  it("es el código en la inicial y el lienzo al dividir a la derecha o maximizarlo", () => {
+    const d = new Disposicion();
+    expect(d.esquina?.activa).toBe("codigo");
+    d.dividir("horizontal");
+    expect(d.esquina?.activa).toBe("lienzo");
+    d.restablecer();
+    d.maximizado = d.panelDe("lienzo")!.id;
+    expect(d.esquina?.activa).toBe("lienzo");
+  });
+});

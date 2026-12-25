@@ -136,3 +136,6 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T024 [US1] Prueba primero (TST-002): al comparar un modelo DBML con una conexión, no presentar como diferencias ni llevar al SQL las vistas, índices, nulos y predeterminados que no lee del modelo, e indicar en la interfaz y el informe qué no se compara (RF-062h, CA-062t).
 - [x] T025 [US1] Prueba primero (TST-002): leer del DBML los índices, únicas, nulos y predeterminados escritos y compararlos, sin deducir de lo no escrito operaciones destructivas (RF-062h, CA-062t).
+## Textos legibles en la preparación (25-12-2026)
+
+- [x] T026 Prueba primero (TST-002). UI-SCR-030: mostrar operaciones, bloqueos, motivos, avisos, errores de simulación y clases de archivo con textos en es, en, pt y fr, con el código como respaldo (redacción: propuesta sin aprobar).

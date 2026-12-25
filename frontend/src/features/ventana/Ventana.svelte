@@ -669,6 +669,7 @@
   const hayAvisos002 = $derived(
     espacio.almacen === "degradado" ||
       espacio.historialProtegido ||
+      espacio.fallosCopia.length > 0 ||
       espacio.recuperacionPendiente.length > 0 ||
       docActivo?.estado === "en-conflicto" ||
       Boolean(docActivo?.error) ||
@@ -894,6 +895,13 @@
     {#if espacio.historialProtegido}
       <Alert tone="warning" title={t("historial.limite.titulo")}>{t("historial.limite.texto")}</Alert>
     {/if}
+    {#each espacio.fallosCopia as f (f.proyectoId)}
+      <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
+        {#if f.codigo === "COP-DESTINO-NO-VALIDO"}{t("copia.fallo.destino")}
+        {:else if f.codigo === "COP-CLAVE-NO-DISPONIBLE"}{t("copia.fallo.clave")}
+        {:else}{t("copia.fallo.otro", { codigo: f.codigo })}{/if}
+      </Alert>
+    {/each}
     {#if espacio.recuperacionPendiente.length > 0}
       <Alert tone="warning" title={t("recuperacion.titulo")}>
         <p class="aviso__texto">{t("recuperacion.aviso", { n: espacio.recuperacionPendiente.length })}</p>
@@ -1065,8 +1073,9 @@
         {/if}
       {/snippet}
       {#if estadoLienzo}
-        <div class="doc doc--paneles">
-          <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño). -->
+        <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño).
+             Con el lienzo en esa esquina ocupa una fila, para no tapar sus controles. -->
+        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo && disposicion.esquina?.activa === "lienzo"}>
           <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
             {#if conversion && destinosConversion.length > 0}
               <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
@@ -1342,6 +1351,13 @@
     background: var(--surface-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
+  }
+  .doc--barra-fija {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .doc--barra-fija .doc__barra {
+    position: static;
+    justify-content: flex-end;
   }
   .doc__barra[hidden] {
     display: none;

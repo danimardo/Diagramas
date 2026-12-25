@@ -12,6 +12,7 @@ import { lienzo } from "./lienzo";
 import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
 import { migraciones } from "./migraciones";
+import { migracionesCodigos } from "./migraciones-codigos";
 import { menu } from "./menu";
 import type { ClaveTexto } from "./es";
 import { distribucion } from "./distribucion";
@@ -24,6 +25,7 @@ export const pt = {
   ...ingenieria.pt,
   ...conexiones.pt,
   ...migraciones.pt,
+  ...migracionesCodigos.pt,
   ...dbml.pt,
   ...bpmn.pt,
   ...mermaid.pt,

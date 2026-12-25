@@ -11,6 +11,7 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
+  import { legible, nombreOperacion, textoBloqueo } from "./codigos";
 
   interface Props {
     puertos: PuertosMigraciones;
@@ -38,6 +39,9 @@
   let resultado = $state<ConjuntoGenerado | null>(null);
   let error = $state<string | null>(null);
 
+  const nombre = (id: string) => nombreOperacion(t, mig?.operaciones ?? [], id);
+  const estrategia = (x: string) => (["global", "bloques", "ninguna"].includes(x) ? t(`mig.estrategia.${x}` as "mig.estrategia.global") : x);
+  const parametros = (x: object) => ((x as { parametros?: Record<string, string> }).parametros ?? {});
   const msg = (e: unknown) => (e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO");
   async function envolver(f: () => Promise<void>) {
     error = null;
@@ -100,7 +104,7 @@
 </script>
 
 {#snippet rama(r: RamaMig)}
-  <li>{r.operacion} — {t("mig.arbol.requisito", { requisito: r.requisito })}
+  <li>{nombre(r.operacion)} — {t("mig.arbol.requisito", { requisito: nombre(r.requisito) })}
     {#if r.ramas.length > 0}<ul>{#each r.ramas as h (h.operacion)}{@render rama(h)}{/each}</ul>{/if}
   </li>
 {/snippet}
@@ -110,7 +114,7 @@
   {#if mig}
     <ol class="secciones" aria-label={t("mig.secciones")}>
       {#each mig.secciones as s (s.id)}
-        <li data-seccion={s.id}>{t(`mig.seccion.${s.id}` as "mig.seccion.destino")}: <strong>{t(`mig.estado.${s.estado}` as "mig.estado.completa")}</strong>{s.motivo ? ` (${s.motivo})` : ""}</li>
+        <li data-seccion={s.id}>{t(`mig.seccion.${s.id}` as "mig.seccion.destino")}: <strong>{t(`mig.estado.${s.estado}` as "mig.estado.completa")}</strong>{s.motivo ? ` (${legible(t, "motivo", s.motivo)})` : ""}</li>
       {/each}
     </ol>
     {#if mig.instantaneaAnterior}<p role="note">{t("mig.instantaneaAnterior")}</p>{/if}
@@ -118,7 +122,7 @@
     <h3>{t("mig.seccion.destino")}</h3>
     <label>{t("mig.motor")}
       <select value={mig.motor} onchange={(e) => configurar({ motor: e.currentTarget.value, version: VERSIONES[e.currentTarget.value] ?? "1" })}>
-        {#each ["postgres", "mysql", "mariadb", "mssql", "sqlite"] as m (m)}<option value={m}>{m}</option>{/each}
+        {#each ["postgres", "mysql", "mariadb", "mssql", "sqlite"] as m (m)}<option value={m}>{legible(t, "motor", m)}</option>{/each}
       </select>
     </label>
 
@@ -132,7 +136,7 @@
         <li data-op={o.id}>
           <label>
             <input type="checkbox" aria-label={t("mig.incluir", { id: o.id })} checked={o.estado === "incluida"} disabled={o.estado === "revision-manual"} onchange={() => alternar(o)} />
-            <strong>{o.tipo}</strong> {o.objeto}
+            <strong>{legible(t, "op", o.tipo)}</strong> {o.objeto}
           </label>
           <span class="marca">{t("mig.riesgo")}: {t(`mig.riesgo.${o.riesgo}` as "mig.riesgo.alto")}</span>
           <span class="marca">{t(`mig.estadoOp.${o.estado}` as "mig.estadoOp.incluida")}</span>
@@ -142,7 +146,7 @@
               {t("mig.autorizar", { id: o.id })}
             </label>
           {/if}
-          {#if o.bloqueo}<span class="marca" role="note">{t("mig.bloqueada", { motivo: o.bloqueo })}</span>{/if}
+          {#if o.bloqueo}<span class="marca" role="note">{t("mig.bloqueada", { motivo: textoBloqueo(t, o.bloqueo) })}</span>{/if}
           {#if mig.arboles[o.id]}
             <div role="group" aria-label={t("mig.arbol", { id: o.id })}>
               <ul>{#each mig.arboles[o.id]?.ramas ?? [] as r (r.operacion)}{@render rama(r)}{/each}</ul>
@@ -153,7 +157,7 @@
     </ul>
 
     <h3>{t("mig.seccion.estrategia")}</h3>
-    <p>{t("mig.estrategia.recomendada", { estrategia: mig.recomendacion.estrategia, motivo: mig.recomendacion.motivo })}</p>
+    <p>{t("mig.estrategia.recomendada", { estrategia: estrategia(mig.recomendacion.estrategia), motivo: legible(t, "motivo", mig.recomendacion.motivo) })}</p>
     <label>{t("mig.estrategia")}
       <select value={mig.estrategia} onchange={(e) => configurar({ estrategia: e.currentTarget.value })}>
         {#each ["global", "bloques", "ninguna"] as const as x (x)}<option value={x}>{t(`mig.estrategia.${x}`)}</option>{/each}
@@ -164,7 +168,7 @@
         {#each ["unico", "varios"] as const as x (x)}<option value={x}>{t(`mig.modalidad.${x}`)}</option>{/each}
       </select>
     </label>
-    {#each mig.avisos as a (a.codigo)}<p role="note">{t("mig.aviso", { codigo: a.codigo })}</p>{/each}
+    {#each mig.avisos as a (a.codigo)}<p role="note">{t("mig.aviso", { codigo: legible(t, "motivo", a.codigo) })}</p>{/each}
 
     <h3>{t("mig.seccion.simulacion")}</h3>
     {#if mig.simulacion}
@@ -172,8 +176,8 @@
       <p>{t("mig.simulacion.resumen", { correctas: String(mig.simulacion.correctas.length), errores: String(mig.simulacion.errores.length), bloqueadas: String(mig.simulacion.bloqueadas.length) })}</p>
       {#if mig.simulacion.errores.length + mig.simulacion.bloqueadas.length > 0}
         <ul aria-label={t("mig.simulacion.problemas")}>
-          {#each mig.simulacion.errores as x, i (i)}<li>{x.operacion}: {x.codigo}</li>{/each}
-          {#each mig.simulacion.bloqueadas as x, i (i)}<li>{x.operacion}: {t("mig.bloqueada", { motivo: x.causa })}</li>{/each}
+          {#each mig.simulacion.errores as x, i (i)}<li>{nombre(x.operacion)}: {legible(t, "sim", x.codigo, parametros(x))}</li>{/each}
+          {#each mig.simulacion.bloqueadas as x, i (i)}<li>{nombre(x.operacion)}: {t("mig.bloqueada", { motivo: t("mig.cod.bloqueo.depende", { operacion: nombre(x.causa) }) })}</li>{/each}
         </ul>
       {/if}
       {#if !mig.simulacion.vigente}
@@ -224,7 +228,7 @@
       <Button variant="secondary" onclick={() => generar(false)} disabled={!mig.generarHabilitado}>{t("mig.previsualizar")}</Button>
       <Button onclick={() => generar(true)} disabled={!mig.generarHabilitado || !destino.trim()} aria-describedby="motivo-generar">{t("mig.generar")}</Button>
     </div>
-    {#if !mig.generarHabilitado}<p id="motivo-generar" role="note">{t("mig.generar.motivo", { motivo: mig.motivoGenerar ?? "" })}</p>{/if}
+    {#if !mig.generarHabilitado}<p id="motivo-generar" role="note">{t("mig.generar.motivo", { motivo: legible(t, "motivo", mig.motivoGenerar ?? "") })}</p>{/if}
     {#if resultado}
       {#if resultado.nadaGenerable}
         <p role="status">{t("mig.nadaGenerable")}</p>
@@ -232,7 +236,7 @@
       {:else}
         <p role="status">{resultado.escrito ? t("mig.escrito", { n: String(resultado.archivos.length), ruta: resultado.ruta ?? "" }) : t("mig.generado", { n: String(resultado.archivos.length) })}</p>
       {/if}
-      <ul aria-label={t("mig.archivos")}>{#each resultado.archivos as a (a.nombre)}<li><details><summary>{a.nombre} · {a.tipo}</summary><pre>{a.contenido}</pre></details></li>{/each}</ul>
+      <ul aria-label={t("mig.archivos")}>{#each resultado.archivos as a (a.nombre)}<li><details><summary>{a.nombre} · {legible(t, "archivo", a.tipo)}</summary><pre>{a.contenido}</pre></details></li>{/each}</ul>
     {/if}
   {/if}
   {#if error}<p role="alert">{t("mig.error", { codigo: error })}</p>{/if}

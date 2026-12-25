@@ -39,6 +39,7 @@ Contrato en [manifiesto](contracts/manifiesto.md). Campos: `formato`, `producto`
 | confianza | proyecto_id, recurso, lectura, escritura, concedida | Nunca viaja (RF-022). |
 | vinculo | documento_id, ruta_local | Solo local (RF-098). |
 | copia | id PK, proyecto_id, destino (ruta del archivo), creada, huella, estado ∈ {verificada, danada}, cifrada | Diez por proyecto por defecto (RF-081). La huella SHA-256 es la del archivo; el informe `.copia-diagramas.json` dentro del paquete lleva la de cada archivo incluido, así que se verifica también en otro equipo. |
+| preferencia_proyecto (copias) | claves `copias.desactivadas`, `copias.carpeta`, `copias.contenido` | Programación de las copias automáticas y huella del contenido ya copiado. Sin fila: activadas en la carpeta por omisión. |
 | copia_ajuste | proyecto_id PK, cifrar, referencia? | `referencia` es la referencia opaca de `internal/credentials` si el usuario consiente guardar la contraseña en el llavero (RF-083, ADR-004). |
 | preferencia_proyecto | proyecto_id, clave, valor | Excepciones locales (RF-018a). |
 

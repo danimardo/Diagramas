@@ -44,7 +44,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 
 ## CopiasService
 
-`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente.
+`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente. `Ajustes(proyectoId)` devuelve `{activas, carpeta, carpetaEfectiva, cifrar, claveGuardada}` y `Configurar({proyectoId, activas, carpeta, cifrar, contrasena, guardarEnLlavero})` los guarda: cifrar exige `guardarEnLlavero`; `contrasena` vacía conserva la guardada; una `carpeta` elegida ha de ser absoluta, existir y estar fuera del proyecto (`COP-DESTINO-NO-VALIDO`).
 
 ## Eventos
 
@@ -55,6 +55,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | `almacen:estado` | `{estado: normal, degradado o recuperado}` | RF-008. |
 | `recuperacion:pendiente` | `{proyectos[]}` | UI-DEC-005. |
 | `historial:limite` | `{soloProtegidos}` | RF-009, CA-009: banda de avisos mientras solo queden versiones protegidas por encima de un límite. Se repite cada 5 s mientras dure. |
+| `copia:fallo` | `{proyectoId, nombre, codigo}` | RF-081: la copia automática falla. Se repite cada 5 s mientras dure; `codigo` vacío retira el aviso. |
 
 Los eventos son avisos y el estado se consulta después (contrato de 001).
 
@@ -87,3 +88,4 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 - Todo se valida en Go antes de escribir. Archivos y manifiesto se escriben con temporal y renombrado; si falla un paso, se deshacen los anteriores.
 - Los documentos incorporados reciben identificador nuevo; el suelto se cierra y su archivo original no se modifica.
 - El menú añade `nuevo-proyecto` y `anadir-a-proyecto` (condicional).
+- **Copias automáticas (RF-081, T091).** Se revisa cada proyecto abierto al abrirlo y después cada minuto, en segundo plano. Se copia si están activadas, el contenido cambió desde la última copia automática (o desde la primera observación) y la última copia, manual o automática, tiene al menos 24 h. Tras un fallo se reintenta a los 10 min. No se copian los duplicados de solo lectura ni los proyectos en recuperación. Los ajustes viven en `preferencia_proyecto` y no viajan con el proyecto. La retención solo borra un archivo registrado cuya huella sigue siendo la que se escribió.

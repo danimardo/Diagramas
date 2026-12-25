@@ -6,6 +6,7 @@
   import type { CopiaDTO, ProyectoDTO } from "../../shared/contratos-espacio";
   import { FalloDominio } from "../../shared/puertos";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
+  import CopiasAutomaticas from "./CopiasAutomaticas.svelte";
   import DialogoCopia, { type DatosCopia } from "./DialogoCopia.svelte";
   import DialogoRuta from "./DialogoRuta.svelte";
 
@@ -109,6 +110,10 @@
       {/each}
     </ul>
   {/if}
+  <h2 class="subtitulo">{t("propiedades.automaticas")}</h2>
+  {#key proyecto.id}
+    <CopiasAutomaticas proyectoId={proyecto.id} bloqueado={proyecto.copia} />
+  {/key}
 </section>
 
 <DialogoCopia bind:open={pedirDestino} modo="crear" {hayVinculados} onAceptar={crear} />

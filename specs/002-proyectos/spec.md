@@ -130,6 +130,7 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 ### DEC-102 · Copias
 
 - **RF-081**. Ofrecer copias manuales y programables. Por defecto una diaria por proyecto abierto modificado y las diez últimas por proyecto. Destino local, externo o de red accesible. Verificar SHA-256 y restaurar como proyecto independiente por defecto.
+- **RF-081, concreción (decisión del promotor, 25-12-2026).** Las copias automáticas están activadas por omisión y van a `Documentos\Diagramas\Copias\<proyecto>`. En Propiedades del proyecto se pueden desactivar, cambiar de carpeta y cifrar, con la contraseña en el llavero del sistema previo consentimiento. Si fallan, se avisa. La retención solo borra copias que creó la propia aplicación para ese proyecto.
 - **CA-081 · EV-081**. Modificar un proyecto, verificar la copia, detectar corrupción y comprobar que la restauración no reemplaza el original. No usar nube propia.
 
 ### DEC-103 · Contenido de copia

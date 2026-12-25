@@ -49,6 +49,11 @@ export const ConexionAviso = "conexion:aviso";
 export const ConexionEstado = "conexion:estado";
 
 /**
+ * Name of the custom event "copia:fallo".
+ */
+export const CopiaFallo = "copia:fallo";
+
+/**
  * Name of the custom event "documento:estado".
  */
 export const DocumentoEstado = "documento:estado";

@@ -139,6 +139,17 @@ export const copiaDTO = z.strictObject({
   dependencias: z.number().int().nonnegative().optional(),
 });
 export type CopiaDTO = z.infer<typeof copiaDTO>;
+// Copias automáticas (RF-081, RF-083). `carpeta` vacía es la carpeta por omisión.
+export const ajustesCopiaDTO = z.strictObject({
+  activas: z.boolean(),
+  carpeta: z.string().max(1024),
+  carpetaEfectiva: z.string().max(1024),
+  cifrar: z.boolean(),
+  claveGuardada: z.boolean(),
+});
+export type AjustesCopiaDTO = z.infer<typeof ajustesCopiaDTO>;
+export const falloCopiaEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), codigo: z.string().max(64) });
+export type FalloCopia = z.infer<typeof falloCopiaEventoDTO>;
 export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });
 export type RestauracionDTO = z.infer<typeof restauracionDTO>;
 
