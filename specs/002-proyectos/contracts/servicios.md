@@ -81,7 +81,7 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 |---|---|---|---|
 | `CrearProyecto` | `{ruta, nombre}` | `ProyectoDTO` | `PRY-RUTA-NO-VALIDA`, `PRY-CARPETA-NO-VACIA`, `PRY-NOMBRE-NO-VALIDO` |
 | `ExplorarCarpeta` | `{ruta}` | `InventarioDTO{nombre, documentos[{ruta, tipo}], omitidos[{ruta, motivo}]}`. No escribe. | `PRY-RUTA-NO-VALIDA`, `PRY-YA-ES-PROYECTO`, `PRY-TOPE-SUPERADO` |
-| `CrearDesdeCarpeta` | `{ruta, nombre, documentos[rutas]}` (las que se mostraron) | `ProyectoDTO` | Los anteriores; una ruta que ya no está en el inventario responde `PRY-RUTA-NO-VALIDA` (`motivo: cambiado`) |
+| `CrearDesdeCarpeta` | `{ruta, nombre, documentos[rutas]}` (las que se mostraron) | `ProyectoDTO` sin permisos concedidos (RF-022) | Los anteriores; una ruta que ya no está en el inventario responde `PRY-RUTA-NO-VALIDA` (`motivo: cambiado`) |
 | `IncorporarDocumentos` | `{proyectoId, documentos[{documentoId, ruta, sobrescribir?}]}` | `IncorporacionDTO{proyecto, documentos[{anterior, documento}]}` | `PRY-DESTINO-EXISTE` (`parametros.rutas`, separadas por `\|`), `PRY-DUPLICADO`, `PRY-RUTA-NO-VALIDA`, `PRY-CON-CAMBIOS`, `DOC-SOLO-LECTURA` |
 
 - Todo se valida en Go antes de escribir. Archivos y manifiesto se escriben con temporal y renombrado; si falla un paso, se deshacen los anteriores.

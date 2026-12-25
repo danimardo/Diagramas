@@ -110,7 +110,7 @@ Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-
 | Sobrescritura | Si un destino existe, no se escribe nada; el diálogo lo nombra y ofrece «Sobrescribir y añadir». Una ruta que ya está en el manifiesto no se puede sobrescribir. |
 | Archivo ya dentro del proyecto | Si el documento suelto es el propio archivo de destino, solo se añade al manifiesto; con cambios sin guardar se pide guardar antes. |
 | Omisiones al convertir | Carpetas que empiezan por punto y `node_modules` no se recorren; enlaces, rutas no válidas, archivos mayores que el tope y subcarpetas que ya son proyectos se listan como omitidos. |
-| Confianza | El proyecto creado o convertido por la persona en este equipo queda con lectura y escritura concedidas. |
+| Confianza | El proyecto nuevo y vacío creado por la persona queda con lectura y escritura concedidas (**propuesta sin aprobar**). Una carpeta convertida puede ser ajena: se abre restringida, como cualquier carpeta, y la persona concede con «Revisar acceso…» (RF-022). |
 
 Detalles decididos al implementar, igualmente **propuesta sin aprobar**: en el menú Archivo, «Nuevo proyecto…» va tras «Nuevo documento…» y «Añadir al proyecto…» tras «Abrir…», sin atajos; la ruta propuesta al añadir es el nombre del documento con la extensión de su tipo; el destino inicial es el primer proyecto abierto en que se puede escribir; tras crear o convertir se muestra el explorador; una carpeta sin manifiesto recibida al arrancar no ofrece conversión.
 

@@ -276,7 +276,7 @@ La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 
 Concreta RF-020, RF-096 y RF-080. Aprobado por el promotor el 24-12-2026.
 
 - **RF-020a**. «Nuevo proyecto…», en Bienvenida y en el menú de la aplicación, pide un nombre y una carpeta vacía, crea el manifiesto y abre el proyecto.
-- **RF-020b**. Al abrir una carpeta con diagramas y sin `manifest.json`, ofrecer convertirla en proyecto y mostrar antes la lista de archivos que se incluirán. No se modifica ningún archivo existente: solo se añade el manifiesto. Se aplican los topes y las validaciones de rutas del manifiesto; nada de fuera de la carpeta entra en él y los enlaces no se siguen.
+- **RF-020b**. Al abrir una carpeta con diagramas y sin `manifest.json`, ofrecer convertirla en proyecto y mostrar antes la lista de archivos que se incluirán. No se modifica ningún archivo existente: solo se añade el manifiesto. Convertir no concede lectura ni escritura: el proyecto se abre restringido (RF-022). Se aplican los topes y las validaciones de rutas del manifiesto; nada de fuera de la carpeta entra en él y los enlaces no se siguen.
 - **RF-020c**. «Añadir al proyecto» incorpora documentos sueltos, con o sin ruta, a un proyecto abierto o a uno nuevo creado desde varios documentos. No sobrescribe un archivo existente sin confirmación.
 - Los proyectos de solo lectura y en modo restringido no cambian.
 

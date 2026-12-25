@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, datos } from "../ayuda";
-import { abrirCarpeta, cerrarTodo, editor, proyectoEnArbol } from "./ayuda";
+import { abrirCarpeta, cerrarTodo, conceder, editor, proyectoEnArbol } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
@@ -64,6 +64,10 @@ test("RF-020b: convertir muestra los archivos, cancelar no escribe y convertir n
   expect(readdirSync(carpeta).sort()).toEqual(["flujo.mmd", "manifest.json", "modelos"]);
   await proyectoEnArbol(page, "Convertido e2e").getByRole("button", { name: "a.dbml", exact: true }).click();
   await expect(editor(page)).toContainText("Table a");
+  // RF-022: convertir no concede permisos; la persona los da con «Revisar acceso…».
+  await expect(page.locator("[data-indicador='solo-lectura']")).toBeVisible();
+  await conceder(page, "Convertido e2e", { lectura: true, escritura: true });
+  await expect(page.locator("[data-indicador='solo-lectura']")).toBeHidden();
 });
 
 test("RF-020c: un documento nuevo se añade al proyecto y no sobrescribe sin confirmar", async ({ page }) => {

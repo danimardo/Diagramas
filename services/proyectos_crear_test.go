@@ -127,12 +127,20 @@ func TestConvertirCarpetaSoloAnadeElManifiesto(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Documentos) != 2 || p.Ajeno || p.Documentos[0].Pendiente {
+	if len(p.Documentos) != 2 || p.Documentos[0].Pendiente {
 		t.Fatalf("proyecto = %+v", p)
 	}
 	if leer(t, filepath.Join(raiz, "flujo.mmd")) != "graph TD\n" || leer(t, filepath.Join(raiz, "nota.txt")) != "no es un diagrama" {
 		t.Fatal("se modificó un archivo existente")
 	}
+	// RF-022: la carpeta puede ser de un tercero; convertirla no concede nada.
+	acc, err := e.c.Proyectos.Acceso(ProyectoRefDTO{ProyectoID: p.ID})
+	if err != nil || !p.Ajeno || !acc.Ajeno || len(acc.Recursos) != 0 {
+		t.Fatalf("acceso = %+v %v (proyecto ajeno %v)", acc, err, p.Ajeno)
+	}
+	suelto := nuevoSuelto(t, e, "Table a {}")
+	_, err = e.c.Proyectos.IncorporarDocumentos(IncorporarDTO{ProyectoID: p.ID, Documentos: []IncorporadoDTO{{DocumentoID: suelto.ID, Ruta: "a.dbml"}}})
+	exigirCodigo(t, err, documents.CodigoSoloLectura)
 	_, err = e.c.Proyectos.ExplorarCarpeta(RutaDTO{Ruta: raiz})
 	exigirCodigo(t, err, projects.CodigoYaEsProyecto)
 }

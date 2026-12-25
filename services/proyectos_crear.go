@@ -123,8 +123,9 @@ func escribirManifiestoNuevo(raiz string, m *projects.Manifiesto) error {
 	return nil
 }
 
-// abrirPropio abre un proyecto que la persona acaba de crear en este equipo:
-// no es de terceros y queda con lectura y escritura (RF-022).
+// abrirPropio abre un proyecto vacío que la persona acaba de crear: no tiene
+// contenido de terceros y queda con lectura y escritura (RF-022). Una carpeta
+// convertida no pasa por aquí.
 func (s *ProyectosService) abrirPropio(ctx context.Context, m *projects.Manifiesto, raiz string) (ProyectoDTO, error) {
 	if err := s.n.confianza.Conceder(ctx, m.Proyecto.ID, trust.RecursoProyecto, trust.Permisos{Lectura: true, Escritura: true}); err != nil {
 		s.n.degradado(err)
@@ -199,6 +200,7 @@ func (s *ProyectosService) ExplorarCarpeta(r RutaDTO) (InventarioDTO, error) {
 
 // CrearDesdeCarpeta convierte la carpeta en proyecto añadiendo solo el
 // manifiesto, con las rutas que la persona vio y que siguen en el inventario.
+// Su contenido puede ser de un tercero: se abre sin permisos (RF-022).
 func (s *ProyectosService) CrearDesdeCarpeta(c CrearDesdeCarpetaDTO) (ProyectoDTO, error) {
 	if err := s.n.exigir(policy.OpEditar); err != nil {
 		return ProyectoDTO{}, err
@@ -231,7 +233,7 @@ func (s *ProyectosService) CrearDesdeCarpeta(c CrearDesdeCarpetaDTO) (ProyectoDT
 	if err = escribirManifiestoNuevo(raiz, m); err != nil {
 		return ProyectoDTO{}, err
 	}
-	return s.abrirPropio(context.Background(), m, raiz)
+	return s.AbrirCarpeta(RutaDTO{Ruta: raiz})
 }
 
 // escrito es un archivo que la incorporación ha tocado, para deshacerlo.
