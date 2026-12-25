@@ -148,6 +148,9 @@
     return [{ id: "zona:sin-cargar", type: "zona", position: { x: l.x, y: l.y }, width: l.ancho, height: l.alto, zIndex: -1, selectable: false, draggable: false, focusable: false, data: {} }];
   });
 
+  // 010 RF-116 · Eventos y compuertas de BPMN: círculo y rombo no se deforman.
+  const conProporcion = (tipo: string) => lenguaje === "bpmn" && ["circulo", "rombo"].includes(tipoNodo(lenguaje, tipo).forma ?? "");
+
   // Una sola función para todos los nodos: cambiarla no reconstruye la lista.
   const alRedimensionar = (r: Redimension) => onRedimensionar([r]);
 
@@ -173,7 +176,7 @@
         draggable: editable && !fijados.has(e.id),
         zIndex: tipo.contenedor ? 0 : 1,
         ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
+        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
       };
       return n;
     })];
@@ -279,7 +282,8 @@
     const paso = (cuadricula ?? PASO_CUADRICULA) * (e.shiftKey ? 10 : 1);
     if (e.altKey) {
       if (!redimensionable) return;
-      const rs = redimensionar(cs, dx * paso, dy * paso, cuadricula);
+      const proporcionales = new Set(escena.elementos.filter((x) => conProporcion(x.tipo)).map((x) => x.id));
+      const rs = redimensionar(cs, dx * paso, dy * paso, cuadricula, proporcionales);
       if (rs.length > 0) onRedimensionar(rs);
       return;
     }

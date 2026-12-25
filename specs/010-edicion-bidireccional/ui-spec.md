@@ -39,6 +39,38 @@ Esquemas: [historial](design/wireframes/historial.md) y [renombrado](design/wire
 
 Las columnas DBML son seleccionables y usan esta misma sección «Edición» (RF-055h y UI-DEC-022 de [006](../006-dbml/ui-spec.md)).
 
+## Redimensionar en el lienzo (aprobado el 24-12-2026)
+
+- **Asas** en las cuatro esquinas y los cuatro lados del elemento seleccionado, con objetivo de 24×24 px.
+- **Teclado.** Alt+flecha derecha o izquierda cambia el ancho y Alt+flecha abajo o arriba el alto, 1 paso de cuadrícula; con Mayús, 10. La esquina superior izquierda no se mueve.
+- **Mínimo** 24×24; un elemento que ya es menor no crece al tocarlo.
+- **Proporción.** Los eventos y las compuertas de BPMN mantienen la proporción, con asas y con teclado: manda el eje pedido y el otro lado se escala.
+- **Alcance.** DBML y BPMN. En Mermaid aparece deshabilitado con su motivo. Se vuelve atrás con deshacer.
+
+## Separación y anchura en secuencias (aprobado el 24-12-2026)
+
+En una secuencia se ajustan la separación y la anchura de los participantes, con arrastre y Alt+flechas, sin reordenarlos. Se guarda en el complemento (la fuente no cambia), se deshace y se rehace, y en solo lectura no se ofrece. La exportación no usa el complemento.
+
+El gesto concreto es una **propuesta sin aprobar**:
+
+- **Arrastrar la cabecera** de un participante cambia su separación; los de su derecha le acompañan. No puede acercarse al anterior a menos de 8 unidades.
+- **Asa** en el borde derecho de la cabecera seleccionada: cambia la anchura sin mover el centro (mínimo 24).
+- **Teclado**, con el lienzo enfocado: flechas izquierda y derecha cambian la separación y Alt+flechas la anchura; con Mayús, 10 pasos. El inspector lo anuncia junto a «Mover».
+- Un participante fijado no se arrastra ni se ensancha.
+
+## Geometría en archivos BPMN con DI (aprobado el 24-12-2026)
+
+Con BPMN DI, mover y redimensionar en el lienzo escriben la geometría en el archivo. La primera vez de cada documento se muestra el cambio y se pide confirmación; la fuente no se daña (solo cambian los valores afectados) y se puede deshacer. Sin DI, y para los elementos sin forma, se usa el complemento.
+
+Detalles, **propuesta sin aprobar**:
+
+- La confirmación es el diálogo de diferencias (UI-SCR-008) con el título «Escribir la geometría en el archivo»; «Cancelar» devuelve los elementos a su sitio. «La primera vez» cuenta por documento mientras la aplicación está abierta; no se guarda.
+- Además de los `Bounds` de la forma, se actualizan su etiqueta (`BPMNLabel`), que la acompaña, y el primer o último punto de las aristas conectadas, que conserva su posición relativa. Los puntos intermedios no cambian.
+- Los valores se redondean a dos decimales.
+- Si el complemento guardaba posición o tamaño de un elemento escrito, se retiran para que no tapen la fuente.
+- Ctrl+Z en el lienzo deshace el último gesto, esté en la fuente o en el complemento; rehacer vuelve a escribir la misma geometría.
+- Reorganizar sigue escribiendo solo en el complemento.
+
 ## Componentes
 
 Lista cronológica con marca de posición, previsualización del estado, campo de renombrado en línea, diálogo de diferencias con casillas agrupadas y motivo de deshabilitado.

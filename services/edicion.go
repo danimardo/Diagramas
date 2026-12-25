@@ -36,6 +36,17 @@ type OperacionGraficaDTO struct {
 	Revision    int64             `json:"revision"`
 	ElementoID  string            `json:"elementoId,omitempty"`
 	Parametros  map[string]string `json:"parametros,omitempty"`
+	// Geometrias mueve o redimensiona varios elementos a la vez (010 T023).
+	Geometrias []GeometriaElementoDTO `json:"geometrias,omitempty"`
+}
+
+// GeometriaElementoDTO es la posición y el tamaño pedidos para un elemento.
+type GeometriaElementoDTO struct {
+	ElementoID string  `json:"elementoId"`
+	X          float64 `json:"x"`
+	Y          float64 `json:"y"`
+	Ancho      float64 `json:"ancho"`
+	Alto       float64 `json:"alto"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -137,14 +148,16 @@ type NoLeidoDTO struct {
 
 // PropuestaEdicionDTO es la salida de Proponer y Renombrar, sin efectos.
 type PropuestaEdicionDTO struct {
-	ID               string                 `json:"id"`
-	Operacion        string                 `json:"operacion"`
-	Documentos       []CambiosPropuestosDTO `json:"documentos"`
-	Ocurrencias      []OcurrenciaDTO        `json:"ocurrencias"`
-	Grupos           []GrupoCambiosDTO      `json:"grupos"`
-	NoLeidos         []NoLeidoDTO           `json:"noLeidos"`
-	SoloComplemento  bool                   `json:"soloComplemento"`
-	RequiereRevision bool                   `json:"requiereRevision"`
+	ID              string                 `json:"id"`
+	Operacion       string                 `json:"operacion"`
+	Documentos      []CambiosPropuestosDTO `json:"documentos"`
+	Ocurrencias     []OcurrenciaDTO        `json:"ocurrencias"`
+	Grupos          []GrupoCambiosDTO      `json:"grupos"`
+	NoLeidos        []NoLeidoDTO           `json:"noLeidos"`
+	SoloComplemento bool                   `json:"soloComplemento"`
+	// SinForma: elementos cuya geometría la fuente no puede guardar.
+	SinForma         []string `json:"sinForma"`
+	RequiereRevision bool     `json:"requiereRevision"`
 	// TablasAfectadas: otras tablas que el cambio modifica (RF-055f de 006).
 	TablasAfectadas []string `json:"tablasAfectadas"`
 	// ExpresionesAfectadas: expresiones que siguen usando el nombre anterior
@@ -228,8 +241,18 @@ func (s *EdicionService) Proponer(op OperacionGraficaDTO) (PropuestaEdicionDTO, 
 	if err := validation.TextoMax("elementoId", op.ElementoID, diagrams.MaxID); err != nil {
 		return PropuestaEdicionDTO{}, err
 	}
+	if err := validation.CantidadMax("geometrias", len(op.Geometrias), maxSeleccionEdicion); err != nil {
+		return PropuestaEdicionDTO{}, err
+	}
+	var geos []editing.Geometria
+	for _, g := range op.Geometrias {
+		if err := validation.TextoMax("elementoId", g.ElementoID, diagrams.MaxID); err != nil {
+			return PropuestaEdicionDTO{}, err
+		}
+		geos = append(geos, editing.Geometria{ElementoID: diagrams.ID(g.ElementoID), Rect: diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: g.Alto}})
+	}
 	p, err := s.ed.Proponer(context.Background(), editing.OperacionGrafica{Tipo: op.Tipo, DocumentoID: op.DocumentoID,
-		Revision: op.Revision, ElementoID: diagrams.ID(op.ElementoID), Parametros: op.Parametros})
+		Revision: op.Revision, ElementoID: diagrams.ID(op.ElementoID), Parametros: op.Parametros, Geometrias: geos})
 	if err != nil {
 		return PropuestaEdicionDTO{}, err
 	}
@@ -362,6 +385,10 @@ func propuestaDTO(p editing.Propuesta) PropuestaEdicionDTO {
 	out.ExpresionesAfectadas = make([]ExpresionAfectadaDTO, 0, len(p.ExpresionesAfectadas))
 	for _, x := range p.ExpresionesAfectadas {
 		out.ExpresionesAfectadas = append(out.ExpresionesAfectadas, ExpresionAfectadaDTO{Origen: x.Origen, Expresion: x.Expresion})
+	}
+	out.SinForma = make([]string, 0, len(p.SinForma))
+	for _, id := range p.SinForma {
+		out.SinForma = append(out.SinForma, string(id))
 	}
 	for _, x := range p.NoLeidos {
 		out.NoLeidos = append(out.NoLeidos, NoLeidoDTO{DocumentoID: x.DocumentoID, Motivo: x.Motivo})

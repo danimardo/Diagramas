@@ -207,6 +207,7 @@ export type {
     FiltroAvisosDTO,
     FiltroRegistrosDTO,
     GenerarDTO,
+    GeometriaElementoDTO,
     GrafoLinajeDTO,
     GrupoBusquedaDTO,
     GrupoCambiosDTO,

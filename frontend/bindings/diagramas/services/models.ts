@@ -391,7 +391,7 @@ export interface CambioPreferenciaDTO {
 
 /**
  * CambioVisualDTO es un cambio del complemento. Tipos: `posicion` (x, y),
- * `tamano` (ancho, alto), `fijado`, `ajuste` (propiedad, valor),
+ * `tamano` (ancho, alto), `quitar-geometria`, `fijado`, `ajuste` (propiedad, valor),
  * `quitar-ajuste` (propiedad), `restablecer` (quita todos los ajustes
  * manuales del elemento), `asignar-estilo` (estiloId; vacío lo quita),
  * `definir-estilo` (estilo), `quitar-estilo` (estiloId), `definir-regla`
@@ -1622,6 +1622,17 @@ export interface GenerarDTO {
 }
 
 /**
+ * GeometriaElementoDTO es la posición y el tamaño pedidos para un elemento.
+ */
+export interface GeometriaElementoDTO {
+    "elementoId": string;
+    "x": number;
+    "y": number;
+    "ancho": number;
+    "alto": number;
+}
+
+/**
  * GrafoLinajeDTO es el resultado de Linaje.
  */
 export interface GrafoLinajeDTO {
@@ -2071,6 +2082,11 @@ export interface OperacionGraficaDTO {
     "revision": number;
     "elementoId"?: string;
     "parametros"?: { [_ in string]?: string } | null;
+
+    /**
+     * Geometrias mueve o redimensiona varios elementos a la vez (010 T023).
+     */
+    "geometrias"?: GeometriaElementoDTO[] | null;
 }
 
 /**
@@ -2416,6 +2432,11 @@ export interface PropuestaEdicionDTO {
     "grupos": GrupoCambiosDTO[] | null;
     "noLeidos": NoLeidoDTO[] | null;
     "soloComplemento": boolean;
+
+    /**
+     * SinForma: elementos cuya geometría la fuente no puede guardar.
+     */
+    "sinForma": string[] | null;
     "requiereRevision": boolean;
 
     /**

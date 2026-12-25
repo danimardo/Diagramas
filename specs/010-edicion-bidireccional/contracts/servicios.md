@@ -23,6 +23,7 @@ type Editor interface {
 | `Descartar(propuestaId)` | — | — | — |
 | `DeshacerOperacion(operacionId)` | la `operacionId` de `Aplicar` | `{revisiones{}, operacionId}` | `HIS-GRUPO-DIVERGENTE` con `documentoId`, `DOC-SIN-HISTORIAL`, `DOC-SOLO-LECTURA`, `POL-RESTRINGIDO` |
 
+- **Geometría en la fuente (T023).** `mover` y `redimensionar` admiten `geometrias[]` con varios elementos a la vez: exigen la revisión vigente y producen un solo grupo de cambios y de deshacer. La respuesta indica en `sinForma` los elementos que la fuente no puede guardar (sin BPMN DI o sintaxis textual) y que van al complemento; `soloComplemento` si no se escribe nada.
 - **Aplicación inmediata.** Una propuesta de un solo documento, sin regeneración ni ambigüedad, se aplica sin diálogo y se puede deshacer.
 - **Revisión previa.** Las demás pasan por UI-SCR-008.
 - **Deshacer conjunto.** Decisión del promotor del 21-12-2026 (T010). `DeshacerOperacion` revierte la operación en todos sus documentos, también si se aplicó en varios grupos, o en ninguno. Si un documento cambió después, informa de cuál y no toca nada.

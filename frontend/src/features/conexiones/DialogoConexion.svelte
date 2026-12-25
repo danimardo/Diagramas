@@ -124,6 +124,7 @@
     confirmaSalida = false;
     invalidadas = false;
     avisos = {};
+    confirmaSinAviso = false;
     autorizacion = null;
     if (conexion?.id && estado.proyectoId && estado.esProduccion(conexion)) void leerAutorizacion(conexion.id);
     void tick().then(() => nombre?.focus());
@@ -141,6 +142,18 @@
 
   /** Cambios sin guardar del aviso al conectar, por categoría. */
   let avisos = $state<Record<string, boolean>>({});
+  let confirmaSinAviso = $state(false);
+  /** PR-013-2: desmarcar el aviso de una categoría de producción se confirma. */
+  const desactivaAviso = $derived(Boolean(categoria?.clase === "produccion" && categoria.avisoAlConectar && avisos[categoria.id ?? ""] === false));
+  const afectadas = $derived([
+    ...estado.conexiones.filter((c) => c.categoriaId === b.categoriaId && c.id !== guardada?.id).map((c) => ({ id: c.id ?? c.nombre, nombre: c.nombre })),
+    ...(b.nombre.trim() ? [{ id: guardada?.id ?? "", nombre: b.nombre.trim() }] : []),
+  ].sort((x, y) => x.nombre.localeCompare(y.nombre)));
+
+  function cambiarAviso(v: boolean) {
+    avisos[b.categoriaId] = v;
+    confirmaSinAviso = false;
+  }
 
   const esperasMin = $derived.by(() => {
     const partes = b.esperas.split(",").map((e) => e.trim());
@@ -203,6 +216,11 @@
   }
 
   async function guardar(): Promise<Conexion | null> {
+    // «Probar» también guarda: sin confirmación no se cambia la categoría.
+    if (desactivaAviso && !confirmaSinAviso) {
+      pestana = "entorno";
+      return null;
+    }
     guardando = true;
     error = null;
     if (!esperasMin) {
@@ -437,7 +455,7 @@
           </FormField>
           <div class="entorno"><Insignia {categoria} /></div>
           {#if categoria?.clase === "produccion"}
-            <Checkbox bind:checked={() => avisos[b.categoriaId] ?? Boolean(categoria?.avisoAlConectar), (v) => (avisos[b.categoriaId] = v)} label={t("cx.campo.avisoAlConectar", { categoria: categoria.nombre })} />
+            <Checkbox bind:checked={() => avisos[b.categoriaId] ?? Boolean(categoria?.avisoAlConectar), cambiarAviso} label={t("cx.campo.avisoAlConectar", { categoria: categoria.nombre })} />
           {/if}
           <FormField label={t("cx.campo.carpeta")}>
             {#snippet children({ id })}
@@ -453,6 +471,16 @@
         <Checkbox bind:checked={b.favorita} label={t("cx.campo.favorita")} />
         <Checkbox bind:checked={b.global} disabled={!estado.proyectoId} label={t("cx.campo.global")} />
         {#if !estado.proyectoId}<p class="texto">{t("cx.campo.globalSinProyecto")}</p>{/if}
+        {#if desactivaAviso && categoria}
+          <div class="confirmacion" role="group" aria-label={t("cx.sinAviso.titulo")}>
+            <p>{t("cx.sinAviso.texto", { categoria: categoria.nombre })}</p>
+            <ul>
+              {#each afectadas as a (a.id)}<li>{a.nombre}</li>{/each}
+            </ul>
+            <p>{t("cx.sinAviso.otros")}</p>
+            <Checkbox bind:checked={confirmaSinAviso} label={t("cx.sinAviso.confirmo")} />
+          </div>
+        {/if}
         {#if saleDeProduccion}
           <div class="confirmacion" role="group" aria-label={t("cx.salida.titulo")}>
             <p>{t("cx.salida.texto", { de: categoriaPrevia?.nombre ?? "", a: categoria?.nombre ?? "" })}</p>
@@ -505,7 +533,7 @@
     {/if}
     <div class="acciones">
       <Button variant="secondary" onclick={() => (open = false)}>{t("comun.cancelar")}</Button>
-      <Button type="submit" variant="primary" disabled={guardando || !esperasMin || (saleDeProduccion && !confirmaSalida)}>{t("cx.guardar")}</Button>
+      <Button type="submit" variant="primary" disabled={guardando || !esperasMin || (saleDeProduccion && !confirmaSalida) || (desactivaAviso && !confirmaSinAviso)}>{t("cx.guardar")}</Button>
     </div>
   </form>
 </Dialog>

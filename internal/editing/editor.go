@@ -71,6 +71,14 @@ type OperacionGrafica struct {
 	Revision    int64
 	ElementoID  diagrams.ID
 	Parametros  map[string]string
+	// Geometrias mueve o redimensiona varios elementos a la vez (010 T023).
+	Geometrias []Geometria
+}
+
+// Geometria es la posición y el tamaño que pide el lienzo para un elemento.
+type Geometria struct {
+	ElementoID diagrams.ID
+	Rect       diagrams.Rect
 }
 
 // CambiosDocumento es la respuesta de un adaptador: cambios mínimos que no se
@@ -81,6 +89,9 @@ type CambiosDocumento struct {
 	Cambios         []languages.Cambio
 	Regeneracion    bool
 	SoloComplemento bool
+	// SinForma son los elementos de Geometrias que la fuente no puede
+	// guardar: van al complemento.
+	SinForma []diagrams.ID
 	// TablasAfectadas son las otras tablas que el cambio también modifica
 	// (RF-055f de 006): aplicar exige confirmarlas.
 	TablasAfectadas []string

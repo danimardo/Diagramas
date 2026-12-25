@@ -67,6 +67,7 @@ export interface CambioVisualDTO {
     | "fijado"
     | "ajuste"
     | "quitar-ajuste"
+    | "quitar-geometria"
     | "restablecer"
     | "asignar-estilo"
     | "definir-estilo"
