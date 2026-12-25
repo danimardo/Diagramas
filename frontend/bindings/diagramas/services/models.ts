@@ -2190,6 +2190,12 @@ export interface OpcionesExportacionDTO {
     "dpi"?: number | null;
     "calidad"?: number | null;
     "fondo"?: string;
+
+    /**
+     * Nivel de detalle de un diagrama DBML: «titulos», «claves» o «completo»
+     * (vacío) (RF-042a).
+     */
+    "nivel"?: string;
 }
 
 /**

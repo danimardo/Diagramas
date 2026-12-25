@@ -22,6 +22,7 @@ import (
 	"diagramas/internal/documents"
 	"diagramas/internal/export"
 	"diagramas/internal/exporting"
+	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/profiles"
 	"diagramas/internal/reverse"
@@ -77,6 +78,9 @@ type OpcionesExportacionDTO struct {
 	DPI     *float64 `json:"dpi,omitempty"`
 	Calidad *int     `json:"calidad,omitempty"`
 	Fondo   string   `json:"fondo,omitempty"`
+	// Nivel de detalle de un diagrama DBML: «titulos», «claves» o «completo»
+	// (vacío) (RF-042a).
+	Nivel string `json:"nivel,omitempty"`
 }
 
 // SolicitudExportacionDTO pide un plan. Perfil aporta Documentos, Formatos y
@@ -335,6 +339,7 @@ type planGuardado struct {
 type ExportacionService struct {
 	n       *Nucleo
 	mermaid *mermaid.Analizador
+	dbml    *dbml.Analizador
 
 	mu     sync.Mutex
 	planes map[string]*planGuardado
@@ -345,7 +350,7 @@ type ExportacionService struct {
 func NuevoExportacion(d *Dependencias) *ExportacionService {
 	s := &ExportacionService{n: nucleo(d), planes: map[string]*planGuardado{}, ahora: time.Now}
 	if d != nil {
-		s.mermaid = d.Mermaid
+		s.mermaid, s.dbml = d.Mermaid, d.ModeloDBML
 	}
 	return s
 }
@@ -460,8 +465,10 @@ type proveedorProyecto struct {
 	fuente bool
 	// definiciones: la persona pidió las definiciones SQL completas.
 	definiciones bool
-	mu           sync.Mutex
-	cache        map[string]export.Contenido
+	// detalle de las escenas DBML; vacío es el completo.
+	detalle string
+	mu      sync.Mutex
+	cache   map[string]export.Contenido
 }
 
 func (pv *proveedorProyecto) Contenido(ctx context.Context, d export.Documento) (export.Contenido, error) {
@@ -472,6 +479,9 @@ func (pv *proveedorProyecto) Contenido(ctx context.Context, d export.Documento) 
 		return c, nil
 	}
 	c, err := pv.s.construir(ctx, pv.p, d.ID)
+	if err == nil {
+		err = pv.s.aplicarDetalle(ctx, d, &c, pv.detalle)
+	}
 	if err != nil {
 		return c, err
 	}
@@ -668,6 +678,10 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	if err != nil {
 		return PlanExportacionDTO{}, err
 	}
+	detalle, err := detalleDe(x.Opciones.Nivel)
+	if err != nil {
+		return PlanExportacionDTO{}, err
+	}
 	if op.Plantilla != nil && op.Plantilla.Logotipo != "" {
 		op.Logotipo = leerLogotipo(raizP, op.Plantilla.Logotipo)
 	}
@@ -678,7 +692,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	if err != nil {
 		return PlanExportacionDTO{}, err
 	}
-	pv := &proveedorProyecto{s: s, p: p, fuente: op.IncluirFuente, definiciones: op.IncluirDefiniciones, cache: map[string]export.Contenido{}}
+	pv := &proveedorProyecto{s: s, p: p, fuente: op.IncluirFuente, definiciones: op.IncluirDefiniciones, detalle: detalle, cache: map[string]export.Contenido{}}
 	cons := map[string]export.Consolidado{}
 	if x.Consolidado {
 		titulo := x.Titulo
@@ -1056,13 +1070,17 @@ func (s *ExportacionService) Previsualizar(x PrevisualizarDTO) (PaginaPrevisuali
 	if err != nil {
 		return PaginaPrevisualizadaDTO{}, err
 	}
+	detalle, err := detalleDe(x.Opciones.Nivel)
+	if err != nil {
+		return PaginaPrevisualizadaDTO{}, err
+	}
 	docs, err := documentosDe(p, []string{x.DocumentoID})
 	if err != nil {
 		return PaginaPrevisualizadaDTO{}, err
 	}
 	ctx, cancelar := context.WithTimeout(context.Background(), tiempoPrevisualizar)
 	defer cancelar()
-	pv := &proveedorProyecto{s: s, p: p, cache: map[string]export.Contenido{}}
+	pv := &proveedorProyecto{s: s, p: p, detalle: detalle, cache: map[string]export.Contenido{}}
 	png, n, err := export.NuevoGenerador(pv, docs, nil, op).Previsualizar(ctx, docs[0], x.Pagina, x.Ancho)
 	if err != nil {
 		return PaginaPrevisualizadaDTO{}, err
@@ -1080,13 +1098,17 @@ func (s *ExportacionService) Dimensiones(x DimensionesDTO) (DimensionesImagenDTO
 	if err != nil {
 		return DimensionesImagenDTO{}, err
 	}
+	detalle, err := detalleDe(x.Opciones.Nivel)
+	if err != nil {
+		return DimensionesImagenDTO{}, err
+	}
 	docs, err := documentosDe(p, []string{x.DocumentoID})
 	if err != nil {
 		return DimensionesImagenDTO{}, err
 	}
 	ctx, cancelar := context.WithTimeout(context.Background(), tiempoPrevisualizar)
 	defer cancelar()
-	pv := &proveedorProyecto{s: s, p: p, cache: map[string]export.Contenido{}}
+	pv := &proveedorProyecto{s: s, p: p, detalle: detalle, cache: map[string]export.Contenido{}}
 	d, err := export.NuevoGenerador(pv, docs, nil, op).DimensionesDe(ctx, docs[0])
 	if err != nil {
 		return DimensionesImagenDTO{}, err
@@ -1096,6 +1118,44 @@ func (s *ExportacionService) Dimensiones(x DimensionesDTO) (DimensionesImagenDTO
 		avisos = append(avisos, IncidenciaImportacionDTO{Codigo: a.Codigo, Parametros: mapaAviso(a.Parametros, x.DocumentoID)})
 	}
 	return DimensionesImagenDTO{Ancho: d.Ancho, Alto: d.Alto, MemoriaMB: d.MemoriaB >> 20, Avisos: avisos}, nil
+}
+
+// ---------------------------------------------------------------- detalle
+
+// detalleDe traduce el nivel pedido al detalle de la escena DBML.
+func detalleDe(nivel string) (string, error) {
+	switch nivel {
+	case "", "completo":
+		return "", nil
+	case "titulos":
+		return diagrams.DetalleResumen, nil
+	case "claves":
+		return dbml.DetalleClaves, nil
+	}
+	return "", validation.Nuevo(export.CodigoOpcionNoValida, map[string]string{"campo": "nivel"})
+}
+
+// aplicarDetalle recompone la escena de un DBML con el detalle pedido. Se
+// calcula aparte del planificador de 003 para no sustituir la escena que
+// enseña la ventana.
+func (s *ExportacionService) aplicarDetalle(ctx context.Context, d export.Documento, c *export.Contenido, detalle string) error {
+	if detalle == "" || d.Tipo != "dbml" || c.Escena == nil {
+		return nil
+	}
+	if s.dbml == nil {
+		return validation.Nuevo(export.CodigoOpcionNoValida, map[string]string{"campo": "nivel"})
+	}
+	m, _, err := s.dbml.Analizar(ctx, c.Fuente)
+	if err != nil {
+		return err
+	}
+	if m == nil {
+		return nil // con errores se conserva el dibujo que ya había
+	}
+	e := dbml.Escena(m, detalle)
+	e.DocumentoID, e.Revision, e.Motor, e.Estado = c.Escena.DocumentoID, c.Escena.Revision, c.Escena.Motor, c.Escena.Estado
+	c.Escena = &e
+	return nil
 }
 
 // ---------------------------------------------------------------- perfiles

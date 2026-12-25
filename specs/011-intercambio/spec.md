@@ -77,7 +77,7 @@ Exportar una escena válida y otra con errores. Comparar la salida individual y 
 
 ### Nivel de detalle al exportar (26-12-2026)
 
-- **RF-042a**. Al exportar un diagrama DBML se elige el nivel de detalle: como se ve (el del zoom del lienzo), solo títulos, claves (PK y FK) o completo. Por omisión, como se ve. En los demás lenguajes no se ofrece.
+- **RF-042a**. Al exportar un diagrama DBML se elige el nivel de detalle: como se ve (el del zoom del lienzo), solo títulos, claves (PK y FK) o completo. Por omisión, completo, para no cambiar lo que ya se exportaba (propuesta sin aprobar). En los demás lenguajes no se ofrece.
 - **CA-042a**. Exportar el mismo modelo en «solo títulos», «claves» y «completo»: el primero no contiene columnas, el segundo solo las claves y el tercero todas. La fuente y el lienzo no cambian.
 
 ### DEC-074 · Exportación parcial
