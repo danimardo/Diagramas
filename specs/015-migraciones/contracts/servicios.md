@@ -23,6 +23,8 @@ Versión 1 · 015 · [Modelo de datos](../data-model.md) · [Equivalencias](equi
 
 Se comparan las tablas que están en las dos vistas. Las que un filtro deja fuera de una van en `fueraDeVista` y las que una vista nombra y el modelo ya no tiene en `sinConfirmar`; ninguna de las dos es una baja (CA-062b).
 
+Si un origen es un modelo DBML, `ComparacionDTO.noComparados` lleva los códigos `vistas`, `accionesForaneas`, `indicesNoEscritos`, `unicasNoEscritas`, `nulosNoEscritos` y `predeterminadosNoEscritos` (RF-062h).
+
 `Correspondencias` recibe una `accion`:
 
 | Acción | Efecto |

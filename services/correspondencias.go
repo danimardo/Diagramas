@@ -86,6 +86,9 @@ func (x extremos) extremo(e diff.Elemento) compare.Extremo {
 // recalcular repite la comparación con los vínculos de la persona y olvida
 // las confirmaciones que ya no corresponden a ninguna diferencia.
 func (c *comparacionViva) recalcular() {
+	if c.Origen.Modelo || c.Destino.Modelo {
+		c.Origen.Instantanea, c.Destino.Instantanea = completarLados(c.CrudoOrigen, c.CrudoDestino, c.Origen.Modelo, c.Destino.Modelo, c.Vinculos)
+	}
 	c.Res = diff.CompararVinculado(c.Destino.Instantanea, c.Origen.Instantanea, c.Cob, c.Vinculos)
 	maps.DeleteFunc(c.Confirmados, func(id string, _ bool) bool {
 		return !slices.ContainsFunc(c.Res.Diferencias, func(d diff.Diferencia) bool { return d.ID == id && d.Tipo == diff.Renombrado })

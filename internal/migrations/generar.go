@@ -1,6 +1,7 @@
 package migrations
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -55,6 +56,9 @@ type Solicitud struct {
 	ConjuntoID  string
 	// SimulacionDescartada consta en el informe (RF-127a).
 	SimulacionDescartada bool
+	// NoComparados son los aspectos que la comparación no miró, o solo en
+	// parte, por venir de un modelo DBML.
+	NoComparados []string
 	// BloqueosSimulacion: operaciones con error de simulación → código.
 	BloqueosSimulacion map[string]string
 }
@@ -353,6 +357,15 @@ func informe(e Solicitud, ops []Operacion, estados map[string]Estado, motivos ma
 	return inf
 }
 
+var textoNoComparado = map[string]string{
+	"vistas":                    "vistas, rutinas, disparadores y secuencias",
+	"accionesForaneas":          "acciones de las claves foráneas",
+	"indicesNoEscritos":         "índices que el modelo no escribe",
+	"unicasNoEscritas":          "restricciones únicas que el modelo no escribe",
+	"nulosNoEscritos":           "nulos de las columnas sin «null» ni «not null»",
+	"predeterminadosNoEscritos": "predeterminados que el modelo no escribe",
+}
+
 func textoInforme(e Solicitud, inf Informe) string {
 	var b strings.Builder
 	b.WriteString("# Informe de la migración\n\n")
@@ -366,6 +379,13 @@ func textoInforme(e Solicitud, inf Informe) string {
 	fmt.Fprintf(&b, "- Generado (UTC): %s\n- Estrategia transaccional: %s (motivo: %s)\n", e.Ahora.UTC().Format(time.RFC3339), inf.Estrategia, inf.Motivo)
 	if inf.Descartada {
 		b.WriteString("- Simulación descartada por la persona (RF-127a): la generación se hizo sin simulación vigente.\n")
+	}
+	if len(e.NoComparados) > 0 {
+		var t []string
+		for _, c := range e.NoComparados {
+			t = append(t, cmp.Or(textoNoComparado[c], c))
+		}
+		fmt.Fprintf(&b, "- No comparado, porque un origen es un modelo DBML: %s.\n", strings.Join(t, "; "))
 	}
 	b.WriteString("\nLa aplicación no ejecuta estos scripts. Las operaciones destructivas necesitan una copia de seguridad.\n\n")
 	b.WriteString("| Operación | Tipo | Objeto | Riesgo | Reversibilidad | Estado | Transacción | Motivo |\n|---|---|---|---|---|---|---|---|\n")

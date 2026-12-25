@@ -30,7 +30,8 @@ func catalogoRico() []diff.Elemento {
 	}
 }
 
-// modeloDeCatalogo es lo que InstantaneaDeEsquema sabe decir de esa base.
+// modeloDeCatalogo es lo que InstantaneaDeEsquema dice de un DBML de esa base
+// que no escribe nulos, predeterminados, índices ni únicas.
 func modeloDeCatalogo(renombrar map[string]string) []diff.Elemento {
 	n := func(s string) string {
 		if v := renombrar[s]; v != "" {
@@ -40,12 +41,12 @@ func modeloDeCatalogo(renombrar map[string]string) []diff.Elemento {
 	}
 	return []diff.Elemento{
 		elm("tabla:public.pais", "tabla", "", "pais"),
-		elm("pais.id", "columna", "tabla:public.pais", "id", "tipo", "integer", "nula", "false", "posicion", "1"),
+		elm("pais.id", "columna", "tabla:public.pais", "id", "tipo", "integer", "posicion", "1"),
 		elm("clave:tabla:public.pais", "clave", "tabla:public.pais", "clave", "columnas", "id"),
 		elm("tabla:public.cliente", "tabla", "", "cliente"),
-		elm("cliente.id", "columna", "tabla:public.cliente", "id", "tipo", "integer", "nula", "false", "posicion", "1"),
-		elm("cliente."+n("nombre"), "columna", "tabla:public.cliente", n("nombre"), "tipo", "text", "nula", "true", "posicion", "2"),
-		elm("cliente."+n("pais"), "columna", "tabla:public.cliente", n("pais"), "tipo", "integer", "nula", "true", "posicion", "3"),
+		elm("cliente.id", "columna", "tabla:public.cliente", "id", "tipo", "integer", "posicion", "1"),
+		elm("cliente."+n("nombre"), "columna", "tabla:public.cliente", n("nombre"), "tipo", "text", "posicion", "2"),
+		elm("cliente."+n("pais"), "columna", "tabla:public.cliente", n("pais"), "tipo", "integer", "posicion", "3"),
 		elm("clave:tabla:public.cliente", "clave", "tabla:public.cliente", "clave", "columnas", "id"),
 		elm("foranea:r1", "foranea", "tabla:public.cliente", "r1", "columnas", n("pais"), "referencia", "tabla:public.pais(id)"),
 	}
@@ -81,7 +82,7 @@ func TestCmpDbmlNoComparaLoQueNoExpresa(t *testing.T) {
 	if !c.SinDiferencias {
 		t.Fatalf("diferencias: %+v", c.Diferencias)
 	}
-	for _, x := range []string{"vistas", "indices", "unicas", "nulabilidad", "predeterminados", "accionesForaneas"} {
+	for _, x := range []string{"vistas", "accionesForaneas", "indicesNoEscritos", "unicasNoEscritas", "nulosNoEscritos", "predeterminadosNoEscritos"} {
 		if !slices.Contains(c.NoComparados, x) {
 			t.Fatalf("falta declarar %q: %v", x, c.NoComparados)
 		}
@@ -155,6 +156,197 @@ func TestCmpDbmlInformeDeclaraLoNoComparado(t *testing.T) {
 // Con un documento y un catálogo reales (corpus de 014), recién importado.
 func TestCmpDbmlDosLadosReales(t *testing.T) {
 	x := nuevoTresBandas(t)
+	r, err := x.cmp.Comparar(CompararDTO{ProyectoID: x.proyecto, Origen: OrigenDTO{Tipo: "documento", DocumentoID: x.doc.ID},
+		Destino: OrigenDTO{Tipo: "conexion", ConexionID: "c1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.SinDiferencias {
+		t.Fatalf("diferencias: %+v", r.Diferencias)
+	}
+}
+
+func tipos(c ComparacionDTO) string {
+	var r []string
+	for _, d := range c.Diferencias {
+		r = append(r, strings.Join(strings.Fields(d.Tipo+" "+d.ElementoTipo+" "+d.Aspecto), " "))
+	}
+	slices.Sort(r)
+	return strings.Join(r, ",")
+}
+
+// Paso 2: lo escrito en el modelo sí se compara.
+func TestCmpDbmlComparaLoEscrito(t *testing.T) {
+	modelo := modeloDeCatalogo(nil)
+	modelo[5].Propiedades["nula"] = "true"          // [null] escrito
+	modelo[5].Propiedades["predeterminado"] = "'y'" // default: 'y'
+	modelo = append(modelo,
+		elm("indice:public.cliente.ix_nombre", "indice", "tabla:public.cliente", "ix_nombre", "columnas", "nombre,pais", "unico", "false"),
+		elm("unica:public.cliente.pais", "unica", "tabla:public.cliente", "uq_cliente_pais", "columnas", "pais"))
+	e, _, pid, c := compararModelo(t, modelo)
+	if got := tipos(c); got != "alta indice,alta unica,cambio columna nula,cambio columna predeterminado" {
+		t.Fatalf("diferencias: %s", got)
+	}
+	m := operaciones(t, e, pid, c.ID)
+	for _, o := range m.Operaciones {
+		if o.Destructiva {
+			t.Fatalf("destructiva: %+v", o)
+		}
+	}
+	if len(m.Operaciones) != 4 {
+		t.Fatalf("operaciones: %+v", m.Operaciones)
+	}
+}
+
+func TestCmpDbmlEquivalenteNoEsDiferencia(t *testing.T) {
+	modelo := modeloDeCatalogo(nil)
+	modelo[5].Propiedades["nula"] = "false"
+	modelo[5].Propiedades["predeterminado"] = "'x'"
+	modelo = append(modelo,
+		// Mismo nombre que en la base y sin «unique».
+		elm("indice:public.cliente.ix_pais", "indice", "tabla:public.cliente", "ix_pais", "columnas", "pais", "unico", "false"),
+		elm("unica:public.cliente.nombre", "unica", "tabla:public.cliente", "uq_cliente_nombre", "columnas", "nombre"),
+		// Otro nombre sobre columnas ya indexadas: no se repite.
+		elm("indice:public.cliente.ix_otro", "indice", "tabla:public.cliente", "ix_otro", "columnas", "pais", "unico", "false"))
+	_, _, _, c := compararModelo(t, modelo)
+	if !c.SinDiferencias {
+		t.Fatalf("diferencias: %+v", c.Diferencias)
+	}
+}
+
+// Una columna quitada del modelo arrastra el índice que la usa.
+func TestCmpDbmlColumnaQuitadaArrastraSuIndice(t *testing.T) {
+	modelo := slices.DeleteFunc(modeloDeCatalogo(nil), func(x diff.Elemento) bool {
+		return x.Nombre == "pais" && x.Tipo == "columna" || x.Tipo == "foranea"
+	})
+	_, _, _, c := compararModelo(t, modelo)
+	if got := tipos(c); got != "baja columna,baja foranea,baja indice" {
+		t.Fatalf("diferencias: %s", got)
+	}
+}
+
+// Con el modelo como estado actual, lo que no escribe no se crea.
+func TestCmpDbmlComoDestinoNoCreaNada(t *testing.T) {
+	e, dm, pid := entornoMig(t)
+	dm.Origen = func(_ context.Context, _ string, o OrigenDTO) (OrigenLeido, error) {
+		if o.Tipo == "conexion" {
+			return OrigenLeido{Instantanea: diff.Instantanea{Elementos: catalogoRico()}, Motor: "postgres"}, nil
+		}
+		return OrigenLeido{Instantanea: diff.Instantanea{Elementos: modeloDeCatalogo(nil)}, Modelo: true}, nil
+	}
+	c, err := e.c.Comparacion.Comparar(CompararDTO{ProyectoID: pid, Origen: OrigenDTO{Tipo: "conexion", ConexionID: "c"}, Destino: OrigenDTO{Tipo: "documento", DocumentoID: "d"}})
+	if err != nil || !c.SinDiferencias {
+		t.Fatalf("%+v %v", c.Diferencias, err)
+	}
+}
+
+// Entre dos modelos, escribir es un cambio y dejar de escribir no lo es.
+func TestCmpDbmlEntreModelos(t *testing.T) {
+	for _, escribe := range []bool{true, false} {
+		e, dm, pid := entornoMig(t)
+		rico := modeloDeCatalogo(nil)
+		rico[5].Propiedades["nula"] = "false"
+		rico = append(rico, elm("indice:public.cliente.ix", "indice", "tabla:public.cliente", "ix", "columnas", "pais", "unico", "false"))
+		nuevo, actual := rico, modeloDeCatalogo(nil)
+		if !escribe {
+			nuevo, actual = actual, nuevo
+		}
+		dm.Origen = func(_ context.Context, _ string, o OrigenDTO) (OrigenLeido, error) {
+			x := actual
+			if o.DocumentoID == "nuevo" {
+				x = nuevo
+			}
+			return OrigenLeido{Instantanea: diff.Instantanea{Elementos: x}, Modelo: true}, nil
+		}
+		c, err := e.c.Comparacion.Comparar(CompararDTO{ProyectoID: pid, Origen: OrigenDTO{Tipo: "documento", DocumentoID: "nuevo"}, Destino: OrigenDTO{Tipo: "documento", DocumentoID: "actual"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		quiere := ""
+		if escribe {
+			quiere = "alta indice,cambio columna nula"
+		}
+		if got := tipos(c); got != quiere {
+			t.Fatalf("escribe=%v: %q", escribe, got)
+		}
+	}
+}
+
+// Escribir algo en el modelo después de preparar deja la migración rehecha.
+func TestCmpDbmlEscribirDespuesRehaceOperaciones(t *testing.T) {
+	modelo := modeloDeCatalogo(nil)
+	e, _, pid, c := compararModelo(t, modelo)
+	m := operaciones(t, e, pid, c.ID)
+	modelo[5].Propiedades["nula"] = "true"
+	r, err := e.c.Migraciones.Obtener(RefMigracionDTO{ProyectoID: pid, MigracionID: m.ID})
+	if err != nil || len(r.Operaciones) != 1 || r.Operaciones[0].Tipo != "cambiar-nulidad" {
+		t.Fatalf("%+v %v", r.Operaciones, err)
+	}
+}
+
+func TestMismoPredeterminado(t *testing.T) {
+	for _, x := range [][2]string{{"'x'", "'x'::text"}, {"'x'", "x"}, {"'x'", "(N'x')"}, {"0", "((0))"}, {"1.5", "1.50"}, {"true", "((1))"},
+		{"false", "b'0'"}, {"now()", "NOW()"}, {"current_timestamp", "current_timestamp()"}, {"'it''s'", "'it''s'::character varying(20)"},
+		{"", "NULL::character varying"}, {"", ""}} {
+		if !mismoPredeterminado(x[0], x[1]) {
+			t.Errorf("%q y %q son equivalentes", x[0], x[1])
+		}
+	}
+	for _, x := range [][2]string{{"'x'", "'X'::text"}, {"'x'", "'y'"}, {"0", "1"}, {"'x'", ""}, {"", "0"}, {"''", ""}, {"now()", "getdate()"}, {"1", "true_x"}} {
+		if mismoPredeterminado(x[0], x[1]) {
+			t.Errorf("%q y %q no son equivalentes", x[0], x[1])
+		}
+	}
+}
+
+// La instantánea de un DBML lleva solo lo escrito.
+func TestInstantaneaDeDbmlSoloLoEscrito(t *testing.T) {
+	m, _, err := analizadorDBML(t).Analizar(context.Background(), `Table t {
+  id int [pk]
+  a int
+  b int [null]
+  c varchar [not null, default: 'x']
+  d bool [default: true, unique]
+  e int [default: null]
+  f timestamp [default: `+"`now()`"+`]
+
+  indexes {
+    (a, b) [unique]
+    a [name: 'ix_a']
+    (b, c)
+    (a, `+"`lower(c)`"+`) [name: 'ix_expr']
+  }
+}
+`)
+	if err != nil || m == nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, x := range InstantaneaDeEsquema(m.Esquema()).Elementos {
+		if x.Tipo == "tabla" || x.Tipo == "clave" {
+			continue
+		}
+		s := x.Tipo + " " + x.Nombre
+		for _, k := range []string{"nula", "predeterminado", "columnas", "unico"} {
+			if v, ok := x.Propiedades[k]; ok {
+				s = strings.Join([]string{s, k + "=" + v}, " ")
+			}
+		}
+		got = append(got, s)
+	}
+	quiere := []string{"columna id", "columna a", "columna b nula=true", "columna c nula=false predeterminado='x'",
+		"columna d predeterminado=true", "columna e predeterminado=", "columna f predeterminado=now()",
+		"unica uq_t_d columnas=d", "unica uq_t_a_b columnas=a,b", "indice ix_a columnas=a unico=false",
+		"indice ix_t_b_c columnas=b,c unico=false", "indice ix_expr columnas=a,lower(c) unico=false"}
+	if strings.Join(got, "|") != strings.Join(quiere, "|") {
+		t.Fatalf("instantánea: %s", strings.Join(got, "|"))
+	}
+}
+
+// Con un documento y un catálogo reales: dejar de escribir no es un cambio.
+func TestCmpDbmlDosLadosRealesSinNotNull(t *testing.T) {
+	x := nuevoTresBandas(t)
+	x.editar(t, " [not null]", "")
 	r, err := x.cmp.Comparar(CompararDTO{ProyectoID: x.proyecto, Origen: OrigenDTO{Tipo: "documento", DocumentoID: x.doc.ID},
 		Destino: OrigenDTO{Tipo: "conexion", ConexionID: "c1"}})
 	if err != nil {

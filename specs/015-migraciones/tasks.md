@@ -131,3 +131,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T022 [US1] Prueba primero (TST-002): comparación a tres bandas alcanzable desde la interfaz (RF-060, CA-060). Origen `importacion` en `services/`, comparación sin cambios locales falsos, selección múltiple y «pendiente» en `frontend/src/features/comparacion/`.
 - [x] T023 [US1] Prueba primero (TST-002): elegir dos vistas guardadas en la interfaz, sin presentar como baja lo que un filtro deja fuera, y exportar el informe (RF-062a, CA-062b).
+
+## Comparación frente a un modelo DBML (24-12-2026)
+
+- [x] T024 [US1] Prueba primero (TST-002): al comparar un modelo DBML con una conexión, no presentar como diferencias ni llevar al SQL las vistas, índices, nulos y predeterminados que no lee del modelo, e indicar en la interfaz y el informe qué no se compara (RF-062h, CA-062t).
+- [x] T025 [US1] Prueba primero (TST-002): leer del DBML los índices, únicas, nulos y predeterminados escritos y compararlos, sin deducir de lo no escrito operaciones destructivas (RF-062h, CA-062t).

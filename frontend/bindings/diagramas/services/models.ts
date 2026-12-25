@@ -536,6 +536,12 @@ export interface ComparacionDTO {
      */
     "fueraDeVista"?: string[] | null;
     "sinConfirmar"?: string[] | null;
+
+    /**
+     * NoComparados: aspectos que no se compararon porque un lado es un modelo
+     * DBML; ninguna operación se deriva de ellos.
+     */
+    "noComparados"?: string[] | null;
 }
 
 /**

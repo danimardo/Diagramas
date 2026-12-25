@@ -37,11 +37,30 @@ const (
 	Sugerida TipoRelacion = "sugerida"
 )
 
-// Columna de una tabla.
+// Columna de una tabla. Nulo, Predeterminado y Unica solo llevan lo que la
+// fuente escribe: nil o falso significa «no dicho».
 type Columna struct {
-	Nombre string
-	Tipo   string
-	PK     bool
+	Nombre         string
+	Tipo           string
+	PK             bool
+	Unica          bool
+	Nulo           *bool
+	Predeterminado *Predeterminado
+}
+
+// Predeterminado escrito en la fuente; Tipo es number, string, boolean o
+// expression.
+type Predeterminado struct {
+	Valor string
+	Tipo  string
+}
+
+// Indice escrito en la fuente; PK es la clave primaria compuesta.
+type Indice struct {
+	Nombre   string
+	Columnas []string
+	Unico    bool
+	PK       bool
 }
 
 // Tabla de un esquema; ID es el identificador estable (tabla:<esquema>.<nombre>).
@@ -50,6 +69,7 @@ type Tabla struct {
 	Esquema  string
 	Nombre   string
 	Columnas []Columna
+	Indices  []Indice
 }
 
 // Extremo de una relación.

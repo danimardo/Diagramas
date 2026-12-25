@@ -342,6 +342,9 @@ func (c *comparacionViva) dto(dm *DependenciasMigraciones) ComparacionDTO {
 			r.SoloOrigen, r.SoloDestino = append(r.SoloOrigen, m.SoloOrigen...), append(r.SoloDestino, m.SoloDestino...)
 		}
 	}
+	if c.Origen.Modelo || c.Destino.Modelo {
+		r.NoComparados = noComparadosModelo()
+	}
 	r.SinDiferencias = len(r.Diferencias) == 0 && len(r.Conflictos) == 0
 	return r
 }
@@ -393,6 +396,7 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 		}
 	}
 	c := &comparacionViva{ID: nuevoIDMig("cmp"), ProyectoID: x.ProyectoID, Origen: o, Destino: d, OrigenRef: x.Origen, DestinoRef: x.Destino,
+		CrudoOrigen: o.Instantanea, CrudoDestino: d.Instantanea,
 		Confirmados: map[string]bool{}, Vinculos: map[string]string{}, Creada: dm.ahora()}
 	cob := diff.Cobertura{NoLeidas: append(slices.Clone(o.Cobertura.NoLeidas), d.Cobertura.NoLeidas...)}
 	c.Cob = cob
@@ -404,7 +408,7 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 		}
 		// El «catálogo actual» es el de la conexión que se importó; comparar
 		// con otra presentaría su estructura entera como cambios.
-		local, remoto := o.Instantanea, d.Instantanea
+		local, remoto := o.Instantanea, c.Destino.Instantanea
 		if deImportacion {
 			if x.Destino.ConexionID != b.ConexionID {
 				return ComparacionDTO{}, validation.Nuevo(CodigoCmpSinImportacion, nil)
@@ -483,13 +487,17 @@ func (s *ComparacionService) CompararVistas(x VistasDTO) (ComparacionDTO, error)
 	}
 	comunes, fuera, sinConfirmar := repartirTablas(completo.Instantanea, a.TablasVista, b.TablasVista)
 	a.Instantanea, b.Instantanea = soloTablas(a.Instantanea, comunes), soloTablas(b.Instantanea, comunes)
+	crudoA, crudoB := a.Instantanea, b.Instantanea
+	b.Instantanea, a.Instantanea = completarLados(b.Instantanea, a.Instantanea, b.Modelo, a.Modelo, nil)
 	v := compare.Vistas(a.Instantanea, b.Instantanea)
-	c := &comparacionViva{ID: nuevoIDMig("cmp"), ProyectoID: x.ProyectoID, Origen: b, Destino: a, Res: diff.Resultado{Diferencias: v.Diferencias},
+	c := &comparacionViva{CrudoOrigen: crudoB, CrudoDestino: crudoA, ID: nuevoIDMig("cmp"), ProyectoID: x.ProyectoID, Origen: b, Destino: a, Res: diff.Resultado{Diferencias: v.Diferencias},
 		Confirmados: map[string]bool{}, Vinculos: map[string]string{}, Creada: dm.ahora()}
 	dm.mu.Lock()
 	dm.comparaciones[c.ID] = c
 	dm.mu.Unlock()
 	r := c.dto(dm)
+	// Las dos vistas salen del mismo modelo: no hay nada que advertir.
+	r.NoComparados = nil
 	r.Informe = v.Informe()
 	r.FueraDeVista, r.SinConfirmar = fuera, sinConfirmar
 	for _, n := range fuera {

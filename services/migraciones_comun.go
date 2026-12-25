@@ -1,6 +1,7 @@
 package services
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -63,8 +64,8 @@ type OrigenLeido struct {
 	// del catálogo (tipo «conexion»), para comparar a tres bandas.
 	Importacion *reverse.Importacion
 	Fuente      *reverse.Fuente
-	// Modelo: la instantánea sale de un modelo DBML (documento o vista), que no
-	// lleva vistas, índices, nulos ni predeterminados.
+	// Modelo: la instantánea sale de un modelo DBML (documento o vista) y lleva
+	// solo lo escrito en él.
 	Modelo bool
 	// TablasVista son las tablas que nombra una vista guardada, sigan o no en
 	// el modelo.
@@ -198,26 +199,58 @@ func (n *Nucleo) leerJSON(proyectoID, carpeta, id string, v any) error {
 // ---- instantáneas ----
 
 // InstantaneaDeEsquema convierte el esquema de un documento (006) en una
-// instantánea estructural: tablas, columnas, clave primaria y claves
-// foráneas físicas. El modelo no declara nulidad: salvo la clave primaria se
-// supone que admite nulos (lo conservador al migrar).
+// instantánea estructural con solo lo que el documento escribe: tablas,
+// columnas, clave primaria, índices, únicas y claves foráneas físicas. Las
+// columnas no llevan «nula» ni «predeterminado» si no se escriben; antes de
+// comparar se completan (completarLados).
 func InstantaneaDeEsquema(e relations.Esquema) diff.Instantanea {
 	var r diff.Instantanea
 	add := func(x diff.Elemento) { r.Elementos = append(r.Elementos, x) }
 	for _, t := range e.Tablas {
 		add(diff.Elemento{ID: t.ID, Tipo: "tabla", Esquema: t.Esquema, Nombre: t.Nombre, Propiedades: map[string]string{}})
 		var clave []string
+		hechos := map[string]bool{}
+		// Los identificadores son los de la ingeniería inversa (reverse).
+		parte := func(tipo, nombre, id string, p map[string]string) {
+			_, resto, _ := strings.Cut(t.ID, ":")
+			if id = tipo + ":" + resto + "." + id; !hechos[id] {
+				hechos[id] = true
+				add(diff.Elemento{ID: id, Tipo: tipo, Padre: t.ID, Esquema: t.Esquema, Nombre: nombre, Propiedades: p})
+			}
+		}
+		unica := func(cols []string) {
+			parte("unica", "uq_"+t.Nombre+"_"+strings.Join(cols, "_"), join(cols), map[string]string{"columnas": join(cols)})
+		}
 		for i, c := range t.Columnas {
-			nula := "true"
+			p := map[string]string{"tipo": c.Tipo, diff.PropiedadPosicion: itoa(i + 1)}
 			if c.PK {
-				nula = "false"
 				clave = append(clave, c.Nombre)
 			}
-			add(diff.Elemento{ID: reverse.IDColumna(t.Esquema, t.Nombre, c.Nombre), Tipo: "columna", Padre: t.ID, Esquema: t.Esquema, Nombre: c.Nombre,
-				Propiedades: map[string]string{"tipo": c.Tipo, "nula": nula, diff.PropiedadPosicion: itoa(i + 1)}})
+			if c.Nulo != nil {
+				p["nula"] = strconv.FormatBool(*c.Nulo && !c.PK)
+			}
+			if c.Predeterminado != nil {
+				p["predeterminado"] = predeterminadoSQL(*c.Predeterminado)
+			}
+			add(diff.Elemento{ID: reverse.IDColumna(t.Esquema, t.Nombre, c.Nombre), Tipo: "columna", Padre: t.ID, Esquema: t.Esquema, Nombre: c.Nombre, Propiedades: p})
 		}
 		if len(clave) > 0 {
 			add(diff.Elemento{ID: "clave:" + t.ID, Tipo: "clave", Padre: t.ID, Esquema: t.Esquema, Nombre: "clave", Propiedades: map[string]string{"columnas": join(clave)}})
+		}
+		for _, c := range t.Columnas {
+			if c.Unica {
+				unica([]string{c.Nombre})
+			}
+		}
+		for _, x := range t.Indices {
+			switch {
+			case x.PK:
+			case x.Unico && x.Nombre == "":
+				unica(x.Columnas)
+			default:
+				nombre := cmp.Or(x.Nombre, "ix_"+t.Nombre+"_"+strings.Join(x.Columnas, "_"))
+				parte("indice", nombre, nombre, map[string]string{"columnas": join(x.Columnas), "unico": strconv.FormatBool(x.Unico)})
+			}
 		}
 	}
 	for _, rel := range e.Relaciones {
@@ -255,8 +288,12 @@ type comparacionViva struct {
 	ProyectoID string
 	Origen     OrigenLeido
 	Destino    OrigenLeido
-	OrigenRef  OrigenDTO
-	DestinoRef OrigenDTO
+	// CrudoOrigen y CrudoDestino son las instantáneas tal como se leyeron; las
+	// de Origen y Destino van completadas (completarLados).
+	CrudoOrigen  diff.Instantanea
+	CrudoDestino diff.Instantanea
+	OrigenRef    OrigenDTO
+	DestinoRef   OrigenDTO
 	// Resultado de diff del destino actual (antes) al modelo (después).
 	Res         diff.Resultado
 	Confirmados map[string]bool
