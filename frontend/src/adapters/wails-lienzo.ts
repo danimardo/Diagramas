@@ -1,6 +1,6 @@
 // Adaptador de los bindings de 005 (único punto que los importa, ARCHITECTURE).
 import { ComplementoService, DistribucionService } from "../../bindings/diagramas/services";
-import type { AplicarCambiosVisualesDTO as AplicarBinding } from "../../bindings/diagramas/services/models";
+import type { AplicarCambiosVisualesDTO as AplicarBinding, GuardarEstilosDTO as GuardarBinding } from "../../bindings/diagramas/services/models";
 import * as c from "../shared/contratos-lienzo";
 import { operacionDTO } from "../shared/contratos-escena";
 import type { PuertosLienzo } from "../shared/puertos-lienzo";
@@ -16,6 +16,8 @@ export function crearPuertosLienzoWails(): PuertosLienzo {
       llamar(ComplementoService.ResolverEstilo({ documentoId, elementoId, ...(vistaId ? { vistaId } : {}) }), c.valoresResueltosDTO),
     quitarAjuste: (documentoId, elementoId, propiedad, vistaId) =>
       llamar(ComplementoService.QuitarAjuste({ documentoId, elementoId, propiedad, ...(vistaId ? { vistaId } : {}) }), c.revisionVisualDTO),
+    estilos: (documentoId) => llamar(ComplementoService.Estilos({ documentoId }), c.estilosDTO),
+    guardarEstilos: (x) => llamar(ComplementoService.GuardarEstilos(x as unknown as GuardarBinding), c.estilosDTO),
     deshacer: (documentoId) => llamar(ComplementoService.Deshacer({ documentoId }), c.revisionVisualDTO),
     rehacer: (documentoId) => llamar(ComplementoService.Rehacer({ documentoId }), c.revisionVisualDTO),
     distribuir: (s) => llamar(DistribucionService.Distribuir(s), operacionDTO),

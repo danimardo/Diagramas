@@ -150,6 +150,8 @@ function puertos(extra: Partial<PuertosLienzo> = {}): PuertosLienzo & { llamadas
     aplicar: registrar("aplicar", () => Promise.resolve({ revisionVisual: ++rev })),
     resolver: registrar("resolver", (_d: string, id: string) => Promise.resolve([{ propiedad: "relleno", valor: id === "tabla:a" ? "#336699" : "token:surface-raised", origen: id === "tabla:a" ? ("manual" as const) : ("tema" as const) }])),
     quitarAjuste: registrar("quitarAjuste", () => Promise.resolve({ revisionVisual: ++rev })),
+    estilos: registrar("estilos", () => Promise.resolve({ ambito: "proyecto" as const, huella: "h", soloLectura: false, estilos: [], reglas: [] })),
+    guardarEstilos: registrar("guardarEstilos", () => Promise.resolve({ ambito: "proyecto" as const, huella: "i", soloLectura: false, estilos: [], reglas: [] })),
     deshacer: registrar("deshacer", () => Promise.resolve({ revisionVisual: ++rev })),
     rehacer: registrar("rehacer", () => Promise.resolve({ revisionVisual: ++rev })),
     distribuir: registrar("distribuir", () => Promise.resolve({ operacionId: "op1" })),

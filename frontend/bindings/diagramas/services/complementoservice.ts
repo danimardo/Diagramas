@@ -30,6 +30,21 @@ export function Deshacer(r: $models.RefComplementoDTO): $CancellablePromise<$mod
 }
 
 /**
+ * Estilos devuelve el conjunto de estilos y reglas que rige el documento.
+ */
+export function Estilos(r: $models.RefComplementoDTO): $CancellablePromise<$models.EstilosDTO> {
+    return $Call.ByID(190392858, r);
+}
+
+/**
+ * GuardarEstilos sustituye el conjunto entero: crear, renombrar, borrar y
+ * reordenar son el mismo camino. La huella evita pisar un cambio ajeno.
+ */
+export function GuardarEstilos(x: $models.GuardarEstilosDTO): $CancellablePromise<$models.EstilosDTO> {
+    return $Call.ByID(246140458, x);
+}
+
+/**
  * Obtener devuelve el complemento visual del documento.
  */
 export function Obtener(r: $models.RefComplementoDTO): $CancellablePromise<$models.ComplementoDTO> {

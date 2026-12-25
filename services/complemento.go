@@ -229,6 +229,8 @@ type estadoVisual struct {
 	vistas    map[string]map[string]map[string]string
 	resto     map[string]json.RawMessage // desconocido dentro de $visual
 	revision  int64
+	// delProyecto son los estilos del proyecto que se pueden asignar.
+	delProyecto map[string]bool
 }
 
 // documentoVisual es el estado visual de un documento abierto.
@@ -774,7 +776,7 @@ func (e *estadoVisual) aplicarCambio(vista string, c CambioVisualDTO) error {
 		el.x, el.y, el.ancho, el.alto = nil, nil, nil, nil
 	case "asignar-estilo":
 		if c.EstiloID != "" {
-			if _, ok := e.estilos[c.EstiloID]; !ok {
+			if _, ok := e.estilos[c.EstiloID]; !ok && !e.delProyecto[c.EstiloID] {
 				return solicitudVisualNoValida("estiloId")
 			}
 		}
@@ -864,6 +866,15 @@ func (a *almacenVisual) aplicar(n *Nucleo, docID, vista string, base int64, veri
 	trabajo, err := dv.estado.copia()
 	if err != nil {
 		return 0, err
+	}
+	trabajo.delProyecto = map[string]bool{}
+	if p := n.proyectoDe(docID); p != nil {
+		// Un archivo de estilos ilegible no impide mover ni ajustar.
+		if conjunto, errC := leerEstilosProyecto(p.raiz); errC == nil {
+			for _, s := range conjunto.estilos {
+				trabajo.delProyecto[s.ID] = true
+			}
+		}
 	}
 	for _, c := range cambios {
 		if err = trabajo.aplicarCambio(vista, c); err != nil {
@@ -1024,6 +1035,11 @@ func (s *ComplementoService) ResolverEstilo(x ResolverEstiloDTO) ([]ValorResuelt
 		return nil, err
 	}
 	var out []ValorResueltoDTO
+	var proyecto conjuntoEstilos
+	if p := s.n.proyectoDe(x.DocumentoID); p != nil {
+		// Ilegible: el lienzo sigue sin ellos y Estilos lo avisa.
+		proyecto, _ = leerEstilosProyecto(p.raiz)
+	}
 	err := s.a.leer(s.n, x.DocumentoID, func(e *estadoVisual) {
 		el := styles.Elemento{ID: x.ElementoID, Tipo: diagrams.ID(x.ElementoID).Tipo(), Esquema: esquemaDe(x.ElementoID)}
 		if esc := s.n.escenas.Escena(x.DocumentoID); esc != nil {
@@ -1039,7 +1055,7 @@ func (s *ComplementoService) ResolverEstilo(x ResolverEstiloDTO) ([]ValorResuelt
 		if x.VistaID != "" {
 			el.Vista = e.vistas[x.VistaID][x.ElementoID]
 		}
-		vs := styles.Resolver(styles.Contexto{Reglas: e.reglas, Estilos: e.estilos, Tema: temaBase}, el)
+		vs := styles.Resolver(combinar(e, proyecto), el)
 		out = make([]ValorResueltoDTO, len(vs))
 		for i, v := range vs {
 			out[i] = ValorResueltoDTO{Propiedad: v.Propiedad, Valor: v.Valor, Origen: string(v.Origen), Referencia: v.Referencia}

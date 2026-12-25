@@ -140,7 +140,7 @@ func Resolver(ctx Contexto, el Elemento) []ValorResuelto {
 	resueltos := map[string]ValorResuelto{}
 	for _, c := range capas {
 		for prop, valor := range c.props {
-			if _, hecho := resueltos[prop]; !hecho {
+			if _, hecho := resueltos[prop]; !hecho && ValorSeguro(prop, valor) {
 				resueltos[prop] = ValorResuelto{Propiedad: prop, Valor: valor, Origen: c.origen, Referencia: c.ref}
 			}
 		}
