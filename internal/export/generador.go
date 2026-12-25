@@ -45,7 +45,9 @@ type Contenido struct {
 	SVG string
 	// Fuente del documento: solo se escribe con IncluirFuente (RF-035).
 	Fuente string
-	Codigo string
+	// Definiciones SQL de sus objetos: solo con IncluirDefiniciones.
+	Definiciones []Definicion
+	Codigo       string
 	// ConErrores: hay gráfico, pero con este error y posibles omisiones.
 	ConErrores string
 }
@@ -75,6 +77,8 @@ type Opciones struct {
 	Logotipo      []byte // PNG o JPEG de la plantilla, ya leído del proyecto
 	Fondo         *svg.Color
 	IncluirFuente bool
+	// IncluirDefiniciones escribe las definiciones SQL completas (014 RF-058).
+	IncluirDefiniciones bool
 	// Auxiliar escribe un archivo junto al destino (la carpeta de imágenes
 	// del Markdown); la ruta es relativa a la raíz de la exportación.
 	Auxiliar func(ruta string, datos []byte) error
@@ -123,6 +127,7 @@ type item struct {
 	escena diagrams.Escena
 	svg    string
 	fuente string
+	defs   []Definicion
 	avisos []string
 	// parcial: hay gráfico, pero el motor diagnosticó errores (RF-053).
 	parcial bool
@@ -140,6 +145,9 @@ func (g *Generador) preparar(ctx context.Context, d Documento) (item, error) {
 	}
 	if g.op.IncluirFuente {
 		it.fuente = c.Fuente
+	}
+	if g.op.IncluirDefiniciones {
+		it.defs = c.Definiciones
 	}
 	switch {
 	case c.Dibujo != nil:
@@ -333,6 +341,7 @@ func (g *Generador) pdfIndividual(it item, w io.Writer) (exporting.Informe, erro
 		v := Valores{Titulo: it.doc.Nombre, Descripcion: it.doc.Descripcion, Autor: p.Autor}
 		g.bandas(ls, p, v)
 	}
+	ls = append(ls, g.laminasDefiniciones(it.defs, g.paleta())...)
 	av, err := EscribirPDF(w, DocumentoPDF{Titulo: it.doc.Nombre, Autor: autorPlantilla(g.op.Plantilla), Idioma: "es", PtPorUnidad: 1, Laminas: ls})
 	inf.Avisos = append(inf.Avisos, codigosAvisos(av)...)
 	return inf, err

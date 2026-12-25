@@ -49,7 +49,8 @@ export interface PuertosEspacio {
     /** `copiaSoloLectura` confirma abrir un duplicado aislado y sin escritura (RF-015a). */
     abrirCarpeta(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     abrirPaquete(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
-    convertir(proyectoId: string, destino: string): Promise<ProyectoDTO>;
+    /** Sin `incluirDefiniciones`, el paquete no lleva las definiciones SQL completas (014 RF-058). */
+    convertir(proyectoId: string, destino: string, incluirDefiniciones?: boolean): Promise<ProyectoDTO>;
     /** Proyecto nuevo en una carpeta vacía o inexistente (RF-020a). */
     crear(ruta: string, nombre: string): Promise<ProyectoDTO>;
     /** Lo que incluiría convertir la carpeta; no escribe (RF-020b). */

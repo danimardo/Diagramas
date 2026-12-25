@@ -238,3 +238,45 @@ test("UI-TEST-058: con el editor en oscuro la exportación sale en claro salvo q
   await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
   expect(readFileSync(join(salida, "modelos", "ventas.svg"), "utf8")).toContain("#1e293b");
 });
+
+test("014 T029: publicar no lleva las definiciones SQL completas si no se marca", async ({ page }) => {
+  const p = await abrirProyecto(page, "ExpDef");
+  const documentoId = JSON.parse(readFileSync(join(p.carpeta, "manifest.json"), "utf8")).documentos[0].id as string;
+  mkdirSync(join(p.carpeta, "ingenieria"), { recursive: true });
+  writeFileSync(
+    join(p.carpeta, "ingenieria", `${documentoId}.json`),
+    JSON.stringify({
+      formato: "diagramas.importacion",
+      version: 1,
+      documentoId,
+      conexionId: "c1",
+      importacion: {
+        id: "i1",
+        conexionId: "c1",
+        instante: "2026-12-25T00:00:00Z",
+        motor: "postgresql",
+        perfil: {},
+        objetos: [{ id: "vista:public.activos", categoria: "vista", esquema: "public", nombre: "activos" }],
+        definicionesConservadas: true,
+        definiciones: { "vista:public.activos": "SELECT 'DEFINICION-SECRETA'" },
+      },
+    }),
+  );
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Publicar documentación…" }).click();
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
+  await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
+  await pub.getByLabel("PDF", { exact: true }).uncheck({ force: true });
+  await pub.getByLabel("HTML", { exact: true }).check({ force: true });
+  const casilla = pub.getByLabel("Incluir definiciones completas");
+  await expect(casilla).not.toBeChecked();
+  for (const incluir of [false, true]) {
+    const salida = carpetaSalida();
+    await casilla.setChecked(incluir, { force: true });
+    await pub.getByLabel("Carpeta de destino").fill(salida);
+    await pub.getByRole("button", { name: "Calcular el plan" }).click();
+    await pub.getByRole("button", { name: "Generar" }).click({ timeout: 60_000 });
+    await expect(pub.getByText(/\.html: /)).toBeVisible({ timeout: 60_000 });
+    expect(readFileSync(join(salida, "expdef.html"), "utf8").includes("DEFINICION-SECRETA")).toBe(incluir);
+  }
+});

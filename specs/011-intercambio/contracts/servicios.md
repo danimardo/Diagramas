@@ -30,3 +30,5 @@ Estados de resultado de RF-118. Con `strict`, cada salida afectada conserva su d
 | `ExportarDrawio(documentoId, ruta)` | — | pérdidas declaradas | — |
 
 Ninguna operación ejecuta SQL ni abre conexiones.
+
+`Planificar` admite `incluirDefiniciones` (falso por omisión): escribe en PDF, HTML y Markdown las definiciones SQL completas que el proyecto conserva (014 RF-058).

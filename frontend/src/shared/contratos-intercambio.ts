@@ -123,6 +123,8 @@ export interface SolicitudExportacion {
   descripcion?: string;
   destino: string;
   incluirFuente?: boolean;
+  /** Definiciones SQL completas en PDF, HTML y Markdown (014 RF-058). */
+  incluirDefiniciones?: boolean;
   opciones: OpcionesExportacion;
   /** «Exportar de todos modos (incompleto)», ya confirmado (RF-053). */
   incompleto?: boolean;

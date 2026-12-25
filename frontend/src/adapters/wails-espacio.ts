@@ -63,7 +63,8 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
     proyectos: {
       abrirCarpeta: (r, copia) => llamar(ProyectosService.AbrirCarpeta({ ruta: r, ...(copia ? { copiaSoloLectura: true } : {}) }), c.proyectoDTO),
       abrirPaquete: (r, copia) => llamar(ProyectosService.AbrirPaquete({ ruta: r, ...(copia ? { copiaSoloLectura: true } : {}) }), c.proyectoDTO),
-      convertir: (proyectoId, destino) => llamar(ProyectosService.Convertir({ proyectoId, destino }), c.proyectoDTO),
+      convertir: (proyectoId, destino, incluirDefiniciones) =>
+        llamar(ProyectosService.Convertir({ proyectoId, destino, ...(incluirDefiniciones ? { incluirDefiniciones } : {}) }), c.proyectoDTO),
       crear: (r, nombre) => llamar(ProyectosService.CrearProyecto({ ruta: r, nombre }), c.proyectoDTO),
       explorar: (r) => llamar(ProyectosService.ExplorarCarpeta({ ruta: r }), c.inventarioDTO),
       crearDesdeCarpeta: (r, nombre, documentos) => llamar(ProyectosService.CrearDesdeCarpeta({ ruta: r, nombre, documentos }), c.proyectoDTO),

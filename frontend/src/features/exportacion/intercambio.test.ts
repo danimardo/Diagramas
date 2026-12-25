@@ -19,6 +19,19 @@ const documento = { id: "d1", nombre: "ventas.dbml", tipo: "dbml", proyectoId: "
 const montar = (componente: unknown, props: Record<string, unknown>) => render(Proveedor, { props: { componente: Arnes, props: { componente, props } } });
 
 describe("Exportar (UI-SCR-006)", () => {
+  it("014 T029: la casilla de definiciones solo aparece en PDF, desmarcada", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Exportar, { puertos: d.puertos, documento });
+    expect(screen.queryByLabelText(t["ix.definiciones"])).toBeNull();
+    await fireEvent.click(screen.getByRole("radio", { name: "PDF" }));
+    expect((screen.getByLabelText(t["ix.definiciones"]) as HTMLInputElement).checked).toBe(false);
+    await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledTimes(1));
+    expect(d.planificar.mock.calls[0]![0]).not.toHaveProperty("incluirDefiniciones");
+    localStorage.clear();
+  });
+
   it("UI-TEST-053: PNG a 2x y tema claro por omisión, en tres pasos", async () => {
     const d = crearDoblesIntercambio();
     montar(Exportar, { puertos: d.puertos, documento });
@@ -144,6 +157,22 @@ describe("Publicar (UI-SCR-021)", () => {
       { id: "b", ruta: "modelos/b.dbml", tipo: "dbml", pendiente: false },
     ],
   };
+
+  it("014 T029: «Incluir definiciones completas» empieza desmarcada y solo viaja si se marca", async () => {
+    const d = crearDoblesIntercambio();
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
+    const definiciones = (await screen.findByLabelText(t["ix.definiciones"])) as HTMLInputElement;
+    expect(definiciones.checked).toBe(false);
+    await fireEvent.click(screen.getByLabelText("modelos/a.dbml"));
+    await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.publicar.calcular"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledTimes(1));
+    expect(d.planificar.mock.calls[0]![0]).not.toHaveProperty("incluirDefiniciones");
+    await fireEvent.click(definiciones);
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.publicar.calcular"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalledTimes(2));
+    expect(d.planificar.mock.calls[1]![0]).toMatchObject({ incluirDefiniciones: true });
+  });
 
   it("es el contenido de una pestaña, no un diálogo, y «Cancelar» la cierra", async () => {
     const d = crearDoblesIntercambio();

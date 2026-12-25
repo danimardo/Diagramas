@@ -903,6 +903,12 @@ export interface ConversionDTO {
 export interface ConvertirDTO {
     "proyectoId": string;
     "destino": string;
+
+    /**
+     * IncluirDefiniciones lleva al paquete las definiciones SQL completas
+     * (014 RF-058); por omisión no salen de la carpeta.
+     */
+    "incluirDefiniciones"?: boolean;
 }
 
 /**
@@ -3078,6 +3084,12 @@ export interface SolicitudExportacionDTO {
      */
     "destino": string;
     "incluirFuente"?: boolean;
+
+    /**
+     * IncluirDefiniciones escribe en los documentos las definiciones SQL
+     * completas conservadas en el proyecto (014 RF-058).
+     */
+    "incluirDefiniciones"?: boolean;
     "incluirSql"?: boolean;
     "opciones": OpcionesExportacionDTO;
 

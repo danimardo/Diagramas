@@ -24,6 +24,7 @@ import (
 	"diagramas/internal/exporting"
 	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/profiles"
+	"diagramas/internal/reverse"
 	"diagramas/internal/validation"
 )
 
@@ -90,10 +91,13 @@ type SolicitudExportacionDTO struct {
 	Titulo      string   `json:"titulo,omitempty"`
 	Descripcion string   `json:"descripcion,omitempty"`
 	// Destino: carpeta absoluta elegida en el diálogo nativo.
-	Destino       string                 `json:"destino"`
-	IncluirFuente bool                   `json:"incluirFuente,omitempty"`
-	IncluirSQL    bool                   `json:"incluirSql,omitempty"`
-	Opciones      OpcionesExportacionDTO `json:"opciones"`
+	Destino       string `json:"destino"`
+	IncluirFuente bool   `json:"incluirFuente,omitempty"`
+	// IncluirDefiniciones escribe en los documentos las definiciones SQL
+	// completas conservadas en el proyecto (014 RF-058).
+	IncluirDefiniciones bool                   `json:"incluirDefiniciones,omitempty"`
+	IncluirSQL          bool                   `json:"incluirSql,omitempty"`
+	Opciones            OpcionesExportacionDTO `json:"opciones"`
 	// Incompleto: la persona pidió «Exportar de todos modos (incompleto)»
 	// (RF-053). Un PDF sin gráfico se planifica con su sección de error.
 	Incompleto bool `json:"incompleto,omitempty"`
@@ -454,8 +458,10 @@ type proveedorProyecto struct {
 	s      *ExportacionService
 	p      *proyectoAbierto
 	fuente bool
-	mu     sync.Mutex
-	cache  map[string]export.Contenido
+	// definiciones: la persona pidió las definiciones SQL completas.
+	definiciones bool
+	mu           sync.Mutex
+	cache        map[string]export.Contenido
 }
 
 func (pv *proveedorProyecto) Contenido(ctx context.Context, d export.Documento) (export.Contenido, error) {
@@ -471,6 +477,11 @@ func (pv *proveedorProyecto) Contenido(ctx context.Context, d export.Documento) 
 	}
 	if !pv.fuente {
 		c.Fuente = ""
+	}
+	if pv.definiciones {
+		if c.Definiciones, err = definicionesDelProyecto(pv.p.raiz, d.ID); err != nil {
+			return c, err
+		}
 	}
 	pv.mu.Lock()
 	pv.cache[d.ID] = c
@@ -661,12 +672,13 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 		op.Logotipo = leerLogotipo(raizP, op.Plantilla.Logotipo)
 	}
 	op.IncluirFuente = x.IncluirFuente && !excluirFuente
+	op.IncluirDefiniciones = x.IncluirDefiniciones
 
 	docs, err := documentosDe(p, x.Documentos)
 	if err != nil {
 		return PlanExportacionDTO{}, err
 	}
-	pv := &proveedorProyecto{s: s, p: p, fuente: op.IncluirFuente, cache: map[string]export.Contenido{}}
+	pv := &proveedorProyecto{s: s, p: p, fuente: op.IncluirFuente, definiciones: op.IncluirDefiniciones, cache: map[string]export.Contenido{}}
 	cons := map[string]export.Consolidado{}
 	if x.Consolidado {
 		titulo := x.Titulo
@@ -1214,6 +1226,31 @@ func (s *ExportacionService) Plantillas() ([]PlantillaDTO, error) {
 	out := make([]PlantillaDTO, 0, len(ps))
 	for _, p := range ps {
 		out = append(out, PlantillaDTO{ID: p.ID, Nombre: p.Nombre, Primario: p.Colores.Primario, Acento: p.Colores.Acento})
+	}
+	return out, nil
+}
+
+// definicionesDelProyecto lee las definiciones SQL que el proyecto conserva
+// para un documento importado (014 RF-058), ordenadas por objeto.
+func definicionesDelProyecto(carpeta, docID string) ([]export.Definicion, error) {
+	raiz, err := os.OpenRoot(carpeta)
+	if err != nil {
+		return nil, err
+	}
+	defer raiz.Close()
+	reg, ok, err := reverse.NuevasReferencias(raiz).Cargar(docID)
+	if err != nil || !ok || !reg.Importacion.DefinicionesConservadas {
+		return nil, err
+	}
+	var out []export.Definicion
+	for _, id := range slices.Sorted(maps.Keys(reg.Importacion.Definiciones)) {
+		nombre := id
+		for _, o := range reg.Importacion.Objetos {
+			if o.ID == id {
+				nombre = string(o.Categoria) + " " + o.Esquema + "." + o.Nombre
+			}
+		}
+		out = append(out, export.Definicion{Nombre: nombre, Texto: reg.Importacion.Definiciones[id]})
 	}
 	return out, nil
 }

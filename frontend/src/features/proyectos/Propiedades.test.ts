@@ -22,7 +22,7 @@ const cifrada: CopiaDTO = { id: "c1", proyectoId: "p1", ruta: "D:\\c.cifrada", c
 const ajustes: AjustesCopiaDTO = { activas: true, carpeta: "", carpetaEfectiva: "D:\\Docs\\Diagramas\\Copias\\Ventas", cifrar: false, claveGuardada: false };
 
 function montar(
-  o: { copias?: CopiaDTO[]; proyecto?: ProyectoDTO; creada?: Partial<CopiaDTO>; onConvertir?: (d: string) => Promise<void>; ajustes?: Partial<AjustesCopiaDTO> } = {},
+  o: { copias?: CopiaDTO[]; proyecto?: ProyectoDTO; creada?: Partial<CopiaDTO>; onConvertir?: (d: string, definiciones: boolean) => Promise<void>; ajustes?: Partial<AjustesCopiaDTO> } = {},
 ) {
   const copias = {
     ajustes: vi.fn(async () => ({ ...ajustes, ...o.ajustes })),
@@ -51,8 +51,21 @@ describe("Propiedades · convertir (RF-096)", () => {
     const d = await dialogo("Elegir destino");
     await escribir(within(d).getByLabelText("Ruta absoluta"), "D:\\ventas.diagramas");
     await pulsar("Aceptar", d);
-    await waitFor(() => expect(onConvertir).toHaveBeenCalledWith("D:\\ventas.diagramas"));
+    await waitFor(() => expect(onConvertir).toHaveBeenCalledWith("D:\\ventas.diagramas", false));
     expect(await screen.findByText("Proyecto convertido. El original sigue donde estaba.")).toBeInTheDocument();
+  });
+
+  it("014 T029: las definiciones completas empiezan desmarcadas y solo viajan si se marcan", async () => {
+    const { onConvertir } = montar();
+    const casilla = screen.getByRole("checkbox", { name: "Incluir definiciones completas" });
+    expect(casilla).not.toBeChecked();
+    await fireEvent.click(casilla);
+    await pulsar("Convertir en paquete .diagramas…");
+    const d = await dialogo("Elegir destino");
+    await escribir(within(d).getByLabelText("Ruta absoluta"), "D:\\ventas.diagramas");
+    await pulsar("Aceptar", d);
+    await waitFor(() => expect(onConvertir).toHaveBeenCalledWith("D:\\ventas.diagramas", true));
+    expect(casilla).not.toBeChecked();
   });
 
   it("ofrece extraer un paquete y explica que antes hay que guardar", async () => {

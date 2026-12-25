@@ -49,6 +49,7 @@
   const formatos = $state<Record<string, boolean>>({ pdf: true, html: false, md: false, svg: false, png: false });
   let consolidado = $state(true);
   let incluirFuente = $state(false);
+  let incluirDefiniciones = $state(false);
   let titulo = $state("");
   let plantilla = $state("");
   let tamano = $state("A4");
@@ -236,7 +237,7 @@
   const sinSeleccion = $derived(elegidos.length === 0 || formatosElegidos.length === 0);
 
   $effect(() => {
-    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, titulo, plantilla, tamano, modo, tema, destino];
+    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, incluirDefiniciones, titulo, plantilla, tamano, modo, tema, destino];
     plan = null;
     progreso = null;
     previa = null;
@@ -268,6 +269,7 @@
         ...(titulo.trim() ? { titulo: titulo.trim() } : {}),
         destino: destino.trim(),
         incluirFuente: incluirFuente && !fuenteExcluida,
+        ...(incluirDefiniciones ? { incluirDefiniciones } : {}),
         opciones: opciones(),
       });
     } catch (e) {
@@ -409,6 +411,7 @@
           </ul>
           <Checkbox label={t("ix.publicar.fuente")} bind:checked={incluirFuente} disabled={fuenteExcluida} />
           {#if fuenteExcluida}<span class="excluido">{t("ix.publicar.fuenteExcluida")}</span>{/if}
+          <Checkbox label={t("ix.definiciones")} bind:checked={incluirDefiniciones} />
         </section>
 
         <section class="centro" aria-label={t("ix.publicar.paginasPrevias")}>

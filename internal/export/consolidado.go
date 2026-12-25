@@ -240,6 +240,7 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 	paginasIndice := max((filas+filasIndice-1)/filasIndice, 1)
 	// Índices (desde 0) de la portadilla de cada documento.
 	inicio := make([]int, len(items))
+	defs := make([][]Lamina, len(items))
 	n := 1 + paginasIndice
 	for i, it := range items {
 		inicio[i] = n
@@ -247,6 +248,8 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 		if it.ok {
 			n += len(plan[i].Paginas)
 		}
+		defs[i] = g.laminasDefiniciones(it.defs, pal)
+		n += len(defs[i])
 	}
 	total := n
 
@@ -332,6 +335,7 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 				ls = append(ls, g.laminaPagina(it.item, plan[i], pi))
 			}
 		}
+		ls = append(ls, defs[i]...)
 	}
 	// Encabezado y pie: los de la plantilla o la numeración sencilla.
 	pl := g.op.Plantilla
@@ -428,6 +432,13 @@ func (g *Generador) escribirHTML(w io.Writer, c Consolidado, items []numerado, s
 		if it.fuente != "" {
 			fmtd("<details open><summary>%s</summary><pre>%s</pre></details>\n", textoFuente, esc(it.fuente))
 		}
+		if len(it.defs) > 0 {
+			fmtd("<details open><summary>%s</summary>\n", textoDefiniciones)
+			for _, d := range it.defs {
+				fmtd("<h3>%s</h3>\n<pre>%s</pre>\n", esc(d.Nombre), esc(d.Texto))
+			}
+			fmtd("</details>\n")
+		}
 		fmtd("</section>\n")
 	}
 	fmtd("</main>\n")
@@ -508,15 +519,27 @@ func (g *Generador) escribirMD(e exporting.Entrada, w io.Writer, c Consolidado, 
 			fmt.Fprintf(&b, "![%s](%s/%s)\n\n", mdEsc.Replace(it.doc.Nombre), carpeta, nombre)
 		}
 		if it.fuente != "" {
-			valla := "```"
-			for strings.Contains(it.fuente, valla) {
-				valla += "`"
+			bloqueMD(&b, "### "+textoFuente, it.fuente)
+		}
+		if len(it.defs) > 0 {
+			fmt.Fprintf(&b, "### %s\n\n", textoDefiniciones)
+			for _, d := range it.defs {
+				bloqueMD(&b, "#### "+mdEsc.Replace(d.Nombre), d.Texto)
 			}
-			fmt.Fprintf(&b, "### %s\n\n%s\n%s\n%s\n\n", textoFuente, valla, it.fuente, valla)
 		}
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// bloqueMD escribe un título y su texto en un bloque cuya valla no puede
+// cerrarse desde dentro.
+func bloqueMD(b *strings.Builder, titulo, texto string) {
+	valla := "```"
+	for strings.Contains(texto, valla) {
+		valla += "`"
+	}
+	fmt.Fprintf(b, "%s\n\n%s\n%s\n%s\n\n", titulo, valla, texto, valla)
 }
 
 func base64Std(d []byte) string { return base64.StdEncoding.EncodeToString(d) }

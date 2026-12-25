@@ -29,7 +29,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | Método | Salida | Errores |
 |---|---|---|
 | `AbrirCarpeta(ruta)` y `AbrirPaquete(ruta)` | `ProyectoDTO` con documentos, estado de confianza y vínculos pendientes | `PRY-*` del [manifiesto](manifiesto.md), `PRY-AJENO` |
-| `Convertir(id, destino)` | `ProyectoDTO` | `PRY-*` |
+| `Convertir(id, destino, incluirDefiniciones?)` | `ProyectoDTO` | `PRY-*` |
 | `Recientes()` y `QuitarReciente(clave)` | `RecienteDTO[]` con disponibilidad y motivo | — |
 | `Acceso(id)` y `ConcederAcceso(id, recurso, permisos)` | `AccesoDTO` | `PRY-RECURSO-DESCONOCIDO` |
 | `Relocalizar(documentoId, ruta)` | `DocumentoDTO` | `DOC-NO-ENCONTRADO` |
@@ -73,7 +73,7 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 - **Versiones (RF-010, T045).** `Guardar`, `GuardarComo`, `GuardarAlcance`, `Cerrar` con `guardar` y `ResolverConflicto` con `sobrescribir` o `guardar-como` crean, si había cambios sin guardar, un punto `automatico` con etiqueta `guardado`. El guardado automático no. `ResolverConflicto` con `recargar` crea antes un punto `manual` `previo-a-operacion` con el texto local y no recarga si falla.
 - **Proyecto duplicado (RF-015a, decidido por delegación, T042).** `AbrirCarpeta` y `AbrirPaquete` responden `PRY-DUPLICADO` (`parametros.ruta` y `parametros.nombre` de la copia ya abierta) si el identificador ya está abierto desde otra ruta que sigue existiendo; no se abre nada. `RutaDTO.copiaSoloLectura` confirma abrirlo como copia: `ProyectoDTO.copia` es verdadero, el proyecto y sus documentos tienen identificadores propios derivados de forma estable del original y de la ruta, los documentos llevan `soloLectura` con motivo `copia-duplicada` y `Convertir` y `Relocalizar` se rechazan. La sesión guarda `copia` en la referencia del proyecto para reabrirla sin aviso.
 - **Preferencias de guardado (RF-002, RF-004, decidido por delegación, T041).** `PreferenciasDTO` añade `autoguardado` (`desactivado` o `activado`) e `intervaloGuardado` (`5`, `10`, `30`, `60` o `120`, en segundos).
-- **Convertir (RF-096, T064).** Rechaza con `PRY-CON-CAMBIOS` si algún documento del proyecto abierto no está limpio; no crea nada. Si convierte, cierra los documentos del proyecto y la interfaz los reabre en la forma nueva. El original se conserva en su sitio.
+- **Convertir (RF-096, T064).** Rechaza con `PRY-CON-CAMBIOS` si algún documento del proyecto abierto no está limpio; no crea nada. Si convierte, cierra los documentos del proyecto y la interfaz los reabre en la forma nueva. El original se conserva en su sitio. De carpeta a paquete, sin `incluirDefiniciones` las referencias `ingenieria/*.json` viajan sin definiciones SQL completas (014 RF-058) y una referencia que no se puede interpretar impide convertir (`RI-REFERENCIA-ILEGIBLE`).
 - **Copias (RF-082, RF-083, T065).** `Crear` admite `cifrar`, `contrasena` (8 caracteres como mínimo) e `incluirVinculados`, desactivado por omisión. Solo entran los vinculados con ruta local y permiso de lectura (RF-022); `CopiaDTO.dependencias` cuenta los que quedan fuera (CA-082) y solo viene en la respuesta de `Crear`. La contraseña no se guarda ni se registra.
 
 ## ProyectosService: crear y ampliar proyectos (24-12-2026, RF-020a a RF-020c)
