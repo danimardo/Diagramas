@@ -38,9 +38,11 @@ func Escena(m *Modelo, detalle string) diagrams.Escena {
 }
 
 type compositor struct {
-	m         *Modelo
-	resumen   bool
-	claves    bool
+	m       *Modelo
+	resumen bool
+	claves  bool
+	// fk son las columnas origen de una relación física.
+	fk        map[diagrams.ID]bool
 	elementos []diagrams.Elemento
 	rels      []diagrams.Relacion
 	rects     map[diagrams.ID]diagrams.Rect
@@ -68,7 +70,7 @@ func (c *compositor) altoTabla(t *Tabla) float64 {
 	if c.resumen {
 		return altoCabecera
 	}
-	return altoCabecera + altoFila*float64(len(c.columnas(t, c.clavesForaneas())))
+	return altoCabecera + altoFila*float64(len(c.columnas(t, c.fk)))
 }
 
 // columnas son las que se dibujan en la tabla según el detalle.
@@ -152,6 +154,7 @@ func rejilla(altos []float64) (pos [][2]float64, ancho, alto float64) {
 
 func (c *compositor) colocar() {
 	fk := c.clavesForaneas()
+	c.fk = fk
 	enGrupo := map[diagrams.ID]diagrams.ID{}
 	var unidades []unidad
 	for gi := range c.m.Grupos {
