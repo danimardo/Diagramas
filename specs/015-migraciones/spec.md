@@ -25,6 +25,27 @@ Comparar esquemas con una eliminación y una conversión ambigua. Inspeccionar e
 - **RF-060**. Comparar importación original, modelo local y catálogo actual. Resolver por conflicto o selección múltiple con valor local, remoto, manual o pendiente. Permitir cambios compatibles independientes.
 - **CA-060 · EV-060**. Para VARCHAR de 100, 200 y 150, mostrar las tres longitudes. Dejar pendiente no borra el valor local ni modifica la base.
 
+### Migración desde tres versiones
+
+Aprobado por el promotor el 25-12-2026. Completa RF-060.
+
+- **RF-060a**. Permitir preparar la migración de una comparación a tres versiones. La migración lleva la base de datos actual al estado resuelto: un cambio o conflicto resuelto con el valor de la base de datos solo exige actualizar el modelo; uno local o resuelto como «local» o «manual» genera la operación; uno pendiente queda fuera. Antes de preparar se muestra un resumen con esa consecuencia para cada cambio. Lo que el DBML no expresa no produce operaciones (RF-062h) y las destructivas siguen excluidas por defecto (RF-064).
+- **CA-060a · EV-060a**. Con un cambio local, uno remoto, un conflicto resuelto como local, otro como manual y otro pendiente, la migración contiene solo las operaciones del local, del resuelto como local y del manual, y el resumen lo anticipa.
+
+### Gráfico en paralelo
+
+Aprobado por el promotor el 25-12-2026. Precisa RF-062a.
+
+- **RF-062i**. Mostrar la comparación en un gráfico en paralelo con los dos lados, escala y desplazamiento sincronizados, una marca por diferencia con símbolo, texto y color (nunca solo color), el mismo filtro por tipo de cambio que la lista y manejo completo con teclado, en es, en, pt y fr.
+- **CA-062u · EV-062u**. Con una tabla añadida, una columna modificada y una relación eliminada, cotejar las tres en la lista y en el gráfico; filtrar por modificaciones, llegar hasta la columna y cambiar la escala: los dos lados la conservan.
+
+### Comparaciones guardadas
+
+Aprobado por el promotor el 25-12-2026. Precisa RF-062.
+
+- **RF-062j**. Permitir guardar una comparación en el proyecto con un nombre. La guardada conserva sus diferencias y la estructura comparada de los dos lados, sin credenciales, y se reabre sin las fuentes, solo para consultarla.
+- **CA-062v · EV-062v**. Guardar una comparación, quitar una de sus fuentes y reabrirla: se ven la misma lista y el mismo gráfico, y no se puede preparar una migración desde ella.
+
 ### DEC-083 · Comparación
 
 - **RF-062**. Comparar diagramas, conexiones y revisiones entre sí, SQL frente a base y motores diferentes mediante modelo común. Mostrar tipos equivalentes, divergencias semánticas y objetos sin correspondencia.

@@ -571,6 +571,26 @@ export interface ComparacionDTO {
      * DBML; ninguna operación se deriva de ellos.
      */
     "noComparados"?: string[] | null;
+
+    /**
+     * ResumenMigracion: a tres bandas, qué hará la migración con cada cambio.
+     */
+    "resumenMigracion"?: ConsecuenciaDTO[] | null;
+
+    /**
+     * Estructura comparada de cada lado (RF-062i).
+     */
+    "estructura": EstructuraDTO;
+}
+
+/**
+ * ComparacionGuardadaDTO es una comparación guardada completa.
+ */
+export interface ComparacionGuardadaDTO {
+    "id": string;
+    "nombre": string;
+    "creada": string;
+    "comparacion": ComparacionDTO;
 }
 
 /**
@@ -866,6 +886,21 @@ export interface ConjuntoGeneradoDTO {
 }
 
 /**
+ * ConsecuenciaDTO es lo que hará la migración con un cambio (RF-060a).
+ */
+export interface ConsecuenciaDTO {
+    "id": string;
+    "objeto": string;
+    "aspecto"?: string;
+
+    /**
+     * operacion, solo-modelo, pendiente o sin-operacion
+     */
+    "consecuencia": string;
+    "motivo"?: string;
+}
+
+/**
  * ConsultaBusquedaDTO es la entrada de Buscar. Go valida la expresión y los
  * topes (VAL-001); Zod solo da el mensaje inmediato. DocumentoID identifica el
  * documento del ámbito «documento».
@@ -1138,6 +1173,11 @@ export interface DiferenciaCmpDTO {
     "nivel"?: string;
     "estado"?: string;
     "origen"?: string;
+
+    /**
+     * AntesID es el identificador en el estado actual, si no es Objeto.
+     */
+    "antesId"?: string;
 }
 
 /**
@@ -1474,6 +1514,15 @@ export interface EstiloDTO {
 }
 
 /**
+ * EstructuraDTO son los dos lados: antes es el estado actual y después el
+ * modelo (a tres bandas, la base de datos y el modelo).
+ */
+export interface EstructuraDTO {
+    "antes": ObjetoGraficoDTO[] | null;
+    "despues": ObjetoGraficoDTO[] | null;
+}
+
+/**
  * EventoFrontendDTO es un evento que el frontend pide registrar.
  */
 export interface EventoFrontendDTO {
@@ -1688,6 +1737,15 @@ export interface GuardadoConexionDTO {
 export interface GuardarComoDTO {
     "documentoId": string;
     "destino": string;
+}
+
+/**
+ * GuardarComparacionDTO guarda una comparación con un nombre.
+ */
+export interface GuardarComparacionDTO {
+    "proyectoId": string;
+    "comparacionId": string;
+    "nombre": string;
 }
 
 /**
@@ -2027,6 +2085,21 @@ export interface ObjetoArbolDTO {
 }
 
 /**
+ * ObjetoGraficoDTO es una tabla (u otro objeto) con sus partes.
+ */
+export interface ObjetoGraficoDTO {
+    "id": string;
+    "tipo": string;
+    "nombre": string;
+    "partes": ParteGraficaDTO[] | null;
+
+    /**
+     * Atributos, como la definición de una vista.
+     */
+    "atributos"?: { [_ in string]?: string } | null;
+}
+
+/**
  * ObjetoImportacionDTO es un objeto de la propuesta.
  */
 export interface ObjetoImportacionDTO {
@@ -2214,6 +2287,27 @@ export interface ParametrosDTO {
     "usuario"?: string;
     "autenticacion"?: string;
     "opciones"?: { [_ in string]?: string } | null;
+}
+
+/**
+ * ParteGraficaDTO es una columna, clave, índice o relación de un objeto.
+ */
+export interface ParteGraficaDTO {
+    "id": string;
+    "tipo": string;
+    "nombre": string;
+    "detalle"?: string;
+
+    /**
+     * Referencia es el objeto al que apunta una clave foránea.
+     */
+    "referencia"?: string;
+
+    /**
+     * Atributos son las propiedades comparadas (tipo, nulo, predeterminado…),
+     * para que una comparación guardada las conserve.
+     */
+    "atributos"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -2673,6 +2767,14 @@ export interface RefDocumentoDTO {
 }
 
 /**
+ * RefGuardadaDTO identifica una comparación guardada.
+ */
+export interface RefGuardadaDTO {
+    "proyectoId": string;
+    "id": string;
+}
+
+/**
  * RefMigracionDTO identifica una migración del proyecto.
  */
 export interface RefMigracionDTO {
@@ -2967,6 +3069,19 @@ export interface ResultadoGuardadoDTO {
 export interface ResultadoInversaDTO {
     "documento": DocumentoDTO;
     "vistas": VistaInversaDTO[] | null;
+}
+
+/**
+ * ResumenGuardadaDTO es una entrada de la lista.
+ */
+export interface ResumenGuardadaDTO {
+    "id": string;
+    "nombre": string;
+
+    /**
+     * UTC, RFC 3339
+     */
+    "creada": string;
 }
 
 /**

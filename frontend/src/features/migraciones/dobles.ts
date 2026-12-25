@@ -1,7 +1,7 @@
 // Dobles en memoria de los puertos de 015 (arnés aislado y pruebas de
 // componente). Reproducen lo que decide Go: destructivas excluidas, simulación
 // obligatoria con riesgo alto, simulación obsoleta al cambiar el destino.
-import type { ComparacionCmp, ConfigurarMig, Conjunto, Correspondencia, Migracion, OperacionMig, ProgresoSimulacion } from "../../shared/contratos-migraciones";
+import type { ComparacionCmp, ComparacionGuardada, ConfigurarMig, Conjunto, Correspondencia, Migracion, OperacionMig, ProgresoSimulacion } from "../../shared/contratos-migraciones";
 import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
 
 export interface Dobles {
@@ -23,6 +23,9 @@ const op = (id: string, tipo: string, objeto: string, p: Partial<OperacionMig> =
   id, tipo, objeto, riesgo: "bajo", reversibilidad: "reversible", destructiva: false, estado: "incluida", dependencias: [], autorizada: false, ...p,
 });
 
+const columna = (id: string, nombre: string, detalle: string) => ({ id, tipo: "columna", nombre, detalle });
+const tabla = (id: string, nombre: string, partes: ComparacionCmp["estructura"]["antes"][number]["partes"]) => ({ id, tipo: "tabla", nombre, partes });
+
 export const COMPARACION: ComparacionCmp = {
   id: "cmp-1",
   alcance: "estructura",
@@ -37,6 +40,16 @@ export const COMPARACION: ComparacionCmp = {
   soloOrigen: [],
   soloDestino: [],
   sinDiferencias: false,
+  estructura: {
+    antes: [
+      tabla("tabla:public.t", "t", [columna("columna:public.t.x", "x", "integer"), columna("columna:public.t.nombre", "nombre", "text")]),
+      tabla("tabla:public.viejo", "viejo", [columna("columna:public.viejo.id", "id", "integer")]),
+    ],
+    despues: [
+      tabla("tabla:public.nueva", "nueva", [{ id: "foranea:fk", tipo: "foranea", nombre: "fk", detalle: "t → x", referencia: "tabla:public.t" }]),
+      tabla("tabla:public.t", "t", [columna("columna:public.t.x", "x", "bigint"), columna("columna:public.t.name", "name", "text")]),
+    ],
+  },
 };
 
 export function crearDobles(): Dobles {
@@ -47,6 +60,15 @@ export function crearDobles(): Dobles {
     diferencias: [{ id: "r1", tipo: "alta", elementoTipo: "tabla", objeto: "tabla:public.remota", nombre: "remota", origen: "remoto" }],
     conflictos: [conflicto("a"), conflicto("b")],
   };
+  // Como el servicio: la resolución decide la consecuencia (RF-060a).
+  const consecuencia: Record<string, string> = { pendiente: "pendiente", remoto: "solo-modelo", local: "operacion", manual: "operacion" };
+  const conResumen = (): ComparacionCmp => ({
+    ...TRES_BANDAS,
+    resumenMigracion: [
+      { id: "r1", objeto: "tabla:public.remota", consecuencia: "solo-modelo" },
+      ...TRES_BANDAS.conflictos.map((c) => ({ id: c.id, objeto: c.objeto, aspecto: c.aspecto, consecuencia: consecuencia[c.resolucion]! })),
+    ],
+  });
   let simulado = false;
   let excluidas = new Set<string>(["op-baja"]);
   let autorizadas = new Set<string>();
@@ -105,11 +127,19 @@ export function crearDobles(): Dobles {
       diferenciaId: `ren-${COMPARACION.diferencias.find((x) => x.objeto === o)?.id}`,
       origen: { nombre: nombre(o), huella: "h" }, destino: { nombre: nombre(dst), huella: "h" }, confianza: 1, nivel: "alta" as const, estado: "confirmada",
     }));
+  const guardadas: ComparacionGuardada[] = [];
   d.puertos = {
     comparacion: {
+      guardar: async (_p, _id, nombre) => {
+        const g = { id: `cmg-${guardadas.length + 1}`, nombre, creada: "2026-12-25T10:00:00Z" };
+        guardadas.push({ ...g, comparacion: structuredClone(comparacion()) });
+        return g;
+      },
+      guardadas: async () => guardadas.map(({ id, nombre, creada }) => ({ id, nombre, creada })),
+      abrir: async (_p, id) => structuredClone(guardadas.find((g) => g.id === id)!),
       comparar: async (_p, _o, _d, base) => {
         d.bases.push(base?.tipo);
-        return base ? TRES_BANDAS : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };
+        return base ? conResumen() : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };
       },
       compararVistas: async (_p, _doc, _a, _b, ruta) => {
         if (ruta) d.informes.push(ruta);
@@ -118,7 +148,7 @@ export function crearDobles(): Dobles {
       resolver: async (id, ids, resolucion) => {
         if (id !== TRES_BANDAS.id) return comparacion();
         TRES_BANDAS.conflictos = TRES_BANDAS.conflictos.map((c) => (ids.includes(c.id) ? { ...c, resolucion } : c));
-        return { ...TRES_BANDAS };
+        return conResumen();
       },
       correspondencias: async (x) => {
         const c = conjuntos.find((y) => y.id === x.conjuntoId);

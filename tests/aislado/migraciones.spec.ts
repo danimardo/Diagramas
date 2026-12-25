@@ -10,17 +10,43 @@ async function abrir(page: Page, vista: "comparacion" | "migracion" | "pantalla"
   await page.getByRole("navigation", { name: "Vista" }).getByRole("button", { name: vista }).click();
 }
 
-test("UI-TEST-077: lista y mapa muestran las mismas diferencias, distinguibles sin color, y elegir una la resalta en ambos", async ({ page }) => {
+test("UI-TEST-077: lista y gráfico muestran las mismas diferencias, distinguibles sin color, y elegir una la resalta en ambos", async ({ page }) => {
   await abrir(page, "comparacion");
   const lista = page.getByRole("list", { name: "Lista de diferencias" });
-  const mapa = page.getByRole("list", { name: "Mapa de diferencias" });
+  const grafico = page.getByRole("group", { name: "Gráfico en paralelo" });
   await expect(lista.getByRole("listitem")).toHaveCount(5);
-  await expect(mapa.getByRole("listitem")).toHaveCount(5);
+  // Cinco diferencias; el cambio de tipo está en los dos lados.
+  await expect(grafico.locator("[data-nodo]")).toHaveCount(6);
   await expect(lista.getByText("Alta", { exact: true }).first()).toBeVisible();
   await expect(lista.getByText("Baja", { exact: true }).first()).toBeVisible();
   await lista.getByRole("button", { name: /viejo/ }).click();
-  await expect(mapa.locator('[data-nodo="d2"]')).toContainText("Resaltada");
+  await expect(grafico.locator('[data-nodo="d2"]')).toContainText("Resaltada");
   await expect(lista.getByRole("button", { name: /viejo/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("UI-TEST-092: los dos lados comparten escala y desplazamiento, y se manejan con teclado", async ({ page }) => {
+  await abrir(page, "comparacion");
+  const actual = page.getByRole("group", { name: "Gráfico: Estado actual" });
+  const modelo = page.getByRole("group", { name: "Gráfico: Modelo" });
+  await actual.focus();
+  await page.keyboard.press("+");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  for (const lado of [actual, modelo]) {
+    await expect(lado).toHaveAttribute("data-escala", "1.25");
+    await expect(lado.locator("> div")).toHaveCSS("transform", /^matrix\(1\.25, 0, 0, 1\.25, -?\d/);
+  }
+  expect(await actual.getAttribute("data-x")).toBe(await modelo.getAttribute("data-x"));
+  // Arrastrar uno mueve los dos.
+  const antes = await modelo.getAttribute("data-y");
+  const caja = (await actual.boundingBox())!;
+  await page.mouse.move(caja.x + caja.width - 10, caja.y + caja.height - 10);
+  await page.mouse.down();
+  await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height - 60);
+  await page.mouse.up();
+  await expect(modelo).not.toHaveAttribute("data-y", antes!);
+  await page.getByRole("button", { name: "Restablecer vista" }).click();
+  await expect(modelo).toHaveAttribute("data-y", "0");
 });
 
 test("UI-TEST-078: vincular dos columnas solo con teclado", async ({ page }) => {

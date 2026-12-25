@@ -4,7 +4,7 @@
 // Los estados que dependen de una conexión están en tests/aislado.
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, datos } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor } from "./proyectos/ayuda";
@@ -84,4 +84,18 @@ test("comparar dos modelos, vincular, guardar y aplicar un conjunto, simular y g
   expect(sql).toMatch(/RENAME TO "?cliente/i);
   expect(sql).toMatch(/apodo/);
   expect(sql).toMatch(/CREATE TABLE [^\n]*aviso/i);
+
+  // RF-062j: se guarda y se reabre sin la fuente (CA-062v).
+  await pasos.getByRole("button", { name: "Diferencias" }).click();
+  await pantalla.getByLabel("Nombre de la comparación").fill("Antes de publicar");
+  await pantalla.getByRole("button", { name: "Guardar comparación" }).click();
+  const guardadas = pantalla.getByRole("list", { name: "Comparaciones guardadas" });
+  await expect(guardadas).toContainText("Antes de publicar");
+  unlinkSync(join(p.carpeta, "modelos", "anterior.dbml"));
+  await guardadas.getByRole("button", { name: /Antes de publicar/ }).click();
+  await expect(pantalla.getByText(/Solo consulta/)).toBeVisible();
+  await expect(pantalla.getByRole("list", { name: "Lista de diferencias" })).toContainText("apodo");
+  const grafico = pantalla.getByRole("group", { name: "Gráfico en paralelo" });
+  await expect(grafico.getByRole("group", { name: "Gráfico: Modelo" })).toContainText("cliente");
+  await expect(pantalla.getByRole("button", { name: "Preparar migración" })).toHaveCount(0);
 });

@@ -512,11 +512,6 @@ func (s *MigracionesService) Preparar(x PrepararDTO) (MigracionDTO, error) {
 	if !ok || c.ProyectoID != x.ProyectoID {
 		return MigracionDTO{}, validation.Nuevo(CodigoCmpNoEncontrada, nil)
 	}
-	// Las resoluciones de RF-060 no se trasladan a las operaciones: preparar
-	// desde aquí las ignoraría y generaría SQL contra lo que se dejó pendiente.
-	if c.ModoTres {
-		return MigracionDTO{}, validation.Nuevo(CodigoMigTresBandas, nil)
-	}
 	m := &migracionViva{ID: nuevoIDMig("mig"), ProyectoID: x.ProyectoID, ComparacionID: c.ID, Documento: c.Origen.Etiqueta, OrigenRef: c.OrigenRef,
 		DestinoRef: c.DestinoRef, MotorOrigen: c.Origen.Motor, MotorDestino: motor, VersionDestino: x.Version, Modalidad: migrations.ModalidadUnico,
 		Instantanea: c.Destino.Instante}
@@ -542,6 +537,9 @@ func (s *MigracionesService) reconstruir(dm *DependenciasMigraciones, m *migraci
 		origen = m.MotorDestino
 	}
 	dm.mu.Lock()
+	if c.ModoTres {
+		c = c.paraMigrar()
+	}
 	conf := map[string]bool{}
 	maps.Copy(conf, c.Confirmados)
 	m.Vinculos = maps.Clone(c.Vinculos)

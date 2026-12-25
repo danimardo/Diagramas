@@ -9,6 +9,9 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
+  import GraficoParalelo from "./GraficoParalelo.svelte";
+  import { SIMBOLO } from "./grafico";
+  import ResumenMigracion from "./ResumenMigracion.svelte";
 
   interface Props {
     puertos: PuertosMigraciones;
@@ -24,11 +27,13 @@
     onComparada?: (comparacionId: string) => void;
     /** Al volver a verse, recoge lo que se haya aplicado desde la biblioteca. */
     visible?: boolean;
+    /** Comparación guardada: se reabre sin fuentes y solo para consultarla (RF-062j). */
+    guardada?: string | undefined;
+    onGuardada?: () => void;
   }
-  let { puertos, proyectoId, origen, destino, base, vistas, elegirDestino, onPreparar, onComparada, visible = true }: Props = $props();
+  let { puertos, proyectoId, origen, destino, base, vistas, elegirDestino, onPreparar, onComparada, visible = true, guardada, onGuardada }: Props = $props();
   const t = usarTraductor().t;
 
-  const SIMBOLO: Record<string, string> = { alta: "+", baja: "−", cambio: "~", renombrado: "↔" };
   let datos = $state<ComparacionCmp | null>(null);
   let elegida = $state<string | null>(null);
   let error = $state<string | null>(null);
@@ -49,24 +54,42 @@
   const bajas = $derived(vinculables("baja"));
   const altas = $derived(vinculables("alta").filter((d) => !colOrigen || d.elementoTipo === bajas.find((x) => x.objeto === colOrigen)?.elementoTipo));
 
+  const titulos = $derived({
+    antes: t(vistas || datos?.informe ? "cmpr.vistas.a" : base || datos?.resumenMigracion ? "cmpr.grafico.baseDatos" : "cmpr.grafico.actual"),
+    despues: t(vistas || datos?.informe ? "cmpr.vistas.b" : "cmpr.grafico.modelo"),
+  });
+
   const fallo = (e: unknown) => (error = e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO");
   const pedir = (id: string, x: { accion: "listar" | "confirmar" | "pendiente" | "enlazar"; diferenciaId?: string; origen?: string; destino?: string }) =>
     puertos.comparacion.correspondencias({ proyectoId, comparacionId: id, ...x });
   // Las correspondencias y la migración son de la comparación de dos lados.
-  const simple = $derived(!base && !vistas);
+  const simple = $derived(!base && !vistas && !guardada);
+  let entrada = $state<{ nombre: string; creada: string } | null>(null);
+  let nombre = $state("");
+  let aviso = $state("");
   $effect(() => {
+    if (guardada) {
+      void puertos.comparacion
+        .abrir(proyectoId, guardada)
+        .then((g) => {
+          entrada = g;
+          datos = g.comparacion;
+        })
+        .catch(fallo);
+      return;
+    }
     void (vistas ? puertos.comparacion.compararVistas(proyectoId, vistas.documentoId, vistas.a, vistas.b) : puertos.comparacion.comparar(proyectoId, origen, destino, base))
       .then(async (c) => {
         datos = c;
-        if (!simple) return;
-        propuestas = (await pedir(c.id, { accion: "listar" })).propuestas;
+        if (vistas) return;
         onComparada?.(c.id);
+        if (simple) propuestas = (await pedir(c.id, { accion: "listar" })).propuestas;
       })
       .catch(fallo);
   });
   async function refrescar() {
     // Una comparación de vistas no cambia desde la biblioteca.
-    if (!datos || vistas) return;
+    if (!datos || vistas || guardada) return;
     const id = datos.id;
     datos = await puertos.comparacion.resolver(id, [], "pendiente");
     if (!simple) return;
@@ -76,6 +99,18 @@
     if (visible) untrack(() => void refrescar().catch(fallo));
   });
 
+  async function guardar() {
+    if (!datos) return;
+    error = null;
+    try {
+      await puertos.comparacion.guardar(proyectoId, datos.id, nombre);
+      aviso = t("cmpr.guardada.hecha");
+      nombre = "";
+      onGuardada?.();
+    } catch (e) {
+      fallo(e);
+    }
+  }
   async function vincular() {
     const o = bajas.find((d) => d.objeto === colOrigen);
     const d = altas.find((x) => x.objeto === colDestino);
@@ -128,6 +163,7 @@
 <section class="comparador" aria-label={t("cmpr.titulo")}>
   <h2>{t("cmpr.titulo")}</h2>
   {#if datos}
+    {#if entrada}<p role="note">{t("cmpr.guardada.consulta", { nombre: entrada.nombre, fecha: new Date(entrada.creada).toLocaleString() })}</p>{/if}
     <p role="note">{t("cmpr.alcance")}</p>
     {#if datos.noComparados?.length}
       <h3 id="cmpr-no-comparado">{t("cmpr.noComparado")}</h3>
@@ -140,14 +176,14 @@
       <Select bind:value={filtro}>
         <option value="">{t("cmpr.filtro.todos", { n: String(datos.diferencias.length) })}</option>
         {#each TIPOS as f (f)}<option value={f}>{t(`cmpr.tipo.${f}`)} ({datos.diferencias.filter((d) => d.tipo === f).length})</option>{/each}
+        {#if datos.conflictos.length}<option value="conflicto">{t("cmpr.tipo.conflicto")} ({datos.conflictos.length})</option>{/if}
       </Select>
     </label>
-    <div class="paneles">
       <ul class="lista" aria-label={t("cmpr.lista")}>
         {#each visibles as d (d.id)}
           <li class:elegida={elegida === d.id}>
             <button type="button" aria-pressed={elegida === d.id} onclick={() => (elegida = d.id)}>
-              <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo] ?? "?"}</span>
+              <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo as "alta"] ?? "?"}</span>
               <strong>{t(`cmpr.tipo.${d.tipo}` as "cmpr.tipo.alta")}</strong>
               {rotulo(d)}{d.aspecto ? ` · ${d.aspecto}: ${d.valorAntes ?? ""} → ${d.valorDespues ?? ""}` : ""}
               {#if d.origen}<span class="marca">{t(`cmpr.${d.origen}` as "cmpr.local")}</span>{/if}
@@ -155,16 +191,7 @@
           </li>
         {/each}
       </ul>
-      <ul class="mapa" aria-label={t("cmpr.mapa")}>
-        {#each visibles as d (d.id)}
-          <li class:elegida={elegida === d.id} data-nodo={d.id}>
-            <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo] ?? "?"}</span>
-            {d.objeto}
-            {#if elegida === d.id}<span class="marca">{t("cmpr.resaltada")}</span>{/if}
-          </li>
-        {/each}
-      </ul>
-    </div>
+    <GraficoParalelo {datos} {filtro} {elegida} {titulos} onElegir={(id) => (elegida = id)} />
     {#if datos.fueraDeVista?.length}
       <h3 id="cmpr-fuera">{t("cmpr.vistas.fuera")}</h3>
       <ul aria-labelledby="cmpr-fuera">
@@ -182,11 +209,13 @@
       <ul class="conflictos" aria-label={t("cmpr.conflictos")}>
         {#each datos.conflictos as c (c.id)}
           <li>
-            <label><input type="checkbox" checked={marcados[c.id] ?? false} onchange={(e) => (marcados[c.id] = e.currentTarget.checked)} />
+            <label>{#if !guardada}<input type="checkbox" checked={marcados[c.id] ?? false} onchange={(e) => (marcados[c.id] = e.currentTarget.checked)} />{/if}
               {c.objeto} · {c.aspecto}: {t("cmpr.base")} {c.base} / {t("cmpr.local")} {c.local} / {t("cmpr.remoto")} {c.remoto}</label>
             {#if c.resolucion && c.resolucion !== "pendiente"}
               <span class="marca">{t(`cmpr.resolucion.${c.resolucion}` as "cmpr.resolucion.local")}{c.manual ? `: ${c.manual}` : ""}</span>
-              <Button variant="secondary" onclick={() => resolver([c.id], "pendiente")}>{t("cmpr.dejarPendiente")}</Button>
+              {#if !guardada}<Button variant="secondary" onclick={() => resolver([c.id], "pendiente")}>{t("cmpr.dejarPendiente")}</Button>{/if}
+            {:else if guardada}
+              <span class="marca">{t("cmpr.pendiente")}</span>
             {:else}
               <span class="marca">{t("cmpr.pendiente")}</span>
               <Button variant="secondary" onclick={() => resolver([c.id], "local")}>{t("cmpr.usarLocal")}</Button>
@@ -245,13 +274,25 @@
       <div class="acciones">
         <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
       </div>
+    {:else if guardada}
+      {#if datos.resumenMigracion}<ResumenMigracion cambios={datos.resumenMigracion} />{/if}
     {:else if base}
-      <p role="note">{t("cmpr.tresSinMigracion")}</p>
+      <ResumenMigracion cambios={datos.resumenMigracion ?? []} />
+      <div class="acciones">
+        <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
+      </div>
     {:else if elegirDestino}
       <div class="acciones">
         <Button variant="secondary" onclick={exportar}>{t("cmpr.vistas.exportar")}</Button>
         <p role="status">{exportado}</p>
       </div>
+    {/if}
+    {#if !guardada}
+      <form class="acciones" onsubmit={(e) => { e.preventDefault(); if (nombre.trim()) void guardar(); }}>
+        <label>{t("cmpr.guardada.nombre")} <Input value={nombre} maxlength={120} oninput={(e: Event) => (nombre = (e.currentTarget as HTMLInputElement).value)} /></label>
+        <Button type="submit" variant="secondary" disabled={!nombre.trim()}>{t("cmpr.guardada.guardar")}</Button>
+        <p role="status">{aviso}</p>
+      </form>
     {/if}
   {/if}
   {#if error}<p role="alert">{error === "CMP-MODELO-CON-ERRORES" ? t("cmpr.error.modelo") : error === "CMP-SIN-IMPORTACION" ? t("cmpr.error.sinImportacion") : t("mig.error", { codigo: error })}</p>{/if}
@@ -259,8 +300,8 @@
 
 <style>
   .comparador { display: grid; gap: var(--space-2); padding: var(--space-3); font-size: var(--text-body-size); }
-  .paneles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+  .lista { max-height: 30vh; overflow: auto; }
   li.elegida { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
   .lista button { font: inherit; text-align: left; background: none; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); color: inherit; cursor: pointer; width: 100%; }
   .lista button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }

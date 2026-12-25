@@ -15,6 +15,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * Abrir devuelve una comparación guardada sin leer ninguna fuente.
+ */
+export function Abrir(x: $models.RefGuardadaDTO): $CancellablePromise<$models.ComparacionGuardadaDTO> {
+    return $Call.ByID(1210340992, x);
+}
+
+/**
  * Comparar compara dos orígenes sobre el modelo común. Solo lee: nunca
  * ejecuta SQL de migración (RF-062, RF-062b).
  */
@@ -42,6 +49,20 @@ export function Correspondencias(x: $models.CorrespondenciasDTO): $CancellablePr
  */
 export function Exportar(x: $models.ExportarConjuntoDTO): $CancellablePromise<void> {
     return $Call.ByID(3680373761, x);
+}
+
+/**
+ * Guardadas lista las comparaciones del proyecto, la más reciente primero.
+ */
+export function Guardadas(x: $models.ProyectoRefDTO): $CancellablePromise<$models.ResumenGuardadaDTO[] | null> {
+    return $Call.ByID(3993145940, x);
+}
+
+/**
+ * Guardar conserva en el proyecto una comparación viva.
+ */
+export function Guardar(x: $models.GuardarComparacionDTO): $CancellablePromise<$models.ResumenGuardadaDTO> {
+    return $Call.ByID(3815981374, x);
 }
 
 /**

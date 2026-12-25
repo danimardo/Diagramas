@@ -17,7 +17,16 @@ export const diferenciaCmpDTO = z.object({
   estado: z.string().optional(),
   // A tres bandas: quién cambió (local, remoto o ambos).
   origen: z.string().optional(),
+  antesId: z.string().optional(),
 });
+// La estructura comparada de cada lado (RF-062i).
+const objetoGraficoDTO = z.object({
+  id: z.string(),
+  tipo: z.string(),
+  nombre: z.string(),
+  partes: z.array(z.object({ id: z.string(), tipo: z.string(), nombre: z.string(), detalle: z.string().optional(), referencia: z.string().optional() })),
+});
+export type ObjetoGrafico = z.infer<typeof objetoGraficoDTO>;
 export const conflictoDTO = z.object({
   id: z.string(),
   objeto: z.string(),
@@ -40,7 +49,17 @@ export const comparacionCmpDTO = z.object({
   fueraDeVista: z.array(z.string()).optional(),
   sinConfirmar: z.array(z.string()).optional(),
   noComparados: z.array(z.string()).optional(),
+  estructura: z.object({ antes: z.array(objetoGraficoDTO), despues: z.array(objetoGraficoDTO) }),
+  // A tres bandas: qué hará la migración con cada cambio (RF-060a).
+  resumenMigracion: z.array(z.object({ id: z.string(), objeto: z.string(), aspecto: z.string().optional(), consecuencia: z.string(), motivo: z.string().optional() })).optional(),
 });
+
+// Comparaciones guardadas en el proyecto (RF-062j).
+export const resumenGuardadaDTO = z.object({ id: z.string(), nombre: z.string(), creada: z.string() });
+export const resumenGuardadasDTO = z.array(resumenGuardadaDTO);
+export const comparacionGuardadaDTO = resumenGuardadaDTO.extend({ comparacion: comparacionCmpDTO });
+export type ResumenGuardada = z.infer<typeof resumenGuardadaDTO>;
+export type ComparacionGuardada = z.infer<typeof comparacionGuardadaDTO>;
 
 export const operacionMigDTO = z.object({
   id: z.string(),

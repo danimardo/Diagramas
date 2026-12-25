@@ -37,9 +37,29 @@ Esquemas: [comparación](design/wireframes/comparacion.md) y [migración](design
 - **T1.** La comparación muestra arriba los orígenes y la fecha de la instantánea del catálogo (RF-128). Debajo, lista de diferencias agrupada por tabla con filtros por tipo de cambio, y el gráfico en paralelo o superpuesto con altas, cambios y bajas distinguidos por icono y texto. Elegir una diferencia la resalta en ambos lados. Solo se compara la estructura; un texto fijo lo recuerda (RF-062b). Si un origen es un modelo DBML, debajo aparece la lista «No se compara, porque un origen es un modelo DBML» (RF-062h; disposición y textos: propuesta sin aprobar).
 - **T2.** Las correspondencias propuestas muestran su confianza como texto («alta», «media», «baja»). Se confirman, rechazan o dejan pendientes en la lista, o se enlazan arrastrando en el gráfico con alternativa de teclado: elegir origen, «Vincular con…» y elegir destino (RF-062d). Un conjunto vinculado con cambios disponibles muestra un aviso con sus diferencias (RF-062f).
 - **Conflictos.** Si importación original, modelo local y catálogo actual difieren, cada conflicto ofrece valor local, remoto, manual o pendiente, también en selección múltiple (RF-060).
+- **Resumen de tres versiones (RF-060a).** Debajo de los conflictos, «Resumen antes de preparar» agrupa los cambios en: generan operación, solo actualizan el modelo (la aplicación no modifica el DBML: propuesta sin aprobar), pendientes (quedan fuera) y sin operación con su motivo. «Preparar migración» va debajo del resumen.
 - **T3.** Operaciones: lista agrupada por riesgo (crítico, alto, indeterminado, medio, bajo) con icono y texto. Las destructivas aparecen excluidas; incluirlas exige marcarlas una a una (RF-064). Excluir una operación abre en el inspector el árbol de dependencias afectadas, con el requisito que falta en cada rama y las alternativas (RF-063f). Estrategia: la recomendada aparece preseleccionada con su explicación (RF-063d); si una operación impide la elegida, se explica y se ofrecen excluirla, separarla o cambiar de estrategia (RF-063c).
 - **T4.** Simular muestra el progreso en Actividad. El resultado indica operaciones correctas, bloqueadas con causa y dependientes afectadas. Si queda desactualizado, se conserva con la etiqueta «Simulación desactualizada: cambió …» y las acciones Recalcular y Descartar simulación (RF-063j, RF-127a). En modelos grandes el recálculo es manual (RF-063o).
 - **T5.** Generación: un archivo o varios por tipo, con previsualización de cada archivo antes de escribir. El informe distingue transacción, reversibilidad y necesidad de copia (RF-065b). Si todo está bloqueado, se explica que no hay SQL principal generable y se conservan los archivos anteriores (RF-ACL-067).
+
+## Gráfico en paralelo (RF-062i)
+
+Disposición, tamaños y atajos: propuesta sin aprobar.
+
+- Izquierda, el estado actual (a tres versiones, la base de datos; entre vistas, la vista A). Derecha, el modelo (o la vista B).
+- Cada tabla es una caja con sus columnas, clave, índices, únicas y relaciones, enfrente de su pareja; las claves foráneas llevan además una línea. Orden por nombre, hasta tres columnas de cajas.
+- Marcas: `+ Alta`, `− Baja`, `~ Cambio`, `↔ Renombrado`, `! Conflicto`, con trazo distinto y color de estado. La marca es un botón: elegirla resalta la diferencia en la lista, y elegirla en la lista lleva el gráfico hasta ella y añade «Resaltada».
+- «Acercar», «Alejar» y «Restablecer vista». Con el foco en un lado: flechas para desplazar, `+` y `−` para la escala (25 % a 200 %) y `0` para restablecer. Arrastrar desplaza; Ctrl con la rueda cambia la escala. Siempre en los dos lados a la vez.
+- Con un filtro, solo quedan las tablas con alguna marca de ese tipo.
+- El modo superpuesto (RF-062a) sigue sin construir.
+
+## Comparaciones guardadas (RF-062j)
+
+Disposición y textos: propuesta sin aprobar.
+
+- Debajo de las diferencias, «Nombre de la comparación» y «Guardar comparación».
+- Las guardadas del proyecto aparecen sobre el resultado, la más reciente primero, como botones con nombre y fecha.
+- Al reabrir: aviso «Solo consulta», lista, filtro, gráfico, conflictos y resumen; sin resolver, vincular, preparar ni exportar. No se pueden renombrar ni borrar desde la interfaz.
 
 ## Componentes
 
@@ -67,6 +87,7 @@ Comparación lado a lado o superpuesta compartida con 007 y 010, lista de difere
 | UI-TEST-080 | RF-063f | Excluir una tabla con dependientes muestra el árbol con el requisito que falta en cada rama. |
 | UI-TEST-081 | RF-063m, RF-063j | Con una operación de riesgo alto, «Generar» está deshabilitado con motivo hasta simular; cambiar el destino marca la simulación como desactualizada. |
 | UI-TEST-082 | RF-ACL-067 | Con todo bloqueado, el informe explica que no hay SQL principal y los archivos anteriores siguen en su sitio. |
+| UI-TEST-092 | RF-062i | Los dos lados del gráfico conservan la misma escala y desplazamiento, con botones, teclado y arrastre. |
 
 ## Reglas UXEF aplicadas
 

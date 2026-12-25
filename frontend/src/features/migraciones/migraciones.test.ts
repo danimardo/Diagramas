@@ -64,7 +64,7 @@ describe("comparación a tres bandas", () => {
     expect(lista.textContent).toContain("Índices que el modelo no escribe");
   });
 
-  it("con la importación muestra quién cambió, resuelve en selección múltiple y no ofrece migrar", async () => {
+  it("con la importación muestra quién cambió, resuelve en selección múltiple y resume antes de preparar", async () => {
     const dobles = montar();
     await elegir("Estado actual (a actualizar)", "conexion:c1");
     await fireEvent.click(screen.getByLabelText("Comparar también con la importación original"));
@@ -73,10 +73,17 @@ describe("comparación a tres bandas", () => {
     expect(dobles.bases).toEqual(["importacion"]);
     expect(conflictos.textContent).toContain("varchar(100)");
     expect(screen.getByRole("list", { name: "Lista de diferencias" }).textContent).toContain("remoto");
-    expect(screen.queryByRole("button", { name: "Preparar migración" })).toBeNull();
+    const resumen = screen.getByRole("region", { name: "Resumen antes de preparar" });
+    const grupo = (n: RegExp) => within(resumen).getByRole("list", { name: n }).textContent;
+    expect(grupo(/Solo actualizan el modelo/)).toContain("public.remota");
+    expect(grupo(/Pendientes/)).toContain("public.t.a");
     for (const casilla of within(conflictos).getAllByRole("checkbox")) await fireEvent.click(casilla);
     await fireEvent.click(within(screen.getByRole("group", { name: "Seleccionados: 2" })).getByRole("button", { name: "Usar remoto" }));
     await waitFor(() => expect(within(conflictos).getAllByText("Valor remoto")).toHaveLength(2));
+    expect(grupo(/Solo actualizan el modelo/)).toContain("public.t.b");
+    expect(within(resumen).queryByRole("list", { name: /Pendientes/ })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Preparar migración" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Simular" })).toBeDefined());
   });
 });
 
@@ -93,5 +100,25 @@ describe("comparación de vistas guardadas", () => {
     expect(screen.getByRole("list", { name: /causa sin confirmar/ }).textContent).toContain("public.pagos");
     await fireEvent.click(screen.getByRole("button", { name: "Exportar informe" }));
     await waitFor(() => expect(dobles.informes).toEqual(["C:/informe.txt"]));
+  });
+});
+
+describe("comparaciones guardadas (RF-062j)", () => {
+  it("guarda con nombre y reabre en solo consulta, con lista y gráfico", async () => {
+    montar();
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    const guardar = await screen.findByRole("button", { name: "Guardar comparación" });
+    expect(guardar).toHaveProperty("disabled", true);
+    await fireEvent.input(screen.getByLabelText("Nombre de la comparación"), { target: { value: "Antes de publicar" } });
+    await fireEvent.click(guardar);
+    const lista = await screen.findByRole("list", { name: "Comparaciones guardadas" });
+    await fireEvent.click(within(lista).getByRole("button", { name: /Antes de publicar/ }));
+    expect((await screen.findByText(/Solo consulta/)).textContent).toContain("Antes de publicar");
+    expect((await screen.findByRole("list", { name: "Lista de diferencias" })).textContent).toContain("viejo");
+    expect(screen.getByRole("group", { name: "Gráfico en paralelo" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Preparar migración" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Vincular" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar comparación" })).toBeNull();
   });
 });
