@@ -124,6 +124,14 @@ Por decisión del promotor del 19-12-2026 ([REV-001](../../Historias.md#cambio-0
 | DS-003 | Fuentes incrustadas en PDF, SVG y HTML para obtener el mismo resultado en cualquier equipo. |
 | TST-003 | Mutation testing en el analizador SQL. |
 
+### Diseño aprobado el 26-12-2026 · etiquetas, plantillas y exportación parcial
+
+Aprobado por el promotor. Precisa RF-034, RF-036 y RF-053 sin renumerarlos.
+
+- **RF-034 (etiquetas)**. Las etiquetas son de cada documento. Se editan en las propiedades del documento desde el explorador, se guardan en el manifiesto del proyecto, viajan con él y sirven de filtro en la selección dinámica de los perfiles.
+- **RF-036 (identidad de la plantilla)**. En la pestaña Publicación se personalizan el logotipo del proyecto, los colores con comprobación de contraste, la tipografía entre las ya incluidas, el encabezado, el pie, el título, la descripción y el autor escrito. No hay editor visual. El logotipo es una entrada no confiable: solo PNG o JPEG, con tope de tamaño y de dimensiones, y con ruta dentro del proyecto. SVG no se admite.
+- **RF-053 (gráfico parcial)**. Sin gráfico vigente, los formatos de imagen siguen deshabilitados. Un gráfico parcial se exporta con la marca visible «Incompleto» en la propia salida.
+
 ## Criterios de éxito compartidos
 
 - **OUT-007**. Las exportaciones admitidas conservan el contenido y la legibilidad del diagrama.

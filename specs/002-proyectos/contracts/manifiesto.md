@@ -18,6 +18,8 @@ Archivo `manifest.json` en UTF-8 sin BOM, en la raíz de la carpeta y del paquet
 }
 ```
 
+**Etiquetas (011 RF-034, 26-12-2026).** Cada documento admite `etiquetas`, una lista opcional de hasta 20 textos de 1 a 64 caracteres, sin comas ni caracteres de control y sin repetidos (sin distinguir mayúsculas). Se omite si está vacía. El formato sigue siendo 1: una versión anterior conserva la propiedad como desconocida. `ProyectosService.EtiquetarDocumento(proyectoId, documentoId, etiquetas)` las normaliza, escribe el manifiesto y devuelve el proyecto. Error: `PRY-ETIQUETA-NO-VALIDA`.
+
 ## Reglas
 
 - **Versión.** `formato` es un entero. Un formato mayor que el conocido abre en solo lectura si la lectura es viable. Migrar a un formato nuevo exige respaldo previo y aviso del efecto (RF-080).
