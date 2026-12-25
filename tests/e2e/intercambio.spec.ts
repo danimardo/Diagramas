@@ -64,7 +64,7 @@ test("UI-TEST-054: con el gráfico roto los formatos gráficos se deshabilitan c
   await expect(d.getByText(/Los formatos gráficos no están disponibles/)).toBeVisible({ timeout: 15_000 });
   for (const f of ["PNG", "SVG", "PDF", "Draw.io"]) await expect(d.getByRole("radio", { name: f })).toBeDisabled();
   await d.getByRole("button", { name: "Publicar documentación…" }).click();
-  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
   await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
   await pub.getByLabel("Carpeta de destino").fill(salida);
   await pub.getByRole("button", { name: "Calcular el plan" }).click();
@@ -111,7 +111,7 @@ test("UI-TEST-055: un diagrama grande en A4 con ajuste avisa del texto, ofrece m
   const salida = carpetaSalida();
   await page.keyboard.press("Control+e");
   await page.getByRole("button", { name: "Publicar documentación…" }).click();
-  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
   await pub.getByLabel("modelos/ventas.dbml").check({ force: true });
   await pub.getByLabel("Carpeta de destino").fill(salida);
   await pub.getByLabel("Composición").selectOption("ajuste");
@@ -126,6 +126,15 @@ test("UI-TEST-055: un diagrama grande en A4 con ajuste avisa del texto, ofrece m
   await expect(paginas).toBeVisible({ timeout: 60_000 });
   expect(Number.parseInt((await paginas.textContent()) ?? "0", 10)).toBeGreaterThan(1);
   expect(existsSync(join(salida, "ExpGrande.pdf"))).toBe(false); // nada se escribe antes de generar
+  // UI-SCR-021 es una pestaña: se cambia al documento y la selección se conserva.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("tab", { name: /ventas\.dbml/ }).click();
+  await expect(pub.getByRole("button", { name: "Generar" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Publicación · ExpGrande" }).click();
+  await expect(pub.getByLabel("modelos/ventas.dbml")).toBeChecked();
+  await expect(pub.getByRole("button", { name: "Generar" })).toBeDisabled(); // el plan se recalcula
+  await pub.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Publicación · ExpGrande" })).toHaveCount(0);
 });
 
 test("UI-TEST-056: un documento excluido por el perfil aparece marcado y no se puede seleccionar", async ({ page }) => {
@@ -145,7 +154,7 @@ test("UI-TEST-056: un documento excluido por el perfil aparece marcado y no se p
   );
   await page.keyboard.press("Control+e");
   await page.getByRole("button", { name: "Publicar documentación…" }).click();
-  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
   await expect(pub.getByLabel("Perfil").locator("option", { hasText: "publico" })).toHaveCount(1);
   await pub.getByLabel("Perfil").selectOption("publico");
   const casilla = pub.getByLabel("modelos/ventas.dbml");
@@ -161,7 +170,7 @@ test("RF-034, CA-034: guardar, reutilizar y borrar un perfil desde Publicación"
   const archivo = join(p.carpeta, "perfiles", "cliente.json");
   await page.keyboard.press("Control+e");
   await page.getByRole("button", { name: "Publicar documentación…" }).click();
-  const pub = page.getByRole("dialog", { name: "Publicar documentación" });
+  const pub = page.getByRole("tabpanel", { name: /^Publicación/ });
   await pub.getByLabel("Carpetas", { exact: true }).fill("modelos");
   const casilla = pub.getByLabel("modelos/ventas.dbml");
   await expect(casilla).toBeChecked();

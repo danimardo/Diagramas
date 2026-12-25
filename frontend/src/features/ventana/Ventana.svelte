@@ -133,7 +133,7 @@
 
   // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
-  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | "migracion" | `propiedades:${string}`;
+  type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | "migracion" | "publicacion" | `propiedades:${string}`;
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
@@ -561,7 +561,8 @@
   let pedirAcerca = $state(false);
   // 011 · Intercambio: Exportar (Ctrl+E), Publicar documentación e Importar.
   let pedirExportar = $state(false);
-  let pedirPublicar = $state(false);
+  // Publicación es una pestaña (UI-SCR-021): recuerda el proyecto con el que se abrió.
+  let proyectoPublicacion = $state("");
   let pedirImportar = $state(false);
   const proyectoPublicable = $derived(proyectoActivo ?? espacio.proyectos[0]);
   const proyectoConexiones = $derived(proyectoPublicable?.id ?? "");
@@ -570,6 +571,10 @@
     const id = proyectoConexiones;
     if (indicadorAvisos && id) void indicadorAvisos.leer(id);
   });
+  function abrirPublicacion() {
+    proyectoPublicacion = proyectoPublicable?.id ?? "";
+    mostrar("publicacion");
+  }
   // «Ver comparación» de un aviso: la comparación es del documento DBML activo.
   let pedirComparacion = $state(false);
   // El gráfico del documento activo no está disponible si no hay escena
@@ -703,6 +708,10 @@
 
   function tituloPantalla(p: Pantalla): string {
     if (p === "migracion") return t("cmpr.pantalla");
+    if (p === "publicacion") {
+      const nombre = espacio.proyecto(proyectoPublicacion)?.nombre;
+      return nombre ? t("ix.publicar.pestana", { nombre }) : t("ix.publicar.pestanaSinProyecto");
+    }
     if (p === "preferencias") return t("pref.titulo");
     if (p === "bienvenida") return t("bienvenida.titulo");
     if (p === "recuperacion") return t("recuperacion.titulo");
@@ -1023,6 +1032,19 @@
         {/key}
       </div>
     {/if}
+    {#if puertosIntercambio && pantallas.includes("publicacion")}
+      <!-- 011 · Conserva la selección y las opciones al cambiar de pestaña. -->
+      <div class="doc__pantalla" hidden={pestanaActiva !== "publicacion"}>
+        {#key proyectoPublicacion}
+          <Publicar
+            activa={pestanaActiva === "publicacion"}
+            puertos={puertosIntercambio}
+            proyecto={espacio.proyecto(proyectoPublicacion)}
+            onCerrar={() => quitarPantalla("publicacion")}
+          />
+        {/key}
+      </div>
+    {/if}
     {#if pestanaActiva === "preferencias"}
       <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} />
     {:else if pestanaActiva === "bienvenida"}
@@ -1044,6 +1066,8 @@
       <RevisionConversion estado={conversion} onCreado={conversionCreada} onCancelar={cerrarConversion} />
     {:else if pestanaActiva === "migracion"}
       <!-- Se monta arriba y sigue viva al cambiar de pestaña. -->
+    {:else if pestanaActiva === "publicacion"}
+      <!-- Ídem. -->
     {:else if pestanaActiva.startsWith("propiedades:") && espacio.proyecto(pestanaActiva.slice(12))}
       <Propiedades proyecto={espacio.proyecto(pestanaActiva.slice(12))!} onConvertir={(destino) => espacio.convertir(pestanaActiva.slice(12), destino)} />
     {:else if docActivo}
@@ -1225,10 +1249,9 @@
     dibujoParcial={Boolean(vistaEscena?.escena && !vistaEscena.obsoleta)}
     onPublicar={() => {
       pedirExportar = false;
-      pedirPublicar = true;
+      abrirPublicacion();
     }}
   />
-  <Publicar bind:open={pedirPublicar} puertos={puertosIntercambio} proyecto={proyectoPublicable} />
   <Revision
     bind:open={pedirImportar}
     puertos={puertosIntercambio.importacion}

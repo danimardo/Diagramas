@@ -170,3 +170,7 @@ Detectados al revisar RF-041, CA-041, RF-042 y RF-053 contra la interfaz de escr
 ## Campos del diálogo Exportar (25-12-2026)
 
 - [x] T038 Prueba primero (TST-002). UI-SPEC: los campos de ancho, alto y resolución caben en el diálogo Exportar.
+
+## Publicación como pestaña (25-12-2026)
+
+- [x] T039 Prueba primero (TST-002). UI-SCR-021: Publicación es una pestaña del área de documento, no un diálogo; conserva la selección y las opciones al cambiar de pestaña y el diálogo Exportar la abre con «Publicar documentación…» (UI-DEC-014).

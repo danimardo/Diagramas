@@ -82,7 +82,9 @@ for (const tema of ["claro", "oscuro"] as const) {
       await page.keyboard.press("Control+e");
       await expect(page.getByRole("dialog")).toBeVisible();
       await revisar(page, "exportar");
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Publicar documentación…" }).click();
+      await expect(page.getByRole("heading", { name: "Publicar documentación" })).toBeFocused();
+      await revisar(page, "publicación");
     });
 
     test("Conexiones y nueva conexión", async ({ page }) => {
