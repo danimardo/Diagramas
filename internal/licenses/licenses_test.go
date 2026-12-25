@@ -101,3 +101,14 @@ func TestComprobarSenalaIncompatiblesYSinAviso(t *testing.T) {
 		t.Fatalf("problemas %v", p)
 	}
 }
+
+// GOROOT puede llevar espacios (C:\Program Files\Go): cada valor es una línea.
+func TestSalidaDeGoEnvConEspacios(t *testing.T) {
+	raiz, version, err := leerEntornoGo("C:\\Program Files\\Go\r\ngo1.27.5\r\n")
+	if err != nil || raiz != `C:\Program Files\Go` || version != "go1.27.5" {
+		t.Fatalf("raiz=%q version=%q err=%v", raiz, version, err)
+	}
+	if _, _, err := leerEntornoGo("go1.27.5\n"); err == nil {
+		t.Fatal("con un solo valor debe fallar")
+	}
+}

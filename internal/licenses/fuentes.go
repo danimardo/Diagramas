@@ -215,7 +215,11 @@ func entornoGo(raiz string) (string, string, error) {
 	if err != nil {
 		return "", "", fmt.Errorf("go env: %w", err)
 	}
-	lineas := strings.Fields(string(b))
+	return leerEntornoGo(string(b))
+}
+
+func leerEntornoGo(salida string) (string, string, error) {
+	lineas := strings.Split(strings.TrimSpace(strings.ReplaceAll(salida, "\r\n", "\n")), "\n")
 	if len(lineas) != 2 {
 		return "", "", errors.New("go env: salida inesperada")
 	}
