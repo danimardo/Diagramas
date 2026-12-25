@@ -102,3 +102,23 @@ describe("comparación de vistas guardadas", () => {
     await waitFor(() => expect(dobles.informes).toEqual(["C:/informe.txt"]));
   });
 });
+
+describe("comparaciones guardadas (RF-062j)", () => {
+  it("guarda con nombre y reabre en solo consulta, con lista y gráfico", async () => {
+    montar();
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    const guardar = await screen.findByRole("button", { name: "Guardar comparación" });
+    expect(guardar).toHaveProperty("disabled", true);
+    await fireEvent.input(screen.getByLabelText("Nombre de la comparación"), { target: { value: "Antes de publicar" } });
+    await fireEvent.click(guardar);
+    const lista = await screen.findByRole("list", { name: "Comparaciones guardadas" });
+    await fireEvent.click(within(lista).getByRole("button", { name: /Antes de publicar/ }));
+    expect((await screen.findByText(/Solo consulta/)).textContent).toContain("Antes de publicar");
+    expect((await screen.findByRole("list", { name: "Lista de diferencias" })).textContent).toContain("viejo");
+    expect(screen.getByRole("group", { name: "Gráfico en paralelo" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Preparar migración" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Vincular" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar comparación" })).toBeNull();
+  });
+});

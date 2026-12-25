@@ -13,6 +13,9 @@ export function crearPuertosMigracionesWails(): PuertosMigraciones {
       compararVistas: (proyectoId, documentoId, vistaA, vistaB, ruta) =>
         llamar(ComparacionService.CompararVistas({ proyectoId, documentoId, vistaA, vistaB, ...(ruta ? { ruta } : {}) }), c.comparacionCmpDTO),
       resolver: (comparacionId, conflictos, resolucion, manual) => llamar(ComparacionService.Resolver({ comparacionId, conflictos, resolucion, manual: manual ?? "" }), c.comparacionCmpDTO),
+      guardar: (proyectoId, comparacionId, nombre) => llamar(ComparacionService.Guardar({ proyectoId, comparacionId, nombre }), c.resumenGuardadaDTO),
+      guardadas: (proyectoId) => llamar(ComparacionService.Guardadas({ proyectoId }), c.resumenGuardadasDTO),
+      abrir: (proyectoId, id) => llamar(ComparacionService.Abrir({ proyectoId, id }), c.comparacionGuardadaDTO),
       correspondencias: (x) => llamar(ComparacionService.Correspondencias(x), c.resultadoCorrespondenciasDTO),
       vincular: (proyectoId, conjuntoId, modo, origenes) => llamar(ComparacionService.Vincular({ proyectoId, conjuntoId, modo, ...(origenes ? { origenes } : {}) }), c.conjuntoDTO),
       publicar: (proyectoId, conjuntoId, origen) => llamar(ComparacionService.Publicar({ proyectoId, conjuntoId, origen }), c.conjuntoDTO),

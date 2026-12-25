@@ -53,6 +53,14 @@ Disposición, tamaños y atajos: propuesta sin aprobar.
 - Con un filtro, solo quedan las tablas con alguna marca de ese tipo.
 - El modo superpuesto (RF-062a) sigue sin construir.
 
+## Comparaciones guardadas (RF-062j)
+
+Disposición y textos: propuesta sin aprobar.
+
+- Debajo de las diferencias, «Nombre de la comparación» y «Guardar comparación».
+- Las guardadas del proyecto aparecen sobre el resultado, la más reciente primero, como botones con nombre y fecha.
+- Al reabrir: aviso «Solo consulta», lista, filtro, gráfico, conflictos y resumen; sin resolver, vincular, preparar ni exportar. No se pueden renombrar ni borrar desde la interfaz.
+
 ## Componentes
 
 Comparación lado a lado o superpuesta compartida con 007 y 010, lista de diferencias con filtros, confianza como texto, vínculo por teclado, columna de secciones con estado, lista agrupada por riesgo, árbol de dependencias en el inspector, previsualización de archivos.

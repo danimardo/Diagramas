@@ -14,8 +14,8 @@ async function montar() {
   return {
     grafico,
     lista: screen.getByRole("list", { name: "Lista de diferencias" }),
-    actual: within(grafico).getByRole("group", { name: "Estado actual" }),
-    modelo: within(grafico).getByRole("group", { name: "Modelo" }),
+    actual: within(grafico).getByRole("group", { name: "Gráfico: Estado actual" }),
+    modelo: within(grafico).getByRole("group", { name: "Gráfico: Modelo" }),
   };
 }
 const nodos = (e: HTMLElement) => [...e.querySelectorAll("[data-nodo]")].map((n) => n.getAttribute("data-nodo")).sort();

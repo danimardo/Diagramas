@@ -26,8 +26,8 @@ test("UI-TEST-077: lista y gráfico muestran las mismas diferencias, distinguibl
 
 test("UI-TEST-092: los dos lados comparten escala y desplazamiento, y se manejan con teclado", async ({ page }) => {
   await abrir(page, "comparacion");
-  const actual = page.getByRole("group", { name: "Vista A" }).or(page.getByRole("group", { name: "Estado actual" }));
-  const modelo = page.getByRole("group", { name: "Vista B" }).or(page.getByRole("group", { name: "Modelo" }));
+  const actual = page.getByRole("group", { name: "Gráfico: Estado actual" });
+  const modelo = page.getByRole("group", { name: "Gráfico: Modelo" });
   await actual.focus();
   await page.keyboard.press("+");
   await page.keyboard.press("ArrowRight");

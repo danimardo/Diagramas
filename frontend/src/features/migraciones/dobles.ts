@@ -1,7 +1,7 @@
 // Dobles en memoria de los puertos de 015 (arnés aislado y pruebas de
 // componente). Reproducen lo que decide Go: destructivas excluidas, simulación
 // obligatoria con riesgo alto, simulación obsoleta al cambiar el destino.
-import type { ComparacionCmp, ConfigurarMig, Conjunto, Correspondencia, Migracion, OperacionMig, ProgresoSimulacion } from "../../shared/contratos-migraciones";
+import type { ComparacionCmp, ComparacionGuardada, ConfigurarMig, Conjunto, Correspondencia, Migracion, OperacionMig, ProgresoSimulacion } from "../../shared/contratos-migraciones";
 import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
 
 export interface Dobles {
@@ -127,8 +127,16 @@ export function crearDobles(): Dobles {
       diferenciaId: `ren-${COMPARACION.diferencias.find((x) => x.objeto === o)?.id}`,
       origen: { nombre: nombre(o), huella: "h" }, destino: { nombre: nombre(dst), huella: "h" }, confianza: 1, nivel: "alta" as const, estado: "confirmada",
     }));
+  const guardadas: ComparacionGuardada[] = [];
   d.puertos = {
     comparacion: {
+      guardar: async (_p, _id, nombre) => {
+        const g = { id: `cmg-${guardadas.length + 1}`, nombre, creada: "2026-12-25T10:00:00Z" };
+        guardadas.push({ ...g, comparacion: structuredClone(comparacion()) });
+        return g;
+      },
+      guardadas: async () => guardadas.map(({ id, nombre, creada }) => ({ id, nombre, creada })),
+      abrir: async (_p, id) => structuredClone(guardadas.find((g) => g.id === id)!),
       comparar: async (_p, _o, _d, base) => {
         d.bases.push(base?.tipo);
         return base ? conResumen() : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };

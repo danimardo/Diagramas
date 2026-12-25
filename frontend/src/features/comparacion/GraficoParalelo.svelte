@@ -139,7 +139,7 @@
         <div
           class="ventana"
           role="group"
-          aria-label={titulos[lado]}
+          aria-label={t("cmpr.grafico.lado", { lado: titulos[lado] })}
           tabindex="0"
           style:height={`${ALTO}px`}
           data-escala={escala}

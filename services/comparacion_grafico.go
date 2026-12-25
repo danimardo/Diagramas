@@ -2,6 +2,7 @@ package services
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +21,9 @@ type ParteGraficaDTO struct {
 	Detalle string `json:"detalle,omitempty"`
 	// Referencia es el objeto al que apunta una clave foránea.
 	Referencia string `json:"referencia,omitempty"`
+	// Atributos son las propiedades comparadas (tipo, nulo, predeterminado…),
+	// para que una comparación guardada las conserve.
+	Atributos map[string]string `json:"atributos,omitempty"`
 }
 
 // ObjetoGraficoDTO es una tabla (u otro objeto) con sus partes.
@@ -28,6 +32,8 @@ type ObjetoGraficoDTO struct {
 	Tipo   string            `json:"tipo"`
 	Nombre string            `json:"nombre"`
 	Partes []ParteGraficaDTO `json:"partes"`
+	// Atributos, como la definición de una vista.
+	Atributos map[string]string `json:"atributos,omitempty"`
 }
 
 // EstructuraDTO son los dos lados: antes es el estado actual y después el
@@ -48,11 +54,11 @@ func graficoDe(i diff.Instantanea) []ObjetoGraficoDTO {
 		return n
 	}
 	for _, o := range p.objetos {
-		x := ObjetoGraficoDTO{ID: o.ID, Tipo: o.Tipo, Nombre: nombreCalificado(o), Partes: []ParteGraficaDTO{}}
+		x := ObjetoGraficoDTO{ID: o.ID, Tipo: o.Tipo, Nombre: nombreCalificado(o), Partes: []ParteGraficaDTO{}, Atributos: atributos(o)}
 		hijos := slices.Clone(p.hijos[o.ID])
 		slices.SortStableFunc(hijos, func(a, b diff.Elemento) int { return cmp.Compare(posicion(a), posicion(b)) })
 		for _, h := range hijos {
-			q := ParteGraficaDTO{ID: h.ID, Tipo: h.Tipo, Nombre: h.Nombre}
+			q := ParteGraficaDTO{ID: h.ID, Tipo: h.Tipo, Nombre: h.Nombre, Atributos: atributos(h)}
 			switch h.Tipo {
 			case "columna":
 				q.Detalle = h.Propiedades["tipo"]
@@ -69,6 +75,15 @@ func graficoDe(i diff.Instantanea) []ObjetoGraficoDTO {
 	}
 	slices.SortStableFunc(r, func(a, b ObjetoGraficoDTO) int { return cmp.Compare(a.Nombre, b.Nombre) })
 	return r
+}
+
+func atributos(e diff.Elemento) map[string]string {
+	p := maps.Clone(e.Propiedades)
+	delete(p, diff.PropiedadPosicion)
+	if len(p) == 0 {
+		return nil
+	}
+	return p
 }
 
 func nombreCalificado(e diff.Elemento) string {

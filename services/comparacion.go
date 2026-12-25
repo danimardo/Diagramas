@@ -363,6 +363,11 @@ func (c *comparacionViva) dto(dm *DependenciasMigraciones) ComparacionDTO {
 	if c.Origen.Modelo || c.Destino.Modelo {
 		r.NoComparados = noComparadosModelo()
 	}
+	if v := c.Vistas; v != nil {
+		// Las dos vistas salen del mismo modelo: no hay nada que advertir.
+		r.NoComparados = nil
+		r.Informe, r.FueraDeVista, r.SinConfirmar = v.Informe, v.Fuera, v.SinConfirmar
+	}
 	r.SinDiferencias = len(r.Diferencias) == 0 && len(r.Conflictos) == 0
 	return r
 }
@@ -513,20 +518,17 @@ func (s *ComparacionService) CompararVistas(x VistasDTO) (ComparacionDTO, error)
 	v := compare.Vistas(a.Instantanea, b.Instantanea)
 	c := &comparacionViva{CrudoOrigen: crudoB, CrudoDestino: crudoA, ID: nuevoIDMig("cmp"), ProyectoID: x.ProyectoID, Origen: b, Destino: a, Res: diff.Resultado{Diferencias: v.Diferencias},
 		Confirmados: map[string]bool{}, Vinculos: map[string]string{}, Creada: dm.ahora()}
+	c.Vistas = &datosVistas{Informe: v.Informe(), Fuera: fuera, SinConfirmar: sinConfirmar}
+	for _, n := range fuera {
+		c.Vistas.Informe += "- fuera-de-vista tabla " + n + "\n"
+	}
+	for _, n := range sinConfirmar {
+		c.Vistas.Informe += "- sin-confirmar tabla " + n + "\n"
+	}
 	dm.mu.Lock()
 	dm.comparaciones[c.ID] = c
 	dm.mu.Unlock()
 	r := c.dto(dm)
-	// Las dos vistas salen del mismo modelo: no hay nada que advertir.
-	r.NoComparados = nil
-	r.Informe = v.Informe()
-	r.FueraDeVista, r.SinConfirmar = fuera, sinConfirmar
-	for _, n := range fuera {
-		r.Informe += "- fuera-de-vista tabla " + n + "\n"
-	}
-	for _, n := range sinConfirmar {
-		r.Informe += "- sin-confirmar tabla " + n + "\n"
-	}
 	if x.Ruta != "" {
 		if err = s.n.exigir(policy.OpExportarCopia); err != nil {
 			return ComparacionDTO{}, err

@@ -54,6 +54,13 @@ export const comparacionCmpDTO = z.object({
   resumenMigracion: z.array(z.object({ id: z.string(), objeto: z.string(), aspecto: z.string().optional(), consecuencia: z.string(), motivo: z.string().optional() })).optional(),
 });
 
+// Comparaciones guardadas en el proyecto (RF-062j).
+export const resumenGuardadaDTO = z.object({ id: z.string(), nombre: z.string(), creada: z.string() });
+export const resumenGuardadasDTO = z.array(resumenGuardadaDTO);
+export const comparacionGuardadaDTO = resumenGuardadaDTO.extend({ comparacion: comparacionCmpDTO });
+export type ResumenGuardada = z.infer<typeof resumenGuardadaDTO>;
+export type ComparacionGuardada = z.infer<typeof comparacionGuardadaDTO>;
+
 export const operacionMigDTO = z.object({
   id: z.string(),
   tipo: z.string(),

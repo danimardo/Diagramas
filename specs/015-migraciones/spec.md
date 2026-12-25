@@ -39,6 +39,13 @@ Aprobado por el promotor el 25-12-2026. Precisa RF-062a.
 - **RF-062i**. Mostrar la comparación en un gráfico en paralelo con los dos lados, escala y desplazamiento sincronizados, una marca por diferencia con símbolo, texto y color (nunca solo color), el mismo filtro por tipo de cambio que la lista y manejo completo con teclado, en es, en, pt y fr.
 - **CA-062u · EV-062u**. Con una tabla añadida, una columna modificada y una relación eliminada, cotejar las tres en la lista y en el gráfico; filtrar por modificaciones, llegar hasta la columna y cambiar la escala: los dos lados la conservan.
 
+### Comparaciones guardadas
+
+Aprobado por el promotor el 25-12-2026. Precisa RF-062.
+
+- **RF-062j**. Permitir guardar una comparación en el proyecto con un nombre. La guardada conserva sus diferencias y la estructura comparada de los dos lados, sin credenciales, y se reabre sin las fuentes, solo para consultarla.
+- **CA-062v · EV-062v**. Guardar una comparación, quitar una de sus fuentes y reabrirla: se ven la misma lista y el mismo gráfico, y no se puede preparar una migración desde ella.
+
 ### DEC-083 · Comparación
 
 - **RF-062**. Comparar diagramas, conexiones y revisiones entre sí, SQL frente a base y motores diferentes mediante modelo común. Mostrar tipos equivalentes, divergencias semánticas y objetos sin correspondencia.

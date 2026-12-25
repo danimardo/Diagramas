@@ -305,4 +305,11 @@ type comparacionViva struct {
 	Local  diff.Instantanea
 	Remoto diff.Instantanea
 	Creada time.Time
+	// Vistas: solo al comparar dos vistas guardadas.
+	Vistas *datosVistas
+}
+
+type datosVistas struct {
+	Informe             string
+	Fuera, SinConfirmar []string
 }

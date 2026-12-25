@@ -4,7 +4,7 @@
   // migración (UI-SCR-030). La aplicación nunca ejecuta el SQL.
   import { untrack } from "svelte";
   import { Button, Select } from "../../design-system";
-  import type { OrigenRef } from "../../shared/contratos-migraciones";
+  import type { OrigenRef, ResumenGuardada } from "../../shared/contratos-migraciones";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
   import Biblioteca from "../comparacion/Biblioteca.svelte";
@@ -38,7 +38,7 @@
   let modelo = $state(untrack(() => documentos.find((d) => d.id === documentoInicial)?.id ?? documentos[0]?.id ?? ""));
   let actual = $state("");
   let vuelta = $state(0);
-  let lados = $state.raw<{ origen: OrigenRef; destino: OrigenRef; motor: string; base?: OrigenRef; vistas?: { documentoId: string; a: string; b: string } } | null>(null);
+  let lados = $state.raw<{ origen: OrigenRef; destino: OrigenRef; motor: string; base?: OrigenRef; vistas?: { documentoId: string; a: string; b: string }; guardada?: string } | null>(null);
   let conImportacion = $state(false);
   let vistas = $state.raw<{ id: string; nombre: string }[]>([]);
   let vistaA = $state("");
@@ -46,6 +46,21 @@
   let comparacionId = $state<string | null>(null);
   let seccion = $state<(typeof SECCIONES)[number]>("comparacion");
   let preparada = $state(0);
+
+  let guardadas = $state.raw<ResumenGuardada[]>([]);
+  function cargarGuardadas() {
+    void puertos.comparacion.guardadas(proyectoId).then(
+      (l) => (guardadas = l),
+      () => (guardadas = []),
+    );
+  }
+  $effect(() => {
+    if (!restringido) untrack(cargarGuardadas);
+  });
+  function abrirGuardada(id: string) {
+    lados = { origen: { tipo: "documento" }, destino: { tipo: "documento" }, motor: "postgres", guardada: id };
+    nueva();
+  }
 
   const motivo = $derived(restringido ? "restringido" : documentos.length === 0 ? "sinModelos" : !modelo || !actual ? "elegir" : actual === `documento:${modelo}` ? "iguales" : null);
 
@@ -121,10 +136,20 @@
       <Button type="submit" variant="secondary" disabled={restringido || !vistaA || !vistaB || vistaA === vistaB}>{t("cmpr.vistas.comparar")}</Button>
     </form>
   {/if}
+  {#if guardadas.length > 0}
+    <section aria-labelledby="cmpr-guardadas">
+      <h3 id="cmpr-guardadas">{t("cmpr.guardada.lista")}</h3>
+      <ul class="fila" aria-labelledby="cmpr-guardadas">
+        {#each guardadas as g (g.id)}
+          <li><Button variant="secondary" size="sm" disabled={restringido} onclick={() => abrirGuardada(g.id)}>{g.nombre} · {new Date(g.creada).toLocaleDateString()}</Button></li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
   <p class="nota">{t("cmpr.sinEjecucion")}</p>
 
   {#if lados}
-    <nav class="fila" aria-label={t("cmpr.pasos")} hidden={Boolean(lados.vistas)}>
+    <nav class="fila" aria-label={t("cmpr.pasos")} hidden={Boolean(lados.vistas || lados.guardada)}>
       {#each SECCIONES as s (s)}
         <Button
           variant="secondary"
@@ -144,6 +169,8 @@
           destino={lados.destino}
           base={lados.base}
           vistas={lados.vistas}
+          guardada={lados.guardada}
+          onGuardada={cargarGuardadas}
           elegirDestino={dialogos?.elegirDestino}
           visible={seccion === "comparacion"}
           onComparada={(id) => (comparacionId = id)}
@@ -173,6 +200,8 @@
   label { display: grid; gap: var(--space-1); }
   .casilla { display: flex; align-items: center; }
   .fila[hidden] { display: none; }
+  h3 { margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
   .nota { margin: 0; color: var(--text-secondary); }
   .fila :global([aria-current="page"]) { font-weight: 600; border-color: var(--focus); }
 </style>
