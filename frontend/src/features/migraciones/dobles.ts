@@ -109,7 +109,7 @@ export function crearDobles(): Dobles {
     comparacion: {
       comparar: async (_p, _o, _d, base) => {
         d.bases.push(base?.tipo);
-        return base ? TRES_BANDAS : comparacion();
+        return base ? TRES_BANDAS : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };
       },
       compararVistas: async (_p, _doc, _a, _b, ruta) => {
         if (ruta) d.informes.push(ruta);

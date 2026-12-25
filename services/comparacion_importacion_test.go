@@ -189,3 +189,16 @@ func TestTresBandasNoPreparaMigracion(t *testing.T) {
 		t.Fatalf("preparar: %v", err)
 	}
 }
+
+// Quitar un «not null» escrito es ambiguo en DBML: se conserva el de la base.
+func TestTresBandasQuitarNotNullNoEsUnCambio(t *testing.T) {
+	x := nuevoTresBandas(t)
+	x.editar(t, " [not null]", "")
+	r, err := x.pedir("c1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.SinDiferencias {
+		t.Fatalf("diferencias: %+v", r.Diferencias)
+	}
+}

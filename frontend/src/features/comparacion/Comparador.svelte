@@ -129,6 +129,12 @@
   <h2>{t("cmpr.titulo")}</h2>
   {#if datos}
     <p role="note">{t("cmpr.alcance")}</p>
+    {#if datos.noComparados?.length}
+      <h3 id="cmpr-no-comparado">{t("cmpr.noComparado")}</h3>
+      <ul aria-labelledby="cmpr-no-comparado">
+        {#each datos.noComparados as a (a)}<li>{t(`cmpr.noComparado.${a}` as "cmpr.noComparado.vistas")}</li>{/each}
+      </ul>
+    {/if}
     {#if datos.sinDiferencias}<p role="status">{t("cmpr.sinDiferencias")}</p>{/if}
     <label class="filtro">{t("cmpr.filtro")}
       <Select bind:value={filtro}>

@@ -282,6 +282,10 @@ type migracionViva struct {
 	Vinculos map[string]string
 	// OperacionesAnteriores: un origen cambió y no se pudieron rehacer.
 	OperacionesAnteriores bool
+	// NoComparados consta en el informe; HuellaOrigen y HuellaDestino son las
+	// de las instantáneas leídas, para detectar cambios en lo escrito.
+	NoComparados                []string
+	HuellaOrigen, HuellaDestino string
 
 	// Estado de esta sesión: no se guarda en el proyecto.
 	mu                                  sync.Mutex
@@ -545,6 +549,11 @@ func (s *MigracionesService) reconstruir(dm *DependenciasMigraciones, m *migraci
 	r := migrations.Construir(c.Res, migrations.Contexto{Origen: origen, Destino: m.MotorDestino, Tablas: t, Antes: c.Destino.Instantanea, Despues: c.Origen.Instantanea, Confirmados: conf})
 	m.Operaciones, m.Pendientes = r.Operaciones, r.Pendientes
 	m.Inicial, m.Objetivo = migrations.ModeloDesde(c.Destino.Instantanea), migrations.ModeloDesde(c.Origen.Instantanea)
+	m.HuellaOrigen, m.HuellaDestino = huellaInstantanea(c.CrudoOrigen), huellaInstantanea(c.CrudoDestino)
+	m.NoComparados = nil
+	if c.Origen.Modelo || c.Destino.Modelo {
+		m.NoComparados = noComparadosModelo()
+	}
 	m.Correspondencias = nil
 	for id := range conf {
 		m.Correspondencias = append(m.Correspondencias, id)
@@ -850,7 +859,7 @@ func (s *MigracionesService) Generar(x GenerarDTO) (ConjuntoGeneradoDTO, error) 
 	ahora := dm.ahora()
 	conj, errG := migrations.Generar(migrations.Solicitud{Documento: m.Documento, Motor: m.MotorDestino, Version: m.VersionDestino, Estrategia: est, Modalidad: m.Modalidad,
 		Operaciones: m.Operaciones, Autorizacion: m.Autorizacion, Tablas: t, Instantanea: m.Instantanea, Ahora: ahora, ConjuntoID: nuevoIDMig("cjt"),
-		SimulacionDescartada: m.SimulacionDescartada, BloqueosSimulacion: bloqueos})
+		SimulacionDescartada: m.SimulacionDescartada, BloqueosSimulacion: bloqueos, NoComparados: m.NoComparados})
 	nada := validation.Es(errG, migrations.CodigoNadaGenerable)
 	if errG != nil && !nada {
 		return ConjuntoGeneradoDTO{}, errG

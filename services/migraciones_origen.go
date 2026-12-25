@@ -59,7 +59,7 @@ func OrigenesMigraciones(d *Dependencias) func(ctx context.Context, proyectoID s
 					return OrigenLeido{}, err
 				}
 			}
-			return OrigenLeido{Instantanea: inst, Motor: motor, Etiqueta: o.DocumentoID, TablasVista: tablas}, nil
+			return OrigenLeido{Instantanea: inst, Motor: motor, Etiqueta: o.DocumentoID, TablasVista: tablas, Modelo: true}, nil
 		}
 		return OrigenLeido{}, validation.Nuevo(CodigoCmpOrigenNoAdmitido, map[string]string{"tipo": o.Tipo})
 	}

@@ -14,7 +14,18 @@ func (m *Modelo) Esquema() relations.Esquema {
 	for _, t := range m.Tablas {
 		x := relations.Tabla{ID: string(t.ID), Esquema: t.Esquema, Nombre: t.Nombre, Columnas: make([]relations.Columna, 0, len(t.Columnas))}
 		for _, c := range t.Columnas {
-			x.Columnas = append(x.Columnas, relations.Columna{Nombre: c.Nombre, Tipo: c.Tipo, PK: c.PK})
+			k := relations.Columna{Nombre: c.Nombre, Tipo: c.Tipo, PK: c.PK, Unica: c.Unica}
+			if c.NuloEscrito {
+				nulo := c.Nulable
+				k.Nulo = &nulo
+			}
+			if p := c.Predeterminado; p != nil {
+				k.Predeterminado = &relations.Predeterminado{Valor: p.Valor, Tipo: p.Tipo}
+			}
+			x.Columnas = append(x.Columnas, k)
+		}
+		for _, i := range t.Indices {
+			x.Indices = append(x.Indices, relations.Indice{Nombre: i.Nombre, Columnas: slices.Clone(i.Columnas), Unico: i.Unico, PK: i.PK})
 		}
 		e.Tablas = append(e.Tablas, x)
 	}

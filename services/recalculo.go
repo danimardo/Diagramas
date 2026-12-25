@@ -9,6 +9,7 @@ import (
 
 	"diagramas/internal/migrations"
 	"diagramas/internal/notices"
+	"diagramas/internal/schema/diff"
 	"diagramas/internal/trust"
 	"diagramas/internal/validation"
 )
@@ -222,7 +223,14 @@ func (s *MigracionesService) refrescar(dm *DependenciasMigraciones, m *migracion
 			return
 		}
 	}
-	igual := mismoModelo(migrations.ModeloDesde(origen.Instantanea), m.Objetivo) && (!destinoLeible || mismoModelo(migrations.ModeloDesde(destino.Instantanea), m.Inicial))
+	// Las migraciones guardadas antes no tienen huella: se compara el modelo.
+	sinCambios := func(i diff.Instantanea, huella string, guardado migrations.Modelo) bool {
+		if huella != "" {
+			return huellaInstantanea(i) == huella
+		}
+		return mismoModelo(migrations.ModeloDesde(i), guardado)
+	}
+	igual := sinCambios(origen.Instantanea, m.HuellaOrigen, m.Objetivo) && (!destinoLeible || sinCambios(destino.Instantanea, m.HuellaDestino, m.Inicial))
 	if igual && !m.OperacionesAnteriores {
 		return
 	}
@@ -244,9 +252,9 @@ func (s *MigracionesService) refrescar(dm *DependenciasMigraciones, m *migracion
 		dm.mu.Unlock()
 		return
 	}
-	c.Origen = origen
+	c.Origen, c.CrudoOrigen = origen, origen.Instantanea
 	if destinoLeible {
-		c.Destino = destino
+		c.Destino, c.CrudoDestino = destino, destino.Instantanea
 	}
 	c.recalcular()
 	dm.mu.Unlock()

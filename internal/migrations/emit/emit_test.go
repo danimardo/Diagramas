@@ -250,3 +250,13 @@ func TestInversa(t *testing.T) {
 		t.Fatal("sin el tipo anterior no hay inversa")
 	}
 }
+
+// SQL Server no tiene los literales true y false que escribe un DBML.
+func TestBooleanoPredeterminadoEnSQLServer(t *testing.T) {
+	for d, quiere := range map[sql.Dialecto]string{sql.SQLServer: "DEFAULT 1", sql.PostgreSQL: "DEFAULT true"} {
+		r, err := Sentencias(d, Op{Tipo: AnadirColumna, Tabla: "t", Columna: "c", TipoDespues: "int", Nula: true, Predeterminado: "true"})
+		if err != nil || !strings.Contains(strings.Join(r.Sentencias, " "), quiere) {
+			t.Errorf("%s: %v %v", d, r.Sentencias, err)
+		}
+	}
+}
