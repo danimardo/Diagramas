@@ -34,7 +34,7 @@ type Conector interface {
 | `Olvidar(id)` | Borra el secreto de sesión | — |
 | `Autorizar(proyectoId, id, horarios, zona)` | `AutorizacionDTO` | `CON-NO-VALIDA` (`zona`, `horarios`, `proyectoId`), `CON-NO-ENCONTRADA` |
 | `Autorizacion(proyectoId, id)` | `AutorizacionDTO`. Lee el estado sin crearlo: sin autorización devuelve `vigente=false` y `motivo=sin-autorizacion` | `CON-NO-ENCONTRADA` (conexión) |
-| `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339 | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
+| `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339. Un instante ya pasado levanta la suspensión sin perder la autorización (UI-DEC-027) | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
 | `Estados(proyectoId)` | `ConexionEstadoDTO[]`: conexiones con un fallo sin recuperar (también una suspensión de una sesión anterior) o con una lectura en curso. No lee nada | — |
 | `ComprobarAhora(proyectoId, id)` | `ComprobacionAhoraDTO` (`comparada`, `nuevos`, `resueltos`, `parcial`). Comprobación manual (RF-CRED-05): lee por el planificador, compara con las importaciones del proyecto si las hay (`comparada`) y no consume el turno programado | Los de `Probar`, `CON-NO-VALIDA` (`proyectoId`) |
 | `Actividad(filtro)` | `LecturaCatalogoDTO[]` de la conexión de `filtro.conexionId` | `CON-INTERNO` |

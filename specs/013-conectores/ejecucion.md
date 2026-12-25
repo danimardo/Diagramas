@@ -86,7 +86,7 @@ Propuestas **sin aprobar**: `ui-spec.md` no describe dónde van ni su forma.
 - **PR-013-4 · «Comprobar ahora».** Botón en la fila de cada conexión, con proyecto abierto. Sin importaciones de la conexión solo lee el catálogo y lo dice. «Cancelar» descarta el resultado en la interfaz (como D-EJ-15 d).
 - El texto de conectividad pasa a «Sin conexión.»: el anterior afirmaba que se reintentaba también tras un fallo manual, que no inicia reintentos (RF-CRED-05). Con un reintento pendiente se añade «· reintento n de N a las HH:MM».
 
-**Sin implementar (decisión pendiente).** No hay interfaz para «suspender temporalmente» la autorización (UI-DEC-017 T3): `Suspender` sigue sin consumidor. La pantalla de categorías se resolvió después (T034).
+Las categorías (T034) y la suspensión temporal (T035) se implementaron después.
 
 ## Pendientes
 
@@ -105,3 +105,15 @@ Windows 11, base `c042df8`.
 | 26-12-2026 | T034 | `npx playwright test -c ../tests/e2e/playwright.config.ts conexiones` (server build, puerto 34311) | 8/8 | Incluye CA-CONEX-04 con la biblioteca real; sin prueba nativa |
 
 Propuestas sin aprobar (UI-DEC-026): diálogo «Categorías de entorno» y su formulario, lista cerrada de iconos, elección de clase al crear, la única categoría no se borra y etiqueta limitada a 16 caracteres en la interfaz.
+## Suspensión temporal (26-12-2026, T035)
+
+Windows 11, base `a20c572` más la corrección de prueba posterior.
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T035 | `npx vitest run src/features/conexiones/suspension` antes de implementar | Falla: no existe `Suspension.svelte` | Prueba primero |
+| 26-12-2026 | T035 | `go test -count=1 ./services/ -run Suspender` | Correcto | Caracterización: el servicio ya existía, pasó sin cambios en Go |
+| 26-12-2026 | T035 | `golangci-lint run ./services/... .`; `npx vitest run src/features/conexiones src/shared` (127/127); `npx svelte-check --fail-on-warnings`; `npx eslint .` | Correcto | |
+| 26-12-2026 | T035 | `npx playwright test -c ../tests/e2e/playwright.config.ts conexiones` (server build, puerto 34311) | 8/8 | UI-TEST-066 suspende y reanuda con el Go real; sin prueba nativa |
+
+Propuestas sin aprobar (UI-DEC-027): duraciones de 1 hora, 24 horas y 7 días, textos y reanudación sin volver a autorizar.

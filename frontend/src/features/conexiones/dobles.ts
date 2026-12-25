@@ -110,7 +110,16 @@ export function crearDoblesConexiones(): DoblesConexiones {
       d.autorizaciones[id] = { proyectoId, conexionId: id, horarios, zona, aceptadaEn: "2026-12-21T09:00:00Z", vigente: true, proximas: [] };
       return d.autorizaciones[id];
     },
-    suspender: async (proyectoId, id) => d.autorizaciones[id] ?? sinAutorizar(proyectoId, id),
+    suspender: async (proyectoId, id, hasta) => {
+      const au = d.autorizaciones[id];
+      if (!au) return sinAutorizar(proyectoId, id);
+      const activa = Date.parse(hasta) > Date.now();
+      const nueva: Autorizacion = { ...au, suspendidaHasta: hasta, vigente: !activa };
+      if (activa) nueva.motivo = "suspendida";
+      else delete nueva.motivo;
+      d.autorizaciones[id] = nueva;
+      return nueva;
+    },
     actividad: async (id): Promise<Lectura[]> => [
       { id: "l1", conexionId: id, proyectos: ["p1"], origen: "manual", inicio: "2026-12-21T09:00:00Z", fin: "2026-12-21T09:00:01Z", resultado: "exito", partesNoLeidas: [] },
     ],

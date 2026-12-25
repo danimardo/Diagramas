@@ -42,6 +42,14 @@ Categorías editables (nombre, color, icono, etiqueta y nuevas) sin borrar las q
 - El formulario pide nombre y etiqueta (obligatorios), color en formato #rrggbb (vacío: sin color), icono de una lista cerrada, clase (solo al crear; después se muestra como texto) y, en producción, el aviso antes de conectar. El color nunca va solo y la insignia se ve mientras se edita.
 - «Borrar» pide confirmación. Si la categoría está en uso o es la única, el diálogo lo explica y no cambia nada.
 
+## UI-DEC-027 · Suspender temporalmente las comprobaciones
+
+Desarrolla UI-DEC-017. Las duraciones, los textos y la forma de reanudar son **propuesta sin aprobar**.
+
+- Con la autorización vigente, la sección Comprobaciones ofrece «Suspender durante» (1 hora, 24 horas o 7 días) y «Suspender».
+- Suspendida, muestra «Suspendidas temporalmente hasta {fecha y hora}» y «Reanudar». Reanudar no pide volver a autorizar. Al llegar la hora se reanudan solas.
+- La fila de la conexión indica la suspensión y «Gestionar» abre la sección.
+
 ## Recorridos y foco
 
 - **T1.** El diálogo abre en General con el foco en el nombre. Motor, servidor, puerto, base de datos y modo de autenticación. «Probar» lee solo el catálogo y muestra el resultado en línea. Un controlador ausente se nombra: «Falta el controlador ODBC Driver 18 for SQL Server» y no afecta a las demás conexiones (RF-122). «Guardar en la biblioteca global» decide el ámbito.

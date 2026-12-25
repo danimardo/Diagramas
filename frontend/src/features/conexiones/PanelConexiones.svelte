@@ -232,7 +232,7 @@
             {#if aut && !aut.vigente && aut.motivo && aut.motivo !== "sin-autorizacion"}
               <p class="estado" role="status" data-gravedad="aviso" data-estado-autorizacion={aut.motivo}>
                 {aut.motivo === "huella-cambiada" ? t("cx.aut.estado.cambio") : t("cx.aut.estado.suspendida")}
-                <Button variant="secondary" size="sm" onclick={() => editar(c, "comprobaciones")}>{t("cx.aut.revisar")}</Button>
+                <Button variant="secondary" size="sm" onclick={() => editar(c, "comprobaciones")}>{aut.motivo === "suspendida" ? t("cx.aut.gestionar") : t("cx.aut.revisar")}</Button>
               </p>
             {/if}
             {#if comprobando[id] || estado.enCurso[id]}

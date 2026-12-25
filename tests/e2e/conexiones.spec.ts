@@ -129,6 +129,12 @@ test("UI-TEST-066: autorizar en producción exige la casilla y muestra las tres 
   await aut.getByRole("button", { name: "Autorizar", exact: true }).click();
   await expect(aut).toBeHidden();
   await expect(dlg.getByText("Comprobaciones autorizadas.")).toBeVisible();
+
+  // UI-DEC-027: suspender y reanudar sin volver a autorizar (Go real).
+  await dlg.getByRole("button", { name: "Suspender", exact: true }).click();
+  await expect(dlg.getByText(/^Suspendidas temporalmente hasta /)).toBeVisible();
+  await dlg.getByRole("button", { name: "Reanudar", exact: true }).click();
+  await expect(dlg.getByText("Comprobaciones autorizadas.")).toBeVisible();
 });
 
 test("UI-TEST-067: cambiar el destino de una conexión autorizada suspende las comprobaciones con acción para volver a autorizar", async ({ page }) => {

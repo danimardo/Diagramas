@@ -18,6 +18,7 @@
   import { codigoDe, type EstadoConexiones } from "./estado.svelte";
   import type { GuardaProduccion } from "./guarda.svelte";
   import Insignia from "./Insignia.svelte";
+  import Suspension from "./Suspension.svelte";
   import { textoDeError, textoDeEstado } from "./textos";
   import { FalloDominio } from "../../shared/puertos";
 
@@ -296,7 +297,8 @@
     if (!esProduccion || !autorizacion) return null;
     if (autorizacion.vigente) return { clave: "cx.aut.estado.vigente", accion: false };
     if (autorizacion.motivo === "huella-cambiada") return { clave: "cx.aut.estado.cambio", accion: true };
-    if (autorizacion.motivo === "suspendida") return { clave: "cx.aut.estado.suspendida", accion: true };
+    // La suspendida la presenta <Suspension>, con su reanudación.
+    if (autorizacion.motivo === "suspendida") return null;
     return { clave: "cx.aut.estado.sin", accion: false };
   });
 
@@ -485,6 +487,12 @@
                 <Button variant="secondary" size="sm" onclick={revisarYAutorizar}>{t("cx.aut.revisar")}</Button>
               {/if}
             </p>
+          {/if}
+          {#if esProduccion && autorizacion && (autorizacion.vigente || autorizacion.motivo === "suspendida")}
+            <Suspension {puertos} {autorizacion} onCambio={async (a) => {
+              autorizacion = a;
+              await estado.cargarAutorizaciones();
+            }} />
           {/if}
           <Programacion puertos={ingenieria} proyectoId={estado.proyectoId} conexionId={guardada.id} produccion={esProduccion} onProgramada={alProgramada} />
         {/if}

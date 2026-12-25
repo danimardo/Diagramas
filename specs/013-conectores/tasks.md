@@ -131,3 +131,4 @@ Una revisión encontró que el planificador de T008 no se ejecutaba en la aplica
 ## Categorías de entorno en la interfaz (26-12-2026)
 
 - [x] T034 [US1] Crear, personalizar y borrar categorías de entorno desde la actividad Conexiones; una en uso o la única no se borra; la clase es fija (RF-CONEX-02a, RF-124, CA-CONEX-04, UI-DEC-026). `BorrarCategoria` en la biblioteca y en la frontera.
+- [x] T035 [US1] Suspender temporalmente la autorización de comprobaciones automáticas y reanudarla sin volver a autorizar (RF-CONEX-03, CA-CONEX-07, UI-DEC-017 T3, UI-DEC-027).
