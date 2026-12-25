@@ -52,6 +52,8 @@ type DiferenciaCmpDTO struct {
 	Nivel        string  `json:"nivel,omitempty"`
 	Estado       string  `json:"estado,omitempty"`
 	Origen       string  `json:"origen,omitempty"`
+	// AntesID es el identificador en el estado actual, si no es Objeto.
+	AntesID string `json:"antesId,omitempty"`
 }
 
 // ConflictoDTO es un conflicto a tres bandas.
@@ -108,6 +110,19 @@ type ComparacionDTO struct {
 	// NoComparados: aspectos que no se compararon porque un lado es un modelo
 	// DBML; ninguna operación se deriva de ellos.
 	NoComparados []string `json:"noComparados,omitempty"`
+	// ResumenMigracion: a tres bandas, qué hará la migración con cada cambio.
+	ResumenMigracion []ConsecuenciaDTO `json:"resumenMigracion,omitempty"`
+	// Estructura comparada de cada lado (RF-062i).
+	Estructura EstructuraDTO `json:"estructura"`
+}
+
+// ConsecuenciaDTO es lo que hará la migración con un cambio (RF-060a).
+type ConsecuenciaDTO struct {
+	ID           string `json:"id"`
+	Objeto       string `json:"objeto"`
+	Aspecto      string `json:"aspecto,omitempty"`
+	Consecuencia string `json:"consecuencia"` // operacion, solo-modelo, pendiente o sin-operacion
+	Motivo       string `json:"motivo,omitempty"`
 }
 
 // ResolverConflictosDTO resuelve conflictos, uno o varios (selección múltiple).
@@ -317,7 +332,10 @@ func (c *comparacionViva) dto(dm *DependenciasMigraciones) ComparacionDTO {
 			r.Conflictos = append(r.Conflictos, ConflictoDTO{ID: x.ID, Objeto: x.Objeto, Aspecto: x.Aspecto, Base: x.Base, Local: x.Local, Remoto: x.Remoto,
 				Resolucion: string(x.Resolucion), Manual: x.ValorManual})
 		}
+		_, r.ResumenMigracion = c.objetivo()
+		r.Estructura = EstructuraDTO{Antes: graficoDe(c.Remoto), Despues: graficoDe(c.Local)}
 	} else {
+		r.Estructura = EstructuraDTO{Antes: graficoDe(c.Destino.Instantanea), Despues: graficoDe(c.Origen.Instantanea)}
 		for _, d := range c.Res.Diferencias {
 			dd := diferenciaCmpDTO(d)
 			if d.Tipo == diff.Renombrado {
@@ -345,6 +363,11 @@ func (c *comparacionViva) dto(dm *DependenciasMigraciones) ComparacionDTO {
 	if c.Origen.Modelo || c.Destino.Modelo {
 		r.NoComparados = noComparadosModelo()
 	}
+	if v := c.Vistas; v != nil {
+		// Las dos vistas salen del mismo modelo: no hay nada que advertir.
+		r.NoComparados = nil
+		r.Informe, r.FueraDeVista, r.SinConfirmar = v.Informe, v.Fuera, v.SinConfirmar
+	}
 	r.SinDiferencias = len(r.Diferencias) == 0 && len(r.Conflictos) == 0
 	return r
 }
@@ -358,6 +381,9 @@ func diferenciaCmpDTO(d diff.Diferencia) DiferenciaCmpDTO {
 		ValorAntes: d.ValorAntes, ValorDespues: d.ValorDespues, Destino: d.Destino, Confianza: d.Confianza}
 	if e != nil {
 		x.Nombre, x.Tabla = e.Nombre, e.Padre
+	}
+	if d.Antes != nil && d.Antes.ID != d.Objeto {
+		x.AntesID = d.Antes.ID
 	}
 	if d.Tipo == diff.Renombrado {
 		x.Nivel = compare.Nivel(d.Confianza)
@@ -417,7 +443,7 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 				return ComparacionDTO{}, err
 			}
 		}
-		c.ModoTres = true
+		c.ModoTres, c.Local, c.Remoto, c.Cob = true, local, remoto, cob
 		c.Tres = compare.TresBandas(b.Instantanea, local, remoto, cob)
 	}
 	dm.mu.Lock()
@@ -492,20 +518,17 @@ func (s *ComparacionService) CompararVistas(x VistasDTO) (ComparacionDTO, error)
 	v := compare.Vistas(a.Instantanea, b.Instantanea)
 	c := &comparacionViva{CrudoOrigen: crudoB, CrudoDestino: crudoA, ID: nuevoIDMig("cmp"), ProyectoID: x.ProyectoID, Origen: b, Destino: a, Res: diff.Resultado{Diferencias: v.Diferencias},
 		Confirmados: map[string]bool{}, Vinculos: map[string]string{}, Creada: dm.ahora()}
+	c.Vistas = &datosVistas{Informe: v.Informe(), Fuera: fuera, SinConfirmar: sinConfirmar}
+	for _, n := range fuera {
+		c.Vistas.Informe += "- fuera-de-vista tabla " + n + "\n"
+	}
+	for _, n := range sinConfirmar {
+		c.Vistas.Informe += "- sin-confirmar tabla " + n + "\n"
+	}
 	dm.mu.Lock()
 	dm.comparaciones[c.ID] = c
 	dm.mu.Unlock()
 	r := c.dto(dm)
-	// Las dos vistas salen del mismo modelo: no hay nada que advertir.
-	r.NoComparados = nil
-	r.Informe = v.Informe()
-	r.FueraDeVista, r.SinConfirmar = fuera, sinConfirmar
-	for _, n := range fuera {
-		r.Informe += "- fuera-de-vista tabla " + n + "\n"
-	}
-	for _, n := range sinConfirmar {
-		r.Informe += "- sin-confirmar tabla " + n + "\n"
-	}
 	if x.Ruta != "" {
 		if err = s.n.exigir(policy.OpExportarCopia); err != nil {
 			return ComparacionDTO{}, err

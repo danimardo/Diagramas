@@ -1,6 +1,6 @@
 // Puertos de 015. La ventana los recibe del adaptador de Wails; las pruebas y
 // el arnés aislado pasan dobles en memoria. Ninguno ejecuta SQL.
-import type { ComparacionCmp, ConfigurarMig, Conjunto, ConjuntoGenerado, Migracion, OrigenRef, PeticionCorrespondencias, ProgresoSimulacion, ResultadoCorrespondencias } from "./contratos-migraciones";
+import type { ComparacionCmp, ComparacionGuardada, ResumenGuardada, ConfigurarMig, Conjunto, ConjuntoGenerado, Migracion, OrigenRef, PeticionCorrespondencias, ProgresoSimulacion, ResultadoCorrespondencias } from "./contratos-migraciones";
 
 export interface PuertosMigraciones {
   comparacion: {
@@ -9,6 +9,11 @@ export interface PuertosMigraciones {
     /** Compara dos vistas guardadas (RF-062a); con ruta, escribe además el informe. */
     compararVistas(proyectoId: string, documentoId: string, vistaA: string, vistaB: string, ruta?: string): Promise<ComparacionCmp>;
     resolver(comparacionId: string, conflictos: string[], resolucion: string, manual?: string): Promise<ComparacionCmp>;
+    /** Guarda en el proyecto el resultado y la estructura comparada (RF-062j). */
+    guardar(proyectoId: string, comparacionId: string, nombre: string): Promise<ResumenGuardada>;
+    guardadas(proyectoId: string): Promise<ResumenGuardada[]>;
+    /** Reabre una comparación guardada sin leer las fuentes. */
+    abrir(proyectoId: string, id: string): Promise<ComparacionGuardada>;
     correspondencias(x: PeticionCorrespondencias): Promise<ResultadoCorrespondencias>;
     /** Incorpora un conjunto de la biblioteca o acepta los cambios elegidos de un vínculo. */
     vincular(proyectoId: string, conjuntoId: string, modo: "copia" | "vinculo" | "aceptar", origenes?: string[]): Promise<Conjunto>;

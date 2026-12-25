@@ -11,13 +11,29 @@ Versión 1 · 015 · [Modelo de datos](../data-model.md) · [Equivalencias](equi
 | `CompararVistas(documentoId, vistaA, vistaB, ruta?)` | Diferencias estructurales, `fueraDeVista`, `sinConfirmar` e informe; con `ruta` absoluta lo escribe | `CMP-NO-ENCONTRADA`, `MIG-RUTA-NO-VALIDA` |
 | `Correspondencias(…)`, `Vincular(…)`, `Publicar(…)`, `Exportar(…)` e `Importar(…)` | — | `CMP-CONJUNTO-CONFLICTO`, `CMP-CONJUNTO-NO-VALIDO` |
 
+### Comparaciones guardadas (RF-062j)
+
+| Método | Salida | Errores |
+|---|---|---|
+| `Guardar(proyectoId, comparacionId, nombre)` | `{id, nombre, creada}` | `CMP-NOMBRE-NO-VALIDO` (vacío o de más de 120 caracteres), `CMP-NO-ENCONTRADA` |
+| `Guardadas(proyectoId)` | Lista, la más reciente primero | — |
+| `Abrir(proyectoId, id)` | `{id, nombre, creada, comparacion}` sin leer ninguna fuente | `CMP-NO-ENCONTRADA` |
+
+Se guardan en `comparaciones/<id>.json` del proyecto. La comparación reabierta no está viva: `Resolver`, `Correspondencias` y `Preparar` responden `CMP-NO-ENCONTRADA`. Las partes de `estructura` llevan además `atributos` con las propiedades comparadas (tipo, nulo, predeterminado, columnas, referencia o definición).
+
+### Estructura para el gráfico (RF-062i)
+
+`ComparacionDTO.estructura` lleva `antes` y `despues`: objetos `{id, tipo, nombre, partes[{id, tipo, nombre, detalle?, referencia?}]}`, ordenados por nombre, con las columnas en su orden. En dos lados son el destino (estado actual) y el origen (modelo), completados como en la comparación; a tres versiones, la base de datos y el modelo. `DiferenciaCmpDTO.antesId` es el identificador en el estado actual cuando no coincide con `objeto`.
+
 ### Tres versiones (RF-060)
 
 `Comparar` admite `base = {tipo: "importacion", documentoId}`: la importación original de 014 del mismo documento que `origen`, con `destino` en la conexión de la que salió. Si no hay importación o la conexión es otra, `CMP-SIN-IMPORTACION`; si `origen` o `destino` no son de esos tipos, `CMP-ORIGEN-NO-ADMITIDO`.
 
 - **Local.** Solo lo que cambió entre la importación leída como modelo y el modelo actual, llevado sobre la importación. Lo que el DBML comparado no expresa (vistas, rutinas, índices, únicas, nulos, predeterminados) no figura como cambio local.
 - **Remoto.** El catálogo actual filtrado con el perfil de la importación; las partes no leídas no infieren bajas.
-- **Migración.** `Preparar` sobre una comparación a tres bandas responde `MIG-TRES-VERSIONES-NO-ADMITIDA`: las resoluciones aún no se trasladan a las operaciones.
+- **Resumen.** `ComparacionDTO.resumenMigracion` lista cada cambio y conflicto con `consecuencia` (`operacion`, `solo-modelo`, `pendiente` o `sin-operacion`) y, si no genera operación, `motivo` (`ya-coincide`, `indice-o-unica-no-escrita`, `renombrado-sin-confirmar`, `tabla-no-esta-en-la-base` o `manual-no-aplicable`). Se recalcula al resolver.
+- **Valor manual.** Solo se aplica a `tipo`, `nula` (`true` o `false`) y `predeterminado` (sin `;`, comentarios ni saltos de línea). En otro caso el conflicto queda `sin-operacion` con `manual-no-aplicable`.
+- **Migración.** `Preparar` construye las operaciones del estado de la base de datos (remoto) al estado resuelto (remoto más los cambios locales y los conflictos `local` o `manual`). Los renombrados locales quedan fuera (`pendiente`, `renombrado-sin-confirmar`): a tres versiones no hay dónde confirmarlos (propuesta sin aprobar). El objetivo conserva los índices y únicas de la base de datos que el modelo no escribe. Si después cambia el modelo, la migración queda desfasada y hay que volver a comparar.
 
 ### Vistas guardadas (RF-062a, RF-062b)
 

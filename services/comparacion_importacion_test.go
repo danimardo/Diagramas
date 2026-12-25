@@ -177,19 +177,6 @@ func TestTresBandasSinImportacionOConOtraConexion(t *testing.T) {
 	}
 }
 
-// Las resoluciones no se trasladan aún a las operaciones: no se prepara una
-// migración que las ignoraría (CA-060).
-func TestTresBandasNoPreparaMigracion(t *testing.T) {
-	x := nuevoTresBandas(t)
-	r, err := x.pedir("c1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = x.mig.Preparar(PrepararDTO{ProyectoID: x.proyecto, ComparacionID: r.ID, Motor: "postgres", Version: "16"}); !validation.Es(err, CodigoMigTresBandas) {
-		t.Fatalf("preparar: %v", err)
-	}
-}
-
 // Quitar un «not null» escrito es ambiguo en DBML: se conserva el de la base.
 func TestTresBandasQuitarNotNullNoEsUnCambio(t *testing.T) {
 	x := nuevoTresBandas(t)
