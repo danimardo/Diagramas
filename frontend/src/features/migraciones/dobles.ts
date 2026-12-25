@@ -23,6 +23,9 @@ const op = (id: string, tipo: string, objeto: string, p: Partial<OperacionMig> =
   id, tipo, objeto, riesgo: "bajo", reversibilidad: "reversible", destructiva: false, estado: "incluida", dependencias: [], autorizada: false, ...p,
 });
 
+const columna = (id: string, nombre: string, detalle: string) => ({ id, tipo: "columna", nombre, detalle });
+const tabla = (id: string, nombre: string, partes: ComparacionCmp["estructura"]["antes"][number]["partes"]) => ({ id, tipo: "tabla", nombre, partes });
+
 export const COMPARACION: ComparacionCmp = {
   id: "cmp-1",
   alcance: "estructura",
@@ -37,6 +40,16 @@ export const COMPARACION: ComparacionCmp = {
   soloOrigen: [],
   soloDestino: [],
   sinDiferencias: false,
+  estructura: {
+    antes: [
+      tabla("tabla:public.t", "t", [columna("columna:public.t.x", "x", "integer"), columna("columna:public.t.nombre", "nombre", "text")]),
+      tabla("tabla:public.viejo", "viejo", [columna("columna:public.viejo.id", "id", "integer")]),
+    ],
+    despues: [
+      tabla("tabla:public.nueva", "nueva", [{ id: "foranea:fk", tipo: "foranea", nombre: "fk", detalle: "t → x", referencia: "tabla:public.t" }]),
+      tabla("tabla:public.t", "t", [columna("columna:public.t.x", "x", "bigint"), columna("columna:public.t.name", "name", "text")]),
+    ],
+  },
 };
 
 export function crearDobles(): Dobles {

@@ -52,6 +52,8 @@ type DiferenciaCmpDTO struct {
 	Nivel        string  `json:"nivel,omitempty"`
 	Estado       string  `json:"estado,omitempty"`
 	Origen       string  `json:"origen,omitempty"`
+	// AntesID es el identificador en el estado actual, si no es Objeto.
+	AntesID string `json:"antesId,omitempty"`
 }
 
 // ConflictoDTO es un conflicto a tres bandas.
@@ -110,6 +112,8 @@ type ComparacionDTO struct {
 	NoComparados []string `json:"noComparados,omitempty"`
 	// ResumenMigracion: a tres bandas, qué hará la migración con cada cambio.
 	ResumenMigracion []ConsecuenciaDTO `json:"resumenMigracion,omitempty"`
+	// Estructura comparada de cada lado (RF-062i).
+	Estructura EstructuraDTO `json:"estructura"`
 }
 
 // ConsecuenciaDTO es lo que hará la migración con un cambio (RF-060a).
@@ -329,7 +333,9 @@ func (c *comparacionViva) dto(dm *DependenciasMigraciones) ComparacionDTO {
 				Resolucion: string(x.Resolucion), Manual: x.ValorManual})
 		}
 		_, r.ResumenMigracion = c.objetivo()
+		r.Estructura = EstructuraDTO{Antes: graficoDe(c.Remoto), Despues: graficoDe(c.Local)}
 	} else {
+		r.Estructura = EstructuraDTO{Antes: graficoDe(c.Destino.Instantanea), Despues: graficoDe(c.Origen.Instantanea)}
 		for _, d := range c.Res.Diferencias {
 			dd := diferenciaCmpDTO(d)
 			if d.Tipo == diff.Renombrado {
@@ -370,6 +376,9 @@ func diferenciaCmpDTO(d diff.Diferencia) DiferenciaCmpDTO {
 		ValorAntes: d.ValorAntes, ValorDespues: d.ValorDespues, Destino: d.Destino, Confianza: d.Confianza}
 	if e != nil {
 		x.Nombre, x.Tabla = e.Nombre, e.Padre
+	}
+	if d.Antes != nil && d.Antes.ID != d.Objeto {
+		x.AntesID = d.Antes.ID
 	}
 	if d.Tipo == diff.Renombrado {
 		x.Nivel = compare.Nivel(d.Confianza)

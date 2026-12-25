@@ -42,6 +42,17 @@ Esquemas: [comparación](design/wireframes/comparacion.md) y [migración](design
 - **T4.** Simular muestra el progreso en Actividad. El resultado indica operaciones correctas, bloqueadas con causa y dependientes afectadas. Si queda desactualizado, se conserva con la etiqueta «Simulación desactualizada: cambió …» y las acciones Recalcular y Descartar simulación (RF-063j, RF-127a). En modelos grandes el recálculo es manual (RF-063o).
 - **T5.** Generación: un archivo o varios por tipo, con previsualización de cada archivo antes de escribir. El informe distingue transacción, reversibilidad y necesidad de copia (RF-065b). Si todo está bloqueado, se explica que no hay SQL principal generable y se conservan los archivos anteriores (RF-ACL-067).
 
+## Gráfico en paralelo (RF-062i)
+
+Disposición, tamaños y atajos: propuesta sin aprobar.
+
+- Izquierda, el estado actual (a tres versiones, la base de datos; entre vistas, la vista A). Derecha, el modelo (o la vista B).
+- Cada tabla es una caja con sus columnas, clave, índices, únicas y relaciones, enfrente de su pareja; las claves foráneas llevan además una línea. Orden por nombre, hasta tres columnas de cajas.
+- Marcas: `+ Alta`, `− Baja`, `~ Cambio`, `↔ Renombrado`, `! Conflicto`, con trazo distinto y color de estado. La marca es un botón: elegirla resalta la diferencia en la lista, y elegirla en la lista lleva el gráfico hasta ella y añade «Resaltada».
+- «Acercar», «Alejar» y «Restablecer vista». Con el foco en un lado: flechas para desplazar, `+` y `−` para la escala (25 % a 200 %) y `0` para restablecer. Arrastrar desplaza; Ctrl con la rueda cambia la escala. Siempre en los dos lados a la vez.
+- Con un filtro, solo quedan las tablas con alguna marca de ese tipo.
+- El modo superpuesto (RF-062a) sigue sin construir.
+
 ## Componentes
 
 Comparación lado a lado o superpuesta compartida con 007 y 010, lista de diferencias con filtros, confianza como texto, vínculo por teclado, columna de secciones con estado, lista agrupada por riesgo, árbol de dependencias en el inspector, previsualización de archivos.
@@ -68,6 +79,7 @@ Comparación lado a lado o superpuesta compartida con 007 y 010, lista de difere
 | UI-TEST-080 | RF-063f | Excluir una tabla con dependientes muestra el árbol con el requisito que falta en cada rama. |
 | UI-TEST-081 | RF-063m, RF-063j | Con una operación de riesgo alto, «Generar» está deshabilitado con motivo hasta simular; cambiar el destino marca la simulación como desactualizada. |
 | UI-TEST-082 | RF-ACL-067 | Con todo bloqueado, el informe explica que no hay SQL principal y los archivos anteriores siguen en su sitio. |
+| UI-TEST-092 | RF-062i | Los dos lados del gráfico conservan la misma escala y desplazamiento, con botones, teclado y arrastre. |
 
 ## Reglas UXEF aplicadas
 

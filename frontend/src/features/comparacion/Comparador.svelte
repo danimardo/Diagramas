@@ -9,6 +9,8 @@
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
+  import GraficoParalelo from "./GraficoParalelo.svelte";
+  import { SIMBOLO } from "./grafico";
   import ResumenMigracion from "./ResumenMigracion.svelte";
 
   interface Props {
@@ -29,7 +31,6 @@
   let { puertos, proyectoId, origen, destino, base, vistas, elegirDestino, onPreparar, onComparada, visible = true }: Props = $props();
   const t = usarTraductor().t;
 
-  const SIMBOLO: Record<string, string> = { alta: "+", baja: "−", cambio: "~", renombrado: "↔" };
   let datos = $state<ComparacionCmp | null>(null);
   let elegida = $state<string | null>(null);
   let error = $state<string | null>(null);
@@ -49,6 +50,11 @@
   let colDestino = $state("");
   const bajas = $derived(vinculables("baja"));
   const altas = $derived(vinculables("alta").filter((d) => !colOrigen || d.elementoTipo === bajas.find((x) => x.objeto === colOrigen)?.elementoTipo));
+
+  const titulos = $derived({
+    antes: t(vistas ? "cmpr.vistas.a" : base ? "cmpr.grafico.baseDatos" : "cmpr.grafico.actual"),
+    despues: t(vistas ? "cmpr.vistas.b" : "cmpr.grafico.modelo"),
+  });
 
   const fallo = (e: unknown) => (error = e instanceof FalloDominio ? e.codigo : "APP-ERROR-DESCONOCIDO");
   const pedir = (id: string, x: { accion: "listar" | "confirmar" | "pendiente" | "enlazar"; diferenciaId?: string; origen?: string; destino?: string }) =>
@@ -141,14 +147,14 @@
       <Select bind:value={filtro}>
         <option value="">{t("cmpr.filtro.todos", { n: String(datos.diferencias.length) })}</option>
         {#each TIPOS as f (f)}<option value={f}>{t(`cmpr.tipo.${f}`)} ({datos.diferencias.filter((d) => d.tipo === f).length})</option>{/each}
+        {#if datos.conflictos.length}<option value="conflicto">{t("cmpr.tipo.conflicto")} ({datos.conflictos.length})</option>{/if}
       </Select>
     </label>
-    <div class="paneles">
       <ul class="lista" aria-label={t("cmpr.lista")}>
         {#each visibles as d (d.id)}
           <li class:elegida={elegida === d.id}>
             <button type="button" aria-pressed={elegida === d.id} onclick={() => (elegida = d.id)}>
-              <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo] ?? "?"}</span>
+              <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo as "alta"] ?? "?"}</span>
               <strong>{t(`cmpr.tipo.${d.tipo}` as "cmpr.tipo.alta")}</strong>
               {rotulo(d)}{d.aspecto ? ` · ${d.aspecto}: ${d.valorAntes ?? ""} → ${d.valorDespues ?? ""}` : ""}
               {#if d.origen}<span class="marca">{t(`cmpr.${d.origen}` as "cmpr.local")}</span>{/if}
@@ -156,16 +162,7 @@
           </li>
         {/each}
       </ul>
-      <ul class="mapa" aria-label={t("cmpr.mapa")}>
-        {#each visibles as d (d.id)}
-          <li class:elegida={elegida === d.id} data-nodo={d.id}>
-            <span aria-hidden="true" class="simbolo">{SIMBOLO[d.tipo] ?? "?"}</span>
-            {d.objeto}
-            {#if elegida === d.id}<span class="marca">{t("cmpr.resaltada")}</span>{/if}
-          </li>
-        {/each}
-      </ul>
-    </div>
+    <GraficoParalelo {datos} {filtro} {elegida} {titulos} onElegir={(id) => (elegida = id)} />
     {#if datos.fueraDeVista?.length}
       <h3 id="cmpr-fuera">{t("cmpr.vistas.fuera")}</h3>
       <ul aria-labelledby="cmpr-fuera">
@@ -263,8 +260,8 @@
 
 <style>
   .comparador { display: grid; gap: var(--space-2); padding: var(--space-3); font-size: var(--text-body-size); }
-  .paneles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+  .lista { max-height: 30vh; overflow: auto; }
   li.elegida { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
   .lista button { font: inherit; text-align: left; background: none; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); color: inherit; cursor: pointer; width: 100%; }
   .lista button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }

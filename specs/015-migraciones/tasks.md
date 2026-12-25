@@ -143,3 +143,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Migración desde tres versiones, gráfico en paralelo y comparaciones guardadas (25-12-2026)
 
 - [x] T027 [US1] Prueba primero (TST-002): preparar la migración desde una comparación a tres versiones con resumen previo (RF-060a, CA-060a).
+- [x] T028 [US1] Prueba primero (TST-002): gráfico en paralelo con escala y desplazamiento sincronizados, marcas con símbolo, texto y color, filtro y teclado, en cuatro lenguas (RF-062i, CA-062u).
