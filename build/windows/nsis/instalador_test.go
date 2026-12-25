@@ -4,6 +4,7 @@ package nsis
 
 import (
 	"context"
+	"encoding/binary"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -142,5 +143,36 @@ func TestElGuionCompilaSinAvisos(t *testing.T) {
 	cmd = exec.CommandContext(context.Background(), exe, "-V1", "-DORIGEN="+origen, "project.nsi")
 	if err := cmd.Run(); err == nil {
 		t.Fatal("sin -DVERSION debe fallar")
+	}
+}
+
+// Imágenes propias del instalador (aprobadas el 24-12-2026), a las medidas que
+// recomienda Modern UI 2: lateral de bienvenida y final, y cabecera.
+func TestImagenesDelInstalador(t *testing.T) {
+	g := guion(t)
+	for _, linea := range []string{
+		`!define MUI_WELCOMEFINISHPAGE_BITMAP "bienvenida.bmp"`,
+		`!define MUI_HEADERIMAGE` + "\n",
+		`!define MUI_HEADERIMAGE_RIGHT`,
+		`!define MUI_HEADERIMAGE_BITMAP "cabecera.bmp"`,
+	} {
+		if !strings.Contains(strings.ReplaceAll(g, "\r\n", "\n"), linea) {
+			t.Errorf("falta %q", linea)
+		}
+	}
+	for archivo, medida := range map[string][2]uint32{"bienvenida.bmp": {164, 314}, "cabecera.bmp": {150, 57}} {
+		b, err := os.ReadFile(archivo)
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		if len(b) < 30 || string(b[:2]) != "BM" {
+			t.Errorf("%s no es un BMP", archivo)
+			continue
+		}
+		ancho, alto, bits := binary.LittleEndian.Uint32(b[18:]), binary.LittleEndian.Uint32(b[22:]), binary.LittleEndian.Uint16(b[28:])
+		if ancho != medida[0] || alto != medida[1] || bits != 24 {
+			t.Errorf("%s: %dx%d a %d bits; se espera %dx%d a 24", archivo, ancho, alto, bits, medida[0], medida[1])
+		}
 	}
 }

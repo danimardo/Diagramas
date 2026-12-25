@@ -97,3 +97,7 @@ Ninguna prueba sale a Internet: la política y el actualizador se prueban con se
 ## Defectos de la tarea `instalador` (23-12-2026)
 
 `build/windows/nsis/tarea_test.go` ensaya la tarea con `wails3 task -dry` (se omite si no hay `wails3`). Antes: fallaba sin `URL_ACTUALIZACIONES` (error de plantilla) y `motores:js` salía dos veces (dos `npm ci` simultáneos, EPERM al compilar). Corregido con un valor vacío por defecto y `run: once`. Después: 2 de 2.
+
+## Imágenes propias del instalador (24-12-2026)
+
+Aprobadas por el promotor: lateral de bienvenida y final (`bienvenida.bmp`, 164×314) y cabecera a la derecha (`cabecera.bmp`, 150×57), dibujadas a partir de `build/appicon.png`. Base `fc84e4d`, Windows 11 Pro. `TestImagenesDelInstalador` falló antes de añadirlas; después, `go test -skip TestTarea ./build/windows/nsis` pasa, incluida la compilación con `-WX`. `TestTarea*` superó su plazo de 2 minutos con la CPU al 100 % por procesos ajenos; el mismo ensayo a mano termina bien. Límite: no se han visto las ventanas del instalador (T019, reserva humana).
