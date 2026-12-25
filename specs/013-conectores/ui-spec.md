@@ -34,6 +34,13 @@ Esquema: [conexiones](design/wireframes/conexiones.md).
 - **B · Diálogo de autorización** (elegida). Activar comprobaciones en una conexión de clase producción abre UI-SCR-026. Muestra conexión, entorno con su icono y texto, servidor y base de datos, franjas autorizadas, zona horaria y las tres próximas ejecuciones en hora local con fecha y zona (RF-ACL-061). «Autorizar» queda deshabilitado hasta marcar «Entiendo que se leerá el catálogo de producción en estos horarios». La autorización vale para esa conexión en este proyecto (RF-124).
 - **Invalidación.** Al guardar un cambio sensible, la sección Comprobaciones pasa a «Suspendidas: la conexión cambió · [Revisar y autorizar]», y el centro de notificaciones añade un aviso. Lo mismo ocurre si cambia la zona del equipo (RF-ACL-061a).
 
+## PR-013 · Interfaz de conexión y comprobación (aprobada el 24-12-2026)
+
+- **PR-013-1 · Aviso antes de conectar a producción.** Diálogo de confirmación («Vas a conectar a producción», conexión, insignia del entorno y destino; «Cancelar» o «Conectar») antes de «Probar», «Comprobar ahora», «Importar catálogo» y «Comparar» con una conexión. Las comprobaciones automáticas no lo muestran (UI-DEC-017). Reenviar las credenciales rechazadas no vuelve a preguntar.
+- **PR-013-2 · Desactivar el aviso.** Casilla «Avisar antes de conectar a las conexiones de «categoría»» en la sección Entorno, solo en categorías de producción. Al desmarcarla se confirma mostrando la lista de conexiones afectadas de esa categoría; sin confirmar no se puede guardar ni probar. Cambia la categoría (todas sus conexiones) al guardar. Forma de la confirmación, **propuesta sin aprobar**: bloque dentro de la misma sección, con la lista (biblioteca global y proyecto abierto), un texto que avisa de las conexiones de otros proyectos y una casilla de confirmación.
+- **PR-013-3 · Reintentos.** Casilla «Reintentar automáticamente» y «Esperas en minutos» (1 a 16 valores de 1 a 1440) al principio de la sección Comprobaciones, también sin proyecto abierto porque son de la conexión.
+- **PR-013-4 · «Comprobar ahora».** Botón en la fila de cada conexión, con proyecto abierto. Sin importaciones de la conexión solo lee el catálogo y lo dice. «Cancelar» descarta el resultado en la interfaz.
+
 ## Recorridos y foco
 
 - **T1.** El diálogo abre en General con el foco en el nombre. Motor, servidor, puerto, base de datos y modo de autenticación. «Probar» lee solo el catálogo y muestra el resultado en línea. Un controlador ausente se nombra: «Falta el controlador ODBC Driver 18 for SQL Server» y no afecta a las demás conexiones (RF-122). «Guardar en la biblioteca global» decide el ámbito.

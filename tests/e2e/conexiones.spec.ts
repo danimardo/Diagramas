@@ -200,6 +200,11 @@ test("CA-CONEX-05: producción avisa antes de conectar y el aviso se puede desac
     await dlg.getByRole("tab", { name: "Entorno" }).click();
     await dlg.locator("label").filter({ hasText: casilla }).click();
     await expect(dlg.getByRole("checkbox", { name: casilla })).toBeChecked({ checked: marcada });
+    if (!marcada) {
+      // PR-013-2: desactivarlo se confirma con la lista de conexiones afectadas.
+      await expect(dlg.getByRole("group", { name: "Desactivar el aviso" })).toContainText("ca05-pro");
+      await dlg.locator("label").filter({ hasText: "Confirmo que no quiero el aviso en estas conexiones" }).click();
+    }
     await dlg.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(dlg).toBeHidden();
   };

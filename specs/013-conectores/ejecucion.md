@@ -86,6 +86,13 @@ Propuestas **sin aprobar**: `ui-spec.md` no describe dónde van ni su forma.
 - **PR-013-4 · «Comprobar ahora».** Botón en la fila de cada conexión, con proyecto abierto. Sin importaciones de la conexión solo lee el catálogo y lo dice. «Cancelar» descarta el resultado en la interfaz (como D-EJ-15 d).
 - El texto de conectividad pasa a «Sin conexión.»: el anterior afirmaba que se reintentaba también tras un fallo manual, que no inicia reintentos (RF-CRED-05). Con un reintento pendiente se añade «· reintento n de N a las HH:MM».
 
+**Aprobación del promotor (24-12-2026).** PR-013-1, 3 y 4 aprobadas como se describen. PR-013-2 cambia: desmarcar el aviso se confirma con la lista de conexiones afectadas. La forma de esa confirmación (bloque en la sección Entorno con casilla) queda como propuesta sin aprobar. Recogidas en `ui-spec.md`.
+
+| Fecha | Tarea | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T034 (rojo) | `npx vitest run src/features/conexiones` | 2 rojas, 30 verdes | Ejecutado después de escribir el código, retirando temporalmente el cambio de `DialogoConexion.svelte` (las dependencias aún no estaban instaladas al escribir la prueba). |
+| 25-12-2026 | T034 (verde) | `npx vitest run src/features/conexiones src/shared/i18n`; `npx svelte-check --fail-on-warnings`; `npx eslint src/features/conexiones`; `wails3 task build:server` y e2e `conexiones` (`DIAGRAMAS_PUERTO=34281`) | Vitest 52/52; svelte-check 0/0 tras corregir un error de tipos; eslint sin avisos; e2e 7/7 | La lista recoge la biblioteca global y el proyecto abierto; las conexiones de otros proyectos no se listan y el texto lo avisa. |
+
 **Sin implementar (decisión pendiente).** La pantalla para personalizar categorías (nombre, color, icono, etiqueta y categorías nuevas; RF-CONEX-02, CA-CONEX-04) no está descrita en `spec.md` ni en `ui-spec.md`; `GuardarCategoria` solo lo usa la casilla de PR-013-2. Tampoco hay interfaz para «suspender temporalmente» la autorización (UI-DEC-017 T3): `Suspender` sigue sin consumidor.
 
 ## Pendientes

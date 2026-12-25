@@ -240,11 +240,40 @@ describe("aviso antes de conectar a producción (RF-CONEX-02, CA-CONEX-04 y 05)"
     await fireEvent.click(await screen.findByRole("tab", { name: es["cx.sec.entorno"] }));
     const casilla = screen.getByRole("checkbox", { name: es["cx.campo.avisoAlConectar"].replace("{categoria}", "Producción") });
     await fireEvent.click(casilla);
+    await fireEvent.click(screen.getByRole("checkbox", { name: es["cx.sinAviso.confirmo"] }));
     await fireEvent.click(screen.getByRole("button", { name: es["cx.guardar"] }));
     await waitFor(() => expect(d.categorias.find((c) => c.id === "produccion")?.avisoAlConectar).toBe(false));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.probar", "Pro") }));
     await waitFor(() => expect(d.probadas).toEqual(["b"]));
+  });
+
+  it("al desmarcar el aviso lista las conexiones afectadas y no guarda ni prueba sin confirmar (PR-013-2)", async () => {
+    const { d } = await montarPanel((x) => {
+      x.conexiones = [
+        conexion({ id: "b", nombre: "Pro", categoriaId: "produccion" }),
+        conexion({ id: "c", nombre: "Pro réplica", categoriaId: "produccion" }),
+        conexion({ id: "a", nombre: "Des" }),
+      ];
+    });
+    await fireEvent.click(screen.getByRole("button", { name: nombreDe("cx.accion.editar", "Pro") }));
+    await fireEvent.click(await screen.findByRole("tab", { name: es["cx.sec.entorno"] }));
+    const casilla = screen.getByRole("checkbox", { name: es["cx.campo.avisoAlConectar"].replace("{categoria}", "Producción") });
+    expect(screen.queryByRole("group", { name: es["cx.sinAviso.titulo"] })).toBeNull();
+    await fireEvent.click(casilla);
+    const grupo = screen.getByRole("group", { name: es["cx.sinAviso.titulo"] });
+    expect(within(grupo).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Pro", "Pro réplica"]);
+    const guardar = screen.getByRole("button", { name: es["cx.guardar"] }) as HTMLButtonElement;
+    expect(guardar.disabled).toBe(true);
+    await fireEvent.click(screen.getByRole("tab", { name: es["cx.sec.general"] }));
+    await fireEvent.click(screen.getByRole("button", { name: es["cx.probar"] }));
+    await screen.findByRole("group", { name: es["cx.sinAviso.titulo"] });
+    expect(d.categorias.find((c) => c.id === "produccion")?.avisoAlConectar).toBe(true);
+    expect(d.probadas).toEqual([]);
+    // Recuperación: volver a marcar retira la confirmación y permite guardar.
+    await fireEvent.click(screen.getByRole("checkbox", { name: es["cx.campo.avisoAlConectar"].replace("{categoria}", "Producción") }));
+    expect(screen.queryByRole("group", { name: es["cx.sinAviso.titulo"] })).toBeNull();
+    expect((screen.getByRole("button", { name: es["cx.guardar"] }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
