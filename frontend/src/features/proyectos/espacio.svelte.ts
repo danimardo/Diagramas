@@ -510,10 +510,10 @@ export function crearEspacio(p: PuertosEspacio) {
      * cambios sin guardar y cierra los documentos; aquí se reabren en la
      * forma nueva para que no sigan apuntando a la anterior.
      */
-    async convertir(proyectoId: string, destino: string) {
+    async convertir(proyectoId: string, destino: string, incluirDefiniciones = false) {
       const abiertos = documentos.filter((d) => d.proyectoId === proyectoId).map((d) => d.id);
       await Promise.all(abiertos.map(vaciar));
-      const pr = await p.proyectos.convertir(proyectoId, destino);
+      const pr = await p.proyectos.convertir(proyectoId, destino, incluirDefiniciones);
       incorporarProyecto(pr);
       rutasProyecto.set(pr.id, { ruta: destino, paquete: pr.paquete });
       for (const id of abiertos) {

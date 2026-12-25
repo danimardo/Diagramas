@@ -1,16 +1,20 @@
 <script lang="ts">
   // 005 · Motor de dibujo de secuencias sobre konva (canvas). Las secuencias
   // tienen disposición propia (participantes en fila, mensajes en el orden del
-  // texto), así que aquí solo se selecciona, se hace zoom y se desplaza; no se
-  // mueven elementos (`admiteMover = false`).
+  // texto): no se mueven elementos libremente (`admiteMover = false`, sin
+  // alinear ni distribuir). Sí se ajustan la separación y la anchura de los
+  // participantes (010 T022): arrastrando la cabecera o su asa, o con las
+  // flechas (Alt para la anchura), sin reordenar.
   import type Konva from "konva";
   import { onDestroy, onMount } from "svelte";
-  import { CAPA_MENSAJES, capaDe, estiloMensaje, formaDe, rotuloDe, seCruzan, zoomInicial, type Extension } from "./secuencia";
+  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, zoomInicial, type Extension } from "./secuencia";
+  import { ajustarACuadricula, PASO_CUADRICULA } from "./geometria";
   import type { PropsMotor } from "./motor";
+  import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
-  let { escena, cajas, estilos, seleccion, movimientoReducido }: PropsMotor = $props();
+  let { escena, cajas, estilos, fijados, seleccion, cuadricula, movimientoReducido, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
@@ -57,6 +61,7 @@
     const colorBorde = css("--border", "#999");
     const fondo = css("--surface-raised", "#fff");
     const orden = escena.elementos.map((e, i) => ({ e, i, capa: capaDe(e.tipo) })).sort((a, b) => a.capa - b.capa || a.i - b.i);
+    const asas: { id: string; c: Caja }[] = [];
     let pendientes = true;
     for (const { e, capa: n } of orden) {
       if (pendientes && n > CAPA_MENSAJES) {
@@ -99,10 +104,65 @@
       g.on("click tap", (ev) => alElegir(e.id, ev.evt.ctrlKey || ev.evt.shiftKey));
       capa.add(g);
       dibujados.push({ grupo: g, ext: { x0: c.x, y0: c.y, x1: c.x + c.ancho, y1: c.y + c.alto } });
+      if (e.tipo.startsWith("participante-") && editable && !fijados.has(e.id)) {
+        arrastrable(g, (dx) => {
+          const destino = cuadricula ? ajustarACuadricula(c.x + dx, cuadricula) : c.x + dx;
+          const movs = separarParticipante(escena, cajas, e.id, destino - c.x, fijados);
+          if (movs.length > 0) onMover(movs);
+          return movs.length > 0;
+        });
+        if (elegido) asas.push({ id: e.id, c });
+      }
     }
     if (pendientes) dibujarMensajes(sel, colorRel, foco);
+    for (const { id, c } of asas) dibujarAsa(id, c, foco);
     recortar();
     capa.batchDraw();
+  }
+
+  /** Arrastre solo horizontal; si no cambia nada, se repinta en su sitio. */
+  function arrastrable(nodo: Konva.Node, alSoltar: (dx: number) => boolean) {
+    const origen = nodo.x();
+    nodo.draggable(true);
+    nodo.dragBoundFunc(function (this: Konva.Node, p) {
+      return { x: p.x, y: this.absolutePosition().y };
+    });
+    nodo.on("dragend", () => {
+      if (!alSoltar(nodo.x() - origen)) dibujar();
+    });
+  }
+
+  /** Asa de anchura en el borde derecho de la cabecera elegida; el centro no se mueve. */
+  function dibujarAsa(id: string, c: Caja, color: string) {
+    if (!K || !capa) return;
+    const asa = new K.Rect({ x: c.x + c.ancho - 4, y: c.y, width: 8, height: c.alto, fill: color, hitStrokeWidth: 16, stroke: color, strokeWidth: 0, id: `asa:${id}` });
+    arrastrable(asa, (dx) => {
+      const rs = ensancharParticipantes(cajas, [id], 2 * (cuadricula ? ajustarACuadricula(dx, cuadricula) : dx), fijados);
+      if (rs.length > 0) onRedimensionar(rs);
+      return rs.length > 0;
+    });
+    capa.add(asa);
+    dibujados.push({ grupo: asa as unknown as Konva.Group, ext: { x0: c.x + c.ancho - 12, y0: c.y, x1: c.x + c.ancho + 12, y1: c.y + c.alto } });
+  }
+
+  // Como en el resto del lienzo: flechas mueven (separación) y Alt+flechas
+  // cambian el tamaño (anchura); 1 paso de cuadrícula y, con Mayús, 10.
+  function alTeclear(e: KeyboardEvent) {
+    const dx = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!editable || !dx || e.ctrlKey) return;
+    const ids = seleccion.ids.filter((id) => id.startsWith("participante:") && cajas.has(id));
+    if (ids.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const paso = dx * (cuadricula ?? PASO_CUADRICULA) * (e.shiftKey ? 10 : 1);
+    if (e.altKey) {
+      const rs = ensancharParticipantes(cajas, ids, paso, fijados);
+      if (rs.length > 0) onRedimensionar(rs);
+      return;
+    }
+    const primero = ids.reduce((a, b) => (cajas.get(b)!.x < cajas.get(a)!.x ? b : a));
+    const movs = separarParticipante(escena, cajas, primero, paso, fijados);
+    if (movs.length > 0) onMover(movs);
   }
 
   /** Oculta lo que queda fuera de la vista: el coste depende de lo visible, no del tamaño de la secuencia. */
@@ -204,7 +264,7 @@
   });
 
   $effect(() => {
-    void [escena, cajas, estilos, seleccion.ids, listo];
+    void [escena, cajas, estilos, seleccion.ids, fijados, editable, listo];
     if (listo && visto !== escena.documentoId) reponer();
     if (listo) dibujar();
   });
@@ -220,12 +280,17 @@
   });
 </script>
 
-<div class="secuencias" bind:this={contenedor} role="img" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"}></div>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
+<div class="secuencias" bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
 
 <style>
   .secuencias {
     width: 100%;
     height: 100%;
     background: var(--surface-sunken);
+  }
+  .secuencias:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
   }
 </style>

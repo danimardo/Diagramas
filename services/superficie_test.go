@@ -9,13 +9,13 @@ import (
 // superficie es la lista de contracts/servicios.md de 001 y de 002. Un método nuevo
 // que no figure aquí hace fallar la prueba (principio IV: superficie mínima).
 var superficie = map[string][]string{
-	"AplicacionService":   {"Estado", "FijarMenu", "FijarMenuHabilitado"},
+	"AplicacionService":   {"Estado", "FijarMenu", "FijarMenuHabilitado", "Salir"},
 	"PreferenciasService": {"Actualizar", "Obtener", "Restablecer"},
 	"RegistroService":     {"Registrar"},
 	// 002 · contracts/servicios.md
 	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "PasarAUTF8", "Rehacer", "ResolverConflicto"},
 	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
-	"HistorialService":    {"CrearPunto", "Entradas", "Previsualizar", "Puntos", "Restaurar"},
+	"HistorialService":    {"Almacenamiento", "CrearPunto", "Entradas", "GuardarLimites", "Liberar", "Previsualizar", "PrevisualizarLiberacion", "PrevisualizarLimites", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
 	"CopiasService":       {"Ajustes", "Configurar", "Crear", "Listar", "Restaurar", "Verificar"},
 	"SesionService":       {"Cargar", "Guardar", "PermitirCierre", "RecuperarBorrador"},

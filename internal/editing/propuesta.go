@@ -82,6 +82,8 @@ type Propuesta struct {
 	Grupos          []GrupoCambios
 	NoLeidos        []NoLeido
 	SoloComplemento bool
+	// SinForma: elementos cuya geometría la fuente no puede guardar.
+	SinForma []diagrams.ID
 	// TablasAfectadas: otras tablas que cambian (RF-055f de 006); Aplicar
 	// exige Seleccion.ConfirmaAfectadas.
 	TablasAfectadas []string
@@ -211,6 +213,10 @@ func (s *Servicio) Proponer(ctx context.Context, op OperacionGrafica) (Propuesta
 		return Propuesta{}, validation.Nuevo(documents.CodigoRevisionObsoleta, nil)
 	}
 	f := fuenteDe(d)
+	// La geometría de varios elementos solo vale sobre la revisión vista.
+	if len(op.Geometrias) > 0 && op.Revision != d.Revision {
+		return Propuesta{}, validation.Nuevo(documents.CodigoRevisionObsoleta, nil)
+	}
 	if op.Revision < d.Revision {
 		if err = s.vinculable(ctx, e, f, op.ElementoID); err != nil {
 			return Propuesta{}, err
@@ -220,7 +226,7 @@ func (s *Servicio) Proponer(ctx context.Context, op OperacionGrafica) (Propuesta
 	if err != nil {
 		return Propuesta{}, err
 	}
-	p := &Propuesta{Operacion: op.Tipo, Origen: OrigenLienzo, SoloComplemento: cd.SoloComplemento}
+	p := &Propuesta{Operacion: op.Tipo, Origen: OrigenLienzo, SoloComplemento: cd.SoloComplemento, SinForma: cd.SinForma}
 	if !cd.SoloComplemento {
 		p.Documentos = []CambiosPropuestos{{DocumentoID: d.ID, RevisionBase: d.Revision, Cambios: cd.Cambios,
 			Regeneracion: cd.Regeneracion || fila.Estado == ConDiferencias, Diferencias: diferencias(d.Texto, cd.Cambios)}}

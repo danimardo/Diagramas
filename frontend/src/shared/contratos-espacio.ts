@@ -117,6 +117,27 @@ export type PuntoDTO = z.infer<typeof puntoDTO>;
 export const previsualizacionDTO = z.strictObject({ punto: puntoDTO, texto });
 export type PrevisualizacionDTO = z.infer<typeof previsualizacionDTO>;
 
+// 002 T086 · Preferencias › Almacenamiento (RF-088).
+const bytes = z.number().int().nonnegative();
+export const limitesHistorialDTO = z.strictObject({ dias: z.number().int(), versiones: z.number().int(), megabytes: z.number().int() });
+export type LimitesHistorialDTO = z.infer<typeof limitesHistorialDTO>;
+export const almacenamientoDTO = z.strictObject({
+  bytes,
+  proyectos: z
+    .strictObject({
+      id: z.string().max(64),
+      nombre: z.string().max(512),
+      bytes,
+      tipos: z.strictObject({ tipo: z.enum(["manual", "emergencia", "borrador", "deshacer", "automatico"]), bytes }).array().nullable(),
+    })
+    .array()
+    .nullable(),
+  limites: limitesHistorialDTO,
+});
+export type AlmacenamientoDTO = z.infer<typeof almacenamientoDTO>;
+export const liberacionDTO = z.strictObject({ puntos: z.number().int().nonnegative(), bytes: z.number().int() });
+export type LiberacionDTO = z.infer<typeof liberacionDTO>;
+
 export const pendienteDTO = z.strictObject({
   id,
   proyectoId: id,

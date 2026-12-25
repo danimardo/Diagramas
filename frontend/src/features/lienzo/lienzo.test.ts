@@ -447,6 +447,14 @@ describe("redimensionar (010 RF-116)", () => {
     expect(redimensionar([caja("a", 0, 0, 10, 10)], -8, -8, null)).toEqual([]);
   });
 
+  it("los elementos proporcionales (eventos y compuertas) conservan la proporción y el mínimo", () => {
+    const prop = new Set(["e"]);
+    expect(redimensionar([caja("e", 0, 0, 36, 36)], 8, 0, null, prop)).toEqual([{ id: "e", x: 0, y: 0, ancho: 44, alto: 44 }]);
+    expect(redimensionar([caja("e", 0, 0, 36, 36)], 0, 80, null, prop)).toEqual([{ id: "e", x: 0, y: 0, ancho: 116, alto: 116 }]);
+    expect(redimensionar([caja("e", 0, 0, 100, 50)], -80, 0, null, prop)).toEqual([{ id: "e", x: 0, y: 0, ancho: 48, alto: 24 }]);
+    expect(redimensionar([caja("e", 0, 0, 24, 24), caja("t", 0, 0, 40, 40)], -8, 0, null, prop)).toEqual([{ id: "t", x: 0, y: 0, ancho: 32, alto: 40 }]);
+  });
+
   it("aplica posición y tamaño en un solo grupo y solo envía la posición si cambia", async () => {
     const p = puertos();
     const aplicar = vi.spyOn(p, "aplicar");

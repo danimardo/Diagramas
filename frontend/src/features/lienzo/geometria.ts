@@ -109,16 +109,24 @@ export function desplazar(cajas: readonly Caja[], dx: number, dy: number, cuadri
 
 /**
  * Cambia ancho y alto sin mover la esquina superior izquierda. No baja del
- * mínimo (ni agranda lo que ya era menor) y omite lo que no cambia.
+ * mínimo (ni agranda lo que ya era menor) y omite lo que no cambia. Los
+ * `proporcionales` (eventos y compuertas de BPMN) escalan los dos lados a la
+ * vez: manda el eje pedido.
  */
-export function redimensionar(cajas: readonly Caja[], dAncho: number, dAlto: number, cuadricula: number | null): Redimension[] {
+export function redimensionar(cajas: readonly Caja[], dAncho: number, dAlto: number, cuadricula: number | null, proporcionales?: ReadonlySet<string>): Redimension[] {
   const lado = (actual: number, d: number) => {
     if (d === 0) return actual;
     const v = cuadricula ? ajustarACuadricula(actual + d, cuadricula) : actual + d;
     return Math.max(v, Math.min(actual, TAMANO_MINIMO));
   };
+  const escalado = (c: Caja) => {
+    const [actual, d] = dAncho !== 0 ? [c.ancho, dAncho] : [c.alto, dAlto];
+    const minimo = (v: number) => Math.min(v, TAMANO_MINIMO) / v;
+    const factor = Math.max(lado(actual, d) / actual, minimo(c.ancho), minimo(c.alto));
+    return { ancho: c.ancho * factor, alto: c.alto * factor };
+  };
   return cajas
-    .map((c) => ({ id: c.id, x: c.x, y: c.y, ancho: lado(c.ancho, dAncho), alto: lado(c.alto, dAlto) }))
+    .map((c) => ({ id: c.id, x: c.x, y: c.y, ...(proporcionales?.has(c.id) ? escalado(c) : { ancho: lado(c.ancho, dAncho), alto: lado(c.alto, dAlto) }) }))
     .filter((r, i) => r.ancho !== cajas[i]!.ancho || r.alto !== cajas[i]!.alto);
 }
 

@@ -58,6 +58,8 @@
   let escala = $state("2");
   let tema = $state("claro");
   let dialecto = $state("postgresql");
+  // Desmarcada cada vez que se abre el diálogo (014 RF-058).
+  let incluirDefiniciones = $state(false);
   let ancho = $state("");
   let alto = $state("");
   let dpi = $state("");
@@ -118,6 +120,7 @@
     void [open, documento?.id, motivoSinGrafico];
     confirmando = false;
     incompleto = false;
+    incluirDefiniciones = false;
   });
 
   // Las dimensiones se muestran antes de exportar (CA-041).
@@ -146,7 +149,7 @@
 
   // Todo cambio invalida el plan calculado.
   $effect(() => {
-    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, destino, incompleto, documento?.id];
+    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, destino, incompleto, incluirDefiniciones, documento?.id];
     plan = null;
     progreso = null;
     error = null;
@@ -213,6 +216,7 @@
           destino: destino.trim(),
           opciones: opciones(),
           ...(incompleto ? { incompleto: true } : {}),
+          ...(formato === "pdf" && incluirDefiniciones ? { incluirDefiniciones } : {}),
         });
         plan = p;
         // Sin nada que confirmar se exporta enseguida: tres pasos en total.
@@ -358,6 +362,9 @@
             </Select>
           {/snippet}
         </FormField>
+      {/if}
+      {#if formato === "pdf"}
+        <Checkbox label={t("ix.definiciones")} bind:checked={incluirDefiniciones} />
       {/if}
       {#if formato === "sql"}
         <FormField label={t("ix.exportar.dialecto")}>

@@ -58,6 +58,49 @@ func identificablesBPMN(m *bpmn.Modelo) []conRango {
 	return out
 }
 
+// proponerGeometrias escribe en BPMN DI la geometría de varios elementos.
+func (e *EditorBPMN) proponerGeometrias(ctx context.Context, f languages.Fuente, m *bpmn.Modelo, diags []diagrams.Diagnostico, op OperacionGrafica) (CambiosDocumento, error) {
+	if op.Tipo != string(bpmn.OpMover) && op.Tipo != string(bpmn.OpRedimensionar) {
+		return CambiosDocumento{}, noValida("geometrias")
+	}
+	var geos []bpmn.GeometriaForma
+	escena := map[string]diagrams.ID{}
+	for _, g := range op.Geometrias {
+		x, ok := idBPMN(m, g.ElementoID)
+		if !ok {
+			return CambiosDocumento{}, noValida("elemento")
+		}
+		escena[x.id] = g.ElementoID
+		geos = append(geos, bpmn.GeometriaForma{Elemento: x.id, Geometria: g.Rect})
+	}
+	r, sin, err := bpmn.EditarGeometria(f.Texto, m, geos)
+	if err != nil {
+		return CambiosDocumento{}, traducirError(err)
+	}
+	cd := CambiosDocumento{SoloComplemento: r.SoloComplemento, Cambios: r.Cambios, Regeneracion: r.RequiereConfirmacion}
+	for _, id := range sin {
+		cd.SinForma = append(cd.SinForma, escena[id])
+	}
+	if r.SoloComplemento {
+		return cd, nil
+	}
+	nuevo, err := AplicarCambios(f.Texto, r.Cambios)
+	if err != nil {
+		return CambiosDocumento{}, err
+	}
+	m2, diags2, err := e.an.Analizar(ctx, nuevo)
+	if err != nil {
+		return CambiosDocumento{}, err
+	}
+	if m2 == nil || !sinErroresNuevos(diags, diags2) {
+		return CambiosDocumento{}, verificacionFallida("fuente-no-valida")
+	}
+	if len(identificablesBPMN(m)) != len(identificablesBPMN(m2)) || len(m.Formas) != len(m2.Formas) {
+		return CambiosDocumento{}, verificacionFallida("escena-distinta")
+	}
+	return cd, nil
+}
+
 // idBPMN traduce un identificador de la escena al atributo id de BPMN: el
 // elemento de la escena y el del modelo comparten rango sobre la revisión.
 func idBPMN(m *bpmn.Modelo, id diagrams.ID) (conRango, bool) {
@@ -145,6 +188,9 @@ func (e *EditorBPMN) Proponer(ctx context.Context, f languages.Fuente, _ *diagra
 	}
 	if m == nil {
 		return CambiosDocumento{}, noAdmitida(MotivoFuenteConErrores)
+	}
+	if len(op.Geometrias) > 0 {
+		return e.proponerGeometrias(ctx, f, m, diags, op)
 	}
 	ed, err := edicionBPMN(m, op)
 	if err != nil {

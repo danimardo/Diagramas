@@ -74,6 +74,8 @@ export const propuestaEdicionDTO = z.object({
   grupos: z.array(grupoCambiosDTO).nullable().transform((v) => v ?? []),
   noLeidos: z.array(z.object({ documentoId: id, motivo: z.string() })).nullable().transform((v) => v ?? []),
   soloComplemento: z.boolean(),
+  /** Elementos cuya geometría la fuente no puede guardar (010 T023). */
+  sinForma: z.array(z.string()).nullish().transform((v) => v ?? []),
   requiereRevision: z.boolean(),
   /** Otras tablas que el cambio modifica (RF-055f de 006): aplicar exige confirmarlas. */
   tablasAfectadas: z.array(z.string()).nullable().transform((v) => v ?? []),
@@ -95,6 +97,15 @@ export interface OperacionGraficaEntrada {
   revision: number;
   elementoId?: string;
   parametros?: Record<string, string>;
+  /** Mueve o redimensiona varios elementos a la vez (010 T023). */
+  geometrias?: GeometriaEntrada[];
+}
+export interface GeometriaEntrada {
+  elementoId: string;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
 }
 export interface RenombrarEntrada {
   documentoId: string;

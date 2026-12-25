@@ -4,8 +4,8 @@
   // (RF-039), aviso de texto ilegible con alternativa (RF-040) y exclusiones
   // del perfil visibles y no seleccionables (RF-087). Los perfiles se guardan y
   // borran aquí (RF-034); qué eligen los filtros y las exclusiones lo decide Go.
-  import { onMount, untrack } from "svelte";
-  import { Alert, Button, Checkbox, Dialog, FormField, Input, Select } from "../../design-system";
+  import { onMount, tick, untrack } from "svelte";
+  import { Alert, Button, Checkbox, FormField, Input, Select } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import { razon } from "../exportacion/razon";
@@ -15,12 +15,14 @@
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
 
   interface Props {
-    open: boolean;
+    /** La pestaña está a la vista. Sigue montada al cambiar de pestaña. */
+    activa?: boolean;
+    onCerrar: () => void;
     puertos: PuertosIntercambio;
     proyecto?: { id: string; nombre: string; documentos: { id: string; ruta: string; tipo: string; pendiente: boolean }[] } | undefined;
   }
 
-  let { open = $bindable(), puertos, proyecto }: Props = $props();
+  let { activa = true, onCerrar, puertos, proyecto }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
   const dialogos = usarPuertosEspacio().dialogos;
@@ -47,6 +49,7 @@
   const formatos = $state<Record<string, boolean>>({ pdf: true, html: false, md: false, svg: false, png: false });
   let consolidado = $state(true);
   let incluirFuente = $state(false);
+  let incluirDefiniciones = $state(false);
   let titulo = $state("");
   let plantilla = $state("");
   let tamano = $state("A4");
@@ -86,8 +89,31 @@
     }
   }
 
+  const proyectoId = $derived(proyecto?.id);
   $effect(() => {
-    if (open && proyecto) void puertos.exportacion.perfiles(proyecto.id).then((p) => (perfiles = p)).catch(() => (perfiles = []));
+    const id = proyectoId;
+    if (id) void puertos.exportacion.perfiles(id).then((p) => (perfiles = p)).catch(() => (perfiles = []));
+  });
+
+  // El foco entra en la pestaña al abrirla desde el diálogo Exportar.
+  let cabecera = $state<HTMLElement>();
+  onMount(() => void tick().then(() => setTimeout(() => cabecera?.focus(), 0)));
+
+  // Mientras la pestaña está oculta se puede editar: al volver, el plan y la
+  // vista previa se calculan de nuevo.
+  let oculta = false;
+  $effect(() => {
+    if (!activa) {
+      oculta = true;
+      return;
+    }
+    if (!oculta) return;
+    oculta = false;
+    untrack(() => {
+      if (trabajando) return;
+      plan = null;
+      previa = null;
+    });
   });
 
   const docs = $derived((proyecto?.documentos ?? []).filter((d) => !d.pendiente));
@@ -211,7 +237,7 @@
   const sinSeleccion = $derived(elegidos.length === 0 || formatosElegidos.length === 0);
 
   $effect(() => {
-    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, titulo, plantilla, tamano, modo, tema, destino];
+    void [perfilActivo, elegidos.join(), formatosElegidos.join(), consolidado, incluirFuente, incluirDefiniciones, titulo, plantilla, tamano, modo, tema, destino];
     plan = null;
     progreso = null;
     previa = null;
@@ -243,6 +269,7 @@
         ...(titulo.trim() ? { titulo: titulo.trim() } : {}),
         destino: destino.trim(),
         incluirFuente: incluirFuente && !fuenteExcluida,
+        ...(incluirDefiniciones ? { incluirDefiniciones } : {}),
         opciones: opciones(),
       });
     } catch (e) {
@@ -283,7 +310,8 @@
   );
 </script>
 
-<Dialog bind:open title={t("ix.publicar.titulo")} closeLabel={t("acerca.cerrar")} size="lg">
+<div class="publicacion">
+  <h2 bind:this={cabecera} tabindex="-1">{t("ix.publicar.titulo")}</h2>
   {#if !proyecto}
     <p class="tenue">{t("ix.publicar.sinProyecto")}</p>
   {:else}
@@ -383,6 +411,58 @@
           </ul>
           <Checkbox label={t("ix.publicar.fuente")} bind:checked={incluirFuente} disabled={fuenteExcluida} />
           {#if fuenteExcluida}<span class="excluido">{t("ix.publicar.fuenteExcluida")}</span>{/if}
+          <Checkbox label={t("ix.definiciones")} bind:checked={incluirDefiniciones} />
+        </section>
+
+        <section class="centro" aria-label={t("ix.publicar.paginasPrevias")}>
+        {#if plan}
+          <section class="plan" aria-label={t("ix.publicar.plan", { n: plan.entradas.length })}>
+            <h3 class="seccion">{t("ix.publicar.plan", { n: plan.entradas.length })}</h3>
+            <p role="status">{t("ix.publicar.paginas", { n: totalPaginas })}</p>
+            <ul>
+              {#each plan.entradas as e (e.destino)}
+                <li>{e.destino}{#if e.paginas > 0} · {t("ix.publicar.paginas", { n: e.paginas })}{/if}{#if e.existe} · {t("ix.exportar.existe", { destino: e.destino })}{/if}{#if e.error} — {razon(i18n, e.error)}{/if}</li>
+              {/each}
+            </ul>
+            {#if ilegible}
+              <Alert tone="warning">
+                {t("ix.aviso.ilegible", { pt: ilegible.parametros?.["pt"] ?? "?", umbral: ilegible.parametros?.["umbral"] ?? "?" })}
+                {#if modo !== "mosaico"}
+                  <Button variant="secondary" size="sm" onclick={() => (modo = "mosaico")}>{t("ix.aviso.usarMosaico")}</Button>
+                {/if}
+              </Alert>
+            {/if}
+            {#if incompleto}
+              <Alert tone="warning">
+                {t("ix.publicar.incompleto", { n: plan.incompletos.length })}
+                <Checkbox label={t("ix.publicar.permitirIncompleto")} bind:checked={permitirIncompleto} />
+              </Alert>
+            {/if}
+            {#if hayExistentes}<Checkbox label={t("ix.exportar.sobrescribir")} bind:checked={sobrescribir} />{/if}
+          </section>
+        {/if}
+
+            {#if previa}
+              <figure class="previa">
+                <img alt={t("ix.publicar.previa", { pagina: pagina + 1 })} src={`data:image/png;base64,${previa.png}`} />
+                <figcaption>
+                  <Button variant="ghost" size="sm" disabled={pagina === 0} onclick={() => void previsualizar(pagina - 1)}>{t("ix.publicar.paginaAnterior")}</Button>
+                  <span role="status">{pagina + 1} / {previa.paginas}</span>
+                  <Button variant="ghost" size="sm" disabled={pagina + 1 >= previa.paginas} onclick={() => void previsualizar(pagina + 1)}>{t("ix.publicar.paginaSiguiente")}</Button>
+                </figcaption>
+              </figure>
+            {/if}
+        {#if sinSeleccion}<p class="tenue" role="status">{t("ix.publicar.sinSeleccion")}</p>{/if}
+        {#if error}<p class="aviso" role="alert">{t("ix.exportar.fallo", { motivo: error })}</p>{/if}
+        {#if progreso?.terminada}
+          <ul class="resultados" aria-label={t("ix.exportar.titulo")}>
+            {#each progreso.resultados as r (r.destino)}
+              <li role="status">{r.destino}: {t(`ix.estado.${r.estado}` as ClaveTexto)}{#if r.motivo} — {razon(i18n, r.motivo)}{/if}{#if r.omisiones.length} ({r.omisiones.length}){/if}</li>
+            {/each}
+          </ul>
+        {:else if trabajando && progreso}
+          <p class="tenue" role="status">{t("ix.exportar.progreso", { hechas: progreso.hechas, total: progreso.total })}</p>
+        {/if}
         </section>
 
         <section aria-label={t("ix.publicar.formatos")}>
@@ -440,71 +520,40 @@
         </section>
       </div>
 
-      {#if sinSeleccion}<p class="tenue" role="status">{t("ix.publicar.sinSeleccion")}</p>{/if}
-      {#if error}<p class="aviso" role="alert">{t("ix.exportar.fallo", { motivo: error })}</p>{/if}
-
-      {#if plan}
-        <section class="plan" aria-label={t("ix.publicar.plan", { n: plan.entradas.length })}>
-          <h3 class="seccion">{t("ix.publicar.plan", { n: plan.entradas.length })}</h3>
-          <p role="status">{t("ix.publicar.paginas", { n: totalPaginas })}</p>
-          <ul>
-            {#each plan.entradas as e (e.destino)}
-              <li>{e.destino}{#if e.paginas > 0} · {t("ix.publicar.paginas", { n: e.paginas })}{/if}{#if e.existe} · {t("ix.exportar.existe", { destino: e.destino })}{/if}{#if e.error} — {razon(i18n, e.error)}{/if}</li>
-            {/each}
-          </ul>
-          {#if ilegible}
-            <Alert tone="warning">
-              {t("ix.aviso.ilegible", { pt: ilegible.parametros?.["pt"] ?? "?", umbral: ilegible.parametros?.["umbral"] ?? "?" })}
-              {#if modo !== "mosaico"}
-                <Button variant="secondary" size="sm" onclick={() => (modo = "mosaico")}>{t("ix.aviso.usarMosaico")}</Button>
-              {/if}
-            </Alert>
-          {/if}
-          {#if incompleto}
-            <Alert tone="warning">
-              {t("ix.publicar.incompleto", { n: plan.incompletos.length })}
-              <Checkbox label={t("ix.publicar.permitirIncompleto")} bind:checked={permitirIncompleto} />
-            </Alert>
-          {/if}
-          {#if hayExistentes}<Checkbox label={t("ix.exportar.sobrescribir")} bind:checked={sobrescribir} />{/if}
-          {#if previa}
-            <figure class="previa">
-              <img alt={t("ix.publicar.previa", { pagina: pagina + 1 })} src={`data:image/png;base64,${previa.png}`} />
-              <figcaption>
-                <Button variant="ghost" size="sm" disabled={pagina === 0} onclick={() => void previsualizar(pagina - 1)}>{t("ix.publicar.paginaAnterior")}</Button>
-                <span role="status">{pagina + 1} / {previa.paginas}</span>
-                <Button variant="ghost" size="sm" disabled={pagina + 1 >= previa.paginas} onclick={() => void previsualizar(pagina + 1)}>{t("ix.publicar.paginaSiguiente")}</Button>
-              </figcaption>
-            </figure>
-          {/if}
-        </section>
-      {/if}
-
-      {#if progreso?.terminada}
-        <ul class="resultados" aria-label={t("ix.exportar.titulo")}>
-          {#each progreso.resultados as r (r.destino)}
-            <li role="status">{r.destino}: {t(`ix.estado.${r.estado}` as ClaveTexto)}{#if r.motivo} — {razon(i18n, r.motivo)}{/if}{#if r.omisiones.length} ({r.omisiones.length}){/if}</li>
-          {/each}
-        </ul>
-      {:else if trabajando && progreso}
-        <p class="tenue" role="status">{t("ix.exportar.progreso", { hechas: progreso.hechas, total: progreso.total })}</p>
-      {/if}
-
       <div class="acciones">
-        <Button variant="secondary" onclick={() => (open = false)}>{t("comun.cancelar")}</Button>
+        <Button variant="secondary" onclick={onCerrar}>{t("comun.cancelar")}</Button>
         <Button variant="secondary" disabled={sinSeleccion || !destino.trim()} onclick={() => void previsualizar(0)}>{t("ix.publicar.previsualizar")}</Button>
         <Button type="submit" variant="secondary" disabled={sinSeleccion || !destino.trim()}>{t("ix.publicar.calcular")}</Button>
         <Button variant="primary" disabled={!puedeGenerar} onclick={() => void generar()}>{t("ix.publicar.generar")}</Button>
       </div>
     </form>
   {/if}
-</Dialog>
+</div>
 
 <style>
+  .publicacion {
+    height: 100%;
+    box-sizing: border-box;
+    overflow: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+  h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-h5-size);
+  }
+  /* Tres columnas del esquema; se apilan cuando no caben. */
   .rejilla {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: var(--space-4);
+  }
+  .rejilla > section {
+    flex: 1 1 var(--layout-lateral);
+    min-width: 0;
+  }
+  .rejilla > .centro {
+    flex-grow: 2;
   }
   .seccion {
     margin: var(--space-3) 0 var(--space-1);
@@ -558,8 +607,8 @@
     display: flex;
     gap: var(--space-2);
   }
-  .plan {
-    margin-top: var(--space-3);
+  .centro li {
+    overflow-wrap: anywhere;
   }
   .previa img {
     max-width: 100%;

@@ -388,19 +388,19 @@ func (h *Historial) DeshacerGrupo(ctx context.Context, grupo string) ([]EntradaD
 // purgarDeshacer aplica D-002-1: conserva los grupos más recientes y el estado
 // de partida de cada documento y ámbito, y vacía el deshacer de los
 // documentos sin uso en DiasDeshacer.
-func (h *Historial) purgarDeshacer(ctx context.Context) (int64, error) {
-	limite := clock.FormatoInstante(h.reloj.Ahora().AddDate(0, 0, -h.limites.DiasDeshacer))
-	r1, err := h.db.ExecContext(ctx, `DELETE FROM deshacer WHERE documento_id IN (
+func (h *Historial) purgarDeshacer(ctx context.Context, db ejecutor, l Limites) (int64, error) {
+	limite := clock.FormatoInstante(h.reloj.Ahora().AddDate(0, 0, -l.DiasDeshacer))
+	r1, err := db.ExecContext(ctx, `DELETE FROM deshacer WHERE documento_id IN (
 		SELECT documento_id FROM deshacer GROUP BY documento_id HAVING max(usado) < ?)`, limite)
 	if err != nil {
 		return 0, err
 	}
-	r2, err := h.db.ExecContext(ctx, `DELETE FROM deshacer WHERE rowid IN (
+	r2, err := db.ExecContext(ctx, `DELETE FROM deshacer WHERE rowid IN (
 		SELECT d.rowid FROM (SELECT rowid, documento_id, ambito, secuencia,
 			ROW_NUMBER() OVER (PARTITION BY documento_id, ambito ORDER BY secuencia DESC) AS n FROM deshacer) d
 		WHERE d.n > ? AND d.secuencia < (SELECT secuencia FROM deshacer a
 			WHERE a.documento_id = d.documento_id AND a.ambito = d.ambito AND a.posicion_actual = 1))`,
-		h.limites.GruposDeshacer+1)
+		l.GruposDeshacer+1)
 	if err != nil {
 		return 0, err
 	}

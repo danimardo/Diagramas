@@ -1,7 +1,7 @@
 <script lang="ts">
   // UI-SCR-014 · Propiedades del proyecto: formato (RF-096) y copias (RF-081 a RF-083).
   import { onMount } from "svelte";
-  import { Alert, Button } from "../../design-system";
+  import { Alert, Button, Checkbox } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { CopiaDTO, ProyectoDTO } from "../../shared/contratos-espacio";
   import { FalloDominio } from "../../shared/puertos";
@@ -12,7 +12,7 @@
 
   interface Props {
     proyecto: ProyectoDTO;
-    onConvertir: (destino: string) => Promise<void>;
+    onConvertir: (destino: string, incluirDefiniciones: boolean) => Promise<void>;
   }
 
   let { proyecto, onConvertir }: Props = $props();
@@ -29,6 +29,8 @@
   let verificando = $state<CopiaDTO | null>(null);
   let pedirClave = $state(false);
   let pedirConversion = $state(false);
+  // Desmarcada por omisión: el paquete es para compartir (014 RF-058).
+  let incluirDefiniciones = $state(false);
   const hayVinculados = $derived(proyecto.documentos.some((d) => d.vinculado));
 
   async function cargar() {
@@ -72,6 +74,10 @@
   </div>
   <h2 class="subtitulo">{t("propiedades.formato")}</h2>
   <p class="nota">{t(proyecto.paquete ? "propiedades.esPaquete" : "propiedades.esCarpeta")}</p>
+  {#if !proyecto.paquete}
+    <Checkbox label={t("ix.definiciones")} bind:checked={incluirDefiniciones} disabled={proyecto.copia} />
+    <p class="nota">{t("ix.definiciones.paquete")}</p>
+  {/if}
   <div>
     <Button variant="secondary" disabled={proyecto.copia} onclick={() => (pedirConversion = true)}>
       {t(proyecto.paquete ? "propiedades.aCarpeta" : "propiedades.aPaquete")}
@@ -128,7 +134,11 @@
   titulo={t("ruta.tituloDestino")}
   modo="destino"
   nombre={proyecto.paquete ? proyecto.nombre : `${proyecto.nombre}.diagramas`}
-  onAceptar={(r) => hacer(() => onConvertir(r), t("propiedades.convertido"))}
+  onAceptar={(r) => {
+    const definiciones = incluirDefiniciones;
+    incluirDefiniciones = false;
+    void hacer(() => onConvertir(r, definiciones), t("propiedades.convertido"));
+  }}
 />
 <DialogoRuta
   bind:open={pedirRestaurar}

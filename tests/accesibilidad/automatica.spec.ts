@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { abrir, abrirPreferencias, fijarSistema } from "../e2e/ayuda";
+import { abrir, abrirPreferencias, categoria, fijarSistema } from "../e2e/ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "../e2e/proyectos/ayuda";
 
 test.setTimeout(90_000);
@@ -71,6 +71,20 @@ for (const tema of ["claro", "oscuro"] as const) {
       await revisar(page, "documento con una columna seleccionada");
     });
 
+    test("Paleta de órdenes", async ({ page }) => {
+      await page.keyboard.press("Control+Shift+P");
+      await expect(page.getByRole("combobox", { name: "Buscar una orden" })).toBeFocused();
+      await revisar(page, "paleta");
+      await page.keyboard.press("Escape");
+    });
+
+    test("Preferencias, Almacenamiento", async ({ page }) => {
+      await abrirPreferencias(page);
+      await categoria(page, "Almacenamiento");
+      await expect(page.getByRole("heading", { name: "Límites del historial" })).toBeVisible();
+      await revisar(page, "almacenamiento");
+    });
+
     test("Buscar y Exportar", async ({ page }) => {
       await abrirProyecto(page, `Panel${tema}`);
       await editor(page).click();
@@ -82,7 +96,9 @@ for (const tema of ["claro", "oscuro"] as const) {
       await page.keyboard.press("Control+e");
       await expect(page.getByRole("dialog")).toBeVisible();
       await revisar(page, "exportar");
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Publicar documentación…" }).click();
+      await expect(page.getByRole("heading", { name: "Publicar documentación" })).toBeFocused();
+      await revisar(page, "publicación");
     });
 
     test("Conexiones y nueva conexión", async ({ page }) => {

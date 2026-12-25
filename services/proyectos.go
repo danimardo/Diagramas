@@ -10,6 +10,7 @@ import (
 	"diagramas/internal/policy"
 	"diagramas/internal/projects"
 	"diagramas/internal/recovery"
+	"diagramas/internal/reverse"
 	"diagramas/internal/trust"
 	"diagramas/internal/validation"
 )
@@ -41,6 +42,9 @@ func (x *RutaDTO) UnmarshalJSON(d []byte) error {
 type ConvertirDTO struct {
 	ProyectoID string `json:"proyectoId"`
 	Destino    string `json:"destino"`
+	// IncluirDefiniciones lleva al paquete las definiciones SQL completas
+	// (014 RF-058); por omisión no salen de la carpeta.
+	IncluirDefiniciones bool `json:"incluirDefiniciones,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -239,7 +243,11 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 		if !strings.EqualFold(filepath.Ext(c.Destino), ".diagramas") {
 			return ProyectoDTO{}, validation.Nuevo(projects.CodigoRutaNoValida, map[string]string{"motivo": "extension"})
 		}
-		if err = projects.Empaquetar(p.raiz, c.Destino, projects.TopesIniciales()); err != nil {
+		var filtros []projects.Transformacion
+		if !c.IncluirDefiniciones {
+			filtros = append(filtros, reverse.SinDefinicionesAlCompartir)
+		}
+		if err = projects.Empaquetar(p.raiz, c.Destino, projects.TopesIniciales(), filtros...); err != nil {
 			return ProyectoDTO{}, err
 		}
 		nuevo, err = s.n.abrirPaquete(ctx, c.Destino, abrirReemplazando)

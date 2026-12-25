@@ -18,6 +18,8 @@
     contenedor: boolean;
     forma?: FormaNodo | undefined;
     lenguaje: Lenguaje | undefined;
+    /** 010 RF-116 · Las asas mantienen la proporción. */
+    proporcional?: boolean | undefined;
     /** Elementos seleccionados de los que se dibujan dentro del nodo. */
     marcadas?: readonly string[] | undefined;
     /** 010 RF-116 · Sin él, el nodo no se puede redimensionar. */
@@ -45,6 +47,7 @@
   <NodeResizer
     minWidth={Math.min(TAMANO_MINIMO, width ?? TAMANO_MINIMO)}
     minHeight={Math.min(TAMANO_MINIMO, height ?? TAMANO_MINIMO)}
+    keepAspectRatio={d.proporcional ?? false}
     handleClass="nodo__asa"
     color="var(--focus)"
     onResizeEnd={(_, p) => d.alRedimensionar?.({ id, x: p.x, y: p.y, ancho: p.width, alto: p.height })}
