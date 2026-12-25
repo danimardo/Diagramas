@@ -103,6 +103,12 @@ Aprobado por el promotor: Ctrl+Mayús+P abre las órdenes del menú con su atajo
 
 Detalles, propuesta sin aprobar: diálogo con campo de búsqueda y lista (combobox); flechas, Inicio, Fin, Intro y Escape; la opción no disponible se puede recorrer para leer el motivo pero no se ejecuta; se recuerdan las cinco últimas órdenes en este equipo, marcadas «Reciente»; no se abre sobre otro diálogo; solo contiene las entradas del menú, no otras órdenes de la ventana.
 
+## Preferencias › Almacenamiento (25-12-2026)
+
+Categoría nueva de UI-SCR-004 (RF-088, T086). Muestra el total del historial local y, por proyecto, lo que ocupa cada tipo (puntos manuales, de emergencia, borradores, deshacer y automáticos). «Ver qué se liberaría» enseña cuántos puntos automáticos y cuánto espacio antes de «Liberar»; borradores, puntos manuales y de emergencia y copias no se pueden quitar desde aquí. Los límites editables son días, versiones por documento y tamaño máximo en MB; si al guardar se borraría algo, se dice cuánto y se pide confirmación. El aviso de límite superado lleva el botón «Ir a Almacenamiento».
+
+Detalles, **propuesta sin aprobar**: casillas por proyecto para elegir qué liberar; los archivos sueltos y lo sin proyecto conocido forman un grupo; un contenido compartido cuenta una sola vez, en el tipo más protegido; intervalos de 1 a 3650 días, 10 a 1000 versiones y 100 MB a 100 GB; los límites de borradores y de deshacer no se editan; liberar y guardar límites se bloquean en modo restringido.
+
 ## Crear y ampliar proyectos (24-12-2026)
 
 Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-12-2026**. Los detalles de pantalla siguientes son **propuesta**, pendientes de revisión.

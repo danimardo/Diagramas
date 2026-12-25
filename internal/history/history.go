@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync"
 	"time"
 
 	"diagramas/internal/clock"
@@ -101,8 +102,10 @@ type Consumo struct {
 
 // Historial opera sobre la base del historial.
 type Historial struct {
-	db      *sql.DB
-	reloj   clock.Reloj
+	db    *sql.DB
+	reloj clock.Reloj
+	// mu protege limites, que la persona puede cambiar (RF-088).
+	mu      sync.RWMutex
 	limites Limites
 }
 
@@ -293,7 +296,7 @@ func (h *Historial) EliminarPunto(ctx context.Context, id string) error {
 	if n, _ := r.RowsAffected(); n == 0 {
 		return validation.Nuevo(CodigoPuntoDesconocido, nil)
 	}
-	_, err = h.liberarContenidos(ctx)
+	_, err = liberarContenidos(ctx, h.db)
 	return noDisponible(err)
 }
 
@@ -301,13 +304,19 @@ func (h *Historial) EliminarPunto(ctx context.Context, id string) error {
 // automáticos más antiguos; nunca los protegidos salvo los borradores que
 // exceden los más recientes que se conservan.
 func (h *Historial) Purgar(ctx context.Context) (Informe, error) {
+	return h.purgarCon(ctx, h.db, h.Limites())
+}
+
+// purgarCon aplica la retención sobre db, que puede ser una transacción para
+// la vista previa.
+func (h *Historial) purgarCon(ctx context.Context, db consultor, l Limites) (Informe, error) {
 	var inf Informe
-	antes, err := h.bytesTotales(ctx)
+	antes, err := bytesTotales(ctx, db)
 	if err != nil {
 		return inf, noDisponible(err)
 	}
 	borrar := func(consulta string, args ...any) error {
-		r, errExec := h.db.ExecContext(ctx, consulta, args...)
+		r, errExec := db.ExecContext(ctx, consulta, args...)
 		if errExec != nil {
 			return errExec
 		}
@@ -315,17 +324,17 @@ func (h *Historial) Purgar(ctx context.Context) (Informe, error) {
 		inf.Purgados += int(n)
 		return nil
 	}
-	if _, err = h.purgarDeshacer(ctx); err != nil {
+	if _, err = h.purgarDeshacer(ctx, db, l); err != nil {
 		return inf, noDisponible(err)
 	}
-	limite := clock.FormatoInstante(h.reloj.Ahora().AddDate(0, 0, -h.limites.Dias))
+	limite := clock.FormatoInstante(h.reloj.Ahora().AddDate(0, 0, -l.Dias))
 	if err = borrar(`DELETE FROM punto WHERE clase = 'automatico' AND creado < ?`, limite); err != nil {
 		return inf, noDisponible(err)
 	}
 	// Borradores: se conservan los más recientes por documento.
 	if err = borrar(`DELETE FROM punto WHERE clase = 'borrador' AND id IN (
 		SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY documento_id ORDER BY creado DESC, rowid DESC) AS n
-			FROM punto WHERE clase = 'borrador') WHERE n > ?)`, h.limites.BorradoresPorDocumento); err != nil {
+			FROM punto WHERE clase = 'borrador') WHERE n > ?)`, l.BorradoresPorDocumento); err != nil {
 		return inf, noDisponible(err)
 	}
 	// Versiones por documento: sobran los automáticos más antiguos.
@@ -336,23 +345,23 @@ func (h *Historial) Purgar(ctx context.Context) (Informe, error) {
 		WHERE p.clase = 'automatico'
 			AND (SELECT count(*) FROM punto q WHERE q.documento_id = p.documento_id AND q.clase = 'automatico'
 				AND (q.creado < p.creado OR (q.creado = p.creado AND q.rowid < p.rowid))) < e.exceso)`,
-		h.limites.VersionesPorDocumento, h.limites.VersionesPorDocumento); err != nil {
+		l.VersionesPorDocumento, l.VersionesPorDocumento); err != nil {
 		return inf, noDisponible(err)
 	}
-	if _, err = h.liberarContenidos(ctx); err != nil {
+	if _, err = liberarContenidos(ctx, db); err != nil {
 		return inf, noDisponible(err)
 	}
 	// Espacio total: automáticos más antiguos de cualquier documento.
 	for {
-		total, errTotal := h.bytesTotales(ctx)
+		total, errTotal := bytesTotales(ctx, db)
 		if errTotal != nil {
 			return inf, noDisponible(errTotal)
 		}
-		if total <= h.limites.BytesTotales {
+		if total <= l.BytesTotales {
 			break
 		}
 		var id string
-		err = h.db.QueryRowContext(ctx, `SELECT id FROM punto WHERE clase = 'automatico' ORDER BY creado, rowid LIMIT 1`).Scan(&id)
+		err = db.QueryRowContext(ctx, `SELECT id FROM punto WHERE clase = 'automatico' ORDER BY creado, rowid LIMIT 1`).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			inf.SoloProtegidos = true
 			break
@@ -363,19 +372,19 @@ func (h *Historial) Purgar(ctx context.Context) (Informe, error) {
 		if err = borrar(`DELETE FROM punto WHERE id = ?`, id); err != nil {
 			return inf, noDisponible(err)
 		}
-		if _, err = h.liberarContenidos(ctx); err != nil {
+		if _, err = liberarContenidos(ctx, db); err != nil {
 			return inf, noDisponible(err)
 		}
 	}
 	var excedidos int
-	if err = h.db.QueryRowContext(ctx, `SELECT count(*) FROM (SELECT documento_id FROM punto GROUP BY documento_id HAVING count(*) > ?)`,
-		h.limites.VersionesPorDocumento).Scan(&excedidos); err != nil {
+	if err = db.QueryRowContext(ctx, `SELECT count(*) FROM (SELECT documento_id FROM punto GROUP BY documento_id HAVING count(*) > ?)`,
+		l.VersionesPorDocumento).Scan(&excedidos); err != nil {
 		return inf, noDisponible(err)
 	}
 	if excedidos > 0 {
 		inf.SoloProtegidos = true
 	}
-	despues, err := h.bytesTotales(ctx)
+	despues, err := bytesTotales(ctx, db)
 	if err != nil {
 		return inf, noDisponible(err)
 	}
@@ -392,8 +401,8 @@ const enOperacionAbierta = `
 
 // liberarContenidos borra los contenidos que ningún punto, deshacer ni
 // operación abierta usa: los respaldos se liberan solo al cerrar (RF-090).
-func (h *Historial) liberarContenidos(ctx context.Context) (int64, error) {
-	r, err := h.db.ExecContext(ctx, `DELETE FROM contenido WHERE hash NOT IN (SELECT contenido_hash FROM punto)
+func liberarContenidos(ctx context.Context, db ejecutor) (int64, error) {
+	r, err := db.ExecContext(ctx, `DELETE FROM contenido WHERE hash NOT IN (SELECT contenido_hash FROM punto)
 		AND hash NOT IN (SELECT contenido_hash FROM deshacer)`+enOperacionAbierta)
 	if err != nil {
 		return 0, err
@@ -401,9 +410,9 @@ func (h *Historial) liberarContenidos(ctx context.Context) (int64, error) {
 	return r.RowsAffected()
 }
 
-func (h *Historial) bytesTotales(ctx context.Context) (int64, error) {
+func bytesTotales(ctx context.Context, db consultor) (int64, error) {
 	var n int64
-	err := h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(datos)), 0) FROM contenido`).Scan(&n)
+	err := db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(datos)), 0) FROM contenido`).Scan(&n)
 	return n, err
 }
 
@@ -411,7 +420,7 @@ func (h *Historial) bytesTotales(ctx context.Context) (int64, error) {
 func (h *Historial) Consumo(ctx context.Context) (Consumo, error) {
 	var c Consumo
 	var err error
-	if c.Bytes, err = h.bytesTotales(ctx); err != nil {
+	if c.Bytes, err = bytesTotales(ctx, h.db); err != nil {
 		return c, noDisponible(err)
 	}
 	err = h.db.QueryRowContext(ctx, `SELECT COALESCE(sum(length(datos)), 0) FROM contenido

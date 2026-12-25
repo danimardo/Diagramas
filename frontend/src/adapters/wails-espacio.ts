@@ -95,6 +95,13 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       verificar: (copiaId, contrasena) => llamar(CopiasService.Verificar({ copiaId, ...(contrasena ? { contrasena } : {}) }), null),
       restaurar: (copiaId, destino, contrasena) => llamar(CopiasService.Restaurar({ copiaId, destino, ...(contrasena ? { contrasena } : {}) }), c.restauracionDTO),
     },
+    almacenamiento: {
+      consultar: () => llamar(HistorialService.Almacenamiento(), c.almacenamientoDTO),
+      previsualizarLiberacion: (proyectos) => llamar(HistorialService.PrevisualizarLiberacion({ proyectos }), c.liberacionDTO),
+      liberar: (proyectos) => llamar(HistorialService.Liberar({ proyectos }), c.liberacionDTO),
+      previsualizarLimites: (l) => llamar(HistorialService.PrevisualizarLimites(l), c.liberacionDTO),
+      guardarLimites: (l) => llamar(HistorialService.GuardarLimites(l), c.almacenamientoDTO),
+    },
     sesion: {
       guardar: (pestanas) => llamar(SesionService.Guardar({ pestanas: pestanas.map((x) => ({ documentoId: x.documentoId, vista: x.vista, ...(x.activa ? { activa: true } : {}) })) }), null),
       cargar: () => llamar(SesionService.Cargar(), c.sesionDTO).then((r) => r.pestanas ?? []),

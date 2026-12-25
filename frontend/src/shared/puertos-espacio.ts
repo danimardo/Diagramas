@@ -1,7 +1,10 @@
 // Puertos de 002 (proyectos, documentos, historial, recuperación y copias).
 // Van aparte de los de 001 para que cada funcionalidad tenga sus dobles.
 import { getContext, setContext } from "svelte";
-import type { AjustesCopiaDTO, FalloCopia,
+import type {
+  AlmacenamientoDTO,
+  LiberacionDTO,
+  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia,
   AbrirEvento,
   AccesoDTO,
   AccionConflicto,
@@ -69,6 +72,14 @@ export interface PuertosEspacio {
     crearPunto(documentoId: string, etiqueta?: string): Promise<PuntoDTO>;
     previsualizar(puntoId: string): Promise<PrevisualizacionDTO>;
     restaurar(puntoId: string): Promise<RevisionDTO>;
+  };
+  /** Preferencias › Almacenamiento (RF-088); ausente en los arneses que no la usan. */
+  almacenamiento?: {
+    consultar(): Promise<AlmacenamientoDTO>;
+    previsualizarLiberacion(proyectos: string[]): Promise<LiberacionDTO>;
+    liberar(proyectos: string[]): Promise<LiberacionDTO>;
+    previsualizarLimites(limites: LimitesHistorialDTO): Promise<LiberacionDTO>;
+    guardarLimites(limites: LimitesHistorialDTO): Promise<AlmacenamientoDTO>;
   };
   recuperacion: {
     pendientes(): Promise<PendienteDTO[]>;

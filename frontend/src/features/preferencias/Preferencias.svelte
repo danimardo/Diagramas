@@ -9,6 +9,7 @@
   import SeccionPlantUML from "../conversion/SeccionPlantUML.svelte";
   import type { EstadoReglas } from "../editor/reglas.svelte";
   import SeccionReglas from "./SeccionReglas.svelte";
+  import SeccionAlmacenamiento from "./SeccionAlmacenamiento.svelte";
   import { AJUSTES, CATEGORIAS, buscar, type Ajuste, type Categoria } from "./ajustes";
 
   interface Props {
@@ -18,9 +19,11 @@
     reglas?: EstadoReglas | undefined;
     /** RF-008: sin protección no se puede cerrar en silencio. */
     almacenDegradado?: boolean;
+    /** Categoría que pide quien abre Preferencias; se consume al aplicarla. */
+    irA?: Categoria | undefined;
   }
 
-  let { estado, estrecha, reglas, almacenDegradado = false }: Props = $props();
+  let { estado, estrecha, reglas, almacenDegradado = false, irA = $bindable() }: Props = $props();
   let reglasVisibles = $state(0);
   const i18n = usarTraductor();
   const t = i18n.t;
@@ -34,6 +37,12 @@
   );
   $effect(() => {
     if (!consulta.trim()) reglasVisibles = 0;
+  });
+  $effect(() => {
+    if (!irA) return;
+    categoria = irA;
+    consulta = "";
+    irA = undefined;
   });
   const textoCategoria = (c: Categoria) => t(CATEGORIAS.find((x) => x.id === c)!.texto);
 
@@ -105,6 +114,9 @@
     {/if}
     {#if !consulta.trim() && categoria === "editor"}
       <SeccionPlantUML />
+    {/if}
+    {#if !consulta.trim() && categoria === "almacenamiento"}
+      <SeccionAlmacenamiento />
     {/if}
   </section>
 </div>

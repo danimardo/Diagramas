@@ -184,7 +184,8 @@ Numeración a partir de T064 para no chocar con otras ramas; no se renumera ning
 ## Aviso de retención (24-12-2026)
 
 - [x] T085 Prueba primero (TST-002). RF-009 y CA-009: cuando se supera un límite del historial y solo quedan objetos protegidos, avisar en la banda de avisos sin borrarlos. Pruebas en Go y Vitest.
-- [ ] T086 Decisión pendiente (RF-088, CA-088): vista de consumo y espacio recuperable, limpieza selectiva y límites configurables. No hay diseño en el [ui-spec](ui-spec.md) ni contrato: falta decidir dónde vive la vista, qué se puede limpiar y los intervalos admitidos de cada límite.
+- [x] T086 Prueba primero (TST-002). RF-088: en Preferencias › Almacenamiento, consumo del historial por proyecto y tipo, liberación de puntos automáticos con vista previa y límites editables, sin borrar borradores, puntos manuales ni copias; el aviso de límite enlaza allí. Pruebas en Go, Vitest, e2e y accesibilidad. Las cachés de CA-088 quedan en T093.
+- [ ] T093 RF-088 y CA-088, parte no cubierta por T086: consumo y limpieza de cachés de renderizado y miniaturas, y regeneración de índices, con sus topes (500 MB y 100 MB).
 
 
 ## Crear y ampliar proyectos (24-12-2026)

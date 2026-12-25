@@ -234,6 +234,8 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 		proximaCopia: map[string]time.Time{}, fallosCopia: map[string]CopiaFalloEventoDTO{}}
 	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
 	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
+	// Sin lectura de la base valen los iniciales; el almacén se avisa aparte.
+	_ = n.hist.CargarLimites(context.Background())
 	n.diario = recovery.Nuevo(op.Base, n.hist, op.Reloj, recovery.Opciones{Escribir: n.escribirInstantanea})
 	n.confianza = trust.NuevaConfianza(op.Base, op.Reloj)
 	n.recientes = trust.NuevosRecientes(op.Base, op.Reloj, nil)
@@ -468,8 +470,19 @@ func (n *Nucleo) abrirCarpeta(ctx context.Context, raiz string, modo modoApertur
 	}
 	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: raiz, m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan, copia: copia}
 	n.registrarProyecto(p)
+	n.asignarHistorial(ctx, p)
 	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: raiz, Nombre: p.m.Proyecto.Nombre}))
 	return p, nil
+}
+
+// asignarHistorial relaciona con el proyecto el historial que ya tengan sus
+// documentos (RF-088).
+func (n *Nucleo) asignarHistorial(ctx context.Context, p *proyectoAbierto) {
+	docs := make([]string, 0, len(p.m.Documentos))
+	for _, d := range p.m.Documentos {
+		docs = append(docs, d.ID)
+	}
+	n.degradado(n.hist.AsignarProyecto(ctx, p.id, p.m.Proyecto.Nombre, docs))
 }
 
 // abrirPaquete valida el paquete y lo extrae en una carpeta de trabajo
@@ -520,6 +533,7 @@ func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string, modo modoApertur
 	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: trabajo, paquete: ruta, huellaPaquete: huellaArchivo(ruta),
 		m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan, copia: copia}
 	n.registrarProyecto(p)
+	n.asignarHistorial(ctx, p)
 	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: ruta, Nombre: p.m.Proyecto.Nombre}))
 	return p, nil
 }
@@ -633,6 +647,8 @@ func (n *Nucleo) abrirDocumento(ctx context.Context, ref AbrirDTO) (documents.In
 		n.mu.Lock()
 		n.docProyecto[doc.ID] = p.id
 		n.mu.Unlock()
+		// El consumo del historial se muestra por proyecto (RF-088).
+		n.degradado(n.hist.AnotarDocumento(ctx, doc.ID, p.id))
 		n.restringir(ctx, p, doc.ID)
 		n.preparar(ctx, inst)
 		return n.docs.Instantanea(doc.ID)

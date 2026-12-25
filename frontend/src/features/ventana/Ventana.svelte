@@ -546,6 +546,13 @@
     lateralAbierto = true;
   }
 
+  // 002 T086 · El aviso de límite del historial enlaza con Almacenamiento.
+  let categoriaPreferencias = $state<"almacenamiento" | undefined>();
+  function irAAlmacenamiento() {
+    categoriaPreferencias = "almacenamiento";
+    abrirPreferencias();
+  }
+
   function abrirPreferencias() {
     if (!preferenciasAbierta) devolverFoco = foco.recordarOrigen();
     mostrar("preferencias");
@@ -932,7 +939,10 @@
       <Alert tone="danger" title={t("almacen.titulo")}>{t("almacen.texto")}</Alert>
     {/if}
     {#if espacio.historialProtegido}
-      <Alert tone="warning" title={t("historial.limite.titulo")}>{t("historial.limite.texto")}</Alert>
+      <Alert tone="warning" title={t("historial.limite.titulo")}>
+        <p class="aviso__texto">{t("historial.limite.texto")}</p>
+        <Button variant="secondary" size="sm" onclick={irAAlmacenamiento}>{t("alm.ir")}</Button>
+      </Alert>
     {/if}
     {#each espacio.fallosCopia as f (f.proyectoId)}
       <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
@@ -1076,7 +1086,7 @@
       </div>
     {/if}
     {#if pestanaActiva === "preferencias"}
-      <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} />
+      <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} bind:irA={categoriaPreferencias} />
     {:else if pestanaActiva === "bienvenida"}
       <Bienvenida
         {espacio}

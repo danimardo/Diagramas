@@ -38,6 +38,8 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 
 `Puntos(documentoId)`, `CrearPunto(documentoId, etiqueta)`, `Previsualizar(puntoId)` y `Restaurar(puntoId)`. Restaurar crea antes un punto `previo-a-operacion`.
 
+Almacenamiento (RF-088, T086): `Almacenamiento()` devuelve `{bytes, proyectos: [{id, nombre, bytes, tipos: [{tipo, bytes}]}], limites: {dias, versiones, megabytes}}`; `id` vacío reúne los archivos sueltos y lo sin proyecto conocido, y un contenido compartido cuenta una vez, en el primer tipo que lo usa (manual, emergencia, borrador, deshacer, automatico). `PrevisualizarLiberacion({proyectos})` y `Liberar({proyectos})` devuelven `{puntos, bytes}` y solo quitan puntos automáticos. `PrevisualizarLimites(limites)` devuelve lo que quitaría la retención y `GuardarLimites(limites)` los guarda, los aplica y devuelve el almacenamiento (`HIS-LIMITE-NO-VALIDO`). Intervalos: 1 a 3650 días, 10 a 1000 versiones y 100 a 102400 MB. `Liberar` y `GuardarLimites` se bloquean en modo restringido.
+
 ## RecuperacionService
 
 `Pendientes()` lista las operaciones interrumpidas con el estado verificado de cada archivo. `Resolver(operacionId, accion)` acepta `completar`, `revertir` o `manual`, y solo ofrece las verificables (RF-090).
