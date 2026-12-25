@@ -44,8 +44,11 @@
     <Button variant="secondary" size="sm" disabled={dbml.tablasVista === null} onclick={() => dbml.volverAlModelo()}>{t("dbml.vista.volver")}</Button>
     <Button variant="secondary" size="sm" aria-pressed={!dbml.ocultarIndicadores} onclick={() => (dbml.ocultarIndicadores = !dbml.ocultarIndicadores)}>{t("dbml.indicadores")}</Button>
     <Button variant="secondary" size="sm" aria-pressed={!dbml.ocultarSugeridas} onclick={() => (dbml.ocultarSugeridas = !dbml.ocultarSugeridas)}>{t("dbml.sugeridas")}</Button>
+    {#if dbml.vistasBd.length > 0}
+      <Button variant="secondary" size="sm" aria-pressed={!dbml.ocultarVistasBd} onclick={() => (dbml.ocultarVistasBd = !dbml.ocultarVistasBd)}>{t("dbml.vistabd.mostrar")}</Button>
+    {/if}
     <ul class="dbml__leyenda" aria-label={t("dbml.leyenda")}>
-      {#each [["fisica", ""], ["logica", "10 6"], ["sugerida", "2 5"]] as [tipo, trazo] (tipo)}
+      {#each [["fisica", ""], ["logica", "10 6"], ["sugerida", "2 5"], ...(dbml.vistasBd.length > 0 ? [["vista", "12 4 2 4"]] : [])] as [tipo, trazo] (tipo)}
         <li data-trazo={tipo}>
           <svg width="28" height="8" aria-hidden="true"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray={trazo} /></svg>
           <span>{t(`dbml.leyenda.${tipo}` as ClaveTexto)}</span>

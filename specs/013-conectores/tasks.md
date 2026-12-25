@@ -129,3 +129,8 @@ Una revisión encontró que el planificador de T008 no se ejecutaba en la aplica
 - [x] T032 [US1] Interfaz pendiente de `ui-spec.md`: «reintento 2 de 3 a las 10:42», configurar los reintentos en el diálogo, mostrar la suspensión al reabrir y «Comprobar ahora» (T5, RF-CRED-03 y 05).
 - [x] T033 [US1] Aviso antes de abrir una conexión manual a producción (probar, comprobar ahora, importar y comparar con una conexión), que identifica conexión y entorno, y su desactivación (RF-CONEX-02, CA-CONEX-04 y 05). El aviso y el control que lo desactiva no están descritos en `ui-spec.md`: ver las propuestas sin aprobar en [ejecución](ejecucion.md).
 - [x] T034 [US1] Decisión del promotor (24-12-2026): al desmarcar el aviso de una categoría de producción, confirmar mostrando la lista de conexiones afectadas; «Probar» y «Guardar» no cambian la categoría sin confirmar (PR-013-2).
+
+## Categorías de entorno en la interfaz (26-12-2026)
+
+- [x] T036 [US1] Crear, personalizar y borrar categorías de entorno desde la actividad Conexiones; una en uso o la única no se borra; la clase es fija (RF-CONEX-02a, RF-124, CA-CONEX-04, UI-DEC-026). `BorrarCategoria` en la biblioteca y en la frontera.
+- [x] T035 [US1] Suspender temporalmente la autorización de comprobaciones automáticas y reanudarla sin volver a autorizar (RF-CONEX-03, CA-CONEX-07, UI-DEC-017 T3, UI-DEC-027).

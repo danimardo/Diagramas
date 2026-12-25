@@ -54,3 +54,13 @@ export function describirEnumeracion(el: ElementoEscena, hijos: readonly Element
 export function describirNota(el: ElementoEscena): Descripcion {
   return { titulo: el.etiqueta ?? el.id };
 }
+
+/** Vista de la base (014 RF-057a): `extra` es su subtítulo ya traducido. */
+export function describirVistaBd(el: ElementoEscena, hijos: readonly ElementoEscena[], ctx?: ContextoDescripcion): Descripcion {
+  const titulo = el.etiqueta ?? el.id;
+  const nivel = ctx?.nivel ?? "completo";
+  if (nivel === "esquematico") return { titulo };
+  const subtitulo = typeof ctx?.extra === "string" ? { subtitulo: ctx.extra } : {};
+  if (nivel === "relaciones") return { titulo, ...subtitulo };
+  return { titulo, ...subtitulo, lineas: hijos.map((h) => h.etiqueta ?? h.id), ids: hijos.map((h) => h.id) };
+}

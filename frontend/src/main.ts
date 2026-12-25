@@ -33,7 +33,7 @@ const puertosVentanaLienzo = crearPuertosVentanaLienzoWails();
 
 // 005 T012: la segunda ventana carga la misma aplicación con otra raíz.
 if (new URLSearchParams(location.search).get("ventana") === "lienzo") {
-  mount(AppLienzo, { target: destino, props: { puertos, puertosEscena, puertosLienzo, puertosModelo, puertosRendimiento, puertosVentanaLienzo } });
+  mount(AppLienzo, { target: destino, props: { puertos, puertosEscena, puertosLienzo, puertosModelo, puertosRendimiento, puertosVentanaLienzo, puertosIngenieria: crearPuertosIngenieriaWails() } });
 } else {
   mount(App, {
     target: destino,

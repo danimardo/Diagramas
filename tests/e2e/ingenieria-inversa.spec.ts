@@ -5,7 +5,7 @@
 // la server build no produce permisos parciales ni cambios de esquema programados.
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { abrir, datos } from "./ayuda";
@@ -65,4 +65,12 @@ test("«Importar catálogo» desde las conexiones abre UI-SCR-028 y crea el docu
   // El documento nuevo queda abierto con las dos tablas.
   await expect(editor(page)).toContainText("Table \"main\".\"clientes\"");
   await expect(editor(page)).toContainText("Table \"main\".\"pedidos\"");
+});
+
+test("014 T030: pulsar la notificación del sistema abre la comparación", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Conexiones", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // La server build no muestra notificaciones: se simula su respuesta.
+  writeFileSync(join(datos(), "pulsar-notificacion.json"), JSON.stringify({ proyecto: "p1", aviso: "a1" }));
+  await expect(page.getByRole("dialog", { name: "Comparación con la importación" })).toBeVisible();
 });

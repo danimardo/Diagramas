@@ -75,3 +75,26 @@ func (n *NotificadorSistema) Notificar(x notices.Notificacion) error {
 	}
 	return nil
 }
+
+// EventoAbrirComparacion pide a la ventana abrir la comparación del aviso
+// cuya notificación del sistema se pulsó (RF-059e, CA-059h).
+const EventoAbrirComparacion = "aviso:abrir-comparacion"
+
+// AbrirComparacionEventoDTO identifica el aviso pulsado.
+type AbrirComparacionEventoDTO struct {
+	ProyectoID string `json:"proyectoId"`
+	AvisoID    string `json:"avisoId"`
+}
+
+// PulsacionNotificacion valida los datos que devuelve el sistema (los de
+// Notificar) y, si valen, pide abrir la comparación. No aplica nada.
+func PulsacionNotificacion(d *Dependencias, datos map[string]any) bool {
+	proyecto, _ := datos["proyecto"].(string)
+	aviso, _ := datos["aviso"].(string)
+	const maximo = 200
+	if d.Emisor == nil || proyecto == "" || aviso == "" || len(proyecto) > maximo || len(aviso) > maximo {
+		return false
+	}
+	d.Emisor.Emitir(EventoAbrirComparacion, AbrirComparacionEventoDTO{ProyectoID: proyecto, AvisoID: aviso})
+	return true
+}

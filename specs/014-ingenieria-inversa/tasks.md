@@ -142,5 +142,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T027 Prueba primero (TST-002). RF-059h y CA-059n: configurar y desactivar recordatorios por importancia desde UI-SCR-029 (`services/recordatorios_test.go`, `definiciones.test.ts`).
 - [x] T028 Prueba primero (TST-002). RF-059e: ajuste de las notificaciones del sistema por importancia en Preferencias › Notificaciones (`internal/preferences/notificaciones_test.go`, `services/recordatorios_test.go`, `ajustes.test.ts`, `preferencias.spec.ts`).
 - [x] T029 Prueba primero (TST-002). RF-058, «excluirlas al compartir» sin retirarlas del proyecto propio (decisión del promotor, 25-12-2026): casilla «Incluir definiciones completas», desmarcada, al exportar, publicar y convertir la carpeta en paquete; sin marcarla, las definiciones SQL completas no salen.
-- [ ] T030 Abrir la comparación al pulsar la notificación del sistema (RF-059e, CA-059h): no hay manejador de la respuesta de Wails.
+- [x] T030 Abrir la comparación al pulsar la notificación del sistema (RF-059e, CA-059h, UI-DEC-028): `OnNotificationResponse` de Wails v3.1.0, evento `aviso:abrir-comparacion` (`services/notificaciones_pulsacion_test.go`, `notificaciones_desktop_test.go`, `features/avisos/pulsacion.test.ts`, `ingenieria-inversa.spec.ts`). La pulsación real de una notificación de Windows queda para T018.
 
+## Vistas de la base de datos en el diagrama
+
+- [x] T031 Prueba primero (TST-002). RF-057a, RF-057b y CA-057a: `IngenieriaInversaService.VistasBase`, vistas como elementos del diagrama DBML sin escribirlas en la fuente y panel de linaje (`internal/reverse/vistas_base_test.go`, `services/ingenieria_vistas_test.go`, `features/dbml/vistas-bd.test.ts`). CA-057a queda cubierto por servicios y componentes; sin recorrido extremo a extremo (la server build no lleva conexiones) ni nativo. La comparación DBML–conexión no cambia: `TestCmpDbmlNoComparaLoQueNoExpresa`.

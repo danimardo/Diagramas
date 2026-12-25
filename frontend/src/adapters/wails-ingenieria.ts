@@ -2,7 +2,7 @@
 // inversa y avisos. Valida con Zod cada respuesta y evento.
 import { z } from "zod";
 import { AvisosService, IngenieriaInversaService } from "../../bindings/diagramas/services";
-import { AvisosCambio, ComprobacionEstado } from "../../bindings/events";
+import { AvisoAbrirComparacion, AvisosCambio, ComprobacionEstado } from "../../bindings/events";
 import * as c from "../shared/contratos-ingenieria";
 import type { PuertosIngenieria } from "../shared/puertos-ingenieria";
 import { llamar, oir } from "./wails-espacio";
@@ -23,6 +23,8 @@ export function crearPuertosIngenieriaWails(): PuertosIngenieria {
       confirmar: (propuestaId, conservarDefiniciones) => llamar(IngenieriaInversaService.Confirmar({ propuestaId, conservarDefiniciones }), c.resultadoImportacionDTO),
       comparar: (documentoId) => llamar(IngenieriaInversaService.Comparar({ documentoId }), c.comparacionDTO),
       definiciones: (documentoId) => llamar(IngenieriaInversaService.Definiciones({ documentoId }), c.definicionesDTO),
+      vistasBase: (documentoId) => llamar(IngenieriaInversaService.VistasBase({ documentoId }), z.array(c.vistaBaseDTO)),
+      linaje: (documentoId, objetoId, sentido, profundidad) => llamar(IngenieriaInversaService.Linaje({ documentoId, objetoId, sentido, profundidad }), c.grafoLinajeDTO),
       retirarDefiniciones: (documentoId) => llamar(IngenieriaInversaService.RetirarDefiniciones({ documentoId }), c.definicionesDTO),
       aplicar: (a) => llamar(IngenieriaInversaService.AplicarDiferencias(a), c.aplicacionDTO),
       programar: (proyectoId, conexionId, p) =>
@@ -44,6 +46,7 @@ export function crearPuertosIngenieriaWails(): PuertosIngenieria {
       recordatorios: () => llamar(AvisosService.ConfiguracionRecordatorios(), z.array(c.recordatorioDTO)),
       configurarRecordatorio: (r) => llamar(AvisosService.ConfigurarRecordatorio(r), null),
       alCambiar: (cb) => oir(AvisosCambio, c.contadoresDTO, cb),
+      alAbrirComparacion: (cb) => oir(AvisoAbrirComparacion, c.abrirComparacionDTO, cb),
     },
   };
 }

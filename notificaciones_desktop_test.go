@@ -30,3 +30,28 @@ func TestAdaptadorNotificacionesTraduceYPropagaElFallo(t *testing.T) {
 		t.Fatal("sin servicio debe fallar, no entregar en silencio")
 	}
 }
+
+// 014 T030: solo la pulsación del cuerpo, sin error, abre la comparación y
+// trae la ventana al frente.
+func TestRespuestaDeNotificacion(t *testing.T) {
+	em := &emisorContado{}
+	frente := 0
+	responder := respuestaNotificacion(&services.Dependencias{Emisor: em}, func() { frente++ })
+	datos := map[string]any{"proyecto": "p", "aviso": "a"}
+	respuesta := func(accion string, fallo error) notifications.NotificationResult {
+		return notifications.NotificationResult{Error: fallo, Response: notifications.NotificationResponse{ActionIdentifier: accion, UserInfo: datos}}
+	}
+	responder(respuesta("otra", nil))
+	responder(respuesta(notifications.DefaultActionIdentifier, errors.New("ilegible")))
+	if frente != 0 || em.n != 0 {
+		t.Fatal("actuó sin pulsación válida")
+	}
+	responder(respuesta(notifications.DefaultActionIdentifier, nil))
+	if frente != 1 || em.n != 1 {
+		t.Fatalf("frente=%d eventos=%d", frente, em.n)
+	}
+}
+
+type emisorContado struct{ n int }
+
+func (e *emisorContado) Emitir(string, any) { e.n++ }

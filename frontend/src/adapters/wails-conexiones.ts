@@ -15,6 +15,7 @@ export function crearPuertosConexionesWails(): PuertosConexiones {
     guardar: (x) => llamar(ConexionesService.Guardar(aDTO(x)), c.guardadoDTO),
     borrar: (id) => llamar(ConexionesService.Borrar(id), null),
     categorias: () => llamar(ConexionesService.Categorias(), c.categoriaDTO.array().nullable().transform((v) => v ?? [])),
+    borrarCategoria: (id) => llamar(ConexionesService.BorrarCategoria(id), null),
     guardarCategoria: (x) => llamar(ConexionesService.GuardarCategoria(JSON.parse(JSON.stringify(x)) as Parameters<typeof ConexionesService.GuardarCategoria>[0]), c.categoriaDTO),
     estados: (proyectoId) => llamar(ConexionesService.Estados(proyectoId), c.estadoEventoDTO.array().nullable().transform((v) => v ?? [])),
     comprobarAhora: (proyectoId, id) => llamar(ConexionesService.ComprobarAhora(proyectoId, id), c.comprobacionAhoraDTO),

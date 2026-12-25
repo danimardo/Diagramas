@@ -10,6 +10,8 @@ export interface PuertosConexiones {
   categorias(): Promise<Categoria[]>;
   /** Personaliza una categoría; la clase no cambia (RF-124). */
   guardarCategoria(c: Categoria): Promise<Categoria>;
+  /** Borra una categoría sin uso (RF-CONEX-02a). */
+  borrarCategoria(id: string): Promise<void>;
   /** Fallos sin recuperar (incluida una suspensión anterior) y lecturas en curso. */
   estados(proyectoId: string): Promise<EstadoEvento[]>;
   /** Comprobación manual (RF-CRED-05). */

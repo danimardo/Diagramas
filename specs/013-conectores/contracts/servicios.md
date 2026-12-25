@@ -27,13 +27,14 @@ type Conector interface {
 | `Borrar(id)` | Retira también el secreto de sesión y el del llavero | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE`, `CON-SOLO-LECTURA` |
 | `Categorias()` | `CategoriaDTO[]` | — |
 | `GuardarCategoria(c)` | Sin `id` crea la categoría con su clase; con `id` la personaliza | `CON-CLASE-INMUTABLE`, `CON-NO-ENCONTRADA`, `CON-NO-VALIDA` |
+| `BorrarCategoria(id)` | — | `CON-NO-ENCONTRADA`, `CON-CATEGORIA-EN-USO`, `CON-ULTIMA-CATEGORIA`, `CON-SOLO-LECTURA` |
 | `Probar(id)` | `InfoServidorDTO` | `CON-NO-ENCONTRADA`, `CON-PEDIR-CREDENCIALES`, `CON-DESTINO-CAMBIADO` `CON-CREDENCIALES-SUSPENDIDAS` y las clases de RF-123 como `CON-<CLASE>` |
 | `ProbarReutilizando(id)` | `InfoServidorDTO`. Comprobación manual en la que la persona confirma reutilizar las credenciales rechazadas (RF-CRED-02); otro rechazo las vuelve a suspender | Los de `Probar` |
 | `Credenciales(id, secreto, guardar)` | Da el secreto para la sesión y, con `guardar`, lo guarda en el llavero. Dar la credencial confirma el destino actual (CA-CONEX-08a) | `CON-NO-ENCONTRADA`, `CRED-ALMACEN-NO-DISPONIBLE` (queda solo en la sesión) |
 | `Olvidar(id)` | Borra el secreto de sesión | — |
 | `Autorizar(proyectoId, id, horarios, zona)` | `AutorizacionDTO` | `CON-NO-VALIDA` (`zona`, `horarios`, `proyectoId`), `CON-NO-ENCONTRADA` |
 | `Autorizacion(proyectoId, id)` | `AutorizacionDTO`. Lee el estado sin crearlo: sin autorización devuelve `vigente=false` y `motivo=sin-autorizacion` | `CON-NO-ENCONTRADA` (conexión) |
-| `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339 | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
+| `Suspender(proyectoId, id, hasta)` | `AutorizacionDTO`. `hasta` es un instante RFC 3339. Un instante ya pasado levanta la suspensión sin perder la autorización (UI-DEC-027) | `CON-NO-VALIDA` (`hasta`), `CON-NO-ENCONTRADA` |
 | `Estados(proyectoId)` | `ConexionEstadoDTO[]`: conexiones con un fallo sin recuperar (también una suspensión de una sesión anterior) o con una lectura en curso. No lee nada | — |
 | `ComprobarAhora(proyectoId, id)` | `ComprobacionAhoraDTO` (`comparada`, `nuevos`, `resueltos`, `parcial`). Comprobación manual (RF-CRED-05): lee por el planificador, compara con las importaciones del proyecto si las hay (`comparada`) y no consume el turno programado | Los de `Probar`, `CON-NO-VALIDA` (`proyectoId`) |
 | `Actividad(filtro)` | `LecturaCatalogoDTO[]` de la conexión de `filtro.conexionId` | `CON-INTERNO` |
@@ -58,6 +59,8 @@ type Conector interface {
 | `CON-NO-ENCONTRADA` | Conexión, categoría o autorización inexistente |
 | `CON-SALIDA-PRODUCCION-SIN-CONFIRMAR` | Sacar una conexión de producción sin `confirmarSalida` |
 | `CON-CLASE-INMUTABLE` | Intento de cambiar la clase de una categoría |
+| `CON-CATEGORIA-EN-USO` | Borrar una categoría que usa alguna conexión |
+| `CON-ULTIMA-CATEGORIA` | Borrar la única categoría que queda |
 | `CON-PEDIR-CREDENCIALES` | Acción de la persona sin credenciales disponibles: la interfaz las pide |
 | `CON-SIN-CREDENCIALES` | Comprobación automática sin credenciales: se omite y se avisa sin diálogo (RF-CRED-06) |
 | `CON-DESTINO-CAMBIADO` | La credencial se consintió para otro destino (A-16): hay que volver a darla |

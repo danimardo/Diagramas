@@ -15,6 +15,7 @@
   import { fijarPuertosModelo, type PuertosModelo } from "./shared/puertos-modelo";
   import type { PuertosRendimiento } from "./shared/puertos-rendimiento";
   import type { PuertosVentanaLienzo } from "./shared/puertos-ventana-lienzo";
+  import type { PuertosIngenieria } from "./shared/puertos-ingenieria";
 
   interface Props {
     puertos: Puertos;
@@ -23,10 +24,12 @@
     puertosModelo: PuertosModelo;
     puertosRendimiento: PuertosRendimiento;
     puertosVentanaLienzo: PuertosVentanaLienzo;
+    /** 014 · Vistas de la base en el diagrama. */
+    puertosIngenieria?: PuertosIngenieria | undefined;
   }
   let props: Props = $props();
   // Los puertos no cambian durante la vida de la ventana.
-  const { puertos, puertosEscena, puertosLienzo, puertosModelo, puertosRendimiento, puertosVentanaLienzo } = (() => props)();
+  const { puertos, puertosEscena, puertosLienzo, puertosModelo, puertosRendimiento, puertosVentanaLienzo, puertosIngenieria } = (() => props)();
   fijarPuertos(puertos);
   fijarPuertosLienzo(puertosLienzo);
   fijarPuertosModelo(puertosModelo);
@@ -61,5 +64,5 @@
 </script>
 
 {#if estado.cargado}
-  <VentanaLienzo {enlace} {puertosEscena} {puertosVentanaLienzo} {rendimiento} />
+  <VentanaLienzo {enlace} {puertosEscena} {puertosVentanaLienzo} {rendimiento} {puertosIngenieria} />
 {/if}

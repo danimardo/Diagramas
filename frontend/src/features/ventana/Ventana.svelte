@@ -198,7 +198,7 @@
     vistaPendiente = { documentoId, vistaId };
     await espacio.abrirDocumento({ proyectoId, documentoId });
   }
-  const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo) : null;
+  const gestorDbml = puertosModelo ? new GestorDbml(puertosModelo, (() => puertosIngenieria?.inversa)()) : null;
   const estadoDbml = $derived(docActivo && lenguajeActivo === "dbml" && gestorDbml && estadoLienzo ? gestorDbml.de(docActivo.id, estadoLienzo.seleccion) : undefined);
   // El detalle de las columnas lo necesita el inspector también con el lienzo en otra ventana (006 RF-055h).
   $effect(() => {
@@ -585,6 +585,8 @@
   }
   // «Ver comparación» de un aviso: la comparación es del documento DBML activo.
   let pedirComparacion = $state(false);
+  // Pulsar la notificación del sistema hace lo mismo (UI-DEC-028).
+  onMount(() => puertosIngenieria?.avisos.alAbrirComparacion(() => (pedirComparacion = true)));
   // El gráfico del documento activo no está disponible si no hay escena
   // vigente o esta trae errores (RF-053).
   const motivoSinGrafico = $derived.by(() => {

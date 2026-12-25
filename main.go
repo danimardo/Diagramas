@@ -74,6 +74,7 @@ func init() {
 	application.RegisterEvent[services.EstadoPoliticaDTO](services.EventoPolitica)
 	application.RegisterEvent[services.EstadoActualizacionDTO](services.EventoActualizacion)
 	application.RegisterEvent[services.ContadoresAvisosDTO](services.EventoAvisosCambio)
+	application.RegisterEvent[services.AbrirComparacionEventoDTO](services.EventoAbrirComparacion)
 	application.RegisterEvent[services.ComprobacionEstadoDTO](services.EventoComprobacionEstado)
 	application.RegisterEvent[services.ProgresoExportacionDTO](services.EventoExportacion)
 	application.RegisterEvent[services.VentanaLienzoDTO](services.EventoVentanaLienzo)

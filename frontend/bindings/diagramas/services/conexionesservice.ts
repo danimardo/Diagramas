@@ -48,6 +48,13 @@ export function Borrar(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * BorrarCategoria elimina una categoría sin uso (RF-CONEX-02a).
+ */
+export function BorrarCategoria(id: string): $CancellablePromise<void> {
+    return $Call.ByID(4147972800, id);
+}
+
+/**
  * Categorias devuelve las categorías de entorno.
  */
 export function Categorias(): $CancellablePromise<$models.CategoriaDTO[] | null> {

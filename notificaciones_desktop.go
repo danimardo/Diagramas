@@ -28,6 +28,19 @@ func (e enviadorWails) SendNotification(o services.OpcionesNotificacion) error {
 	return e.enviar(notifications.NotificationOptions{ID: o.ID, Title: o.Title, Body: o.Body, Data: o.Data})
 }
 
+// respuestaNotificacion atiende la pulsación del cuerpo de una notificación:
+// pide abrir la comparación y trae la ventana al frente.
+func respuestaNotificacion(d *services.Dependencias, alFrente func()) func(notifications.NotificationResult) {
+	return func(r notifications.NotificationResult) {
+		if r.Error != nil || r.Response.ActionIdentifier != notifications.DefaultActionIdentifier {
+			return
+		}
+		if services.PulsacionNotificacion(d, r.Response.UserInfo) {
+			alFrente()
+		}
+	}
+}
+
 // conectarNotificaciones registra el servicio de Wails y lo conecta a los
 // avisos. Solo en escritorio: la server build no notifica.
 func conectarNotificaciones(op *application.Options, d *services.Dependencias) {
@@ -35,6 +48,12 @@ func conectarNotificaciones(op *application.Options, d *services.Dependencias) {
 		return
 	}
 	s := notifications.New()
+	s.OnNotificationResponse(respuestaNotificacion(d, func() {
+		if v := ventanaPrincipal; v != nil {
+			v.Restore()
+			v.Focus()
+		}
+	}))
 	op.Services = append(op.Services, application.NewService(s))
 	d.Ingenieria.Notificador = services.NuevoNotificadorSistema(enviadorWails{enviar: s.SendNotification},
 		services.ImportanciasNotificadas(d.Preferencias))
