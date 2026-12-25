@@ -87,6 +87,15 @@ export const AJUSTES: readonly Ajuste[] = [
     control: "opciones",
     opciones: ADMITIDOS.cierre.map((v) => ({ valor: v, texto: `pref.cierre.${v}` as ClaveTexto })),
   },
+  // RF-045a: dónde vive el complemento visual de los documentos sin proyecto.
+  {
+    clave: "complementoVisual",
+    categoria: "guardado",
+    etiqueta: "pref.complementoVisual",
+    ayuda: "pref.complementoVisual.ayuda",
+    control: "opciones",
+    opciones: ADMITIDOS.complementoVisual.map((v) => ({ valor: v, texto: `pref.complementoVisual.${v}` as ClaveTexto })),
+  },
   // 015 (RF-018a, RF-063o a RF-063q): ajuste general de recálculo; el proyecto
   // puede tener una excepción local que prevalece y se restablece desde la migración.
   {

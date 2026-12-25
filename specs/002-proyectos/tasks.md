@@ -203,4 +203,4 @@ Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en
 
 ## Complemento visual local o compartible (26-12-2026)
 
-- [ ] T093 Prueba primero (TST-002). RF-045a: tabla local, preferencia y cambio de modo sin pérdida.
+- [ ] T094 Prueba primero (TST-002). RF-045a: tabla local, preferencia y cambio de modo sin pérdida.

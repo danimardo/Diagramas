@@ -235,8 +235,12 @@ type estadoVisual struct {
 
 // documentoVisual es el estado visual de un documento abierto.
 type documentoVisual struct {
-	ruta   string // complemento en disco; vacía si el documento no tiene archivo
-	estado *estadoVisual
+	ruta   string // complemento junto a la fuente; vacía si el documento no tiene archivo
+	clave  string // clave en la base local
+	huella string // del archivo visto o escrito
+	// proyecto: el complemento vive en el proyecto y no en la base local.
+	proyecto bool
+	estado   *estadoVisual
 }
 
 // almacenVisual comparte el estado entre ComplementoService y
@@ -266,6 +270,8 @@ func (d *Dependencias) visualDe() *almacenVisual {
 func solicitudVisualNoValida(campo string) error {
 	return validation.Nuevo(CodigoComplementoSolicitudNoValida, map[string]string{"campo": campo})
 }
+
+func validacionEscritura() error { return validation.Nuevo(CodigoComplementoEscritura, nil) }
 
 func ilegible(motivo string) error {
 	return validation.Nuevo(CodigoComplementoIlegible, map[string]string{"motivo": motivo})
@@ -569,34 +575,12 @@ func (n *Nucleo) visualDocumento(a *almacenVisual, docID string) (*documentoVisu
 		return nil, err
 	}
 	if dv := a.docs[docID]; dv != nil {
-		return dv, nil
+		return dv, a.reubicar(n, docID, dv, inst)
 	}
-	dv := &documentoVisual{}
-	if inst.Ruta != "" && filepath.IsAbs(inst.Ruta) {
-		dv.ruta = projects.RutaComplemento(inst.Ruta)
-	}
-	datos, err := leerLimitado(dv.ruta)
-	switch {
-	case err == nil:
-		if dv.estado, err = desdeBytes(datos); err != nil {
-			return nil, err
-		}
-	case errors.Is(err, os.ErrNotExist):
-		if dv.estado, err = vacioEstado(); err != nil {
-			return nil, err
-		}
-	default:
-		return nil, ilegible("lectura")
-	}
-	copia, err := dv.estado.copia()
+	dv, err := a.cargarVisual(n, docID, inst)
 	if err != nil {
 		return nil, err
 	}
-	inicial, err := copia.componerSobreBase()
-	if err != nil {
-		return nil, err
-	}
-	n.degradado(n.hist.IniciarDeshacer(context.Background(), docID, history.AmbitoComplemento, inicial))
 	a.docs[docID] = dv
 	return dv, nil
 }
@@ -908,7 +892,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 		return 0, err
 	}
 	previo, errPrevio := dv.estado.componerSobreBase()
-	if err = a.escribirComplemento(dv.ruta, datos); err != nil {
+	if err = a.persistir(n, docID, dv, datos); err != nil {
 		return 0, err
 	}
 	err = n.hist.RegistrarEstado(context.Background(), history.EntradaDeshacer{DocumentoID: docID, Grupo: grupo, Origen: "lienzo",
@@ -916,7 +900,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 	if err != nil {
 		// El historial es la fuente del deshacer: el archivo vuelve a su estado.
 		if errPrevio == nil {
-			_ = a.escribirComplemento(dv.ruta, previo)
+			_ = a.persistir(n, docID, dv, previo)
 		}
 		n.degradado(err)
 		return 0, err
@@ -952,7 +936,7 @@ func (a *almacenVisual) mover(n *Nucleo, docID string, rehacer bool) (int64, err
 	}
 	nuevo, err := desdeBytes(e.Datos)
 	if err == nil {
-		err = a.escribirComplemento(dv.ruta, e.Datos)
+		err = a.persistir(n, docID, dv, e.Datos)
 	}
 	if err != nil {
 		_, _ = inverso(ctx, docID, history.AmbitoComplemento) // el cursor vuelve a su sitio

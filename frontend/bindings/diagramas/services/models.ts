@@ -2498,6 +2498,12 @@ export interface PreferenciasDTO {
     "notificarMedia": string;
     "notificarBaja": string;
     "notificarInformativa": string;
+
+    /**
+     * Complemento visual de los documentos sueltos (RF-045a): `local` o
+     * `compartido`.
+     */
+    "complementoVisual": string;
 }
 
 /**

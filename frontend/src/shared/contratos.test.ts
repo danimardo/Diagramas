@@ -27,12 +27,12 @@ describe("casos compartidos de CambioPreferencia", () => {
 
 describe("respuestas de Go", () => {
   it("acepta unas preferencias completas y rechaza campos de más", () => {
-    expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", }).success).toBe(true);
+    expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", complementoVisual: "local", }).success).toBe(true);
     expect(preferenciasDTO.safeParse({ idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", x: 1 }).success).toBe(false);
   });
 
   it("T041: acepta el guardado automático y su intervalo y rechaza lo que Go no admite", () => {
-    const base = { idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "activado", intervaloGuardado: "120", recalculoModo: "manual", recalculoUmbral: "60", inicio: "bienvenida", cierre: "silencioso", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado" };
+    const base = { idioma: "es", apariencia: "sistema", efectos: "automatico", autoguardado: "activado", intervaloGuardado: "120", recalculoModo: "manual", recalculoUmbral: "60", inicio: "bienvenida", cierre: "silencioso", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", complementoVisual: "local" };
     expect(preferenciasDTO.safeParse(base).success).toBe(true);
     expect(preferenciasDTO.safeParse({ ...base, intervaloGuardado: "15" }).success).toBe(false);
     expect(preferenciasDTO.safeParse({ ...base, autoguardado: "si" }).success).toBe(false);
