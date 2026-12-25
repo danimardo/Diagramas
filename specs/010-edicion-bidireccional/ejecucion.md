@@ -60,7 +60,14 @@ Base `823ebf1`, rama `noche2-redimensionar`, Windows 11 Pro.
 | 24-12-2026 | Defecto propio detectado y corregido | `bpmn.spec` y RF-107 de `lienzo.spec` | Rojo: con poco zoom, arrastrar junto a una esquina redimensionaba. Verde tras hacer crecer el objetivo del asa solo hacia fuera | RF-107 comprueba ahora que arrastrar no cambia el tamaño. |
 | 24-12-2026 | Intermitentes previos, sin corregir | Los mismos casos repetidos con `frontend/src` de la base `823ebf1` | UI-TEST-015 (Ctrl+Z del editor no deshace): 3 de 45 en la base. UI-TEST-054 (no aparece el motivo en «Exportar»): 2 de 6 en la base | No los causa este cambio. |
 
-Decisiones por delegación, pendientes de confirmar (ningún documento las fijaba):
+**Aprobación del promotor (24-12-2026).** Las decisiones siguientes quedan aprobadas, salvo la de la proporción, que cambia (T025). Recogidas en `ui-spec.md`.
+
+| Fecha | Tarea | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T025 (rojo) | `npx vitest run src/features/lienzo/lienzo.test.ts`; `redimensionar.spec.ts -g proporci` (`DIAGRAMAS_PUERTO=34281`) | Vitest 1 roja de 31; e2e roja (el evento quedaba 116×36) | |
+| 25-12-2026 | T025 (verde) | `npx vitest run src/features/lienzo src/features/bpmn`; `npx svelte-check --fail-on-warnings`; `npx eslint src/features/lienzo`; `wails3 task build:server` y e2e `redimensionar bpmn` | Vitest 55/55; svelte-check 0/0; eslint sin avisos; e2e 9/9 | |
+
+Decisiones por delegación (ningún documento las fijaba):
 
 - **Teclado.** Alt+flecha derecha o izquierda cambia el ancho y Alt+flecha abajo o arriba el alto, 1 paso de cuadrícula; con Mayús, 10. El inspector lo anuncia junto a «Redimensionar». La esquina superior izquierda no se mueve.
 - **Asas.** Cuatro esquinas y cuatro lados sobre el elemento seleccionado, con objetivo de 24×24 px. Sin proporción fija, tampoco en eventos y compuertas de BPMN.

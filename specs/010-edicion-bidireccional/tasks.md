@@ -89,6 +89,7 @@ Las matrices de DBML y BPMN declaraban `redimensionar` y el lienzo no lo ofrecí
 - [ ] T022 [US1] Decisión del promotor: redimensionar (y mover) en secuencias (`separación y anchura`, matriz de 007). El motor de secuencias no admite hoy ninguna de las dos y ningún documento define su gesto ni qué se guarda.
 - [ ] T023 [US1] Decisión del promotor: con BPMN DI, la matriz de 008 pide escribir la geometría en el DI tras confirmar; mover y redimensionar en el lienzo la guardan solo en el complemento.
 - [ ] T024 [US1] Decisión del promotor: arrastrar y Mayús+flechas siguen moviendo nodos en Mermaid (salvo secuencias), aunque CA-116 pide «mover» deshabilitado.
+- [x] T025 [US1] Decisión del promotor (24-12-2026): redimensionado aprobado, y eventos y compuertas de BPMN mantienen la proporción con asas y teclado.
 
 ## Dependencias y orden
 

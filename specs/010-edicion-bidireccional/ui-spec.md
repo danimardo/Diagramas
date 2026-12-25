@@ -39,6 +39,14 @@ Esquemas: [historial](design/wireframes/historial.md) y [renombrado](design/wire
 
 Las columnas DBML son seleccionables y usan esta misma sección «Edición» (RF-055h y UI-DEC-022 de [006](../006-dbml/ui-spec.md)).
 
+## Redimensionar en el lienzo (aprobado el 24-12-2026)
+
+- **Asas** en las cuatro esquinas y los cuatro lados del elemento seleccionado, con objetivo de 24×24 px.
+- **Teclado.** Alt+flecha derecha o izquierda cambia el ancho y Alt+flecha abajo o arriba el alto, 1 paso de cuadrícula; con Mayús, 10. La esquina superior izquierda no se mueve.
+- **Mínimo** 24×24; un elemento que ya es menor no crece al tocarlo.
+- **Proporción.** Los eventos y las compuertas de BPMN mantienen la proporción, con asas y con teclado: manda el eje pedido y el otro lado se escala.
+- **Alcance.** DBML y BPMN. En Mermaid aparece deshabilitado con su motivo. Se vuelve atrás con deshacer.
+
 ## Componentes
 
 Lista cronológica con marca de posición, previsualización del estado, campo de renombrado en línea, diálogo de diferencias con casillas agrupadas y motivo de deshabilitado.

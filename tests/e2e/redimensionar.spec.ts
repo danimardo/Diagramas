@@ -2,7 +2,7 @@
 // El tamaño se guarda en el complemento, como las posiciones; la fuente no cambia.
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./proyectos/ayuda";
@@ -103,6 +103,38 @@ test("RF-116: un proyecto de solo lectura no ofrece asas ni cambia con el teclad
   await page.waitForTimeout(500);
   expect(await tamano(page, "clientes")).toEqual(antes);
   expect(guardado(p.documento)?.ancho).toBeUndefined();
+});
+
+test("RF-116: un evento de BPMN conserva la proporción con las asas y con el teclado", async ({ page }) => {
+  const p = copiaProyecto("BpmnTam");
+  const manifest = join(p.carpeta, "manifest.json");
+  const m = JSON.parse(readFileSync(manifest, "utf8"));
+  rmSync(p.documento);
+  m.vistas = [];
+  m.documentos = [{ id: randomUUID(), ruta: "modelos/pedido.bpmn", tipo: "bpmn", vinculado: false }];
+  cpSync(join(__dirname, "..", "corpus", "bpmn", "pedido.bpmn"), join(p.carpeta, "modelos", "pedido.bpmn"));
+  writeFileSync(manifest, JSON.stringify(m, null, 2));
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, "BpmnTam", { escritura: true });
+  await proyectoEnArbol(page, "BpmnTam").getByRole("button", { name: /^pedido\.bpmn/ }).click();
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+  const evento = page.locator('.svelte-flow__node[data-id="nodo:Inicio"]');
+  const medida = () => evento.evaluate((n) => ({ ancho: parseFloat((n as HTMLElement).style.width), alto: parseFloat((n as HTMLElement).style.height) }));
+  await evento.click();
+  await expect(evento).toHaveClass(/selected/);
+  await page.keyboard.press("Alt+Shift+ArrowRight");
+  await expect.poll(medida).toEqual({ ancho: 116, alto: 116 });
+  await page.keyboard.press("Alt+ArrowUp");
+  await expect.poll(medida).toEqual({ ancho: 108, alto: 108 });
+  // Arrastrar solo el lado derecho también cambia el alto.
+  const asa = (await page.locator(".svelte-flow__resize-control.handle.bottom.right").boundingBox())!;
+  await page.mouse.move(asa.x + asa.width / 2, asa.y + asa.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(asa.x + 70, asa.y + 10, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await medida()).ancho).toBeGreaterThan(108);
+  const fin = await medida();
+  expect(Math.abs(fin.ancho - fin.alto)).toBeLessThan(1);
 });
 
 test("CA-116: en Mermaid no hay asas y «Redimensionar» aparece deshabilitado con su motivo", async ({ page }) => {
