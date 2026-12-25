@@ -64,6 +64,27 @@ export const proyectoDTO = z.strictObject({
 });
 export type ProyectoDTO = z.infer<typeof proyectoDTO>;
 
+// 002 RF-020b: lo que se muestra antes de convertir una carpeta.
+export const inventarioDTO = z.strictObject({
+  nombre: z.string().max(260),
+  documentos: z.array(z.strictObject({ ruta: texto, tipo: z.string().max(32) })),
+  omitidos: z.array(z.strictObject({ ruta: texto, motivo: z.string().max(32) })),
+});
+export type InventarioDTO = z.infer<typeof inventarioDTO>;
+
+// 002 RF-020c: proyecto ampliado y sustitución de cada documento suelto.
+export const incorporacionDTO = z.strictObject({
+  proyecto: proyectoDTO,
+  documentos: z.array(z.strictObject({ anterior: id, documento: documentoDTO })),
+});
+export type IncorporacionDTO = z.infer<typeof incorporacionDTO>;
+
+export interface Incorporado {
+  documentoId: string;
+  ruta: string;
+  sobrescribir?: boolean;
+}
+
 export const recienteDTO = z.strictObject({
   clave: z.string().max(1024),
   tipo: z.enum(["proyecto", "documento"]),

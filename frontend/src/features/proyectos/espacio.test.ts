@@ -47,6 +47,10 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       concederAcceso: vi.fn(async () => ({ ajeno: false, recursos: [{ recurso: "proyecto", lectura: true, escritura: false, concedida: "" }] })),
       relocalizar: vi.fn(async (id) => doc({ id })),
       convertir: vi.fn(async () => proyecto),
+      crear: vi.fn(async () => proyecto),
+      explorar: vi.fn(async () => ({ nombre: "ventas", documentos: [], omitidos: [] })),
+      crearDesdeCarpeta: vi.fn(async () => proyecto),
+      incorporar: vi.fn(async () => ({ proyecto, documentos: [] })),
     },
     historial: {
       puntos: vi.fn(async () => []),

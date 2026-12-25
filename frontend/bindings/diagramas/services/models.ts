@@ -423,6 +423,14 @@ export interface CambiosPropuestosDTO {
 }
 
 /**
+ * CandidatoDTO es un diagrama de una carpeta sin manifiesto.
+ */
+export interface CandidatoDTO {
+    "ruta": string;
+    "tipo": string;
+}
+
+/**
  * CapacidadDTO es una fila del registro de RF-116.
  */
 export interface CapacidadDTO {
@@ -985,6 +993,23 @@ export interface CrearCopiaDTO {
      * IncluirVinculados es la inclusión explícita de RF-082; por omisión no.
      */
     "incluirVinculados"?: boolean;
+}
+
+/**
+ * CrearDesdeCarpetaDTO confirma la conversión con las rutas que se mostraron.
+ */
+export interface CrearDesdeCarpetaDTO {
+    "ruta": string;
+    "nombre": string;
+    "documentos": string[] | null;
+}
+
+/**
+ * CrearProyectoDTO pide un proyecto nuevo en una carpeta vacía o inexistente.
+ */
+export interface CrearProyectoDTO {
+    "ruta": string;
+    "nombre": string;
 }
 
 /**
@@ -1651,6 +1676,35 @@ export interface IncidenciaImportacionDTO {
 }
 
 /**
+ * IncorporacionDTO es el proyecto ampliado.
+ */
+export interface IncorporacionDTO {
+    "proyecto": ProyectoDTO;
+    "documentos": SustitucionDTO[] | null;
+}
+
+/**
+ * IncorporadoDTO es un documento suelto y su ruta relativa en el proyecto.
+ */
+export interface IncorporadoDTO {
+    "documentoId": string;
+    "ruta": string;
+
+    /**
+     * Sobrescribir confirma pisar un archivo que no está en el manifiesto.
+     */
+    "sobrescribir"?: boolean;
+}
+
+/**
+ * IncorporarDTO añade documentos sueltos a un proyecto abierto.
+ */
+export interface IncorporarDTO {
+    "proyectoId": string;
+    "documentos": IncorporadoDTO[] | null;
+}
+
+/**
  * IndiceDetalleDTO es un índice de una tabla.
  */
 export interface IndiceDetalleDTO {
@@ -1678,6 +1732,15 @@ export interface InformeConversionDTO {
     "avisos": AvisoConversionDTO[] | null;
     "textoResultado": string;
     "huella": string;
+}
+
+/**
+ * InventarioDTO es lo que se mostraría antes de convertir una carpeta.
+ */
+export interface InventarioDTO {
+    "nombre": string;
+    "documentos": CandidatoDTO[] | null;
+    "omitidos": OmitidoDTO[] | null;
 }
 
 /**
@@ -1894,6 +1957,14 @@ export interface OcurrenciaDTO {
     "seleccionada": boolean;
     "motivo"?: string;
     "contexto": string;
+}
+
+/**
+ * OmitidoDTO es una entrada que no se incluirá y su motivo.
+ */
+export interface OmitidoDTO {
+    "ruta": string;
+    "motivo": string;
 }
 
 /**
@@ -2986,6 +3057,14 @@ export interface SugerenciaDTO {
     "destino": ExtremoDTO;
     "motivo": string;
     "estado": string;
+}
+
+/**
+ * SustitucionDTO dice qué documento del proyecto sustituye a cada suelto.
+ */
+export interface SustitucionDTO {
+    "anterior": string;
+    "documento": DocumentoDTO;
 }
 
 /**

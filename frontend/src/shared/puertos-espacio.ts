@@ -11,6 +11,9 @@ import type {
   PestanaSesionDTO,
   EstadoAlmacen,
   EstadoEvento,
+  IncorporacionDTO,
+  Incorporado,
+  InventarioDTO,
   PendienteDTO,
   PrevisualizacionDTO,
   ProyectoDTO,
@@ -47,6 +50,13 @@ export interface PuertosEspacio {
     abrirCarpeta(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     abrirPaquete(ruta: string, copiaSoloLectura?: boolean): Promise<ProyectoDTO>;
     convertir(proyectoId: string, destino: string): Promise<ProyectoDTO>;
+    /** Proyecto nuevo en una carpeta vacía o inexistente (RF-020a). */
+    crear(ruta: string, nombre: string): Promise<ProyectoDTO>;
+    /** Lo que incluiría convertir la carpeta; no escribe (RF-020b). */
+    explorar(ruta: string): Promise<InventarioDTO>;
+    crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[]): Promise<ProyectoDTO>;
+    /** Copia documentos sueltos en un proyecto abierto (RF-020c). */
+    incorporar(proyectoId: string, documentos: Incorporado[]): Promise<IncorporacionDTO>;
     recientes(): Promise<RecienteDTO[]>;
     quitarReciente(clave: string): Promise<void>;
     acceso(proyectoId: string): Promise<AccesoDTO>;

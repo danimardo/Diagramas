@@ -126,7 +126,7 @@ export function crearDoblesEditor(documentoId: string, texto: string, tipo = "db
       resolverConflicto: noUsado,
       cerrar: async (ids: string[]) => ({ cerrados: ids, abiertos: [] }),
     },
-    proyectos: { abrirCarpeta: noUsado, abrirPaquete: noUsado, convertir: noUsado, recientes: async () => [], quitarReciente: async () => {}, acceso: noUsado, concederAcceso: noUsado, relocalizar: noUsado },
+    proyectos: { abrirCarpeta: noUsado, abrirPaquete: noUsado, convertir: noUsado, recientes: async () => [], quitarReciente: async () => {}, acceso: noUsado, concederAcceso: noUsado, relocalizar: noUsado, crear: noUsado, explorar: noUsado, crearDesdeCarpeta: noUsado, incorporar: noUsado },
     historial: { puntos: async () => [], crearPunto: noUsado, previsualizar: noUsado, restaurar: noUsado },
     recuperacion: { pendientes: async () => [], resolver: async () => {} },
     copias: { crear: noUsado, listar: async () => [], verificar: async () => {}, restaurar: noUsado },

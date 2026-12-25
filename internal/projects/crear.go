@@ -93,7 +93,7 @@ func Inventariar(raiz string, tipo func(ruta string) string, t Topes) (Inventari
 			if strings.HasPrefix(d.Name(), ".") || strings.EqualFold(d.Name(), "node_modules") {
 				return fs.SkipDir
 			}
-			if _, err := os.Lstat(filepath.Join(raiz, filepath.FromSlash(rel), ArchivoManifiesto)); err == nil {
+			if _, errAnidado := os.Lstat(filepath.Join(raiz, filepath.FromSlash(rel), ArchivoManifiesto)); errAnidado == nil {
 				omitir(rel, "proyecto-anidado")
 				return fs.SkipDir
 			}
@@ -105,10 +105,10 @@ func Inventariar(raiz string, tipo func(ruta string) string, t Topes) (Inventari
 		}
 		if ValidarRuta(rel) != nil || comprobarTopesRuta(rel, t) != nil {
 			omitir(rel, "ruta")
-			return nil
+			return nil //nolint:nilerr // la entrada se informa como omitida
 		}
-		i, err := d.Info()
-		if err != nil {
+		i, errInfo := d.Info()
+		if errInfo != nil {
 			omitir(rel, "sin-acceso")
 			return nil //nolint:nilerr // la entrada se informa como omitida
 		}

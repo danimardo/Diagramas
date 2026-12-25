@@ -5,7 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, abrirPreferencias, fijarSistema } from "../e2e/ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "../e2e/proyectos/ayuda";
@@ -182,6 +182,26 @@ for (const tema of ["claro", "oscuro"] as const) {
       await page.keyboard.press("ArrowRight");
       await expect(arbol.getByRole("treeitem", { level: 3 }).first()).toBeVisible();
       await revisar(page, "estructura BPMN en árbol");
+    });
+
+    test("Nuevo proyecto, convertir carpeta y añadir al proyecto", async ({ page }) => {
+      await page.locator("#documento").getByRole("button", { name: "Nuevo proyecto…" }).click();
+      await expect(page.getByRole("dialog", { name: "Nuevo proyecto" })).toBeVisible();
+      await revisar(page, "nuevo proyecto");
+      await page.keyboard.press("Escape");
+      const carpeta = join(process.env.DIAGRAMAS_DATOS!, `convertir-${randomUUID()}`);
+      mkdirSync(carpeta);
+      writeFileSync(join(carpeta, "a.dbml"), "Table a {}\n");
+      await abrirCarpeta(page, carpeta);
+      await expect(page.getByRole("dialog", { name: "Convertir la carpeta en proyecto" })).toBeVisible();
+      await revisar(page, "convertir carpeta");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Nuevo documento…" }).click();
+      await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
+      await page.getByRole("button", { name: "Añadir al proyecto…" }).click();
+      await expect(page.getByRole("dialog", { name: "Añadir al proyecto" })).toBeVisible();
+      await revisar(page, "añadir al proyecto");
+      await page.keyboard.press("Escape");
     });
 
     test("Explorador con las vistas guardadas de un modelo", async ({ page }) => {

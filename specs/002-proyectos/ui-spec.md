@@ -112,4 +112,6 @@ Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-
 | Omisiones al convertir | Carpetas que empiezan por punto y `node_modules` no se recorren; enlaces, rutas no válidas, archivos mayores que el tope y subcarpetas que ya son proyectos se listan como omitidos. |
 | Confianza | El proyecto creado o convertido por la persona en este equipo queda con lectura y escritura concedidas. |
 
+Detalles decididos al implementar, igualmente **propuesta sin aprobar**: en el menú Archivo, «Nuevo proyecto…» va tras «Nuevo documento…» y «Añadir al proyecto…» tras «Abrir…», sin atajos; la ruta propuesta al añadir es el nombre del documento con la extensión de su tipo; el destino inicial es el primer proyecto abierto en que se puede escribir; tras crear o convertir se muestra el explorador; una carpeta sin manifiesto recibida al arrancar no ofrece conversión.
+
 Fuera de alcance: mover o vincular (RF-021) al añadir, y deshacer persistente del documento suelto en el documento nuevo del proyecto.

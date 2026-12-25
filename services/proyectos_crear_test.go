@@ -24,7 +24,7 @@ func escribir(t *testing.T, ruta, texto string) {
 
 func leer(t *testing.T, ruta string) string {
 	t.Helper()
-	b, err := os.ReadFile(ruta) //nolint:gosec // archivo de la prueba
+	b, err := os.ReadFile(ruta)
 	if err != nil {
 		t.Fatal(err)
 	}

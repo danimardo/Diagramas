@@ -54,6 +54,39 @@ export function Convertir(c: $models.ConvertirDTO): $CancellablePromise<$models.
 }
 
 /**
+ * CrearDesdeCarpeta convierte la carpeta en proyecto añadiendo solo el
+ * manifiesto, con las rutas que la persona vio y que siguen en el inventario.
+ */
+export function CrearDesdeCarpeta(c: $models.CrearDesdeCarpetaDTO): $CancellablePromise<$models.ProyectoDTO> {
+    return $Call.ByID(906792986, c);
+}
+
+/**
+ * CrearProyecto crea el manifiesto en una carpeta vacía, o en una nueva dentro
+ * de una existente, y abre el proyecto.
+ */
+export function CrearProyecto(c: $models.CrearProyectoDTO): $CancellablePromise<$models.ProyectoDTO> {
+    return $Call.ByID(1362113882, c);
+}
+
+/**
+ * ExplorarCarpeta lista lo que incluiría la conversión. No escribe nada.
+ */
+export function ExplorarCarpeta(r: $models.RutaDTO): $CancellablePromise<$models.InventarioDTO> {
+    return $Call.ByID(1817870773, r);
+}
+
+/**
+ * IncorporarDocumentos copia documentos sueltos (con o sin ruta) en un
+ * proyecto abierto y con escritura, y los sustituye por documentos del
+ * proyecto. Lo valida todo antes de escribir; el archivo original no cambia y
+ * no se pisa otro sin confirmación.
+ */
+export function IncorporarDocumentos(c: $models.IncorporarDTO): $CancellablePromise<$models.IncorporacionDTO> {
+    return $Call.ByID(2903462092, c);
+}
+
+/**
  * QuitarReciente borra un reciente de la lista.
  */
 export function QuitarReciente(c: $models.ClaveDTO): $CancellablePromise<void> {

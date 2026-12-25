@@ -164,8 +164,8 @@ func (s *ProyectosService) CrearProyecto(c CrearProyectoDTO) (ProyectoDTO, error
 	case err != nil || !info.IsDir():
 		return noValida("carpeta")
 	default:
-		lista, err := os.ReadDir(raiz)
-		if err != nil {
+		lista, errLista := os.ReadDir(raiz)
+		if errLista != nil {
 			return noValida("lectura")
 		}
 		if len(lista) > 0 {
@@ -343,9 +343,9 @@ func (s *ProyectosService) IncorporarDocumentos(c IncorporarDTO) (IncorporacionD
 		s.n.cerrar(x.anterior)
 	}
 	for _, x := range planes {
-		inst, err := s.n.abrirDocumento(ctx, AbrirDTO{ProyectoID: p.id, DocumentoID: x.nuevo})
-		if err != nil {
-			return out, err
+		inst, errAbrir := s.n.abrirDocumento(ctx, AbrirDTO{ProyectoID: p.id, DocumentoID: x.nuevo})
+		if errAbrir != nil {
+			return out, errAbrir
 		}
 		out.Documentos = append(out.Documentos, SustitucionDTO{Anterior: x.anterior, Documento: documentoDTO(inst, p.id)})
 	}
@@ -385,11 +385,12 @@ func (n *Nucleo) planIncorporacion(p *proyectoAbierto, pedidos []IncorporadoDTO)
 		}
 		x := incorporacion{anterior: d.DocumentoID, destino: destino,
 			enSitio: inst.Ruta != "" && claveDestino(inst.Ruta) == claveDestino(destino)}
-		if otro, ok := abiertos[claveDestino(destino)]; ok && otro != d.DocumentoID {
-			return nil, nil, validation.Nuevo(projects.CodigoRutaNoValida, map[string]string{"motivo": "abierto"})
-		}
+		// Antes que el archivo abierto: una ruta del manifiesto responde PRY-DUPLICADO.
 		if x.nuevo, err = copia.AgregarDocumento(d.Ruta, inst.Tipo, false); err != nil {
 			return nil, nil, err
+		}
+		if otro, ok := abiertos[claveDestino(destino)]; ok && otro != d.DocumentoID {
+			return nil, nil, validation.Nuevo(projects.CodigoRutaNoValida, map[string]string{"motivo": "abierto"})
 		}
 		switch {
 		case x.enSitio:
