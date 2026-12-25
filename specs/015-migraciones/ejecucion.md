@@ -101,3 +101,5 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 - **Revisiones históricas (RF-062, CA-062a).** Las vistas guardadas no conservan la estructura y no hay diseño para elegir revisiones; CA-062a sigue sin cubrirse desde la interfaz.
 - **Gráfico en paralelo o superpuesto (RF-062a).** Fuera de este cambio.
 - **Índices y nulos editados en el modelo.** La instantánea del modelo no los lleva, así que un cambio local de índice, nulo o predeterminado no se detecta.
+
+| 25-12-2026 | T026 (rojo y verde) | `npx vitest run src/features/migraciones`; `svelte-check`; `eslint .`; `playwright test migraciones.spec.ts` | Rojo: 2 de 3 pruebas de `codigos.test.ts` contra la pantalla anterior. Verde. | Los archivos generados (informe y revisión manual) conservan los códigos; los identificadores siguen en los nombres accesibles de las casillas. |

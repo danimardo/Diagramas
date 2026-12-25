@@ -113,3 +113,5 @@ Decidido por delegación (20-12-2026), T021:
 ## «Exportar» dejaba el lienzo en «Dibujando…» (23-12-2026)
 
 Base 823ebf1. UI-TEST-054 fallaba a veces (1 de 30): `Dimensiones`, al abrir «Exportar» mientras la ventana dibujaba, pedía su propia escena y cancelaba la de la ventana; una operación cancelada no avisa, así que la interfaz no llegaba a saber el motivo de los formatos deshabilitados. Defecto del producto. Rojo: `go test ./services -run TestExportarNoCancela` (`cancelada`). Verde: la exportación espera la operación en curso de la misma revisión (`Planificador.Compartir`) y solo cancela las suyas; UI-TEST-054, 60 de 60.
+
+| 25-12-2026 | T038 (rojo y verde) | `wails3 task build:server`; `playwright test recortes.spec.ts` (puerto 34261), 1366x800 | Rojo: un campo terminaba en 1081 px con el diálogo hasta 907 px. Verde. | Prueba de navegador, no nativa. |
