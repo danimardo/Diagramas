@@ -60,6 +60,7 @@ func init() {
 	application.RegisterEvent[services.DocumentoEstadoEventoDTO](services.EventoDocumentoEstado)
 	application.RegisterEvent[services.AlmacenEstadoEventoDTO](services.EventoAlmacenEstado)
 	application.RegisterEvent[services.HistorialLimiteEventoDTO](services.EventoHistorialLimite)
+	application.RegisterEvent[services.CopiaFalloEventoDTO](services.EventoCopiaFallo)
 	application.RegisterEvent[services.RecuperacionPendienteEventoDTO](services.EventoRecuperacionPendiente)
 	application.RegisterEvent[services.AbrirEventoDTO](services.EventoAbrir)
 	application.RegisterEvent[services.CerrarVentanaEventoDTO](services.EventoCerrarVentana)
@@ -111,6 +112,8 @@ type rutas struct {
 	Registros    string
 	Preferencias string
 	Personal     string
+	// Documentos del usuario, base de la carpeta de copias (002 RF-081).
+	Documentos string
 }
 
 func main() {
@@ -199,7 +202,7 @@ func ejecutar() error {
 	} // Sin el paquete generado, DistribucionService responde REN-MOTOR-FALLO.
 	d.Nucleo = services.NuevoNucleo(services.OpcionesNucleo{
 		Base: hist.DB(), Datos: ent.rutas.Datos, Reloj: reloj, Credenciales: ent.credenciales, Emisor: em, SinProteccion: temporal != "", Preferencias: prefs,
-		Motores: motores,
+		Motores: motores, CarpetaDocumentos: ent.rutas.Documentos,
 	})
 
 	// 013: biblioteca de conexiones sin secretos y credenciales de sesión.

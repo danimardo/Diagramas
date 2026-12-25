@@ -217,7 +217,10 @@ func (c *Copias) Configurar(ctx context.Context, proyectoID string, a Ajustes) e
 		return err
 	}
 	var ref any
-	if a.Cifrar && a.GuardarEnLlavero {
+	switch {
+	case a.Cifrar && a.GuardarEnLlavero && a.Contrasena == "" && anterior != "":
+		ref = anterior // se conserva la clave ya guardada
+	case a.Cifrar && a.GuardarEnLlavero:
 		if err = validarContrasena(a.Contrasena); err != nil {
 			return err
 		}
@@ -232,7 +235,7 @@ func (c *Copias) Configurar(ctx context.Context, proyectoID string, a Ajustes) e
 			return validation.Nuevo(CodigoClaveNoDisponible, nil)
 		}
 		ref = nueva
-	} else if anterior != "" && c.op.Credenciales != nil {
+	case anterior != "" && c.op.Credenciales != nil:
 		if err = c.op.Credenciales.Olvidar(anterior); err != nil {
 			return validation.Nuevo(CodigoClaveNoDisponible, nil)
 		}
@@ -414,7 +417,7 @@ func (c *Copias) Crear(ctx context.Context, s Solicitud) (Copia, error) {
 	if cifrar {
 		ext = extensionCifrada
 	}
-	base := filepath.Join(s.Destino, sanear(p.Manifiesto.Proyecto.Nombre)+"-"+ahora.Format("20060102T150405Z"))
+	base := filepath.Join(s.Destino, nombreSeguro(p.Manifiesto.Proyecto.Nombre)+"-"+ahora.Format("20060102T150405Z"))
 	final := base + ext
 	for i := 2; ; i++ {
 		if _, err = os.Lstat(final); errors.Is(err, fs.ErrNotExist) {
@@ -433,18 +436,20 @@ func (c *Copias) Crear(ctx context.Context, s Solicitud) (Copia, error) {
 	return cp, c.retener(ctx, pid)
 }
 
-// retener conserva las Conservar copias más recientes del proyecto.
+// retener conserva las Conservar copias más recientes del proyecto. Solo
+// borra archivos registrados cuyo contenido sigue siendo el que escribió la
+// aplicación; si el usuario puso otra cosa en esa ruta, se olvida el registro.
 func (c *Copias) retener(ctx context.Context, proyectoID string) error {
-	filas, err := c.db.QueryContext(ctx, `SELECT id, destino FROM copia WHERE proyecto_id = ? ORDER BY creada DESC, rowid DESC LIMIT -1 OFFSET ?`,
+	filas, err := c.db.QueryContext(ctx, `SELECT id, destino, huella FROM copia WHERE proyecto_id = ? ORDER BY creada DESC, rowid DESC LIMIT -1 OFFSET ?`,
 		proyectoID, Conservar)
 	if err != nil {
 		return noDisponible(err)
 	}
-	type vieja struct{ id, ruta string }
+	type vieja struct{ id, ruta, huella string }
 	var viejas []vieja
 	for filas.Next() {
 		var v vieja
-		if err = filas.Scan(&v.id, &v.ruta); err != nil {
+		if err = filas.Scan(&v.id, &v.ruta, &v.huella); err != nil {
 			_ = filas.Close()
 			return noDisponible(err)
 		}
@@ -454,7 +459,7 @@ func (c *Copias) retener(ctx context.Context, proyectoID string) error {
 		return noDisponible(err)
 	}
 	for _, v := range viejas {
-		if err = os.Remove(v.ruta); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err = borrarCopiaPropia(v.ruta, v.huella); err != nil {
 			continue // se reintenta en la siguiente copia
 		}
 		if _, err = c.db.ExecContext(ctx, `DELETE FROM copia WHERE id = ?`, v.id); err != nil {
@@ -462,6 +467,23 @@ func (c *Copias) retener(ctx context.Context, proyectoID string) error {
 		}
 	}
 	return nil
+}
+
+// borrarCopiaPropia borra ruta solo si es un archivo normal con la huella
+// registrada. Que no exista o que sea otra cosa no es un error.
+func borrarCopiaPropia(ruta, huella string) error {
+	info, err := os.Lstat(ruta)
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	actual, err := huellaArchivo(ruta)
+	if err != nil || actual != huella {
+		return err
+	}
+	return os.Remove(ruta)
 }
 
 // Listar devuelve las copias de un proyecto, la más reciente primero.

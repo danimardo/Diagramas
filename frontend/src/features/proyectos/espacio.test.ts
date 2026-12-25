@@ -60,6 +60,8 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       listar: vi.fn(async () => []),
       verificar: vi.fn(async () => {}),
       restaurar: vi.fn(async () => ({ carpeta: "", proyectoId: "p2", dependencias: 0 })),
+      ajustes: vi.fn(async () => ({ activas: true, carpeta: "", carpetaEfectiva: "", cifrar: false, claveGuardada: false })),
+      configurar: vi.fn(async () => {}),
     },
     sesion: {
       guardar: vi.fn(async () => {}),
@@ -72,6 +74,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       alEstado: (cb) => ((oyentes.estado = cb as (d: unknown) => void), () => {}),
       alAlmacen: (cb) => ((oyentes.almacen = cb as (d: unknown) => void), () => {}),
       alLimiteHistorial: (cb) => ((oyentes.limite = cb as (d: unknown) => void), () => {}),
+      alFalloCopia: (cb) => ((oyentes.falloCopia = cb as (d: unknown) => void), () => {}),
       alRecuperacion: (cb) => ((oyentes.recuperacion = cb as (d: unknown) => void), () => {}),
       alAbrir: (cb) => ((oyentes.abrir = cb as (d: unknown) => void), () => {}),
       alCerrarVentana: (cb) => ((oyentes.cerrarVentana = cb as (d: unknown) => void), () => {}),
@@ -168,6 +171,13 @@ describe("espacio de trabajo", () => {
     expect(e.historialProtegido).toBe(true);
     emitir("limite", { soloProtegidos: false });
     expect(e.historialProtegido).toBe(false);
+    // RF-081: el fallo de la copia automática avisa hasta que se retira.
+    const fallo = { proyectoId: "p1", nombre: "Ventas", codigo: "COP-DESTINO-NO-VALIDO" };
+    emitir("falloCopia", fallo);
+    emitir("falloCopia", fallo);
+    expect(e.fallosCopia).toEqual([fallo]);
+    emitir("falloCopia", { ...fallo, codigo: "" });
+    expect(e.fallosCopia).toEqual([]);
     emitir("recuperacion", { proyectos: ["p1"] });
     expect(e.recuperacionPendiente).toEqual(["p1"]);
   });

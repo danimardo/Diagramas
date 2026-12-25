@@ -146,6 +146,7 @@ export function crearDoblesEditor(documentoId: string, texto: string, tipo = "db
       },
       alAlmacen: () => () => {},
       alLimiteHistorial: () => () => {},
+      alFalloCopia: () => () => {},
       alRecuperacion: () => () => {},
       alAbrir: () => () => {},
       alCerrarVentana: () => () => {},

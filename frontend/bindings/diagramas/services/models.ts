@@ -55,6 +55,18 @@ export interface ActivarReglaDTO {
 }
 
 /**
+ * AjustesCopiaDTO son los ajustes de copia de un proyecto. Carpeta vacía es
+ * la carpeta por omisión; CarpetaEfectiva es la que se usa.
+ */
+export interface AjustesCopiaDTO {
+    "activas": boolean;
+    "carpeta": string;
+    "carpetaEfectiva": string;
+    "cifrar": boolean;
+    "claveGuardada": boolean;
+}
+
+/**
  * AlcanceDTO de un guardado múltiple: todo, proyecto (id) o ventana
  * (documentos de la ventana, decidido por delegación).
  */
@@ -675,6 +687,19 @@ export interface ConexionEstadoEventoDTO {
 }
 
 /**
+ * ConfigurarCopiasDTO fija los ajustes. Para cifrar hay que consentir que la
+ * contraseña se guarde en el llavero; vacía conserva la ya guardada.
+ */
+export interface ConfigurarCopiasDTO {
+    "proyectoId": string;
+    "activas": boolean;
+    "carpeta"?: string;
+    "cifrar"?: boolean;
+    "contrasena"?: string;
+    "guardarEnLlavero"?: boolean;
+}
+
+/**
  * ConfigurarDTO cambia la configuración de una migración. Los campos con
  * puntero solo cambian si vienen; las listas son por operación: nada se
  * autoriza en bloque.
@@ -882,6 +907,15 @@ export interface CopiaDTO {
      * creada (CA-082). Listar no las informa.
      */
     "dependencias"?: number;
+}
+
+/**
+ * CopiaFalloEventoDTO es la carga de copia:fallo.
+ */
+export interface CopiaFalloEventoDTO {
+    "proyectoId": string;
+    "nombre": string;
+    "codigo": string;
 }
 
 /**

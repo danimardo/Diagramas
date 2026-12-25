@@ -185,9 +185,12 @@ func Ejecutar(ctx context.Context, env Entorno, p Peticion) (Informe, error) {
 	}
 	// 2. Credenciales: antes de las conexiones, que guardan las referencias.
 	if elegida(Credenciales) {
-		n, err := olvidarCredenciales(ctx, env, filepath.Join(env.Datos, "conexiones.db"))
-		inf.Credenciales = n
-		if err != nil {
+		n, err := olvidarCredenciales(ctx, env, filepath.Join(env.Datos, "conexiones.db"), `SELECT datos FROM conexiones`)
+		// Y las contraseñas de copias cifradas guardadas en el llavero.
+		m, errCopias := olvidarCredenciales(ctx, env, historial,
+			`SELECT json_object('credencialRef', referencia) FROM copia_ajuste WHERE referencia IS NOT NULL`)
+		inf.Credenciales = n + m
+		if err = errors.Join(err, errCopias); err != nil {
 			falla(Credenciales, err)
 		} else {
 			inf.Borrado = append(inf.Borrado, Credenciales)
@@ -285,8 +288,9 @@ func vaciarRegistros(dir string) error {
 	return errors.Join(errs...)
 }
 
-// olvidarCredenciales olvida las referencias de las conexiones guardadas.
-func olvidarCredenciales(ctx context.Context, env Entorno, ruta string) (int, error) {
+// olvidarCredenciales olvida las referencias que devuelve consulta, una fila
+// JSON con credencialRef por cada una.
+func olvidarCredenciales(ctx context.Context, env Entorno, ruta, consulta string) (int, error) {
 	if !fichero(ruta) || env.Olvidar == nil {
 		return 0, nil
 	}
@@ -295,7 +299,7 @@ func olvidarCredenciales(ctx context.Context, env Entorno, ruta string) (int, er
 		return 0, err
 	}
 	defer func() { _ = db.Close() }()
-	filas, err := db.QueryContext(ctx, `SELECT datos FROM conexiones`)
+	filas, err := db.QueryContext(ctx, consulta)
 	if err != nil {
 		return 0, nil
 	}

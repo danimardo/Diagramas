@@ -3,7 +3,7 @@
 // de la fuente (R-006); aquí se guarda la copia de la vista y su revisión.
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosEspacio } from "../../shared/puertos-espacio";
-import type {
+import type { FalloCopia,
   AccionConflicto,
   Cambio,
   DecisionCierre,
@@ -68,6 +68,7 @@ export function crearEspacio(p: PuertosEspacio) {
   let almacen = $state<EstadoAlmacen>("normal");
   let historialProtegido = $state(false);
   let recuperacionPendiente = $state<string[]>([]);
+  let fallosCopia = $state<FalloCopia[]>([]);
   let avisoApertura = $state(0);
   let ultimoError = $state<string | null>(null);
 
@@ -294,6 +295,9 @@ export function crearEspacio(p: PuertosEspacio) {
     get recientes() {
       return recientes;
     },
+    get fallosCopia() {
+      return fallosCopia;
+    },
     get historialProtegido() {
       return historialProtegido;
     },
@@ -352,6 +356,12 @@ export function crearEspacio(p: PuertosEspacio) {
         }),
         p.eventos.alAlmacen((e) => (almacen = e.estado)),
         p.eventos.alLimiteHistorial((e) => (historialProtegido = e.soloProtegidos)),
+        p.eventos.alFalloCopia((e) => {
+          // Go lo repite mientras dura: solo cambia si cambia el aviso.
+          if (fallosCopia.some((f) => f.proyectoId === e.proyectoId && f.codigo === e.codigo)) return;
+          const resto = fallosCopia.filter((f) => f.proyectoId !== e.proyectoId);
+          fallosCopia = e.codigo ? [...resto, e] : resto;
+        }),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
         p.eventos.alCerrarVentana(() => cierreVentanaPedido++),
         p.eventos.alAbrir((e) => {

@@ -55,6 +55,8 @@ func nuevoEntorno() (entorno, error) {
 			Datos:        datos,
 			Registros:    filepath.Join(datos, "Registros"),
 			Preferencias: filepath.Join(datos, "preferencias.db"),
+			// Nunca la carpeta Documentos real en las pruebas.
+			Documentos: filepath.Join(datos, "Documentos"),
 		},
 		idiomaSistema: func() string { return idioma },
 		apariencia:    func() services.AparienciaSistema { return leerSistema(ficheroSistema, inicial) },

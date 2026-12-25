@@ -86,6 +86,9 @@ type OpcionesNucleo struct {
 	// Preferencias decide el guardado automático (RF-002, RF-004). Sin ellas
 	// el guardado automático queda desactivado.
 	Preferencias *preferences.Servicio
+	// CarpetaDocumentos es la carpeta de documentos del usuario, base de la
+	// carpeta de copias por omisión (RF-081).
+	CarpetaDocumentos string
 }
 
 type proyectoAbierto struct {
@@ -211,6 +214,14 @@ type Nucleo struct {
 	rendimiento atomic.Pointer[RendimientoService]
 	// lenguajes es el de la última escena pedida por documento (con mu).
 	lenguajes map[string]diagrams.Lenguaje
+
+	// Copias automáticas: próxima revisión y fallos vigentes por proyecto
+	// (con mu); una sola tanda en segundo plano.
+	proximaCopia     map[string]time.Time
+	fallosCopia      map[string]CopiaFalloEventoDTO
+	ultimoAvisoCopia time.Time
+	copiando         atomic.Bool
+	tandas           sync.WaitGroup
 }
 
 // NuevoNucleo crea el núcleo de 002.
@@ -219,7 +230,8 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 		op.Reloj = clock.Sistema()
 	}
 	n := &Nucleo{op: op, proyectos: map[string]*proyectoAbierto{}, docProyecto: map[string]string{},
-		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}, lenguajes: map[string]diagrams.Lenguaje{}}
+		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}, lenguajes: map[string]diagrams.Lenguaje{},
+		proximaCopia: map[string]time.Time{}, fallosCopia: map[string]CopiaFalloEventoDTO{}}
 	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
 	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
 	n.diario = recovery.Nuevo(op.Base, n.hist, op.Reloj, recovery.Opciones{Escribir: n.escribirInstantanea})
@@ -744,6 +756,7 @@ func (n *Nucleo) Tic(ctx context.Context) {
 		n.ultimoAvisoLimite = ahora
 		n.emitir(EventoHistorialLimite, HistorialLimiteEventoDTO{SoloProtegidos: true})
 	}
+	n.copiarProgramadas(ctx, ahora)
 	n.mu.Lock()
 	planes := make(map[string]*documents.Planificador, len(n.planes))
 	maps.Copy(planes, n.planes)
