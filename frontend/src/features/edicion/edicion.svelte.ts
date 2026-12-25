@@ -3,6 +3,7 @@
 // (UI-SCR-008), aplicación y deshacer conjunto. Las reglas viven en Go; aquí
 // solo se encadenan las llamadas y se conserva lo que la interfaz muestra.
 import type { AplicacionDTO, CapacidadDTO, GrupoCambiosDTO, OperacionGraficaEntrada, PropuestaEdicionDTO } from "../../shared/contratos-edicion";
+import type { EscritorGeometria, ResultadoGeometria } from "../lienzo/geometria-fuente";
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosEdicion } from "../../shared/puertos-edicion";
 
@@ -43,6 +44,10 @@ export class EstadoEdicion {
   /** Cada pulsación de F2 (o de «Renombrar») incrementa el contador; el inspector abre el campo. */
   renombrarSolicitado = $state(0);
   #seq = 0;
+  /** 010 T023 · Documentos en los que ya se aceptó escribir la geometría en el archivo (mientras dure la sesión). */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- no se lee desde la interfaz
+  #geometriaConfirmada = new Set<string>();
+  #espera: { documentoId: string; sinForma: string[]; resolver: (r: ResultadoGeometria) => void } | null = null;
 
   constructor(private readonly puertos: PuertosEdicion) {}
 
@@ -89,6 +94,52 @@ export class EstadoEdicion {
     }
   }
 
+  /** 010 T023 · Lo que el lienzo de un documento usa para escribir su geometría. */
+  escritorDe(documentoId: string, titulo: string): EscritorGeometria {
+    return {
+      escribir: (tipo, revision, geometrias) => this.#escribirGeometria({ tipo, documentoId, revision, geometrias }, titulo),
+      deshacer: async (operacionId) => {
+        this.limpiarAviso();
+        try {
+          await this.puertos.deshacerOperacion(operacionId);
+          return true;
+        } catch (e) {
+          this.aviso = { tipo: "error", fallo: aFallo(e) };
+          return false;
+        }
+      },
+    };
+  }
+
+  async #escribirGeometria(op: OperacionGraficaEntrada, titulo: string): Promise<ResultadoGeometria> {
+    this.limpiarAviso();
+    // Un gesto nuevo sustituye a la confirmación que hubiera abierta.
+    if (this.#espera) await this.cancelar();
+    try {
+      const p = await this.puertos.proponer(op);
+      if (p.soloComplemento) {
+        await this.puertos.descartar(p.id).catch(() => {});
+        return { tipo: "complemento" };
+      }
+      if (!this.#geometriaConfirmada.has(op.documentoId)) {
+        this.revision = { propuesta: p, titulo, documentoId: op.documentoId };
+        return await new Promise((resolver) => (this.#espera = { documentoId: op.documentoId, sinForma: p.sinForma, resolver }));
+      }
+      const aplicacion = await this.puertos.aplicar(p.id);
+      return { tipo: "aplicado", operacionId: aplicacion.operacionId ?? "", sinForma: p.sinForma };
+    } catch (e) {
+      const fallo = aFallo(e);
+      this.aviso = { tipo: "error", fallo };
+      return { tipo: "fallo", codigo: fallo.codigo };
+    }
+  }
+
+  #contestar(r: ResultadoGeometria): void {
+    const espera = this.#espera;
+    this.#espera = null;
+    espera?.resolver(r);
+  }
+
   async #resolver(p: PropuestaEdicionDTO, titulo: string, documentoId: string): Promise<Resultado> {
     if (p.soloComplemento) {
       await this.puertos.descartar(p.id).catch(() => {});
@@ -123,12 +174,18 @@ export class EstadoEdicion {
         ...(rev.propuesta.tablasAfectadas.length + rev.propuesta.expresionesAfectadas.length > 0 ? { confirmarAfectadas: true } : {}),
       });
       this.revision = null;
-      this.#informar(aplicacion, rev.propuesta.grupos);
+      if (this.#espera) {
+        this.#geometriaConfirmada.add(this.#espera.documentoId);
+        this.#contestar({ tipo: "aplicado", operacionId: aplicacion.operacionId ?? "", sinForma: this.#espera.sinForma });
+      } else this.#informar(aplicacion, rev.propuesta.grupos);
       return { tipo: "aplicado", aplicacion };
     } catch (e) {
       const fallo = aFallo(e);
       // Una propuesta caducada o ya aplicada no se puede reintentar: se cierra la revisión.
-      if (fallo.codigo === "EDI-PROPUESTA-CADUCADA" || fallo.codigo === "EDI-PROPUESTA-DESCONOCIDA") this.revision = null;
+      if (fallo.codigo === "EDI-PROPUESTA-CADUCADA" || fallo.codigo === "EDI-PROPUESTA-DESCONOCIDA") {
+        this.revision = null;
+        this.#contestar({ tipo: "fallo", codigo: fallo.codigo });
+      }
       this.aviso = { tipo: "error", fallo };
       return { tipo: "fallo", fallo };
     }
@@ -138,6 +195,7 @@ export class EstadoEdicion {
   async cancelar(): Promise<void> {
     const rev = this.revision;
     this.revision = null;
+    this.#contestar({ tipo: "cancelado" });
     if (rev) await this.puertos.descartar(rev.propuesta.id).catch(() => {});
   }
 

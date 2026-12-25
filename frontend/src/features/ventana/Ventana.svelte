@@ -1066,7 +1066,7 @@
               {#if estadoLienzo && estadoDbml}
                 <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} />
               {:else if estadoLienzo}
-                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} />
+                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} {edicion} />
               {/if}
             {/snippet}
           </Lienzo>

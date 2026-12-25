@@ -322,34 +322,8 @@ func (e *editorXML) editar(op Edicion) (Resultado, error) {
 func numero(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
 func (e *editorXML) mover(op Edicion) (Resultado, error) {
-	if !e.existe(op.Elemento) {
-		return Resultado{}, noValida("elemento")
-	}
-	for i, n := range e.doc.Nodos {
-		if n.Espacio != nsBPMNDI || n.Local != "BPMNShape" || n.Atributo("", "bpmnElement") != op.Elemento {
-			continue
-		}
-		for j := i + 1; j < len(e.doc.Nodos) && e.doc.Nodos[j].Profundidad > n.Profundidad; j++ {
-			b := e.doc.Nodos[j]
-			if b.Padre != i || b.Espacio != nsDC || b.Local != "Bounds" {
-				continue
-			}
-			g := op.Geometria
-			valores := map[string]string{"x": numero(g.X), "y": numero(g.Y), "width": numero(g.Ancho), "height": numero(g.Alto)}
-			var cs []languages.Cambio
-			for _, a := range atributosFuente(e.doc, j) {
-				if v, ok := valores[a.Nombre]; ok {
-					cs = append(cs, e.cambio(a.ValorDesde, a.ValorHasta, v))
-					delete(valores, a.Nombre)
-				}
-			}
-			if len(valores) > 0 {
-				return Resultado{}, noValida("di")
-			}
-			return Resultado{Cambios: cs, RequiereConfirmacion: true}, nil
-		}
-	}
-	return Resultado{SoloComplemento: true}, nil
+	r, _, err := EditarGeometria(e.doc.Fuente, e.m, []GeometriaForma{{Elemento: op.Elemento, Geometria: *op.Geometria}})
+	return r, err
 }
 
 func (e *editorXML) renombrar(op Edicion) (Resultado, error) {

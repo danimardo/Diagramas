@@ -7,6 +7,7 @@
   import type { EscenaDTO } from "../../shared/contratos-escena";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoLienzo } from "./estado.svelte";
+  import type { EscritorGeometria } from "./geometria-fuente";
   import { alinear, distribuirUniforme, PASO_CUADRICULA, type EjeDistribucion, type ModoAlineacion } from "./geometria";
   import type { Lenguaje } from "./extensiones";
   import MenuBarra from "./MenuBarra.svelte";
@@ -24,8 +25,10 @@
     soloLectura?: boolean;
     /** Adornos de los nodos que aporta una funcionalidad (006). */
     decoraciones?: Decoraciones | undefined;
+    /** 010 T023 · Con ella, en BPMN la geometría con DI se escribe en el archivo. */
+    edicion?: { escritorDe(documentoId: string, titulo: string): EscritorGeometria } | null | undefined;
   }
-  let { estado, escena, lenguaje, soloLectura = false, decoraciones }: Props = $props();
+  let { estado, escena, lenguaje, soloLectura = false, decoraciones, edicion }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
 
@@ -39,6 +42,10 @@
   const dibujo = $derived(motor.id === "konva" ? disponerSecuencia(escena, cajas, ajustes) : { escena, cajas });
   // RF-116: las matrices de DBML y BPMN lo admiten; Mermaid calcula la distribución.
   const redimensionable = $derived(lenguaje === "dbml" || lenguaje === "bpmn");
+
+  $effect(() => {
+    estado.escritor = lenguaje === "bpmn" && edicion ? edicion.escritorDe(estado.documentoId, t("edicion.geometria.titulo")) : undefined;
+  });
 
   let cuadriculaActiva = $state(false);
   let minimapa = $state(false);

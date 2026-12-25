@@ -74,6 +74,11 @@ Base `823ebf1`, rama `noche2-redimensionar`, Windows 11 Pro.
 
 El complemento guarda, por participante, el borde izquierdo (`posicion`) y la anchura (`tamano`); la disposición se recalcula en la interfaz (`disponerSecuencia`), sin cambiar la escena de Go.
 
+| Fecha | Tarea | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T023 (rojo) | `npx vitest run src/features/lienzo/geometria-fuente.test.ts`; `services` sin ejecución en rojo | Vitest 4 rojas de 4 | Las pruebas Go se escribieron antes del código, pero no se ejecutaron en rojo. La e2e se escribió después. |
+| 25-12-2026 | T023 (verde) | `go test ./internal/languages/bpmn ./internal/editing ./services ./tests/integracion`; `golangci-lint run` de los tres paquetes (y `--build-tags server` en `services`); `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 generate bindings -clean=true -ts -i`; `wails3 task build:server` y e2e `redimensionar edicion bpmn lienzo` | Go ok; lint 0 tras corregir un aviso de `perfsprint` (repetidos después `bpmn` y `editing`); Vitest 587 de 592; svelte-check 0/0; eslint sin avisos; e2e 28/28 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` bajo `.local/`. Sin `wails3 task verify`, sin prueba nativa y sin e2e de la ventana separada del lienzo. |
+
 Decisiones por delegación (ningún documento las fijaba):
 
 - **Teclado.** Alt+flecha derecha o izquierda cambia el ancho y Alt+flecha abajo o arriba el alto, 1 paso de cuadrícula; con Mayús, 10. El inspector lo anuncia junto a «Redimensionar». La esquina superior izquierda no se mueve.

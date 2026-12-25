@@ -211,6 +211,66 @@ test("T022: en solo lectura no se separan ni ensanchan participantes", async ({ 
   expect(existsSync(`${documento}.diagramas.json`)).toBe(false);
 });
 
+test("T023: con BPMN DI, mover y redimensionar escriben en el archivo tras confirmar, sin dañar lo demás, y se deshacen", async ({ page }) => {
+  const p = copiaProyecto("BpmnDI");
+  const manifest = join(p.carpeta, "manifest.json");
+  const m = JSON.parse(readFileSync(manifest, "utf8"));
+  rmSync(p.documento);
+  m.vistas = [];
+  m.documentos = [{ id: randomUUID(), ruta: "modelos/di.bpmn", tipo: "bpmn", vinculado: false }];
+  const documento = join(p.carpeta, "modelos", "di.bpmn");
+  cpSync(join(__dirname, "..", "corpus", "bpmn", "di.bpmn"), documento);
+  writeFileSync(manifest, JSON.stringify(m, null, 2));
+  const original = readFileSync(documento, "utf8");
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, "BpmnDI", { escritura: true });
+  await proyectoEnArbol(page, "BpmnDI").getByRole("button", { name: /^di\.bpmn/ }).click();
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
+  const tarea = page.locator('.svelte-flow__node[data-id="nodo:Tarea"]');
+  const posicion = () => tarea.evaluate((n) => (n as HTMLElement).style.transform);
+  const antes = await posicion();
+  const dialogo = page.getByRole("dialog", { name: "Escribir la geometría en el archivo" });
+  const guardar = async () => {
+    await page.keyboard.press("Control+s");
+  };
+
+  // Cancelar: nada cambia y el nodo vuelve a su sitio.
+  await tarea.click();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo).toContainText('y="80"');
+  await expect(dialogo).toContainText('y="160"');
+  await dialogo.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialogo).toBeHidden();
+  await expect.poll(posicion).toBe(antes);
+
+  await tarea.click();
+  await page.keyboard.press("Shift+ArrowDown");
+  await dialogo.getByRole("button", { name: /^Aplicar/ }).click();
+  await expect(dialogo).toBeHidden();
+  await expect.poll(posicion).not.toBe(antes);
+  await guardar();
+  const movido = original.replace('x="240" y="80" width="100"', 'x="240" y="160" width="100"').replace('<di:waypoint x="240" y="120" />', '<di:waypoint x="240" y="200" />').replace('<di:waypoint x="340" y="120" />', '<di:waypoint x="340" y="200" />');
+  await expect.poll(() => readFileSync(documento, "utf8")).toBe(movido);
+
+  // La segunda vez no pregunta.
+  await tarea.click();
+  await page.keyboard.press("Alt+Shift+ArrowRight");
+  await expect.poll(() => tarea.evaluate((n) => parseFloat((n as HTMLElement).style.width))).toBe(180);
+  await expect(dialogo).toBeHidden();
+  await guardar();
+  await expect.poll(() => readFileSync(documento, "utf8")).toContain('x="240" y="160" width="180"');
+  expect(existsSync(`${documento}.diagramas.json`)).toBe(false);
+
+  await tarea.click();
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => tarea.evaluate((n) => parseFloat((n as HTMLElement).style.width))).toBe(100);
+  await page.keyboard.press("Control+z");
+  await expect.poll(posicion).toBe(antes);
+  await guardar();
+  await expect.poll(() => readFileSync(documento, "utf8")).toBe(original);
+});
+
 test("CA-116: en Mermaid no hay asas y «Redimensionar» aparece deshabilitado con su motivo", async ({ page }) => {
   const p = copiaProyecto("MermaidTam");
   const manifest = join(p.carpeta, "manifest.json");

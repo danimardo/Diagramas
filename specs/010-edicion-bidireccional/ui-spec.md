@@ -58,6 +58,19 @@ El gesto concreto es una **propuesta sin aprobar**:
 - **Teclado**, con el lienzo enfocado: flechas izquierda y derecha cambian la separación y Alt+flechas la anchura; con Mayús, 10 pasos. El inspector lo anuncia junto a «Mover».
 - Un participante fijado no se arrastra ni se ensancha.
 
+## Geometría en archivos BPMN con DI (aprobado el 24-12-2026)
+
+Con BPMN DI, mover y redimensionar en el lienzo escriben la geometría en el archivo. La primera vez de cada documento se muestra el cambio y se pide confirmación; la fuente no se daña (solo cambian los valores afectados) y se puede deshacer. Sin DI, y para los elementos sin forma, se usa el complemento.
+
+Detalles, **propuesta sin aprobar**:
+
+- La confirmación es el diálogo de diferencias (UI-SCR-008) con el título «Escribir la geometría en el archivo»; «Cancelar» devuelve los elementos a su sitio. «La primera vez» cuenta por documento mientras la aplicación está abierta; no se guarda.
+- Además de los `Bounds` de la forma, se actualizan su etiqueta (`BPMNLabel`), que la acompaña, y el primer o último punto de las aristas conectadas, que conserva su posición relativa. Los puntos intermedios no cambian.
+- Los valores se redondean a dos decimales.
+- Si el complemento guardaba posición o tamaño de un elemento escrito, se retiran para que no tapen la fuente.
+- Ctrl+Z en el lienzo deshace el último gesto, esté en la fuente o en el complemento; rehacer vuelve a escribir la misma geometría.
+- Reorganizar sigue escribiendo solo en el complemento.
+
 ## Componentes
 
 Lista cronológica con marca de posición, previsualización del estado, campo de renombrado en línea, diálogo de diferencias con casillas agrupadas y motivo de deshabilitado.

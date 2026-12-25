@@ -1,6 +1,7 @@
 package bpmn
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -290,5 +291,42 @@ func TestMatrizTextual(t *testing.T) {
 	_, r = editar(t, f, Edicion{Operacion: OpMover, Elemento: "gw", Geometria: &diagrams.Rect{}})
 	if !r.SoloComplemento {
 		t.Errorf("mover textual: %+v", r)
+	}
+}
+
+// 010 T023 · Varias formas a la vez: se escriben sus Bounds, el extremo de las
+// aristas que las tocan y su etiqueta; nada más cambia.
+func TestEditarGeometria(t *testing.T) {
+	m, _ := analizar(t, fuenteEdicion)
+	a := diagrams.Rect{X: 30, Y: 60, Ancho: 72, Alto: 72}
+	b := diagrams.Rect{X: 300, Y: 10, Ancho: 100, Alto: 80}
+	r, sin, err := EditarGeometria(fuenteEdicion, m, []GeometriaForma{{"A", a}, {"B", b}, {"S", b}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.RequiereConfirmacion || r.SoloComplemento || !slices.Equal(sin, []string{"S"}) {
+		t.Fatalf("resultado %+v, sin forma %v", r, sin)
+	}
+	nueva := aplicar(t, fuenteEdicion, r.Cambios)
+	want := strings.NewReplacer(
+		`<dc:Bounds x="10" y="20" width="36" height="36" />`, `<dc:Bounds x="30" y="60" width="72" height="72" />`,
+		`<dc:Bounds x="100" y="10" width="100" height="80" />`, `<dc:Bounds x="300" y="10" width="100" height="80" />`,
+		// A escala al doble: (46,38) era el centro del lado derecho; B se desplaza 200.
+		`<di:waypoint x="46" y="38" />`, `<di:waypoint x="102" y="96" />`,
+		`<di:waypoint x="100" y="50" />`, `<di:waypoint x="300" y="50" />`,
+	).Replace(fuenteEdicion)
+	if nueva != want {
+		t.Errorf("fuente:\n%s", nueva)
+	}
+	// Sin cambios de geometría no se toca la fuente.
+	r, _, err = EditarGeometria(fuenteEdicion, m, []GeometriaForma{{"A", diagrams.Rect{X: 10, Y: 20, Ancho: 36, Alto: 36}}})
+	if err != nil || !r.SoloComplemento || len(r.Cambios) != 0 {
+		t.Errorf("sin cambios: %+v %v", r, err)
+	}
+	// Una geometría no válida o un elemento desconocido fallan sin cambios.
+	for _, g := range []GeometriaForma{{"A", diagrams.Rect{X: math.NaN()}}, {"A", diagrams.Rect{Ancho: -1}}, {"Z", a}} {
+		if r, _, err = EditarGeometria(fuenteEdicion, m, []GeometriaForma{g}); err == nil || len(r.Cambios) != 0 {
+			t.Errorf("%+v: %+v %v", g, r, err)
+		}
 	}
 }

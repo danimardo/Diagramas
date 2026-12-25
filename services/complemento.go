@@ -127,7 +127,7 @@ type ComplementoDTO struct {
 }
 
 // CambioVisualDTO es un cambio del complemento. Tipos: `posicion` (x, y),
-// `tamano` (ancho, alto), `fijado`, `ajuste` (propiedad, valor),
+// `tamano` (ancho, alto), `quitar-geometria`, `fijado`, `ajuste` (propiedad, valor),
 // `quitar-ajuste` (propiedad), `restablecer` (quita todos los ajustes
 // manuales del elemento), `asignar-estilo` (estiloId; vacío lo quita),
 // `definir-estilo` (estilo), `quitar-estilo` (estiloId), `definir-regla`
@@ -769,6 +769,9 @@ func (e *estadoVisual) aplicarCambio(vista string, c CambioVisualDTO) error {
 		e.quitarAjuste(vista, el, c.ElementoID, c.Propiedad)
 	case "restablecer":
 		el.manual = nil
+	case "quitar-geometria":
+		// 010 T023: la geometría pasa a la fuente y el complemento deja de taparla.
+		el.x, el.y, el.ancho, el.alto = nil, nil, nil, nil
 	case "asignar-estilo":
 		if c.EstiloID != "" {
 			if _, ok := e.estilos[c.EstiloID]; !ok {

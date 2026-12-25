@@ -451,3 +451,18 @@ func TestComplementoRechazaCamposDesconocidosYDocumentosDeSoloLectura(t *testing
 		t.Fatalf("leer en solo lectura sí se puede: %v", err)
 	}
 }
+
+// 010 T023 · «quitar-geometria» retira posición y tamaño y deja el resto.
+func TestComplementoQuitarGeometria(t *testing.T) {
+	var e estadoVisual
+	e.elementos = map[string]*elementoVisual{}
+	x, y := 1.0, 2.0
+	e.elementos["nodo:A"] = &elementoVisual{x: &x, y: &y, ancho: &x, alto: &y, fijado: true}
+	if err := e.aplicarCambio("", CambioVisualDTO{Tipo: "quitar-geometria", ElementoID: "nodo:A"}); err != nil {
+		t.Fatal(err)
+	}
+	el := e.elementos["nodo:A"]
+	if el.x != nil || el.y != nil || el.ancho != nil || el.alto != nil || !el.fijado {
+		t.Errorf("%+v", el)
+	}
+}

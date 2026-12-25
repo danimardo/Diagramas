@@ -7,10 +7,13 @@
   import { resultadoEscenaDTO, type EscenaDTO } from "../../shared/contratos-escena";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { PuertosEscena } from "../../shared/puertos-escena";
+  import { usarPuertosEdicion } from "../../shared/puertos-edicion";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
   import type { PuertosVentanaLienzo } from "../../shared/puertos-ventana-lienzo";
   import { GestorDbml } from "../dbml/gestor.svelte";
+  import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
+  import { EstadoEdicion } from "../edicion/edicion.svelte";
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import Lienzo from "../escena/Lienzo.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
@@ -28,6 +31,8 @@
   let { enlace, puertosEscena, puertosVentanaLienzo, rendimiento }: Props = $props();
   const t = usarTraductor().t;
   const lienzos = new GestorLienzo(usarPuertosLienzo()!);
+  const puertosEdicion = usarPuertosEdicion();
+  const edicion = puertosEdicion ? new EstadoEdicion(puertosEdicion) : null;
   const modelos = new GestorDbml(usarPuertosModelo()!);
   untrack(() => enlace.vincularModelos((id) => modelos.existente(id)));
 
@@ -77,7 +82,7 @@
             {#if dbml}
               <LienzoDbml {dbml} estado={lienzo} escena={e} soloLectura={enlace.estado.soloLectura} />
             {:else}
-              <LienzoVisual estado={lienzo} escena={e} {lenguaje} soloLectura={enlace.estado.soloLectura} />
+              <LienzoVisual estado={lienzo} escena={e} {lenguaje} soloLectura={enlace.estado.soloLectura} {edicion} />
             {/if}
           {/snippet}
         </Lienzo>
@@ -86,6 +91,9 @@
       <p class="ventana__vacia" role="status">{t("ventanaLienzo.vacia")}</p>
     {/if}
   </div>
+  {#if edicion}
+    <DialogoDiferencias estado={edicion} nombreDe={() => t("ventanaLienzo.region")} />
+  {/if}
 </main>
 
 <style>
