@@ -702,7 +702,7 @@ func estiloVisual(s *EstiloDTO) (styles.Estilo, error) {
 	return styles.Estilo{ID: s.ID, Nombre: s.Nombre, Propiedades: maps.Clone(s.Propiedades)}, nil
 }
 
-var camposRegla = []string{styles.CampoTipo, styles.CampoEsquema, styles.CampoEtiqueta, styles.CampoPropiedad}
+var camposRegla = []string{styles.CampoTipo, styles.CampoNombre, styles.CampoEsquema, styles.CampoEtiqueta, styles.CampoPropiedad}
 
 func (e *estadoVisual) aplicarCambio(vista string, c CambioVisualDTO) error {
 	switch c.Tipo {
@@ -1041,11 +1041,15 @@ func (s *ComplementoService) ResolverEstilo(x ResolverEstiloDTO) ([]ValorResuelt
 		proyecto, _ = leerEstilosProyecto(p.raiz)
 	}
 	err := s.a.leer(s.n, x.DocumentoID, func(e *estadoVisual) {
-		el := styles.Elemento{ID: x.ElementoID, Tipo: diagrams.ID(x.ElementoID).Tipo(), Esquema: esquemaDe(x.ElementoID)}
+		_, nombre, _ := strings.Cut(x.ElementoID, ":")
+		el := styles.Elemento{ID: x.ElementoID, Tipo: diagrams.ID(x.ElementoID).Tipo(), Esquema: esquemaDe(x.ElementoID), Nombre: nombre}
 		if esc := s.n.escenas.Escena(x.DocumentoID); esc != nil {
 			for _, c := range esc.Elementos {
 				if string(c.ID) == x.ElementoID {
 					el.Tipo, el.Etiqueta = c.Tipo, c.Etiqueta
+					if c.Etiqueta != "" {
+						el.Nombre = c.Etiqueta
+					}
 				}
 			}
 		}

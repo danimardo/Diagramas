@@ -147,3 +147,35 @@ describe("Inspector · estilos con nombre del proyecto", () => {
     expect(screen.getByRole("textbox", { name: "Nombre del estilo 1" })).toHaveValue("Claro");
   });
 });
+
+describe("Inspector · reglas condicionales", () => {
+  const conjunto = {
+    ambito: "proyecto" as const,
+    huella: "h1",
+    soloLectura: false,
+    estilos: [{ id: "e1", nombre: "Hechos", propiedades: { relleno: "token:cat-1" } }],
+    reglas: [{ campo: "tipo", valor: "tabla", estilo: "e1" }],
+  };
+
+  it("añade una regla por nombre y la sube: el orden es el que se guarda", async () => {
+    const guardarEstilos = vi.fn<PuertosLienzo["guardarEstilos"]>((x) => Promise.resolve({ ...conjunto, huella: "h2", estilos: x.estilos, reglas: x.reglas }));
+    montar({ estilos: () => Promise.resolve(conjunto), guardarEstilos });
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Nueva regla" }));
+    await fireEvent.change(screen.getByRole("combobox", { name: "Condición de la regla 2" }), { target: { value: "nombre" } });
+    await fireEvent.input(screen.getByRole("textbox", { name: "Valor de la regla 2" }), { target: { value: "ventas" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Subir la regla 2" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar estilos" }));
+    await waitFor(() => expect(guardarEstilos).toHaveBeenCalled());
+    expect(guardarEstilos.mock.calls[0]![0].reglas).toEqual([
+      { campo: "nombre", valor: "ventas", estilo: "e1" },
+      { campo: "tipo", valor: "tabla", estilo: "e1" },
+    ]);
+  });
+
+  it("sin estilos no se pueden crear reglas", async () => {
+    montar();
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    expect(await screen.findByRole("button", { name: "Nueva regla" })).toBeDisabled();
+  });
+});

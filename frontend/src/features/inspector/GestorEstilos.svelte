@@ -57,6 +57,17 @@
     else delete e.propiedades[propiedad];
   }
 
+  /** Tipos que la interfaz ofrece; una regla anterior con otro campo se conserva. */
+  const CAMPOS = ["tipo", "nombre"] as const;
+  function nuevaRegla() {
+    reglas.push({ campo: "tipo", valor: "tabla", estilo: estilos[0]!.id });
+  }
+  function mover(i: number, paso: -1 | 1) {
+    const j = i + paso;
+    if (j < 0 || j >= reglas.length) return;
+    [reglas[i], reglas[j]] = [reglas[j]!, reglas[i]!];
+  }
+
   async function guardar() {
     if (!conjunto) return;
     error = null;
@@ -108,6 +119,30 @@
     </ul>
     {#if !bloqueado}<Button variant="secondary" size="sm" onclick={nuevo}>{t("estilos.nuevo")}</Button>{/if}
   </section>
+  <section aria-label={t("estilos.reglas")}>
+    <h3>{t("estilos.reglas")}</h3>
+    <p class="tenue">{t("estilos.reglas.ayuda")}</p>
+    <ol>
+      {#each reglas as r, i (i)}
+        <li class="fila">
+          <select aria-label={t("estilos.regla.campo", { n: i + 1 })} bind:value={r.campo} disabled={bloqueado}>
+            {#each CAMPOS as c (c)}<option value={c}>{t(`estilos.campo.${c}` as ClaveTexto)}</option>{/each}
+            {#if !(CAMPOS as readonly string[]).includes(r.campo)}<option value={r.campo}>{r.campo}</option>{/if}
+          </select>
+          <input type="text" aria-label={t("estilos.regla.valor", { n: i + 1 })} bind:value={r.valor} disabled={bloqueado} maxlength="128" />
+          <select aria-label={t("estilos.regla.estilo", { n: i + 1 })} bind:value={r.estilo} disabled={bloqueado}>
+            {#each estilos as e (e.id)}<option value={e.id}>{e.nombre || e.id}</option>{/each}
+          </select>
+          {#if !bloqueado}
+            <Button variant="ghost" size="sm" disabled={i === 0} aria-label={t("estilos.regla.subir", { n: i + 1 })} onclick={() => mover(i, -1)}>↑</Button>
+            <Button variant="ghost" size="sm" disabled={i === reglas.length - 1} aria-label={t("estilos.regla.bajar", { n: i + 1 })} onclick={() => mover(i, 1)}>↓</Button>
+            <Button variant="ghost" size="sm" aria-label={t("estilos.regla.borrar", { n: i + 1 })} onclick={() => reglas.splice(i, 1)}>{t("estilos.borrarCorto")}</Button>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+    {#if !bloqueado}<Button variant="secondary" size="sm" disabled={estilos.length === 0} onclick={nuevaRegla}>{t("estilos.regla.nueva")}</Button>{/if}
+  </section>
   <div role="alert" class="error">{error ?? ""}</div>
   <div class="acciones">
     <Button variant="secondary" onclick={() => (open = false)}>{t("comun.cancelar")}</Button>
@@ -120,7 +155,8 @@
     font-size: var(--text-body-size);
     margin: var(--space-3) 0 var(--space-2);
   }
-  ul {
+  ul,
+  ol {
     list-style: none;
     margin: 0 0 var(--space-2);
     padding: 0;

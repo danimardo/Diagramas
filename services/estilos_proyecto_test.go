@@ -171,3 +171,36 @@ func TestEstilosDeProyectoSinPermisoDeEscritura(t *testing.T) {
 		t.Fatalf("sin permiso: %v", err)
 	}
 }
+
+// CA-044b: reglas ordenadas por tipo o «nombre contiene»; gana la primera y el
+// ajuste manual manda sobre ellas.
+func TestReglasDeProyectoPorTipoYNombreEnOrden(t *testing.T) {
+	l, _, _ := escenarioArchivo(t)
+	azul := EstiloDTO{ID: "azul", Nombre: "Azul", Propiedades: map[string]string{"relleno": "token:cat-0"}}
+	verde := EstiloDTO{ID: "verde", Nombre: "Verde", Propiedades: map[string]string{"relleno": "token:cat-1"}}
+	porTipo := ReglaEstiloDTO{Campo: "tipo", Valor: "tabla", Estilo: "azul"}
+	porNombre := ReglaEstiloDTO{Campo: "nombre", Valor: "PEDI", Estilo: "verde"}
+
+	guardarEstilos(t, l, []EstiloDTO{azul, verde}, []ReglaEstiloDTO{porTipo, porNombre})
+	if v := resolver(t, l, "", idPedidos)["relleno"]; v.Valor != "token:cat-0" || v.Origen != "regla" || v.Referencia != "azul" {
+		t.Fatalf("primera regla: %+v", v)
+	}
+	guardarEstilos(t, l, []EstiloDTO{azul, verde}, []ReglaEstiloDTO{porNombre, porTipo})
+	if v := resolver(t, l, "", idPedidos)["relleno"]; v.Valor != "token:cat-1" || v.Referencia != "verde" {
+		t.Fatalf("tras reordenar: %+v", v)
+	}
+	if v := resolver(t, l, "", "tabla:ventas.clientes")["relleno"]; v.Valor != "token:cat-0" {
+		t.Fatalf("el nombre no coincide: %+v", v)
+	}
+	aplicar(t, l, "m", CambioVisualDTO{Tipo: "ajuste", ElementoID: idPedidos, Propiedad: "relleno", Valor: "token:cat-2"})
+	if v := resolver(t, l, "", idPedidos)["relleno"]; v.Valor != "token:cat-2" || v.Origen != "manual" {
+		t.Fatalf("manual sobre regla: %+v", v)
+	}
+	// Un valor vacío coincidiría con todo: se rechaza.
+	previo, _ := l.comp.Estilos(RefComplementoDTO{DocumentoID: l.doc.ID})
+	_, err := l.comp.GuardarEstilos(GuardarEstilosDTO{DocumentoID: l.doc.ID, Huella: previo.Huella, Estilos: previo.Estilos,
+		Reglas: []ReglaEstiloDTO{{Campo: "nombre", Estilo: "azul"}}})
+	if !validation.Es(err, CodigoComplementoSolicitudNoValida) {
+		t.Fatalf("valor vacío: %v", err)
+	}
+}
