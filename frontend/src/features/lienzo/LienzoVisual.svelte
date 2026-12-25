@@ -11,7 +11,7 @@
   import type { Lenguaje } from "./extensiones";
   import MenuBarra from "./MenuBarra.svelte";
   import type { Decoraciones } from "./motor";
-  import { lenguajeDeDibujo } from "./secuencia";
+  import { disponerSecuencia, lenguajeDeDibujo } from "./secuencia";
   import { motorPara } from "./motores";
   import { MedidorFps } from "../rendimiento/medidor";
   import { usarRendimiento } from "../rendimiento/rendimiento.svelte";
@@ -34,6 +34,9 @@
   const editable = $derived(!soloLectura && !obsoleta);
   const motivo = $derived(soloLectura ? t("lienzo.motivo.soloLectura") : obsoleta ? t("lienzo.motivo.obsoleta") : "");
   const cajas = $derived(estado.cajas(escena));
+  // 010 T022 · En una secuencia, la separación y la anchura guardadas recolocan la escena entera.
+  const ajustes = $derived(new Map((estado.complemento?.elementos ?? []).map((e) => [e.id, { x: e.x, ancho: e.ancho }])));
+  const dibujo = $derived(motor.id === "konva" ? disponerSecuencia(escena, cajas, ajustes) : { escena, cajas });
   // RF-116: las matrices de DBML y BPMN lo admiten; Mermaid calcula la distribución.
   const redimensionable = $derived(lenguaje === "dbml" || lenguaje === "bpmn");
 
@@ -204,8 +207,8 @@
     {#if estado.leido}
       <Motor
         {lenguaje}
-        {escena}
-        {cajas}
+        escena={dibujo.escena}
+        cajas={dibujo.cajas}
         fijados={estado.fijados}
         estilos={estado.estilos}
         seleccion={estado.seleccion}

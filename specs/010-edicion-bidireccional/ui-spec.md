@@ -47,6 +47,17 @@ Las columnas DBML son seleccionables y usan esta misma sección «Edición» (RF
 - **Proporción.** Los eventos y las compuertas de BPMN mantienen la proporción, con asas y con teclado: manda el eje pedido y el otro lado se escala.
 - **Alcance.** DBML y BPMN. En Mermaid aparece deshabilitado con su motivo. Se vuelve atrás con deshacer.
 
+## Separación y anchura en secuencias (aprobado el 24-12-2026)
+
+En una secuencia se ajustan la separación y la anchura de los participantes, con arrastre y Alt+flechas, sin reordenarlos. Se guarda en el complemento (la fuente no cambia), se deshace y se rehace, y en solo lectura no se ofrece. La exportación no usa el complemento.
+
+El gesto concreto es una **propuesta sin aprobar**:
+
+- **Arrastrar la cabecera** de un participante cambia su separación; los de su derecha le acompañan. No puede acercarse al anterior a menos de 8 unidades.
+- **Asa** en el borde derecho de la cabecera seleccionada: cambia la anchura sin mover el centro (mínimo 24).
+- **Teclado**, con el lienzo enfocado: flechas izquierda y derecha cambian la separación y Alt+flechas la anchura; con Mayús, 10 pasos. El inspector lo anuncia junto a «Mover».
+- Un participante fijado no se arrastra ni se ensancha.
+
 ## Componentes
 
 Lista cronológica con marca de posición, previsualización del estado, campo de renombrado en línea, diálogo de diferencias con casillas agrupadas y motivo de deshabilitado.

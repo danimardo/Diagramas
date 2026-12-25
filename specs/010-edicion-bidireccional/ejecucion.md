@@ -67,6 +67,13 @@ Base `823ebf1`, rama `noche2-redimensionar`, Windows 11 Pro.
 | 25-12-2026 | T025 (rojo) | `npx vitest run src/features/lienzo/lienzo.test.ts`; `redimensionar.spec.ts -g proporci` (`DIAGRAMAS_PUERTO=34281`) | Vitest 1 roja de 31; e2e roja (el evento quedaba 116×36) | |
 | 25-12-2026 | T025 (verde) | `npx vitest run src/features/lienzo src/features/bpmn`; `npx svelte-check --fail-on-warnings`; `npx eslint src/features/lienzo`; `wails3 task build:server` y e2e `redimensionar bpmn` | Vitest 55/55; svelte-check 0/0; eslint sin avisos; e2e 9/9 | |
 
+| Fecha | Tarea | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 25-12-2026 | T022 (rojo) | `npx vitest run src/features/lienzo/secuencia.test.ts` | 5 rojas, 6 verdes | La e2e se escribió después del código y no tiene ejecución en rojo. |
+| 25-12-2026 | T022 (verde) | `npx vitest run`; `npx svelte-check --fail-on-warnings`; `npx eslint .`; `wails3 task build:server` y e2e `redimensionar seq mermaid` | Vitest 583 de 588; svelte-check 0/0; eslint sin avisos; e2e 18/18 | Los 5 fallos son los conocidos de `tests/watchers/exclusiones.test.ts` bajo `.local/`. Sin prueba nativa. |
+
+El complemento guarda, por participante, el borde izquierdo (`posicion`) y la anchura (`tamano`); la disposición se recalcula en la interfaz (`disponerSecuencia`), sin cambiar la escena de Go.
+
 Decisiones por delegación (ningún documento las fijaba):
 
 - **Teclado.** Alt+flecha derecha o izquierda cambia el ancho y Alt+flecha abajo o arriba el alto, 1 paso de cuadrícula; con Mayús, 10. El inspector lo anuncia junto a «Redimensionar». La esquina superior izquierda no se mueve.

@@ -3,6 +3,7 @@
 // aplica las mismas al exportar.
 import type { EscenaDTO } from "../../shared/contratos-escena";
 import type { Lenguaje } from "./extensiones";
+import { TAMANO_MINIMO, type Caja, type Movimiento, type Redimension } from "./geometria";
 
 interface Punto {
   x: number;
@@ -99,4 +100,105 @@ export function estiloMensaje(estilo: string | undefined, puntos: readonly Punto
     }
   }
   return { discontinuo: trazo === "discontinuo", puntas: puntas.filter((p) => p !== null) };
+}
+
+// ---- 010 T022 · Separación y anchura de participantes ----
+
+/** Lo que el complemento guarda de un participante: borde izquierdo y anchura de su cabecera. */
+export interface AjusteParticipante {
+  x?: number | undefined;
+  ancho?: number | undefined;
+}
+
+/** Hueco mínimo entre dos cabeceras: separar o ensanchar nunca reordena ni solapa. */
+const HUECO_MINIMO = 8;
+const MARGEN_NOTA = 85; // media columna de la disposición de Go
+
+type Elemento = EscenaDTO["elementos"][number];
+
+const esParticipante = (e: Elemento) => e.tipo.startsWith("participante-");
+const participantes = (escena: EscenaDTO) => escena.elementos.filter(esParticipante);
+
+export interface Disposicion {
+  escena: EscenaDTO;
+  cajas: ReadonlyMap<string, Caja>;
+}
+
+/**
+ * Coloca cada participante según el complemento y desplaza con él su línea de
+ * vida, sus activaciones, mensajes, notas y contenedores. El orden es el de la
+ * fuente: un participante nunca pasa por delante del anterior. Sin ajustes,
+ * devuelve la entrada tal cual.
+ */
+export function disponerSecuencia(escena: EscenaDTO, cajas: ReadonlyMap<string, Caja>, ajustes: ReadonlyMap<string, AjusteParticipante>): Disposicion {
+  const ps = participantes(escena);
+  if (!ps.some((p) => ajustes.get(p.id)?.x !== undefined || ajustes.get(p.id)?.ancho !== undefined)) return { escena, cajas };
+  const centros: { id: string; antes: number; delta: number; ancho: number }[] = [];
+  for (const p of ps) {
+    const a = ajustes.get(p.id);
+    const antes = p.geometria.x + p.geometria.ancho / 2;
+    const ancho = a?.ancho ?? p.geometria.ancho;
+    const previo = centros.at(-1);
+    let ahora = a?.x !== undefined ? a.x + ancho / 2 : previo ? previo.antes + previo.delta + (antes - previo.antes) : antes;
+    if (previo) ahora = Math.max(ahora, previo.antes + previo.delta + (previo.ancho + ancho) / 2 + HUECO_MINIMO);
+    centros.push({ id: p.id, antes, delta: ahora - antes, ancho });
+  }
+  const cercano = (x: number) => centros.reduce((m, c) => (Math.abs(c.antes - x) < Math.abs(m.antes - x) ? c : m), centros[0]!).delta;
+  const deLinea = new Map(escena.elementos.filter((e) => e.tipo === LINEA_DE_VIDA).map((e) => [e.id, centros.find((c) => c.id === e.padre)?.delta ?? 0]));
+  const mensajes = new Map(escena.relaciones.map((r) => [r.id, r]));
+
+  const caja = (e: Elemento): Caja => {
+    const g = e.geometria;
+    const base = { id: e.id, x: g.x, y: g.y, ancho: g.ancho, alto: g.alto };
+    const p = centros.find((c) => c.id === e.id);
+    if (p) return { ...base, x: p.antes + p.delta - p.ancho / 2, ancho: p.ancho };
+    if (e.tipo === "titulo") return base;
+    if (e.tipo === LINEA_DE_VIDA || e.tipo === "activacion") return { ...base, x: g.x + cercano(g.x + g.ancho / 2) };
+    if (e.tipo === "nota-derecha") return { ...base, x: g.x + cercano(g.x - MARGEN_NOTA) };
+    if (e.tipo === "nota-izquierda") return { ...base, x: g.x + cercano(g.x + g.ancho + MARGEN_NOTA) };
+    if (e.tipo === "etiqueta-mensaje") {
+      const r = mensajes.get(`mensaje:${e.id.slice(e.id.indexOf(":") + 1)}`);
+      if (r) return { ...base, x: g.x + ((deLinea.get(r.origen) ?? 0) + (deLinea.get(r.destino) ?? 0)) / 2 };
+    }
+    // Contenedores y lo que abarca participantes: cada borde sigue al extremo que encierra.
+    const dentro = centros.filter((c) => c.antes >= g.x && c.antes <= g.x + g.ancho);
+    const izq = dentro[0]?.delta ?? cercano(g.x);
+    const der = dentro.at(-1)?.delta ?? cercano(g.x + g.ancho);
+    return { ...base, x: g.x + izq, ancho: g.ancho + der - izq };
+  };
+
+  const nuevas = new Map(cajas);
+  for (const e of escena.elementos) nuevas.set(e.id, caja(e));
+  const relaciones = escena.relaciones.map((r) => {
+    const propio = r.origen === r.destino ? (deLinea.get(r.origen) ?? 0) : undefined;
+    return { ...r, puntos: r.puntos.map((p) => ({ ...p, x: p.x + (propio ?? cercano(p.x)) })) };
+  });
+  const limites = { ...escena.limites, ancho: escena.limites.ancho + (centros.at(-1)?.delta ?? 0) };
+  return { escena: { ...escena, relaciones, limites }, cajas: nuevas };
+}
+
+/**
+ * Separa un participante de su anterior (o lo acerca, sin pasar del hueco
+ * mínimo). Los de su derecha le acompañan; los fijados no se tocan.
+ */
+export function separarParticipante(escena: EscenaDTO, cajas: ReadonlyMap<string, Caja>, id: string, dx: number, fijados: ReadonlySet<string>): Movimiento[] {
+  const cs = participantes(escena).map((p) => cajas.get(p.id)!);
+  const i = cs.findIndex((c) => c.id === id);
+  const c = cs[i];
+  if (!c || fijados.has(id)) return [];
+  const previo = cs[i - 1];
+  const tope = previo ? previo.x + previo.ancho + HUECO_MINIMO - c.x : -Infinity;
+  const d = Math.max(dx, Math.min(0, tope));
+  if (d === 0) return [];
+  return cs.slice(i).filter((o) => !fijados.has(o.id)).map((o) => ({ id: o.id, x: o.x + d, y: o.y }));
+}
+
+/** Cambia la anchura de cabeceras de participante sin mover su centro. */
+export function ensancharParticipantes(cajas: ReadonlyMap<string, Caja>, ids: readonly string[], dAncho: number, fijados: ReadonlySet<string>): Redimension[] {
+  return ids.flatMap((id) => {
+    const c = id.startsWith("participante:") && !fijados.has(id) ? cajas.get(id) : undefined;
+    if (!c) return [];
+    const ancho = Math.max(c.ancho + dAncho, Math.min(c.ancho, TAMANO_MINIMO));
+    return ancho === c.ancho ? [] : [{ id, x: c.x + (c.ancho - ancho) / 2, y: c.y, ancho, alto: c.alto }];
+  });
 }

@@ -137,6 +137,80 @@ test("RF-116: un evento de BPMN conserva la proporción con las asas y con el te
   expect(Math.abs(fin.ancho - fin.alto)).toBeLessThan(1);
 });
 
+async function abrirSecuencia(page: Page, nombre: string, escritura: boolean) {
+  const p = copiaProyecto(nombre);
+  const manifest = join(p.carpeta, "manifest.json");
+  const m = JSON.parse(readFileSync(manifest, "utf8"));
+  rmSync(p.documento);
+  m.vistas = [];
+  m.documentos = [{ id: randomUUID(), ruta: "modelos/pedido.mmd", tipo: "mermaid", vinculado: false }];
+  const documento = join(p.carpeta, "modelos", "pedido.mmd");
+  writeFileSync(documento, "sequenceDiagram\n  participant A\n  participant B\n  A->>B: pedir\n");
+  writeFileSync(manifest, JSON.stringify(m, null, 2));
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, nombre, escritura ? { escritura: true } : { lectura: true });
+  await proyectoEnArbol(page, nombre).getByRole("button", { name: /^pedido\.mmd/ }).click();
+  const lienzo = page.locator("[data-motor='konva'][data-listo='1']");
+  await expect(lienzo).toBeVisible({ timeout: 20_000 });
+  return { documento, lienzo };
+}
+
+type Ajustes = { posiciones?: Record<string, { x: number }>; estilos?: Record<string, { ancho?: number }> };
+function ajustes(documento: string): { a: { x?: number; ancho?: number }; b: { x?: number; ancho?: number } } {
+  const ruta = `${documento}.diagramas.json`;
+  const c: Ajustes = existsSync(ruta) ? (JSON.parse(readFileSync(ruta, "utf8")) as Ajustes) : {};
+  const de = (id: string) => ({ x: c.posiciones?.[id]?.x, ancho: c.estilos?.[id]?.ancho });
+  return { a: de("participante:A"), b: de("participante:B") };
+}
+
+// Con la vista inicial (zoom 1 y margen 20), la escena empieza en (20, 20) del lienzo.
+async function punto(lienzo: ReturnType<Page["locator"]>, x: number, y: number) {
+  const caja = (await lienzo.boundingBox())!;
+  return { x: caja.x + 20 + x, y: caja.y + 20 + y };
+}
+
+async function arrastrar(page: Page, desde: { x: number; y: number }, dx: number) {
+  await page.mouse.move(desde.x, desde.y);
+  await page.mouse.down();
+  await page.mouse.move(desde.x + dx, desde.y + 30, { steps: 8 });
+  await page.mouse.up();
+}
+
+test("T022: en una secuencia se separan y ensanchan participantes con arrastre y teclado, sin tocar la fuente", async ({ page }) => {
+  const { documento, lienzo } = await abrirSecuencia(page, "SecTam", true);
+  const fuente = readFileSync(documento);
+  // Centros de Go: A en 115 y B en 285; cabeceras de 130 de ancho desde y = 16.
+  const enB = await punto(lienzo, 285, 34);
+  await arrastrar(page, enB, 100);
+  await expect.poll(() => ajustes(documento).b.x).toBe(320);
+  expect(ajustes(documento).a.x).toBeUndefined();
+
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => ajustes(documento).b.x).toBeUndefined();
+
+  await page.mouse.click(enB.x, enB.y);
+  await expect(lienzo).toBeFocused();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(() => ajustes(documento).b.x).toBe(300);
+  await page.keyboard.press("Alt+Shift+ArrowRight");
+  await expect.poll(() => ajustes(documento).b).toEqual({ x: 260, ancho: 210 });
+  // El asa del borde derecho (260 + 210) ensancha sin mover el centro (365).
+  await arrastrar(page, await punto(lienzo, 470, 34), 20);
+  await expect.poll(() => ajustes(documento).b).toEqual({ x: 240, ancho: 250 });
+  expect(readFileSync(documento).equals(fuente)).toBe(true);
+});
+
+test("T022: en solo lectura no se separan ni ensanchan participantes", async ({ page }) => {
+  const { documento, lienzo } = await abrirSecuencia(page, "SecSoloLectura", false);
+  const enB = await punto(lienzo, 285, 34);
+  await arrastrar(page, enB, 100);
+  await page.mouse.click(enB.x, enB.y);
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Alt+Shift+ArrowRight");
+  await page.waitForTimeout(500);
+  expect(existsSync(`${documento}.diagramas.json`)).toBe(false);
+});
+
 test("CA-116: en Mermaid no hay asas y «Redimensionar» aparece deshabilitado con su motivo", async ({ page }) => {
   const p = copiaProyecto("MermaidTam");
   const manifest = join(p.carpeta, "manifest.json");
