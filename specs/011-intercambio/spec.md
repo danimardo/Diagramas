@@ -135,7 +135,7 @@ Aprobado por el promotor. Precisa RF-034, RF-036 y RF-053 sin renumerarlos.
 
 - **RF-034 (etiquetas)**. Las etiquetas son de cada documento. Se editan en las propiedades del documento desde el explorador, se guardan en el manifiesto del proyecto, viajan con él y sirven de filtro en la selección dinámica de los perfiles.
 - **RF-036 (identidad de la plantilla)**. En la pestaña Publicación se personalizan el logotipo del proyecto, los colores con comprobación de contraste, la tipografía entre las ya incluidas, el encabezado, el pie, el título, la descripción y el autor escrito. No hay editor visual. El logotipo es una entrada no confiable: solo PNG o JPEG, con tope de tamaño y de dimensiones, y con ruta dentro del proyecto. SVG no se admite.
-- **RF-053 (gráfico parcial)**. Sin gráfico vigente, los formatos de imagen siguen deshabilitados. Un gráfico parcial se exporta con la marca visible «Incompleto» en la propia salida.
+- **RF-053 (gráfico parcial)**. Sin gráfico vigente, los formatos de imagen siguen deshabilitados. Un gráfico parcial se exporta con la marca visible «Incompleto» en la propia salida. La marca sigue el idioma de la interfaz (decisión del promotor del 26-12-2026): «Incompleto» en español y portugués, «Incomplete» en inglés e «Incomplet» en francés. La CLI usa su idioma configurado si existe y, si no, español.
 
 ## Criterios de éxito compartidos
 

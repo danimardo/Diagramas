@@ -85,6 +85,8 @@ type Opciones struct {
 	// Parcial: la persona confirmó que un PDF sin gráfico se escriba con su
 	// sección de error (RF-053, RF-033).
 	Parcial bool
+	// Idioma de la marca de un gráfico parcial (es, en, pt o fr); vacío es es.
+	Idioma string
 }
 
 // Generador implementa exporting.Generar sobre un Proveedor.
@@ -276,7 +278,7 @@ func (g *Generador) laminaImagen(it item) Lamina {
 	l := LaminaDeDibujo(it.dibujo, MargenImagen)
 	l.Fondo = g.fondoImagen()
 	if it.parcial {
-		l = marcarImagen(l)
+		l = marcarImagen(l, g.op.Idioma)
 	}
 	return l
 }
@@ -381,7 +383,7 @@ func (g *Generador) laminaPagina(it item, plan PlanPaginas, i int) Lamina {
 		l.Figuras = append(l.Figuras, circulo4(x, y, 3, c), textoFigura("p. "+strconv.Itoa(m.Destino+1)+" »", x+5, y-3, 7, true, false, c, svg.Inicio))
 	}
 	if it.parcial {
-		marcarPagina(&l)
+		marcarPagina(&l, g.op.Idioma)
 	}
 	return l
 }
