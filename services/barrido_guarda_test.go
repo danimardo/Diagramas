@@ -54,6 +54,7 @@ var exentas = map[string]string{
 	"ProyectosService.QuitarReciente":        "lista de recientes local",
 	// No modifican nada o no ejecutan la acción bloqueable.
 	"ComplementoService.ResolverEstilo":  "solo lectura: calcula el estilo efectivo",
+	"ComparacionService.DescartarModelo": "olvida una propuesta: no modifica nada",
 	"ConexionesService.Guardar":          "guardar la configuración no conecta: usarla se bloquea en ingeniería inversa (OpImportar, OpComparar)",
 	"ConexionesService.BorrarCategoria":  "configuración local de entornos: no toca documentos ni conecta, como Guardar",
 	"IngenieriaInversaService.Programar": "guarda la programación: cada ejecución exige OpComparar al correr",

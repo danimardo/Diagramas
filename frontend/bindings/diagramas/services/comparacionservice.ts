@@ -22,6 +22,13 @@ export function Abrir(x: $models.RefGuardadaDTO): $CancellablePromise<$models.Co
 }
 
 /**
+ * AplicarModelo escribe una propuesta vigente como una sola operación.
+ */
+export function AplicarModelo(x: $models.PropuestaRefDTO): $CancellablePromise<$models.ActualizacionModeloDTO> {
+    return $Call.ByID(4051542950, x);
+}
+
+/**
  * Comparar compara dos orígenes sobre el modelo común. Solo lee: nunca
  * ejecuta SQL de migración (RF-062, RF-062b).
  */
@@ -42,6 +49,20 @@ export function CompararVistas(x: $models.VistasDTO): $CancellablePromise<$model
  */
 export function Correspondencias(x: $models.CorrespondenciasDTO): $CancellablePromise<$models.CorrespondenciasResultadoDTO> {
     return $Call.ByID(1843742062, x);
+}
+
+/**
+ * DescartarModelo olvida una propuesta; el DBML conserva sus bytes.
+ */
+export function DescartarModelo(x: $models.PropuestaRefDTO): $CancellablePromise<void> {
+    return $Call.ByID(4075628947, x);
+}
+
+/**
+ * DeshacerModelo devuelve el documento a como estaba antes de actualizarlo.
+ */
+export function DeshacerModelo(x: $models.OperacionDTO): $CancellablePromise<void> {
+    return $Call.ByID(2070839837, x);
 }
 
 /**
@@ -72,6 +93,13 @@ export function Guardar(x: $models.GuardarComparacionDTO): $CancellablePromise<$
  */
 export function Importar(x: $models.ImportarConjuntoDTO): $CancellablePromise<$models.ConjuntoDTO> {
     return $Call.ByID(782575678, x);
+}
+
+/**
+ * ProponerModelo calcula los cambios del DBML sin escribir nada.
+ */
+export function ProponerModelo(x: $models.ProponerModeloDTO): $CancellablePromise<$models.PropuestaModeloDTO> {
+    return $Call.ByID(1075829257, x);
 }
 
 /**

@@ -67,6 +67,13 @@ export interface ActivarReglaDTO {
 }
 
 /**
+ * ActualizacionModeloDTO identifica la operación de deshacer.
+ */
+export interface ActualizacionModeloDTO {
+    "operacionId": string;
+}
+
+/**
  * AjustesCopiaDTO son los ajustes de copia de un proyecto. Carpeta vacía es
  * la carpeta por omisión; CarpetaEfectiva es la que se usa.
  */
@@ -410,6 +417,17 @@ export interface CambioDTO {
     "desde": number;
     "hasta": number;
     "texto": string;
+}
+
+/**
+ * CambioModeloDTO es un cambio que se escribirá, con su antes y después.
+ */
+export interface CambioModeloDTO {
+    "id": string;
+    "objeto": string;
+    "aspecto"?: string;
+    "antes": string;
+    "despues": string;
 }
 
 /**
@@ -2026,6 +2044,16 @@ export interface LinajeInversaDTO {
 }
 
 /**
+ * ManualModeloDTO es un cambio que hay que hacer a mano.
+ */
+export interface ManualModeloDTO {
+    "id": string;
+    "objeto": string;
+    "aspecto"?: string;
+    "motivo": string;
+}
+
+/**
  * MenuAccionEventoDTO es la carga de menu:accion.
  */
 export interface MenuAccionEventoDTO {
@@ -2668,6 +2696,13 @@ export interface ProponerInversaDTO {
 }
 
 /**
+ * ProponerModeloDTO pide la propuesta de actualización.
+ */
+export interface ProponerModeloDTO {
+    "comparacionId": string;
+}
+
+/**
  * PropuestaEdicionDTO es la salida de Proponer y Renombrar, sin efectos.
  */
 export interface PropuestaEdicionDTO {
@@ -2707,6 +2742,15 @@ export interface PropuestaInversaDTO {
     "excluidos": string[] | null;
     "noLeidas": string[] | null;
     "recuento": { [_ in string]?: number } | null;
+}
+
+/**
+ * PropuestaModeloDTO es lo que haría «Actualizar el modelo», sin efectos.
+ */
+export interface PropuestaModeloDTO {
+    "propuestaId"?: string;
+    "cambios": CambioModeloDTO[] | null;
+    "manuales": ManualModeloDTO[] | null;
 }
 
 /**

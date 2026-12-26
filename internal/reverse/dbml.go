@@ -35,7 +35,7 @@ func cadena(s string) string {
 	return `'` + strings.NewReplacer(`\`, `\\`, `'`, `\'`, "\n", `\n`, "\r", "").Replace(s) + `'`
 }
 
-func tipoDBML(t string) string {
+func TipoDBML(t string) string {
 	if t == "" {
 		return "unknown"
 	}
@@ -115,7 +115,7 @@ func EmitirDBML(imp Importacion, cons *Conservacion) string {
 					ajustes = append(ajustes, "note: "+cadena(n))
 				}
 			}
-			b.WriteString("  " + citar(c.Nombre) + " " + tipoDBML(c.Tipo))
+			b.WriteString("  " + citar(c.Nombre) + " " + TipoDBML(c.Tipo))
 			if len(ajustes) > 0 {
 				b.WriteString(" [" + strings.Join(ajustes, ", ") + "]")
 			}

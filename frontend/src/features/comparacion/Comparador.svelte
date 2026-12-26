@@ -11,6 +11,7 @@
   import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
   import GraficoParalelo from "./GraficoParalelo.svelte";
   import { SIMBOLO } from "./grafico";
+  import ActualizarModelo from "./ActualizarModelo.svelte";
   import ResumenMigracion from "./ResumenMigracion.svelte";
 
   interface Props {
@@ -43,6 +44,10 @@
   let manual = $state<Record<string, string>>({});
   let marcados = $state<Record<string, boolean>>({});
   let exportado = $state("");
+  /** El modelo ya no es el comparado (RF-060b): no se prepara desde aquí. */
+  let modeloCambiado = $state(false);
+  let vez = $state(0);
+  const delCatalogo = $derived((datos?.resumenMigracion ?? []).filter((c) => c.consecuencia === "solo-modelo"));
   const seleccionados = $derived(datos?.conflictos.filter((c) => marcados[c.id]).map((c) => c.id) ?? []);
   const TIPOS = ["alta", "baja", "cambio", "renombrado"] as const;
   const visibles = $derived(datos?.diferencias.filter((d) => !filtro || d.tipo === filtro) ?? []);
@@ -68,6 +73,7 @@
   let nombre = $state("");
   let aviso = $state("");
   $effect(() => {
+    void vez;
     if (guardada) {
       void puertos.comparacion
         .abrir(proyectoId, guardada)
@@ -278,8 +284,22 @@
       {#if datos.resumenMigracion}<ResumenMigracion cambios={datos.resumenMigracion} />{/if}
     {:else if base}
       <ResumenMigracion cambios={datos.resumenMigracion ?? []} />
+      {#if delCatalogo.length || modeloCambiado}
+        <!-- Cambiar una resolución descarta la propuesta a la vista. -->
+        {#key `${datos.id} ${delCatalogo.map((c) => `${c.id} ${c.aspecto ?? ""}`).join()}`}
+          <ActualizarModelo
+            {puertos}
+            comparacionId={datos.id}
+            onActualizada={() => (modeloCambiado = true)}
+            onRecomparar={() => {
+              modeloCambiado = false;
+              vez++;
+            }}
+          />
+        {/key}
+      {/if}
       <div class="acciones">
-        <Button onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
+        <Button disabled={modeloCambiado} onclick={() => datos && onPreparar?.(datos.id)}>{t("cmpr.preparar")}</Button>
       </div>
     {:else if elegirDestino}
       <div class="acciones">

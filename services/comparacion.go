@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"diagramas/internal/compare"
+	"diagramas/internal/editing"
+	"diagramas/internal/ids"
 	"diagramas/internal/migrations"
 	"diagramas/internal/policy"
 	"diagramas/internal/recovery"
@@ -302,11 +304,14 @@ func (x *ImportarConjuntoDTO) UnmarshalJSON(d []byte) error {
 type ComparacionService struct {
 	n *Nucleo
 	d *Dependencias
+	// ed propone, aplica y bloquea los cambios del modelo (RF-060b).
+	ed *editing.Servicio
 }
 
 // NuevoComparacion crea el servicio.
 func NuevoComparacion(d *Dependencias) *ComparacionService {
-	return &ComparacionService{n: nucleo(d), d: d}
+	n := nucleo(d)
+	return &ComparacionService{n: n, d: d, ed: editing.NuevoServicio(editing.NuevoRegistro(), &almacenEdicion{n: n}, ids.Nuevo)}
 }
 
 func (s *ComparacionService) dep() (*DependenciasMigraciones, error) { return migracionesDe(s.d) }
@@ -445,6 +450,12 @@ func (s *ComparacionService) Comparar(x CompararDTO) (ComparacionDTO, error) {
 		}
 		c.ModoTres, c.Local, c.Remoto, c.Cob = true, local, remoto, cob
 		c.Tres = compare.TresBandas(b.Instantanea, local, remoto, cob)
+		// «Actualizar el modelo» solo vale sobre el texto que se ha comparado.
+		if x.Origen.Tipo == "documento" {
+			if texto, _, errT := textoComparable(ctx, s.n, x.ProyectoID, x.Origen); errT == nil {
+				c.HuellaModelo = huellaTexto(texto)
+			}
+		}
 	}
 	dm.mu.Lock()
 	dm.comparaciones[c.ID] = c

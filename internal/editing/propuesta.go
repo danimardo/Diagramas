@@ -313,3 +313,26 @@ func (s *Servicio) Aplicar(ctx context.Context, id string, sel Seleccion) (Aplic
 	}
 	return out, nil
 }
+
+// ProponerTexto guarda como propuesta unos cambios ya calculados y verificados
+// sobre un documento (015 RF-060b). Se aplica, caduca, se bloquea y se deshace
+// como las demás.
+func (s *Servicio) ProponerTexto(operacion, documentoID string, revisionBase int64, cambios []languages.Cambio) (Propuesta, error) {
+	d, err := s.alm.Leer(documentoID)
+	if err != nil {
+		return Propuesta{}, err
+	}
+	switch {
+	case d.SoloLectura:
+		return Propuesta{}, errorBloqueo(MotivoSoloLectura)
+	case d.EnConflicto:
+		return Propuesta{}, errorBloqueo(MotivoConflicto)
+	case d.Revision != revisionBase:
+		return Propuesta{}, validation.Nuevo(documents.CodigoRevisionObsoleta, nil)
+	}
+	if _, err = AplicarCambios(d.Texto, cambios); err != nil {
+		return Propuesta{}, err
+	}
+	return s.guardar(&Propuesta{Operacion: operacion, Origen: OrigenLienzo, RequiereRevision: true,
+		Documentos: []CambiosPropuestos{{DocumentoID: documentoID, RevisionBase: revisionBase, Cambios: cambios, Diferencias: diferencias(d.Texto, cambios)}}}), nil
+}
