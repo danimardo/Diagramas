@@ -8,14 +8,18 @@ export interface Tamano {
   alto: number;
 }
 
-/** Algún elemento asoma en el lienzo con esa vista. */
-export function algunoVisible(cajas: Iterable<Caja>, v: VistaLienzo, tam: Tamano): boolean {
+/** Parte mínima de los elementos que una vista repuesta debe mostrar (RF-135). */
+const PARTE_VISIBLE = 0.1;
+
+/** Asoman al menos una décima parte de los elementos, y alguno. */
+export function seVeBastante(cajas: readonly Caja[], v: VistaLienzo, tam: Tamano): boolean {
+  let vistos = 0;
   for (const c of cajas) {
     const x = c.x * v.zoom + v.x;
     const y = c.y * v.zoom + v.y;
-    if (x < tam.ancho && y < tam.alto && x + c.ancho * v.zoom > 0 && y + c.alto * v.zoom > 0) return true;
+    if (x < tam.ancho && y < tam.alto && x + c.ancho * v.zoom > 0 && y + c.alto * v.zoom > 0) vistos++;
   }
-  return false;
+  return vistos > 0 && vistos >= cajas.length * PARTE_VISIBLE;
 }
 
 /** Vista con todo el contenido centrado; reduce cuanto haga falta y no amplía por encima de `maximo`. */

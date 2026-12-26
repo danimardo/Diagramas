@@ -7,6 +7,7 @@
   import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { dasharray, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import { destacar } from "./destacado";
   import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, redimensionar, type Caja, type Redimension } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
@@ -166,6 +167,36 @@
   const tamano = () => ({ ancho: raiz.clientWidth, alto: raiz.clientHeight });
   const cajasNodos = () => estructura.nodos.map((e) => cajas.get(e.id)).filter((c): c is Caja => Boolean(c));
 
+  // RF-138 · Lo que está bajo el puntero se marca en el DOM ya montado: rehacer
+  // `nodes` y `edges` por cada paso del puntero no escala.
+  const extremos = $derived(
+    escena.relaciones.map((r) => ({ id: r.id, origen: estructura.nodo.get(r.origen) ?? r.origen, destino: estructura.nodo.get(r.destino) ?? r.destino })),
+  );
+  const PIEZAS = ".svelte-flow__node, .svelte-flow__edge";
+  let apuntado: string | undefined;
+  function quitarDestacado() {
+    apuntado = undefined;
+    for (const el of raiz?.querySelectorAll("[data-destacado]") ?? []) el.removeAttribute("data-destacado");
+  }
+  function alApuntar(e: PointerEvent) {
+    // Arrastrando, con la mano o al tacto no se destaca.
+    if (e.buttons !== 0 || mano || e.pointerType === "touch") return quitarDestacado();
+    const id = (e.target as Element).closest(PIEZAS)?.getAttribute("data-id") ?? undefined;
+    if (id === apuntado) return;
+    quitarDestacado();
+    const d = id ? destacar(id, extremos) : undefined;
+    if (!d) return;
+    apuntado = id;
+    for (const el of raiz.querySelectorAll(PIEZAS)) {
+      const marcados = el.classList.contains("svelte-flow__node") ? d.elementos : d.relaciones;
+      if (marcados.has(el.getAttribute("data-id")!)) el.setAttribute("data-destacado", "1");
+    }
+  }
+  $effect(() => {
+    void [escena, mano];
+    untrack(quitarDestacado);
+  });
+
   // La escena y el complemento mandan: cada cambio reconstruye los nodos.
   $effect(() => {
     if (panoramica) {
@@ -299,7 +330,7 @@
   }
 </script>
 
-<div bind:this={raiz} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
+<div bind:this={raiz} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
   <SvelteFlow
     bind:nodes
     bind:edges
@@ -360,6 +391,15 @@
     width: 100%;
     height: 100%;
     position: relative;
+  }
+  /* RF-138 · Grosor y contorno discontinuo: no depende solo del color. */
+  .grafos :global(.svelte-flow__edge[data-destacado] .svelte-flow__edge-path) {
+    stroke: var(--focus);
+    stroke-width: 3;
+  }
+  .grafos :global(.svelte-flow__node[data-destacado]) {
+    outline: var(--focus-width) dashed var(--focus);
+    outline-offset: var(--space-1);
   }
   /* Con la mano, todo el gesto llega al fondo del lienzo: nada se arrastra ni se elige. */
   .grafos--mano :global(:is(.svelte-flow__node, .svelte-flow__node *, .svelte-flow__edge, .svelte-flow__edge *, .svelte-flow__selection, .svelte-flow__selection-wrapper, .svelte-flow__resize-control)) {

@@ -112,3 +112,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T022 Prueba primero (TST-002). RF-135: primera apertura entera y centrada, y vista repuesta que no muestra nada se centra, en grafos y secuencias (UI-TEST-096).
 - [x] T023 Prueba primero (TST-002). RF-136: conmutador «Mano» y Espacio temporal en ambos motores (UI-TEST-097).
 - [x] T024 Prueba primero (TST-002). RF-137: «Ajustar a la ventana» y Ctrl+0 (UI-TEST-098).
+
+## Decisiones del promotor (26-12-2026)
+
+- [x] T025 Prueba primero (TST-002). RF-135: centrar la vista repuesta que muestra menos del 10 % de los elementos, en grafos y secuencias (UI-TEST-096).
+- [x] T026 Prueba primero (TST-002). RF-138 (PAR-016): destacar al pasar el puntero las relaciones y sus extremos, en grafos y secuencias (UI-TEST-099).

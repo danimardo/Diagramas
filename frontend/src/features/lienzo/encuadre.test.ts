@@ -1,19 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { algunoVisible, vistaAjustada } from "./encuadre";
+import { seVeBastante, vistaAjustada } from "./encuadre";
 
 const tam = { ancho: 800, alto: 600 };
 const caja = (x: number, y: number) => ({ id: "c", x, y, ancho: 100, alto: 50 });
 
 describe("RF-135 · vista repuesta", () => {
   it("ve un elemento aunque solo asome", () => {
-    expect(algunoVisible([caja(0, 0)], { x: 799, y: 599, zoom: 1 }, tam)).toBe(true);
-    expect(algunoVisible([caja(0, 0)], { x: -99, y: -49, zoom: 1 }, tam)).toBe(true);
+    expect(seVeBastante([caja(0, 0)], { x: 799, y: 599, zoom: 1 }, tam)).toBe(true);
+    expect(seVeBastante([caja(0, 0)], { x: -99, y: -49, zoom: 1 }, tam)).toBe(true);
   });
   it("no ve nada fuera por cualquier lado, sin elementos o con el zoom aplicado", () => {
-    for (const [x, y] of [[800, 0], [0, 600], [-100, 0], [0, -50]]) expect(algunoVisible([caja(0, 0)], { x: x!, y: y!, zoom: 1 }, tam)).toBe(false);
-    expect(algunoVisible([], { x: 0, y: 0, zoom: 1 }, tam)).toBe(false);
-    expect(algunoVisible([caja(1000, 0)], { x: 0, y: 0, zoom: 1 }, tam)).toBe(false);
-    expect(algunoVisible([caja(1000, 0)], { x: 0, y: 0, zoom: 0.5 }, tam)).toBe(true);
+    for (const [x, y] of [[800, 0], [0, 600], [-100, 0], [0, -50]]) expect(seVeBastante([caja(0, 0)], { x: x!, y: y!, zoom: 1 }, tam)).toBe(false);
+    expect(seVeBastante([], { x: 0, y: 0, zoom: 1 }, tam)).toBe(false);
+    expect(seVeBastante([caja(1000, 0)], { x: 0, y: 0, zoom: 1 }, tam)).toBe(false);
+    expect(seVeBastante([caja(1000, 0)], { x: 0, y: 0, zoom: 0.5 }, tam)).toBe(true);
+  });
+});
+
+describe("RF-135 · se ve menos del 10 %", () => {
+  // n elementos, los primeros `dentro` en la vista y el resto muy lejos.
+  const reparto = (n: number, dentro: number) => Array.from({ length: n }, (_, i) => caja(i < dentro ? 0 : 10_000, 0));
+  const v = { x: 0, y: 0, zoom: 1 };
+  it("no basta con menos de una décima parte", () => {
+    expect(seVeBastante(reparto(54, 1), v, tam)).toBe(false);
+    expect(seVeBastante(reparto(54, 5), v, tam)).toBe(false);
+    expect(seVeBastante(reparto(11, 1), v, tam)).toBe(false);
+  });
+  it("basta con una décima parte o más", () => {
+    expect(seVeBastante(reparto(54, 6), v, tam)).toBe(true);
+    expect(seVeBastante(reparto(10, 1), v, tam)).toBe(true);
+    expect(seVeBastante(reparto(1, 1), v, tam)).toBe(true);
   });
 });
 

@@ -330,7 +330,7 @@
             ...defaultKeymap,
           ]),
           extensionBuscador((...a) => t(...a)),
-          lenguaje.of([lenguajeDeTipo(tipo), tipo === "dbml" ? extensionAutocompletadoDbml() : autocompletion({ override: [], icons: false })]),
+          lenguaje.of([lenguajeDeTipo(tipo, documento.texto), tipo === "dbml" ? extensionAutocompletadoDbml() : autocompletion({ override: [], icons: false })]),
           estiloResaltado,
           extensionDiagnosticos({
             anunciar,

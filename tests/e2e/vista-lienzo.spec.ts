@@ -111,17 +111,36 @@ test("UI-TEST-096: un modelo de 54 tablas se abre entero y centrado, y una vista
   expect(existsSync(`${p.documento}.diagramas.json`)).toBe(false);
 });
 
-test("UI-TEST-096: una vista que deja ver algo se conserva al reponerla", async ({ page }) => {
+/** Saca tablas hasta dejar a la vista como mucho `tope`: el modelo se abre en filas de 9, así que primero sale por abajo y la última fila, por la derecha. */
+async function dejarVisibles(page: Page, tope: number) {
+  const c = await esquina(page);
+  let visibles = (await medir(page)).visibles;
+  for (let i = 0; i < 200 && visibles > tope; i++) {
+    const [dx, dy] = visibles > 9 ? [0, c.alto * 0.02] : [c.ancho * 0.02, 0];
+    await arrastrar(page, c, dx, dy, "middle");
+    visibles = (await medir(page)).visibles;
+  }
+  return visibles;
+}
+
+test("UI-TEST-096: una vista que deja ver el 10 % o más se conserva al reponerla", async ({ page }) => {
   await abrirModelo(page, "VistaParcial", modelo(54));
   await enteroYCentrado(page, 54);
-  const c = await esquina(page);
-  await arrastrar(page, c, c.ancho * 0.5, 0, "middle");
-  await expect.poll(async () => (await medir(page)).enteros).toBeLessThan(54);
-  expect((await medir(page)).visibles).toBeGreaterThan(0);
+  // El 10 % de 54 tablas son 5,4: con 6 o más la vista no cambia.
+  expect(await dejarVisibles(page, 9)).toBeGreaterThanOrEqual(6);
   const antes = await transformacion(page);
   await recargar(page);
   await page.waitForTimeout(800);
   expect(await transformacion(page)).toBe(antes);
+});
+
+test("UI-TEST-096: una vista que deja ver menos del 10 % se centra al reponerla", async ({ page }) => {
+  await abrirModelo(page, "VistaCasiNada", modelo(54));
+  await enteroYCentrado(page, 54);
+  const quedan = await dejarVisibles(page, 5);
+  expect(quedan).toBeGreaterThan(0);
+  await recargar(page);
+  await enteroYCentrado(page, 54);
 });
 
 test("UI-TEST-096: por encima del límite de carga por zonas también se abre entero", async ({ page }) => {

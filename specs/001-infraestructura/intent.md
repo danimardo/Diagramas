@@ -63,7 +63,7 @@ Las 16 funcionalidades restantes necesitan una base común antes de construir na
 
 - **Versión de Go del equipo (1.25.3) inferior a CON-002:** bloquea `/speckit.implement`, no el plan.
 - **Comportamiento de Wails 3.1.0 con campos desconocidos e instancia única:** sin verificar; el plan debe comprobarlo antes de fijar contratos.
-- **HALL-001 abierto:** bloquea declarar paridad, no el plan de 001.
+- **HALL-001 cerrado (26-12-2026):** el promotor aprueba el cierre; la comparación con `main` no encontró diferencias ([detalle](paridad-v0.0.4.md#comparación-con-main-incidencias-y-solicitudes-de-cambio-hall-001)).
 
 ## 9. Validación
 

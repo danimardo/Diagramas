@@ -47,3 +47,9 @@ Registro de la prueba primero (TST-002) y de las comprobaciones de la implementa
 Base 823ebf1, Windows 11 Pro 26300, server build. Escenario 6 fallaba sin `// desde B`: tras `DOC-REVISION-OBSOLETA`, `#fallo` rebasaba la copia de los cambios tomada antes de releer y perdía lo tecleado durante la lectura; el cambio remoto dejaba de encajar en la vista (`APP-ERROR`) y la vista no volvía a enviar. Defecto del producto. Rojo: `npx vitest run src/features/editor/sincronizacion` («lo tecleado mientras se lee el texto vigente no se pierde»). Verde tras rebasar los cambios pendientes vigentes; Escenario 6, 60 de 60.
 
 UI-TEST-015 (Ctrl+Z, Ctrl+Y) era de la prueba: el espacio y el salto de línea abren un paso de deshacer (diseñado y probado), y cuántas pulsaciones caben en cada paso depende de lo que tarde Go. Tecleando con 100 ms entre teclas fallaba 5 de 5 (Ctrl+Z solo quitaba el salto). La prueba escribe ahora sin espacios; 5 de 5 con la misma cadencia. `editor.spec.ts` completo, 140 de 140 (10 vueltas).
+
+## Notación textual de BPMN (26-12-2026)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T063 (RF-106, CA-106a; rojo y verde) | Rojo: PAR-009 como `test.fail` en `paridad.spec.ts`. Verde: `npx vitest run src/features/editor`; `svelte-check`; `eslint`; `wails3 task build:server` y Playwright `paridad`, `editor` y `bpmn` (puerto 34741) | Superado | Las pruebas de Vitest se escribieron antes del código, pero no se ejecutaron en rojo. El formato se decide como en Go (`bpmn.FormatoDe`), mirando los primeros 4096 caracteres. |

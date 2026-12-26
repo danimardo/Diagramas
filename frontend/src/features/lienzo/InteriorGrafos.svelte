@@ -4,7 +4,7 @@
   import { MiniMap, useSvelteFlow } from "@xyflow/svelte";
   import { onMount, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { algunoVisible, type Tamano } from "./encuadre";
+  import { seVeBastante, type Tamano } from "./encuadre";
   import type { Caja, Limites } from "./geometria";
   import type { Seleccion } from "./seleccion.svelte";
   import { usarMemoriaVistas, type VistaLienzo } from "./vista";
@@ -69,13 +69,13 @@
     });
   }
 
-  /** RF-135 · Una vista repuesta que no muestra ningún elemento se cambia por el diagrama entero. */
+  /** RF-135 · Una vista repuesta que muestra menos del 10 % de los elementos se cambia por el diagrama entero. */
   function revisar(v: VistaLienzo): () => void {
     let parar = () => {};
     const dejar = cuandoSePueda(() => {
       const tam = tamano();
       if (tam.ancho <= 0 || tam.alto <= 0) return false;
-      if (!algunoVisible(cajasNodos(), v, tam)) parar = encajar(0);
+      if (!seVeBastante(cajasNodos(), v, tam)) parar = encajar(0);
       return true;
     });
     return () => {
