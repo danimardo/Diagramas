@@ -104,5 +104,5 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 ## Estilos del proyecto y reglas (26-12-2026)
 
-- [ ] T020 Prueba primero (TST-002). RF-043a: estilos con nombre del proyecto (`internal/styles/proyecto.go`, `ComplementoService.Estilos` y `GuardarEstilos`, diálogo de gestión).
-- [ ] T021 Prueba primero (TST-002). RF-044a: reglas ordenadas por tipo o «nombre contiene» y su edición en el diálogo.
+- [x] T020 Prueba primero (TST-002). RF-043a: estilos con nombre del proyecto (`internal/styles/proyecto.go`, `ComplementoService.Estilos` y `GuardarEstilos`, diálogo de gestión).
+- [x] T021 Prueba primero (TST-002). RF-044a: reglas ordenadas por tipo o «nombre contiene» y su edición en el diálogo.

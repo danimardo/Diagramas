@@ -34,7 +34,7 @@ Esquemas: [exportar](design/wireframes/exportar.md), [publicación](design/wiref
 
 ### UI-DEC-014a · Nivel de detalle (26-12-2026, propuesta sin aprobar)
 
-El diálogo Exportar añade «Nivel de detalle» en los formatos gráficos (no en Draw.io ni SQL) de un documento DBML: Como se ve, Solo títulos, Claves y Completo. «Como se ve» toma el nivel de detalle del zoom actual del lienzo (esquemático → solo títulos, relaciones → claves, el resto → completo); no traslada las posiciones ni los colores del lienzo. Se publica igual que antes.
+El diálogo Exportar añade «Nivel de detalle» en los formatos gráficos (no en Draw.io ni SQL) de un documento DBML: Como se ve, Solo títulos, Claves y Completo. «Como se ve» toma el nivel global del lienzo o, sin él, el del zoom actual (esquemático → solo títulos, relaciones → claves, el resto → completo); no traslada las posiciones ni los colores del lienzo. Por omisión está en «Completo». Publicación no cambia.
 
 ## UI-DEC-015 · Importación
 
