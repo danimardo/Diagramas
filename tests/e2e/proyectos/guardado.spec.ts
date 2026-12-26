@@ -1,7 +1,7 @@
 // 002 · T041, PAR-026 (RF-002, RF-004): el guardado automático está desactivado
 // por omisión y, activado, guarda tras el intervalo elegido en Preferencias.
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { abrir, abrirPreferencias, categoria } from "../ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor } from "./ayuda";
 
@@ -54,6 +54,49 @@ test("PAR-026: desactivado no guarda solo; al activarlo guarda tras el intervalo
 
   await ajustarGuardado(page, { activado: true });
   await expect.poll(() => readFileSync(documento, "utf8"), { timeout: 15_000 }).toBe("Table automatica {}\n");
+});
+
+test("PAR-026: con el intervalo mínimo no guarda antes de 5 s de inactividad", async ({ page }) => {
+  const { carpeta, documento } = copiaProyecto("Minimo");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "Minimo", { escritura: true });
+  await abrirDocumento(page, "Minimo");
+  await ajustarGuardado(page, { activado: true, intervalo: "5" });
+  await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
+  const original = readFileSync(documento, "utf8");
+  const antes = Date.now();
+  await editor(page).fill("Table minima {}\n");
+  // Hasta rozar el intervalo el archivo no cambia; después sí.
+  await expect.poll(() => (readFileSync(documento, "utf8") === original ? 0 : Date.now() - antes), { timeout: 15_000, intervals: [100] }).toBeGreaterThanOrEqual(5000);
+  expect(readFileSync(documento, "utf8")).toBe("Table minima {}\n");
+});
+
+test("PAR-026: un cambio externo detiene el guardado automático, avisa y no sobrescribe", async ({ page }) => {
+  const { carpeta, documento } = copiaProyecto("AutoConflicto");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "AutoConflicto", { escritura: true });
+  await abrirDocumento(page, "AutoConflicto");
+  await ajustarGuardado(page, { activado: true, intervalo: "5" });
+  await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
+  await editor(page).fill("Table local {}\n");
+  writeFileSync(documento, "Table externa {}\n");
+
+  const banda = page.getByRole("region", { name: "Avisos" }).getByText("ventas.dbml cambió fuera de Diagramas");
+  await expect(banda).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.getByRole("tab", { name: /ventas\.dbml, en conflicto/ })).toBeVisible();
+  expect(readFileSync(documento, "utf8")).toBe("Table externa {}\n");
+  await expect(editor(page)).toContainText("Table local {}");
+
+  // Suspendido: más ediciones y otro intervalo entero tampoco escriben.
+  await editor(page).fill("Table local_dos {}\n");
+  await page.waitForTimeout(8000);
+  expect(readFileSync(documento, "utf8")).toBe("Table externa {}\n");
+  await expect(banda).toHaveCount(1);
+  await expect(editor(page)).toContainText("Table local_dos {}");
+
+  await page.getByRole("button", { name: "Recargar" }).click();
+  await expect(banda).toHaveCount(0);
+  await expect(editor(page)).toContainText("Table externa {}");
 });
 
 test("el intervalo se elige entre 5, 10, 30, 60 y 120 s y se conserva al recargar", async ({ page }) => {
