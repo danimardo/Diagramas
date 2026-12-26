@@ -32,6 +32,10 @@ Esquemas: [exportar](design/wireframes/exportar.md), [publicación](design/wiref
 - **B · Solo pestaña.** Sirve para T2, pero convierte un PNG en un recorrido largo.
 - **C · Diálogo para el documento activo y pestaña para publicar** (elegida). El diálogo cubre imágenes, fuente, DDL y Draw.io del documento activo con sus opciones básicas. La pestaña Publicación cubre los formatos de documento con selección, perfil, plantilla, paginación y previsualización. El diálogo ofrece «Publicar documentación…» para pasar a la pestaña.
 
+### UI-DEC-014a · Nivel de detalle (26-12-2026, propuesta sin aprobar)
+
+El diálogo Exportar añade «Nivel de detalle» en los formatos gráficos (no en Draw.io ni SQL) de un documento DBML: Como se ve, Solo títulos, Claves y Completo. «Como se ve» toma el nivel global del lienzo o, sin él, el del zoom actual (esquemático → solo títulos, relaciones → claves, el resto → completo); no traslada las posiciones ni los colores del lienzo. Por omisión está en «Completo». Publicación no cambia.
+
 ## UI-DEC-015 · Importación
 
 - **A · Asistente modal por pasos.** Guía bien, pero oculta la fuente mientras se revisan los errores por línea.
@@ -45,6 +49,15 @@ Esquemas: [exportar](design/wireframes/exportar.md), [publicación](design/wiref
 - **T4.** Ver UI-DEC-015. Draw.io indica qué objetos se reconocen como tablas, relaciones o BPMN y cuáles se conservan como gráficos.
 
 **Pestaña Publicación (25-12-2026, propuesta sin aprobar).** La pestaña se titula «Publicación · proyecto» y queda ligada al proyecto con el que se abrió. Conserva la selección y las opciones al cambiar de pestaña; al volver, el plan y la vista previa se calculan de nuevo porque los documentos pueden haber cambiado. «Cancelar» cierra la pestaña. En una ventana estrecha las tres columnas se apilan.
+
+## UI-DEC-025 · Etiquetas, identidad y marca de incompleto (26-12-2026)
+
+Comportamiento aprobado por el promotor. Los detalles de interacción marcados son **propuesta sin aprobar**.
+
+- **Etiquetas.** Cada documento del explorador ofrece «Propiedades del documento»: un diálogo con un campo de etiquetas separadas por comas (propuesta sin aprobar: icono en la fila y Alt+Intro sobre ella). En modo restringido el campo queda en solo lectura con su motivo. La pestaña Publicación muestra las etiquetas existentes como casillas en «Filtros».
+- **Identidad.** En la columna de opciones, el grupo «Identidad» reúne logotipo (ruta dentro del proyecto), cuatro colores `#rrggbb`, tipografía de títulos y de texto, encabezado, pie, descripción y autor (propuesta sin aprobar: campo vacío significa «el de la plantilla»; el encabezado y el pie escritos van a la izquierda y el pie conserva la numeración). El título es el campo «Título» del consolidado. Se guarda con el perfil (propuesta sin aprobar).
+- **Contraste.** Al calcular el plan se avisa si el texto o el color primario quedan por debajo de 4,5:1 sobre el fondo, o el acento por debajo de 3:1. Es un aviso, no bloquea (propuesta sin aprobar).
+- **Incompleto.** La marca es el texto «Incompleto» en un recuadro, arriba: en imágenes y SVG en una franja propia sobre el dibujo, en PDF en el margen de cada página y en HTML y Markdown junto al gráfico (colocación: propuesta sin aprobar).
 
 ## Componentes
 
@@ -72,6 +85,9 @@ Diálogo con formato y opciones dependientes, lista de documentos con casillas y
 | UI-TEST-056 | RF-087 | Un documento excluido por el perfil aparece marcado y no se puede seleccionar. |
 | UI-TEST-057 | RF-068 | Importar un SQL ambiguo: se pregunta el dialecto; los errores aparecen en su línea y Cancelar no crea nada. |
 | UI-TEST-058 | RF-042 | Con el editor en oscuro, la exportación sale en claro salvo que se elija otro tema. |
+| UI-TEST-092 | RF-034 | Poner una etiqueta desde las propiedades del documento, filtrar por ella en Publicación y guardar el perfil. La etiqueta queda en el manifiesto. |
+| UI-TEST-093 | RF-036 | Personalizar logotipo, colores, encabezado y autor, generar y comprobarlo en el resultado. Un logotipo SVG se rechaza con su motivo y un contraste bajo se avisa. |
+| UI-TEST-094 | RF-053 | Exportar un gráfico parcial confirmado: la imagen lleva la marca «Incompleto». |
 
 ## Reglas UXEF aplicadas
 

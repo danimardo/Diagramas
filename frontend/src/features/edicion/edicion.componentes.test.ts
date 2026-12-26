@@ -23,6 +23,8 @@ const lienzo = (): PuertosLienzo => ({
   obtener: () => Promise.resolve({ documentoId: "d1", revisionVisual: 0, elementos: [], reglas: [], estilos: [] }),
   aplicar: vi.fn(() => Promise.resolve({ revisionVisual: 1 })),
   resolver: () => Promise.resolve([]),
+  estilos: vi.fn(() => Promise.resolve({ ambito: "proyecto" as const, huella: "h", soloLectura: false, estilos: [], reglas: [] })),
+  guardarEstilos: vi.fn(() => Promise.resolve({ ambito: "proyecto" as const, huella: "i", soloLectura: false, estilos: [], reglas: [] })),
   quitarAjuste: vi.fn(() => Promise.resolve({ revisionVisual: 1 })),
   deshacer: () => Promise.resolve({ revisionVisual: 0 }),
   rehacer: () => Promise.resolve({ revisionVisual: 0 }),

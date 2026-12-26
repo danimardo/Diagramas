@@ -37,7 +37,7 @@ func (g *Generador) laminasDefiniciones(defs []Definicion, pal paleta) []Lamina 
 	linea := func(s string, tam float64, negrita, mono bool, c svg.Color, alto float64) {
 		if len(ls) == 0 || y+alto > a4Alto-margen {
 			ls = append(ls, g.laminaA4(pal))
-			e = escritorPagina{&ls[len(ls)-1]}
+			e = g.pagina(&ls[len(ls)-1])
 			y = margen + 20
 		}
 		e.texto(s, margen, y, tam, negrita, mono, c, svg.Inicio)

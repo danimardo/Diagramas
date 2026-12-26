@@ -10,6 +10,7 @@ import Revision from "../importacion/Revision.svelte";
 import Arnes from "./ArnesIntercambio.svelte";
 import Exportar from "./Exportar.svelte";
 import Publicar from "./Publicar.svelte";
+import { fijarNivelVisto } from "../lienzo/nivel-visto";
 import { crearDoblesIntercambio, plan } from "./dobles";
 
 const t = CATALOGOS.es;
@@ -228,6 +229,46 @@ describe("Publicar (UI-SCR-021)", () => {
     await waitFor(() => expect(casilla("modelos/b.dbml").checked).toBe(false));
   });
 
+  it("UI-TEST-092: las etiquetas de los documentos son filtros y se guardan en el perfil", async () => {
+    const d = crearDoblesIntercambio();
+    const conEtiquetas = { ...proyecto, documentos: proyecto.documentos.map((x) => ({ ...x, etiquetas: x.id === "a" ? ["cliente"] : [] })) };
+    montar(Publicar, { puertos: d.puertos, proyecto: conEtiquetas, onCerrar: () => {} });
+    await fireEvent.click(await screen.findByLabelText("cliente"));
+    await waitFor(() => expect(d.seleccion).toHaveBeenCalledWith("p1", expect.objectContaining({ dinamica: expect.objectContaining({ etiquetas: ["cliente"] }) })));
+  });
+
+  const escribir = (clave: keyof typeof t, value: string) => fireEvent.input(screen.getByLabelText(t[clave]), { target: { value } });
+
+  it("UI-TEST-093: la identidad escrita viaja al plan y al perfil, y el contraste bajo se avisa", async () => {
+    const d = crearDoblesIntercambio();
+    d.planificar.mockResolvedValue(plan({ avisos: [{ codigo: "EXP-CONTRASTE", parametros: { campo: "colorTexto", ratio: "1.2", minimo: "4.5" } }] }));
+    montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
+    await fireEvent.click(await screen.findByLabelText("modelos/a.dbml"));
+    await escribir("ix.identidad.logotipo", "recursos/logo.png");
+    await escribir("ix.identidad.colorTexto", "#eeeeee");
+    await fireEvent.change(screen.getByLabelText(t["ix.identidad.tipografiaTitulos"]), { target: { value: "JetBrains Mono" } });
+    await escribir("ix.identidad.encabezado", "Cliente");
+    await escribir("ix.identidad.pie", "Reservado");
+    await escribir("ix.identidad.descripcion", "Resumen");
+    await escribir("ix.identidad.autor", "Ana Ruiz");
+    await escribir("ix.exportar.destino", "C:/salida");
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.publicar.calcular"] }));
+    await waitFor(() => expect(d.planificar).toHaveBeenCalled());
+    const identidad = { logotipo: "recursos/logo.png", colorTexto: "#eeeeee", tipografiaTitulos: "JetBrains Mono", encabezado: "Cliente", pie: "Reservado", descripcion: "Resumen", autor: "Ana Ruiz" };
+    expect(d.planificar.mock.calls[0]![0].opciones.identidad).toEqual(identidad);
+    expect(await screen.findByText(t["ix.aviso.contraste"].replace("{campo}", t["ix.identidad.colorTexto"]).replace("{ratio}", "1.2").replace("{minimo}", "4.5"))).toBeTruthy();
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.guardar"] }));
+    await escribir("ix.perfil.nombre", "cliente");
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.perfil.confirmarGuardar"] }));
+    await waitFor(() => expect(d.guardarPerfil).toHaveBeenCalled());
+    expect(d.guardarPerfil.mock.calls[0]![1].identidad).toEqual(identidad);
+    // Al elegir otro perfil los campos son los suyos; al volver, los guardados.
+    await elegirPerfil("publico");
+    await waitFor(() => expect((screen.getByLabelText(t["ix.identidad.autor"]) as HTMLInputElement).value).toBe(""));
+    await elegirPerfil("cliente");
+    await waitFor(() => expect((screen.getByLabelText(t["ix.identidad.autor"]) as HTMLInputElement).value).toBe("Ana Ruiz"));
+  });
+
   it("borra el perfil elegido solo tras confirmarlo y muestra el fallo al guardar", async () => {
     const d = crearDoblesIntercambio();
     montar(Publicar, { puertos: d.puertos, proyecto, onCerrar: () => {} });
@@ -322,5 +363,39 @@ describe("Revisión de importación (UI-SCR-022)", () => {
     montar(Revision, { puertos: d.puertos.importacion, restringido: true, onCreado: () => {} });
     expect(screen.getByText(t["ix.importar.restringido"])).toBeTruthy();
     expect(screen.queryByRole("button", { name: t["ix.importar.revisar"] })).toBeNull();
+  });
+});
+
+// 011 T040 · Nivel de detalle: completo por omisión; «como se ve» sigue al lienzo.
+describe("Exportar · nivel de detalle", () => {
+  const exportar = async () => {
+    await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
+  };
+  const elegir = (v: string) => fireEvent.change(screen.getByLabelText(t["ix.exportar.nivel"]), { target: { value: v } });
+
+  it("completo no añade la opción; «claves» y «como se ve» viajan a Go", async () => {
+    fijarNivelVisto("d1", "esquematico");
+    for (const [eleccion, esperado] of [["completo", undefined], ["claves", "claves"], ["como", "titulos"]] as const) {
+      const d = crearDoblesIntercambio();
+      montar(Exportar, { puertos: d.puertos, documento });
+      expect((screen.getByLabelText(t["ix.exportar.nivel"]) as HTMLSelectElement).value).toBe("completo");
+      await elegir(eleccion);
+      await exportar();
+      await waitFor(() => expect(d.planificar).toHaveBeenCalled());
+      expect(d.planificar.mock.calls[0]![0].opciones.nivel).toBe(esperado);
+      document.body.replaceChildren();
+      localStorage.clear();
+    }
+  });
+
+  it("solo se ofrece en DBML con formato de dibujo", async () => {
+    montar(Exportar, { puertos: crearDoblesIntercambio().puertos, documento });
+    await fireEvent.click(screen.getByRole("radio", { name: "Draw.io" }));
+    expect(screen.queryByLabelText(t["ix.exportar.nivel"])).toBeNull();
+    document.body.replaceChildren();
+    localStorage.clear();
+    montar(Exportar, { puertos: crearDoblesIntercambio().puertos, documento: { ...documento, tipo: "bpmn" } });
+    expect(screen.queryByLabelText(t["ix.exportar.nivel"])).toBeNull();
   });
 });

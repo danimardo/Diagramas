@@ -534,7 +534,7 @@ func preparar(env Entorno, inv *Invocacion, raices *Raices, pares []par) {
 				props[k] = v
 			}
 		}
-		p.sol = Solicitud{Documento: p.doc, Formato: p.formato, Propiedades: props, Leer: raices.Leer, Documentos: p.miembros}
+		p.sol = Solicitud{Documento: p.doc, Formato: p.formato, Propiedades: props, Identidad: p.perfil.identidad(), Leer: raices.Leer, Documentos: p.miembros}
 	}
 }
 

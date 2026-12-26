@@ -10,6 +10,7 @@
   import { FalloDominio } from "../../shared/puertos";
   import { razon } from "../exportacion/razon";
   import { TEMAS, temaEfectivo } from "./tema";
+  import { nivelExportacionVisto } from "../lienzo/nivel-visto";
   import type { DimensionesImagenDTO, OpcionesExportacion, PlanExportacionDTO, ProgresoExportacionDTO } from "../../shared/contratos-intercambio";
   import type { PuertosIntercambio } from "../../shared/puertos-intercambio";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
@@ -57,6 +58,9 @@
   let elegido = $state<Formato>(guardado("ix.formato", "png") as Formato);
   let escala = $state("2");
   let tema = $state("claro");
+  // RF-042a: completo por omisión (propuesta sin aprobar).
+  const NIVELES = ["como", "titulos", "claves", "completo"] as const;
+  let nivel = $state<(typeof NIVELES)[number]>("completo");
   let dialecto = $state("postgresql");
   // Desmarcada cada vez que se abre el diálogo (014 RF-058).
   let incluirDefiniciones = $state(false);
@@ -102,8 +106,14 @@
   // Lo que no es un número viaja como 0 y lo rechaza Go.
   const numero = (v: string) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
+  const conNivel = $derived(documento?.tipo === "dbml" && esGrafico && formato !== "drawio");
+
   function opciones(): OpcionesExportacion {
     const o: OpcionesExportacion = { tema: temaEfectivo(tema) };
+    if (conNivel) {
+      const n = nivel === "como" ? nivelExportacionVisto(documento!.id) : nivel;
+      if (n !== "completo") o.nivel = n;
+    }
     if (!imagen) return o;
     if (ancho.trim()) o.ancho = numero(ancho);
     else if (alto.trim()) o.alto = numero(alto);
@@ -149,7 +159,7 @@
 
   // Todo cambio invalida el plan calculado.
   $effect(() => {
-    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, destino, incompleto, incluirDefiniciones, documento?.id];
+    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, nivel, destino, incompleto, incluirDefiniciones, documento?.id];
     plan = null;
     progreso = null;
     error = null;
@@ -359,6 +369,15 @@
           {#snippet children(campo)}
             <Select id={campo.id} bind:value={tema}>
               {#each TEMAS as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
+            </Select>
+          {/snippet}
+        </FormField>
+      {/if}
+      {#if conNivel}
+        <FormField label={t("ix.exportar.nivel")}>
+          {#snippet children(campo)}
+            <Select id={campo.id} bind:value={nivel}>
+              {#each NIVELES as n (n)}<option value={n}>{t(`ix.nivel.${n}` as ClaveTexto)}</option>{/each}
             </Select>
           {/snippet}
         </FormField>

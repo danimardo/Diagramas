@@ -61,6 +61,23 @@ export type PaginaPrevisualizadaDTO = z.infer<typeof paginaPrevisualizadaDTO>;
 export const plantillaDTO = z.object({ id: z.string(), nombre: z.string(), primario: z.string(), acento: z.string() });
 export type PlantillaDTO = z.infer<typeof plantillaDTO>;
 
+/** Identidad escrita sobre una plantilla (RF-036); un campo ausente es el de la plantilla. */
+export const identidadPlantillaDTO = z.object({
+  logotipo: z.string().optional(),
+  colorPrimario: z.string().optional(),
+  colorAcento: z.string().optional(),
+  colorTexto: z.string().optional(),
+  colorFondo: z.string().optional(),
+  tipografiaTitulos: z.string().optional(),
+  tipografiaTexto: z.string().optional(),
+  encabezado: z.string().optional(),
+  pie: z.string().optional(),
+  titulo: z.string().optional(),
+  descripcion: z.string().optional(),
+  autor: z.string().optional(),
+});
+export type IdentidadPlantillaDTO = z.infer<typeof identidadPlantillaDTO>;
+
 /** Perfil de exportación del proyecto (RF-034). */
 export interface PerfilDTO {
   nombre: string;
@@ -72,6 +89,7 @@ export interface PerfilDTO {
   sql?: boolean | undefined;
   formatos: string[];
   plantilla?: string | undefined;
+  identidad?: IdentidadPlantillaDTO | undefined;
   tema?: string | undefined;
   pagina?: string | undefined;
   escala?: number | undefined;
@@ -89,6 +107,7 @@ export const perfilDTO: z.ZodType<PerfilDTO> = z.object({
   sql: z.boolean().optional(),
   formatos: lista(z.string()),
   plantilla: z.string().optional(),
+  identidad: identidadPlantillaDTO.nullish().transform((v) => v ?? undefined),
   tema: z.string().optional(),
   pagina: z.string().optional(),
   escala: z.number().nullish().transform((v) => v ?? undefined),
@@ -111,6 +130,9 @@ export interface OpcionesExportacion {
   dpi?: number;
   calidad?: number;
   fondo?: string;
+  identidad?: IdentidadPlantillaDTO;
+  /** RF-042a: vacío es el completo. */
+  nivel?: "titulos" | "claves";
 }
 
 export interface SolicitudExportacion {

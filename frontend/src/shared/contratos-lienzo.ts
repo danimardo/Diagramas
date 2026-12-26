@@ -33,6 +33,24 @@ export const complementoDTO = z.object({
 });
 export type ComplementoDTO = z.infer<typeof complementoDTO>;
 
+export const reglaEstiloDTO = z.object({ campo: z.string(), nombre: z.string().optional(), valor: z.string(), estilo: z.string() });
+export type ReglaEstiloDTO = z.infer<typeof reglaEstiloDTO>;
+/** Estilos y reglas editables: los del proyecto o, sin proyecto, los del complemento (RF-043a). */
+export const estilosDTO = z.object({
+  ambito: z.enum(["proyecto", "documento"]),
+  huella: z.string(),
+  soloLectura: z.boolean(),
+  estilos: lista(estiloDTO),
+  reglas: lista(reglaEstiloDTO),
+});
+export type EstilosDTO = z.infer<typeof estilosDTO>;
+export interface GuardarEstilosDTO {
+  documentoId: string;
+  huella: string;
+  estilos: EstiloDTO[];
+  reglas: ReglaEstiloDTO[];
+}
+
 export const revisionVisualDTO = z.object({ revisionVisual: z.number().int() });
 export type RevisionVisualDTO = z.infer<typeof revisionVisualDTO>;
 

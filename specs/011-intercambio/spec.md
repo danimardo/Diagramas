@@ -75,6 +75,11 @@ Exportar una escena válida y otra con errores. Comparar la salida individual y 
 - **RF-042**. Usar claro por defecto, independiente del editor. Ofrecer oscuro, actual, monocromático y personalizado con colores de elementos, líneas, textos y fondos. Persistir selección en perfiles y admitir --theme. En la CLI no existe tema «actual» y se rechaza. «Personalizado» solo se toma de un perfil o del proyecto. Las exportaciones incrustan Inter y JetBrains Mono (DS-003).
 - **CA-042 · EV-042**. Exportar en claro desde el editor oscuro. Reabrir y comprobar que el original conserva sus estilos.
 
+### Nivel de detalle al exportar (26-12-2026)
+
+- **RF-042a**. Al exportar un diagrama DBML se elige el nivel de detalle: como se ve (el del zoom del lienzo), solo títulos, claves (PK y FK) o completo. Por omisión, completo, para no cambiar lo que ya se exportaba (propuesta sin aprobar). En los demás lenguajes no se ofrece.
+- **CA-042a**. Exportar el mismo modelo en «solo títulos», «claves» y «completo»: el primero no contiene columnas, el segundo solo las claves y el tercero todas. La fuente y el lienzo no cambian.
+
 ### DEC-074 · Exportación parcial
 
 - **RF-053**. Bloquear gráficos con errores salvo confirmación en escritorio o --allow-partial en CLI. Marcar el resultado incompleto e informar de omisiones. Rechazar junto con --strict.
@@ -123,6 +128,14 @@ Por decisión del promotor del 19-12-2026 ([REV-001](../../Historias.md#cambio-0
 | VAL-003 | Topes de tamaño de archivo importado, número de objetos, páginas y memoria estimada de imagen. Superarlos avisa antes de exportar (RF-041). |
 | DS-003 | Fuentes incrustadas en PDF, SVG y HTML para obtener el mismo resultado en cualquier equipo. |
 | TST-003 | Mutation testing en el analizador SQL. |
+
+### Diseño aprobado el 26-12-2026 · etiquetas, plantillas y exportación parcial
+
+Aprobado por el promotor. Precisa RF-034, RF-036 y RF-053 sin renumerarlos.
+
+- **RF-034 (etiquetas)**. Las etiquetas son de cada documento. Se editan en las propiedades del documento desde el explorador, se guardan en el manifiesto del proyecto, viajan con él y sirven de filtro en la selección dinámica de los perfiles.
+- **RF-036 (identidad de la plantilla)**. En la pestaña Publicación se personalizan el logotipo del proyecto, los colores con comprobación de contraste, la tipografía entre las ya incluidas, el encabezado, el pie, el título, la descripción y el autor escrito. No hay editor visual. El logotipo es una entrada no confiable: solo PNG o JPEG, con tope de tamaño y de dimensiones, y con ruta dentro del proyecto. SVG no se admite.
+- **RF-053 (gráfico parcial)**. Sin gráfico vigente, los formatos de imagen siguen deshabilitados. Un gráfico parcial se exporta con la marca visible «Incompleto» en la propia salida.
 
 ## Criterios de éxito compartidos
 

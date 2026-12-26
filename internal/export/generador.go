@@ -244,7 +244,7 @@ func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Write
 	}
 	switch e.Formato {
 	case "svg":
-		if it.svg != "" {
+		if it.svg != "" && !it.parcial {
 			_, err = io.WriteString(w, it.svg)
 			return inf, err
 		}
@@ -275,6 +275,9 @@ func codigosAvisos(av []Aviso) []string {
 func (g *Generador) laminaImagen(it item) Lamina {
 	l := LaminaDeDibujo(it.dibujo, MargenImagen)
 	l.Fondo = g.fondoImagen()
+	if it.parcial {
+		l = marcarImagen(l)
+	}
 	return l
 }
 
@@ -342,6 +345,7 @@ func (g *Generador) pdfIndividual(it item, w io.Writer) (exporting.Informe, erro
 		g.bandas(ls, p, v)
 	}
 	ls = append(ls, g.laminasDefiniciones(it.defs, g.paleta())...)
+	inf.Avisos = append(inf.Avisos, codigosAvisos(AvisosContraste(g.op.Plantilla, g.op.Tema))...)
 	av, err := EscribirPDF(w, DocumentoPDF{Titulo: it.doc.Nombre, Autor: autorPlantilla(g.op.Plantilla), Idioma: "es", PtPorUnidad: 1, Laminas: ls})
 	inf.Avisos = append(inf.Avisos, codigosAvisos(av)...)
 	return inf, err
@@ -376,6 +380,9 @@ func (g *Generador) laminaPagina(it item, plan PlanPaginas, i int) Lamina {
 		c := acento
 		l.Figuras = append(l.Figuras, circulo4(x, y, 3, c), textoFigura("p. "+strconv.Itoa(m.Destino+1)+" »", x+5, y-3, 7, true, false, c, svg.Inicio))
 	}
+	if it.parcial {
+		marcarPagina(&l)
+	}
 	return l
 }
 
@@ -402,7 +409,10 @@ func textoFigura(s string, x, y, tam float64, negrita, mono bool, c svg.Color, a
 
 // bandas escribe el encabezado y el pie de la plantilla en cada lámina.
 func (g *Generador) bandas(ls []Lamina, p *Plantilla, v Valores) {
-	txt, _ := ColorHex(p.Colores.Texto)
+	txt, ok := ColorHex(p.Colores.Texto)
+	if !ok {
+		txt = g.paleta().texto
+	}
 	for i := range ls {
 		v.Pagina, v.Paginas = i+1, len(ls)
 		l := &ls[i]
@@ -423,7 +433,11 @@ func (g *Generador) bandas(ls []Lamina, p *Plantilla, v Valores) {
 				case 2:
 					x, a = l.Ancho-28, svg.Fin
 				}
-				l.Sobre = append(l.Sobre, textoFigura(s, x, y, 8, false, false, txt, a))
+				f := textoFigura(s, x, y, 8, false, false, txt, a)
+				if p.Tipografia.Texto != "" {
+					f.Texto.Familia = p.Tipografia.Texto
+				}
+				l.Sobre = append(l.Sobre, f)
 			}
 		}
 	}

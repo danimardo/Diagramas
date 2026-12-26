@@ -105,6 +105,9 @@ func (g *Generador) consolidado(ctx context.Context, e exporting.Entrada, c Cons
 			inf.Omisiones = append(inf.Omisiones, it.doc.ID)
 		}
 	}
+	if e.Formato != "pdf" {
+		inf.Avisos = append(inf.Avisos, codigosAvisos(AvisosContraste(g.op.Plantilla, g.op.Tema))...)
+	}
 	switch e.Formato {
 	case "html":
 		return inf, g.escribirHTML(w, c, items, secs)
@@ -147,18 +150,43 @@ func cssColor(c svg.Color) string { return hexColor(c) }
 
 type escritorPagina struct {
 	l *Lamina
+	// titulos y cuerpo son las familias de la plantilla (RF-036).
+	titulos, cuerpo string
+}
+
+// familia de un texto: el código es siempre de ancho fijo.
+func (p escritorPagina) familia(negrita, mono bool) string {
+	switch {
+	case mono:
+		return "JetBrains Mono"
+	case negrita && p.titulos != "":
+		return p.titulos
+	case !negrita && p.cuerpo != "":
+		return p.cuerpo
+	}
+	return "Inter"
+}
+
+func (g *Generador) pagina(l *Lamina) escritorPagina {
+	p := escritorPagina{l: l}
+	if pl := g.op.Plantilla; pl != nil {
+		p.titulos, p.cuerpo = pl.Tipografia.Titulos, pl.Tipografia.Texto
+	}
+	return p
 }
 
 func (p escritorPagina) texto(s string, x, y, tam float64, negrita, mono bool, c svg.Color, a svg.Anclaje) {
 	if s != "" {
-		p.l.Figuras = append(p.l.Figuras, textoFigura(s, x, y, tam, negrita, mono, c, a))
+		f := textoFigura(s, x, y, tam, negrita, mono, c, a)
+		f.Texto.Familia = p.familia(negrita, mono)
+		p.l.Figuras = append(p.l.Figuras, f)
 	}
 }
 
 // parrafo escribe texto ajustado al ancho y devuelve la «y» siguiente; con
 // maxLineas > 0 trunca con «…».
 func (p escritorPagina) parrafo(s string, x, y, ancho, tam, inter float64, negrita, mono bool, c svg.Color, maxLineas int) float64 {
-	f, _, _ := ElegirFuente(map[bool]string{true: "JetBrains Mono", false: "Inter"}[mono], negrita, false)
+	f, _, _ := ElegirFuente(p.familia(negrita, mono), negrita, false)
 	n := 0
 	for _, linea := range ajustar(f, s, tam, ancho) {
 		if maxLineas > 0 && n >= maxLineas {
@@ -256,7 +284,7 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 	var ls []Lamina
 	// Portada.
 	portada := g.laminaA4(pal)
-	pp := escritorPagina{&portada}
+	pp := g.pagina(&portada)
 	y := 200.0
 	if len(g.op.Logotipo) > 0 {
 		if cfg, _, err := image.DecodeConfig(strings.NewReader(string(g.op.Logotipo))); err == nil && cfg.Width > 0 {
@@ -278,7 +306,7 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 	k := 0
 	for pi := range paginasIndice {
 		l := g.laminaA4(pal)
-		e := escritorPagina{&l}
+		e := g.pagina(&l)
 		y := margen + 20
 		if pi == 0 {
 			e.texto(textoIndice, margen, y, 20, true, false, pal.primario, svg.Inicio)
@@ -307,7 +335,7 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 	// Documentos.
 	for i, it := range items {
 		l := g.laminaA4(pal)
-		e := escritorPagina{&l}
+		e := g.pagina(&l)
 		y := margen + 20
 		if car := path.Dir(it.doc.Ruta); car != "." && car != "" {
 			e.texto(car+"/", margen, y-14, 9, false, true, pal.tenue, svg.Inicio)
@@ -343,6 +371,7 @@ func (g *Generador) escribirPDFConsolidado(inf *exporting.Informe, w io.Writer, 
 		pl = &Plantilla{Pie: Banda{Centro: "{pagina} / {paginas}"}, Colores: Colores{Texto: cssColor(pal.tenue)}}
 	}
 	g.bandas(ls, pl, Valores{Titulo: c.Titulo, Descripcion: c.Descripcion, Autor: c.Autor, Fecha: c.Fecha})
+	inf.Avisos = append(inf.Avisos, codigosAvisos(AvisosContraste(g.op.Plantilla, g.op.Tema))...)
 	av, err := EscribirPDF(w, DocumentoPDF{Titulo: c.Titulo, Autor: c.Autor, Idioma: "es", PtPorUnidad: 1, Laminas: ls})
 	inf.Avisos = append(inf.Avisos, codigosAvisos(av)...)
 	_ = total
@@ -417,6 +446,9 @@ func (g *Generador) escribirHTML(w io.Writer, c Consolidado, items []numerado, s
 			fmtd("<div class=\"error\" role=\"alert\"><h3>%s</h3><p>%s</p><p>%s: <code>%s</code></p></div>\n", textoErrorTitulo, textoErrorCuerpo, textoCodigo, esc(it.codigo))
 		} else {
 			l := LaminaDeDibujo(it.dibujo, MargenImagen)
+			if it.parcial {
+				l = marcarImagen(l)
+			}
 			frag, fs, _, err := FragmentoSVG(l)
 			if err != nil {
 				return err
@@ -445,12 +477,12 @@ func (g *Generador) escribirHTML(w io.Writer, c Consolidado, items []numerado, s
 	_, err := fmt.Fprintf(w, "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n"+
 		"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:\">\n"+
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>%s</title>\n<style>\n%s\n"+
-		"body{font-family:'Inter',sans-serif;color:%s;background:%s;max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5}\n"+
-		"h1,h2,h3{color:%s}.meta,.ruta{color:%s;font-size:.85rem}.ruta{font-family:'JetBrains Mono',monospace}\n"+
+		"body{font-family:'%s',sans-serif;color:%s;background:%s;max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5}\n"+
+		"h1,h2,h3{color:%s;font-family:'%s',sans-serif}.meta,.ruta{color:%s;font-size:.85rem}.ruta{font-family:'JetBrains Mono',monospace}\n"+
 		"a{color:%s}figure{margin:1rem 0;overflow:auto}svg{max-width:100%%;height:auto}\n"+
 		".error{border:1.5px solid %s;border-radius:6px;padding:.5rem 1rem}.logo{max-height:4rem}pre{overflow:auto;font-family:'JetBrains Mono',monospace;font-size:.8rem}\n"+
 		"nav ol{list-style:none;padding-left:1rem}.carpeta{font-weight:600}.carpeta li{font-weight:400}\n</style>\n</head>\n<body>\n%s</body>\n</html>\n",
-		esc(c.Titulo), CSSFuentes(append(usadas, fuentesBase()...)), cssColor(pal.texto), cssColor(pal.fondo), cssColor(pal.primario), cssColor(pal.tenue), cssColor(pal.acento), cssColor(pal.acento), cuerpo.String())
+		esc(c.Titulo), CSSFuentes(append(usadas, fuentesBase()...)), g.pagina(nil).familia(false, false), cssColor(pal.texto), cssColor(pal.fondo), cssColor(pal.primario), g.pagina(nil).familia(true, false), cssColor(pal.tenue), cssColor(pal.acento), cssColor(pal.acento), cuerpo.String())
 	return err
 }
 

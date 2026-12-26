@@ -18,6 +18,10 @@ const (
 	maxEtiqueta  = 512
 )
 
+// DetalleClaves deja en cada tabla solo las columnas PK y FK (011 RF-042a).
+// Es un nivel de la exportación: el planificador de 003 no lo admite.
+const DetalleClaves = "claves"
+
 // Escena convierte el modelo en la escena de 003. La colocación es una
 // cuadrícula determinista por estantes: primero cada grupo de tablas, con sus
 // tablas dentro, después las tablas sin grupo, las enumeraciones y las notas.
@@ -27,15 +31,18 @@ const (
 // unen tablas.
 func Escena(m *Modelo, detalle string) diagrams.Escena {
 	resumen := detalle == diagrams.DetalleResumen
-	c := &compositor{m: m, resumen: resumen, rects: map[diagrams.ID]diagrams.Rect{}}
+	c := &compositor{m: m, resumen: resumen, claves: detalle == DetalleClaves, rects: map[diagrams.ID]diagrams.Rect{}}
 	c.colocar()
 	c.relaciones()
 	return diagrams.Escena{Elementos: c.elementos, Relaciones: c.rels, Limites: c.limites}
 }
 
 type compositor struct {
-	m         *Modelo
-	resumen   bool
+	m       *Modelo
+	resumen bool
+	claves  bool
+	// fk son las columnas origen de una relación física.
+	fk        map[diagrams.ID]bool
 	elementos []diagrams.Elemento
 	rels      []diagrams.Relacion
 	rects     map[diagrams.ID]diagrams.Rect
@@ -63,7 +70,21 @@ func (c *compositor) altoTabla(t *Tabla) float64 {
 	if c.resumen {
 		return altoCabecera
 	}
-	return altoCabecera + altoFila*float64(len(t.Columnas))
+	return altoCabecera + altoFila*float64(len(c.columnas(t, c.fk)))
+}
+
+// columnas son las que se dibujan en la tabla según el detalle.
+func (c *compositor) columnas(t *Tabla, fk map[diagrams.ID]bool) []Columna {
+	if !c.claves {
+		return t.Columnas
+	}
+	var out []Columna
+	for _, k := range t.Columnas {
+		if k.PK || fk[k.ID] {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // claveForanea indica las columnas que son origen de una relación física.
@@ -95,7 +116,7 @@ func (c *compositor) dibujarTabla(t *Tabla, padre diagrams.ID, fk map[diagrams.I
 	if c.resumen {
 		return
 	}
-	for i, k := range t.Columnas {
+	for i, k := range c.columnas(t, fk) {
 		estilo := "columna"
 		switch {
 		case k.PK:
@@ -133,6 +154,7 @@ func rejilla(altos []float64) (pos [][2]float64, ancho, alto float64) {
 
 func (c *compositor) colocar() {
 	fk := c.clavesForaneas()
+	c.fk = fk
 	enGrupo := map[diagrams.ID]diagrams.ID{}
 	var unidades []unidad
 	for gi := range c.m.Grupos {
@@ -172,14 +194,14 @@ func (c *compositor) colocar() {
 	for ei := range c.m.Enumeraciones {
 		e := &c.m.Enumeraciones[ei]
 		alto := altoCabecera
-		if !c.resumen {
+		if !c.resumen && !c.claves {
 			alto += altoFila * float64(len(e.Valores))
 		}
 		unidades = append(unidades, unidad{ancho: anchoTabla, alto: alto, dibujar: func(x, y float64) {
 			r := diagrams.Rect{X: x, Y: y, Ancho: anchoTabla, Alto: alto}
 			c.rects[e.ID] = r
 			c.elementos = append(c.elementos, diagrams.Elemento{ID: e.ID, Tipo: "enumeracion", Geometria: r, Estilo: "enumeracion", Etiqueta: etiqueta(e.Nombre), Rango: new(e.Rango)})
-			if c.resumen {
+			if c.resumen || c.claves {
 				return
 			}
 			for i, v := range e.Valores {
@@ -230,7 +252,13 @@ func (c *compositor) extremoEscena(e Extremo) diagrams.ID {
 	if !ok {
 		return e.Tabla
 	}
-	return IDColumna(t.Esquema, t.Nombre, e.Columnas[0])
+	// Con «claves» una relación lógica puede salir de una columna que no se
+	// dibuja: se une a la tabla.
+	id := IDColumna(t.Esquema, t.Nombre, e.Columnas[0])
+	if _, ok := c.rects[id]; !ok && c.claves {
+		return e.Tabla
+	}
+	return id
 }
 
 // puntos une el borde lateral de a con el borde lateral de b más cercano.
@@ -259,7 +287,7 @@ func (c *compositor) relaciones() {
 				continue
 			}
 			o := k.ID
-			if c.resumen {
+			if _, ok := c.rects[o]; c.resumen || (c.claves && !ok) {
 				o = t.ID
 			}
 			_, resto, _ := strings.Cut(string(o), ":")

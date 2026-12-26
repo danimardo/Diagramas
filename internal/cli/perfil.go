@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"diagramas/internal/identidad"
 	"diagramas/internal/profiles"
 	"diagramas/internal/validation"
 )
@@ -90,6 +91,14 @@ func (pc *perfilCargado) formatos() []string {
 		out = append(out, f)
 	}
 	return out
+}
+
+// identidad es la que el perfil escribe sobre la plantilla, o nil.
+func (pc *perfilCargado) identidad() *identidad.Identidad {
+	if pc == nil || pc.motivo != "" {
+		return nil
+	}
+	return pc.p.Salida.Identidad
 }
 
 // excluye indica si el perfil deja fuera un documento (ruta relativa a la

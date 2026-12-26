@@ -14,7 +14,7 @@ var superficie = map[string][]string{
 	"RegistroService":     {"Registrar"},
 	// 002 · contracts/servicios.md
 	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "PasarAUTF8", "Rehacer", "ResolverConflicto"},
-	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
+	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "EtiquetarDocumento", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
 	"HistorialService":    {"Almacenamiento", "CrearPunto", "Entradas", "GuardarLimites", "Liberar", "Previsualizar", "PrevisualizarLiberacion", "PrevisualizarLimites", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
 	"CopiasService":       {"Ajustes", "Configurar", "Crear", "Listar", "Restaurar", "Verificar"},
@@ -40,7 +40,7 @@ var superficie = map[string][]string{
 	"ActualizacionService": {"AvisoRestauracion", "Buscar", "Cancelar", "Descargar", "Estado", "FijarPreferencias", "Instalar"},
 	"DiagnosticoService":   {"AcercaDe", "GenerarPaquete", "Registros", "VistaPreviaPaquete"},
 	// 005 · contracts/servicios.md (T018 y T008)
-	"ComplementoService":  {"AplicarCambiosVisuales", "Deshacer", "Obtener", "QuitarAjuste", "Rehacer", "ResolverEstilo"},
+	"ComplementoService":  {"AplicarCambiosVisuales", "Deshacer", "Estilos", "GuardarEstilos", "Obtener", "QuitarAjuste", "Rehacer", "ResolverEstilo"},
 	"DistribucionService": {"Aplicar", "Cancelar", "Distribuir", "Resultado"},
 	// 011 · contracts/servicios.md (T021)
 	"ImportacionService": {"Analizar", "Confirmar", "ExportarDDL", "ExportarDrawio"},

@@ -14,6 +14,8 @@ export const ADMITIDOS = {
   // inactividad en segundos (30 por omisión).
   autoguardado: ["desactivado", "activado"],
   intervaloGuardado: ["5", "10", "30", "60", "120"],
+  // RF-045a: complemento visual de los documentos sin proyecto.
+  complementoVisual: ["local", "compartido"],
   // RF-018a: ajuste general de recálculo de las migraciones. Una excepción del
   // proyecto prevalece. El umbral son segundos (RF-063q).
   recalculoModo: ["predeterminado", "automatico", "manual"],
@@ -46,6 +48,7 @@ export const preferenciasDTO = z.strictObject({
   notificarMedia: z.enum(ADMITIDOS.notificarMedia),
   notificarBaja: z.enum(ADMITIDOS.notificarBaja),
   notificarInformativa: z.enum(ADMITIDOS.notificarInformativa),
+  complementoVisual: z.enum(ADMITIDOS.complementoVisual),
 });
 export type Preferencias = z.infer<typeof preferenciasDTO>;
 

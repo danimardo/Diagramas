@@ -8,7 +8,7 @@ import { abrir } from "../ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
 
 async function propiedades(page: Page, proyecto: string): Promise<void> {
-  await proyectoEnArbol(page, proyecto).getByRole("button", { name: "Propiedades" }).click();
+  await proyectoEnArbol(page, proyecto).getByRole("button", { name: "Propiedades", exact: true }).click();
   await expect(page.getByRole("heading", { name: `Propiedades de ${proyecto}` })).toBeVisible();
 }
 

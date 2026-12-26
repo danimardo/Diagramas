@@ -14,7 +14,7 @@ describe("ajustes de guardado", () => {
   it("la categoría Guardado y recuperación existe y contiene el interruptor y el intervalo", () => {
     expect(CATEGORIAS.map((c) => c.id)).toContain("guardado");
     expect(t(CATEGORIAS.find((c) => c.id === "guardado")!.texto)).toBe("Guardado y recuperación");
-    expect(AJUSTES.filter((a) => a.categoria === "guardado").map((a) => a.clave)).toEqual(["autoguardado", "intervaloGuardado", "cierre"]);
+    expect(AJUSTES.filter((a) => a.categoria === "guardado").map((a) => a.clave)).toEqual(["autoguardado", "intervaloGuardado", "cierre", "complementoVisual"]);
   });
 
   it("ofrece 5, 10, 30, 60 y 120 s de intervalo", () => {
@@ -34,7 +34,7 @@ describe("ajustes de guardado", () => {
 
 describe("sección Guardado y recuperación", () => {
   const iniciales: Preferencias = {
-    idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado",
+    idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", complementoVisual: "local",
   };
 
   function montar(cambiar = vi.fn(async () => {}), preferencias = iniciales, errores = {}) {
@@ -75,7 +75,7 @@ describe("arranque y cierre (RF-006, RF-007)", () => {
   });
 
   it("con el almacén degradado el cierre silencioso se deshabilita con su motivo (RF-008)", async () => {
-    const preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", };
+    const preferencias = { idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30", recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", complementoVisual: "local", };
     render(PreferenciasPrueba, { estado: { preferencias, errores: {}, ilegibles: false, cambiar: vi.fn() } as never, almacenDegradado: true });
     await fireEvent.click(screen.getByRole("button", { name: "Guardado y recuperación" }));
     expect(screen.getByRole("radio", { name: "Cerrar sin preguntar" }).closest("fieldset")?.disabled).toBe(true);
@@ -87,7 +87,7 @@ describe("arranque y cierre (RF-006, RF-007)", () => {
 describe("sección Rendimiento", () => {
   const iniciales: Preferencias = {
     idioma: "sistema", apariencia: "sistema", efectos: "automatico", autoguardado: "desactivado", intervaloGuardado: "30",
-    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado",
+    recalculoModo: "predeterminado", recalculoUmbral: "10", inicio: "restaurar", cierre: "preguntar", notificarAlta: "activado", notificarMedia: "activado", notificarBaja: "activado", notificarInformativa: "desactivado", complementoVisual: "local",
   };
 
   it("la categoría Rendimiento contiene el modo y el umbral de aviso", () => {
@@ -128,5 +128,14 @@ describe("notificaciones del sistema (RF-059e)", () => {
     expect(AJUSTES.filter((a) => a.categoria === "notificaciones").map((a) => [a.clave, a.control])).toEqual(
       ["notificarAlta", "notificarMedia", "notificarBaja", "notificarInformativa"].map((c) => [c, "interruptor"]),
     );
+  });
+});
+
+// 002 RF-045a: dónde se guarda el complemento visual de un documento suelto.
+describe("complemento visual", () => {
+  it("se ofrece en Guardado, solo local por omisión o archivo compartible, en los cuatro idiomas", () => {
+    const a = AJUSTES.find((x) => x.clave === "complementoVisual")!;
+    expect(a).toMatchObject({ categoria: "guardado", control: "opciones", opciones: [{ valor: "local" }, { valor: "compartido" }] });
+    for (const catalogo of Object.values(CATALOGOS)) for (const c of [a.etiqueta, a.ayuda, ...a.opciones.map((o) => o.texto)]) expect(catalogo[c]).toBeTruthy();
   });
 });
