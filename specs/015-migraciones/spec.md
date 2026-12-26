@@ -32,6 +32,13 @@ Aprobado por el promotor el 25-12-2026. Completa RF-060.
 - **RF-060a**. Permitir preparar la migración de una comparación a tres versiones. La migración lleva la base de datos actual al estado resuelto: un cambio o conflicto resuelto con el valor de la base de datos solo exige actualizar el modelo; uno local o resuelto como «local» o «manual» genera la operación; uno pendiente queda fuera. Antes de preparar se muestra un resumen con esa consecuencia para cada cambio. Lo que el DBML no expresa no produce operaciones (RF-062h) y las destructivas siguen excluidas por defecto (RF-064).
 - **CA-060a · EV-060a**. Con un cambio local, uno remoto, un conflicto resuelto como local, otro como manual y otro pendiente, la migración contiene solo las operaciones del local, del resuelto como local y del manual, y el resumen lo anticipa.
 
+### Actualizar el modelo
+
+Aprobado por el promotor el 26-12-2026. Completa RF-060a.
+
+- **RF-060b**. En la comparación a tres versiones, «Actualizar el modelo» lleva al DBML lo resuelto con el valor de la base de datos. Antes muestra cada diferencia (antes y después) y solo escribe tras confirmarlo. La actualización se puede deshacer, conserva comentarios y formato, y respeta los permisos, el solo lectura, el modo restringido y el conflicto externo. Lo que no se pueda escribir con seguridad queda en una lista visible para hacerlo a mano, con su motivo; ante la duda, va a la lista. La base de datos no se modifica.
+- **CA-060b · EV-060b**. Con un cambio remoto de tipo y una columna nueva en la base, ver ambas diferencias antes de aplicar. Cancelar y comprobar que el DBML no cambia. Confirmar: el DBML recoge los dos cambios y conserva sus comentarios. Deshacer lo devuelve a su texto anterior. Una clave primaria cambiada en la base figura en la lista manual y no se escribe.
+
 ### Gráfico en paralelo
 
 Aprobado por el promotor el 25-12-2026. Precisa RF-062a.

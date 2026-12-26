@@ -87,6 +87,56 @@ describe("comparación a tres bandas", () => {
   });
 });
 
+describe("actualizar el modelo (RF-060b, UI-TEST-095)", () => {
+  async function comparada() {
+    const dobles = montar();
+    await elegir("Estado actual (a actualizar)", "conexion:c1");
+    await fireEvent.click(screen.getByLabelText("Comparar también con la importación original"));
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Actualizar el modelo" })).toBeDefined());
+    return dobles;
+  }
+
+  it("muestra antes y después y la lista manual, y cancelar no escribe", async () => {
+    const dobles = await comparada();
+    await fireEvent.click(screen.getByRole("button", { name: "Actualizar el modelo" }));
+    const panel = await screen.findByRole("region", { name: "Cambios en el modelo" });
+    expect(document.activeElement?.textContent).toBe("Cambios en el modelo");
+    expect(panel.textContent).toContain("importe numeric(10,2)");
+    expect(panel.textContent).toContain("importe numeric(12,2)");
+    expect(within(panel).getByRole("list", { name: "Hay que hacerlo a mano (1)" }).textContent).toContain("ha cambiado la clave primaria");
+    await fireEvent.click(within(panel).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Cambios en el modelo" })).toBeNull());
+    expect(dobles.modelo).toEqual(["descartar"]);
+    expect(document.activeElement?.textContent?.trim()).toBe("Actualizar el modelo");
+  });
+
+  it("aplica al confirmar, permite deshacer y pide comparar de nuevo antes de preparar", async () => {
+    const dobles = await comparada();
+    await fireEvent.click(screen.getByRole("button", { name: "Actualizar el modelo" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Aplicar al modelo" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Actualización del modelo" }).textContent).toContain("Modelo actualizado"));
+    expect(dobles.modelo).toEqual(["aplicar"]);
+    const preparar = screen.getByRole("button", { name: "Preparar migración" }) as HTMLButtonElement;
+    expect(preparar.disabled).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: "Deshacer la actualización" }));
+    await waitFor(() => expect(dobles.modelo).toEqual(["aplicar", "deshacer"]));
+    await fireEvent.click(screen.getByRole("button", { name: "Comparar de nuevo" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Preparar migración" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(dobles.bases).toEqual(["importacion", "importacion"]);
+  });
+
+  it("explica por qué no puede actualizar y deja reintentar", async () => {
+    const dobles = await comparada();
+    dobles.fallarModelo("CMP-MODELO-CERRADO");
+    await fireEvent.click(screen.getByRole("button", { name: "Actualizar el modelo" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Abre el modelo"));
+    dobles.fallarModelo(null);
+    await fireEvent.click(screen.getByRole("button", { name: "Actualizar el modelo" }));
+    expect(await screen.findByRole("region", { name: "Cambios en el modelo" })).toBeDefined();
+  });
+});
+
 describe("comparación de vistas guardadas", () => {
   it("no presenta como baja lo filtrado y exporta el informe", async () => {
     const dobles = montar();

@@ -2,6 +2,7 @@
 // componente). Reproducen lo que decide Go: destructivas excluidas, simulación
 // obligatoria con riesgo alto, simulación obsoleta al cambiar el destino.
 import type { ComparacionCmp, ComparacionGuardada, ConfigurarMig, Conjunto, Correspondencia, Migracion, OperacionMig, ProgresoSimulacion } from "../../shared/contratos-migraciones";
+import { FalloDominio } from "../../shared/puertos";
 import type { PuertosMigraciones } from "../../shared/puertos-migraciones";
 
 export interface Dobles {
@@ -10,6 +11,9 @@ export interface Dobles {
   generaciones: string[];
   /** Comparaciones pedidas: base de tres bandas e informes de vistas escritos. */
   bases: (string | undefined)[];
+  /** Lo hecho sobre el modelo con «Actualizar el modelo» (RF-060b). */
+  modelo: string[];
+  fallarModelo(codigo: string | null): void;
   informes: string[];
   /** Emite un estado de la simulación «t1» como haría el servicio. */
   progreso(estado: string): void;
@@ -74,8 +78,9 @@ export function crearDobles(): Dobles {
   let autorizadas = new Set<string>();
   let motor = "postgres";
   let todoBloqueado = false;
+  let falloModelo: string | null = null;
   let escuchas: ((p: ProgresoSimulacion) => void)[] = [];
-  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bases: [], informes: [], bloquearTodo: () => (todoBloqueado = true), ofrecerManual: () => (ofertaManual = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
+  const d: Dobles = { puertos: undefined as unknown as PuertosMigraciones, enlaces: [], generaciones: [], bases: [], modelo: [], fallarModelo: (c) => (falloModelo = c), informes: [], bloquearTodo: () => (todoBloqueado = true), ofrecerManual: () => (ofertaManual = true), progreso: (e) => escuchas.forEach((cb) => cb({ tareaId: "t1", migracionId: "mig-1", estado: e, progreso: 0 })) };
 
   const estado = (): Migracion => {
     const ops: OperacionMig[] = [
@@ -140,6 +145,24 @@ export function crearDobles(): Dobles {
       comparar: async (_p, _o, _d, base) => {
         d.bases.push(base?.tipo);
         return base ? conResumen() : { ...comparacion(), noComparados: ["vistas", "indicesNoEscritos"] };
+      },
+      proponerModelo: async () => {
+        if (falloModelo) throw new FalloDominio({ codigo: falloModelo });
+        return {
+          propuestaId: "prop-1",
+          cambios: [{ id: "r1", objeto: "columna:public.pedidos.importe", aspecto: "tipo", antes: "  importe numeric(10,2)", despues: "  importe numeric(12,2)" }],
+          manuales: [{ id: "r2", objeto: "clave:tabla:public.lineas", motivo: "clave-primaria" }],
+        };
+      },
+      aplicarModelo: async () => {
+        d.modelo.push("aplicar");
+        return { operacionId: "op-1" };
+      },
+      descartarModelo: async () => {
+        d.modelo.push("descartar");
+      },
+      deshacerModelo: async () => {
+        d.modelo.push("deshacer");
       },
       compararVistas: async (_p, _doc, _a, _b, ruta) => {
         if (ruta) d.informes.push(ruta);

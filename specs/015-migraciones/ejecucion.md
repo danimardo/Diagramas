@@ -129,3 +129,14 @@ Registro de prueba primero (TST-002) y de evidencias. Copia `.local/worktrees/pl
 
 - **D-EJ-27 · «Base» (25-12-2026).** «Un cambio resuelto como base solo actualiza el modelo» se entiende como el valor de la base de datos (resolución `remoto`). La aplicación no modifica el DBML: el resumen lo indica.
 - **Sin resolver.** Modo superpuesto del gráfico; revisiones históricas como origen (CA-062a se cubre comparando dos modelos o con una comparación guardada); renombrar o borrar comparaciones guardadas; los renombrados locales no se pueden confirmar a tres versiones.
+
+## Actualizar el modelo (26-12-2026, rama `d27-modelo-marca`, base c5e8e24)
+
+Decisión del promotor del 26-12-2026: lo resuelto con el valor de la base de datos se puede escribir en el DBML (RF-060b). Sustituye la frase de D-EJ-27 «la aplicación no modifica el DBML».
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T030 (rojo) | `go test -count=1 ./services -run ActualizarModelo` con métodos vacíos; `npx vitest run src/features/migraciones` | FAIL | Go: 3 pruebas (propuesta vacía; propuesta caducada no rechazada). Vitest: 3 pruebas, no existía «Actualizar el modelo». Sin rojo: las pruebas del motor (`internal/editing`), la de tabla, índice y relación de `services` y el e2e, escritas después del código. |
+| 26-12-2026 | T030 (verde) | `go test -count=1 ./services ./internal/editing ./internal/languages/... ./internal/reverse`; `golangci-lint run` de `services` e `internal/editing`; `svelte-check --fail-on-warnings`; `eslint .`; `npx vitest run`; `wails3 task build:server` y `playwright test actualizar-modelo migraciones` (puerto 34421) | ok; Vitest 636 de 641; e2e 2 de 2 | Windows 11. Las 5 de Vitest que fallan son `tests/watchers/exclusiones.test.ts`, que rechaza rutas de copia como la de esta. Base SQLite desechable, solo leída. Sin `wails3 task verify`, sin prueba nativa, Narrador ni NVDA. |
+
+- **Límite observado (anterior a T030).** La importación de 014 queda registrada con el documento «Sin título»; al guardarlo en el proyecto no aparece entre los modelos de la comparación y el registro no sigue al archivo. El e2e prepara el caso copiando lo importado sobre un modelo del proyecto y reapuntando el registro.

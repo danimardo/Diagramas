@@ -35,6 +35,17 @@ Se guardan en `comparaciones/<id>.json` del proyecto. La comparación reabierta 
 - **Valor manual.** Solo se aplica a `tipo`, `nula` (`true` o `false`) y `predeterminado` (sin `;`, comentarios ni saltos de línea). En otro caso el conflicto queda `sin-operacion` con `manual-no-aplicable`.
 - **Migración.** `Preparar` construye las operaciones del estado de la base de datos (remoto) al estado resuelto (remoto más los cambios locales y los conflictos `local` o `manual`). Los renombrados locales quedan fuera (`pendiente`, `renombrado-sin-confirmar`): a tres versiones no hay dónde confirmarlos (propuesta sin aprobar). El objetivo conserva los índices y únicas de la base de datos que el modelo no escribe. Si después cambia el modelo, la migración queda desfasada y hay que volver a comparar.
 
+### Actualizar el modelo (RF-060b)
+
+| Método | Salida | Errores |
+|---|---|---|
+| `ProponerModelo({comparacionId})` | `{propuestaId, cambios[{id, objeto, aspecto, antes, despues}], manuales[{id, objeto, aspecto, motivo}]}` sin escribir nada; `propuestaId` vacío si no hay nada que escribir | `CMP-NO-ENCONTRADA`, `CMP-ORIGEN-NO-ADMITIDO` (no es a tres versiones), `CMP-MODELO-CERRADO`, `CMP-MODELO-CAMBIADO`, `CMP-MODELO-CON-ERRORES`, `DOC-SOLO-LECTURA`, `DOC-CONFLICTO` |
+| `AplicarModelo({propuestaId})` | `{operacionId}`; una sola operación que se puede deshacer | `EDI-PROPUESTA-DESCONOCIDA`, `EDI-PROPUESTA-CADUCADA`, `DOC-SOLO-LECTURA`, `DOC-CONFLICTO` |
+| `DeshacerModelo({operacionId})` | — | `HIS-GRUPO-DIVERGENTE` si el documento cambió después |
+| `DescartarModelo({propuestaId})` | — | — |
+
+`ProponerModelo` y `AplicarModelo` exigen el permiso de editar (modo restringido). `motivo` es uno de `renombrado`, `clave-primaria`, `no-se-escribe`, `no-esta-en-el-modelo`, `ya-existe`, `tabla-parcial`, `enumeracion`, `comentarios`, `ajustes-en-varias-lineas`, `en-uso`, `cambios-locales`, `con-filas`, `tabla-sin-columnas`, `valor-no-escribible`, `ambiguo` y `no-verificado`. Las reglas están en `internal/editing`. Ningún método conecta ni ejecuta SQL.
+
 ### Vistas guardadas (RF-062a, RF-062b)
 
 Se comparan las tablas que están en las dos vistas. Las que un filtro deja fuera de una van en `fueraDeVista` y las que una vista nombra y el modelo ya no tiene en `sinConfirmar`; ninguna de las dos es una baja (CA-062b).

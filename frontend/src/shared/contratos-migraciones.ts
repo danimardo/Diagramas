@@ -54,6 +54,15 @@ export const comparacionCmpDTO = z.object({
   resumenMigracion: z.array(z.object({ id: z.string(), objeto: z.string(), aspecto: z.string().optional(), consecuencia: z.string(), motivo: z.string().optional() })).optional(),
 });
 
+// «Actualizar el modelo» (RF-060b): propuesta sin efectos y operación aplicada.
+export const propuestaModeloDTO = z.object({
+  propuestaId: z.string().optional(),
+  cambios: z.array(z.object({ id: z.string(), objeto: z.string(), aspecto: z.string().optional(), antes: z.string(), despues: z.string() })),
+  manuales: z.array(z.object({ id: z.string(), objeto: z.string(), aspecto: z.string().optional(), motivo: z.string() })),
+});
+export const actualizacionModeloDTO = z.object({ operacionId: z.string() });
+export type PropuestaModelo = z.infer<typeof propuestaModeloDTO>;
+
 // Comparaciones guardadas en el proyecto (RF-062j).
 export const resumenGuardadaDTO = z.object({ id: z.string(), nombre: z.string(), creada: z.string() });
 export const resumenGuardadasDTO = z.array(resumenGuardadaDTO);
