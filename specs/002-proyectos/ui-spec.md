@@ -131,3 +131,7 @@ Fuera de alcance: mover o vincular (RF-021) al añadir, y deshacer persistente d
 ## Preferencia «Complemento visual» (26-12-2026, propuesta sin aprobar)
 
 En Preferencias › Guardado, grupo de opciones «Complemento visual (posiciones y estilos)»: «Solo en este equipo» (por omisión) y «Archivo junto al documento (.diagramas.json)». La ayuda aclara que los proyectos siempre lo llevan dentro.
+
+## Aprobación de propuestas (26-12-2026)
+
+El promotor aprobó en bloque los detalles de este documento marcados como «propuesta sin aprobar» y presentes en la revisión `c5e8e24`, salvo lo que cambien las decisiones del 26-12-2026. Lo añadido después sigue sin aprobar.

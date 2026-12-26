@@ -98,3 +98,7 @@ UX-NAV-004, UX-INT-002, UX-INT-003, UX-INT-005, UX-DATA-001, UX-DATA-002, UX-A11
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 4.
+
+## Aprobación de propuestas (26-12-2026)
+
+El promotor aprobó en bloque los detalles de este documento marcados como «propuesta sin aprobar» y presentes en la revisión `c5e8e24`, salvo lo que cambien las decisiones del 26-12-2026. Lo añadido después sigue sin aprobar.
