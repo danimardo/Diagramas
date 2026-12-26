@@ -187,3 +187,7 @@ Resuelve las decisiones de T035 (marca en el gráfico parcial; sin gráfico, im�
 ## Nivel de detalle al exportar (26-12-2026)
 
 - [x] T041 Prueba primero (TST-002). RF-042a: `opciones.nivel` en la exportación y selector en el diálogo Exportar.
+
+## Marca de gráfico parcial en el idioma de la interfaz (26-12-2026)
+
+- [x] T042 Prueba primero (TST-002). RF-053: la marca de un gráfico parcial sigue el idioma de la interfaz (Incompleto, Incomplete, Incompleto, Incomplet) en imágenes, SVG, PDF, HTML y Markdown; la CLI escribe en español.

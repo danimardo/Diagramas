@@ -304,7 +304,9 @@ type comparacionViva struct {
 	// Local y Remoto son los lados que se compararon con la base.
 	Local  diff.Instantanea
 	Remoto diff.Instantanea
-	Creada time.Time
+	// HuellaModelo es la del texto comparado a tres versiones (RF-060b).
+	HuellaModelo string
+	Creada       time.Time
 	// Vistas: solo al comparar dos vistas guardadas.
 	Vistas *datosVistas
 }

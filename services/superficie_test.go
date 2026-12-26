@@ -17,7 +17,7 @@ var superficie = map[string][]string{
 	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "EtiquetarDocumento", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
 	"HistorialService":    {"Almacenamiento", "CrearPunto", "Entradas", "GuardarLimites", "Liberar", "Previsualizar", "PrevisualizarLiberacion", "PrevisualizarLimites", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
-	"CopiasService":       {"Ajustes", "Configurar", "Crear", "Listar", "Restaurar", "Verificar"},
+	"CopiasService":       {"Ajustes", "AtenderAvisoNube", "Configurar", "Crear", "FijarDefiniciones", "Listar", "Restaurar", "Verificar"},
 	"SesionService":       {"Cargar", "Guardar", "PermitirCierre", "RecuperarBorrador"},
 	// 003 · contracts/escena.md
 	"RenderizadoService": {"Cancelar", "Resultado", "Solicitar"},
@@ -53,7 +53,7 @@ var superficie = map[string][]string{
 	"VentanaLienzoService": {"Abrir", "Cerrar", "Escena", "Estado", "FijarDocumento", "FijarSeleccion"},
 	// 011 · contracts/servicios.md (T014)
 	// 015 · contracts/servicios.md
-	"ComparacionService": {"Abrir", "Comparar", "CompararVistas", "Correspondencias", "Exportar", "Guardadas", "Guardar", "Importar", "Publicar", "Resolver", "Vincular"},
+	"ComparacionService": {"Abrir", "AplicarModelo", "Comparar", "CompararVistas", "Correspondencias", "DescartarModelo", "DeshacerModelo", "Exportar", "Guardadas", "Guardar", "Importar", "ProponerModelo", "Publicar", "Resolver", "Vincular"},
 	"MigracionesService": {"CancelarSimulacion", "Configurar", "DescartarSimulacion", "Generar", "Obtener", "Preparar", "Simular"},
 	"ExportacionService": {"BorrarPerfil", "Dimensiones", "Exportar", "GuardarPerfil", "Perfiles", "Planificar", "Plantillas", "Previsualizar", "Seleccion"},
 }

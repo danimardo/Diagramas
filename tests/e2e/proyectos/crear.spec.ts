@@ -57,6 +57,9 @@ test("RF-020b: convertir muestra los archivos, cancelar no escribe y convertir n
   expect(existsSync(join(carpeta, "manifest.json"))).toBe(false);
 
   await abrirCarpeta(page, carpeta);
+  // Las casillas de concesión empiezan desmarcadas y se alcanzan con el teclado.
+  await expect(dialogo.getByRole("checkbox", { name: "Conceder lectura" })).not.toBeChecked();
+  await expect(dialogo.getByRole("checkbox", { name: "Conceder escritura" })).not.toBeChecked();
   await dialogo.getByLabel("Nombre del proyecto").fill("Convertido e2e");
   await page.keyboard.press("Enter");
   await expect(dialogo).toBeHidden();
@@ -67,6 +70,23 @@ test("RF-020b: convertir muestra los archivos, cancelar no escribe y convertir n
   // RF-022: convertir no concede permisos; la persona los da con «Revisar acceso…».
   await expect(page.locator("[data-indicador='solo-lectura']")).toBeVisible();
   await conceder(page, "Convertido e2e", { lectura: true, escritura: true });
+  await expect(page.locator("[data-indicador='solo-lectura']")).toBeHidden();
+});
+
+test("RF-020b: marcar «Conceder escritura» con el teclado abre el proyecto sin restricción", async ({ page }) => {
+  const carpeta = unica("concedida");
+  mkdirSync(carpeta);
+  writeFileSync(join(carpeta, "flujo.mmd"), "graph TD\n");
+  await abrirCarpeta(page, carpeta);
+  const dialogo = page.getByRole("dialog", { name: "Convertir la carpeta en proyecto" });
+  await dialogo.getByLabel("Nombre del proyecto").fill("Concedido e2e");
+  await dialogo.getByRole("checkbox", { name: "Conceder escritura" }).focus();
+  await page.keyboard.press("Space");
+  await expect(dialogo.getByRole("checkbox", { name: "Conceder lectura" })).toBeChecked();
+  await dialogo.getByRole("button", { name: "Convertir en proyecto" }).press("Enter");
+  await expect(dialogo).toBeHidden();
+  await proyectoEnArbol(page, "Concedido e2e").getByRole("button", { name: "flujo.mmd", exact: true }).click();
+  await expect(editor(page)).toContainText("graph TD");
   await expect(page.locator("[data-indicador='solo-lectura']")).toBeHidden();
 });
 

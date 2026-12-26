@@ -447,7 +447,7 @@ func (g *Generador) escribirHTML(w io.Writer, c Consolidado, items []numerado, s
 		} else {
 			l := LaminaDeDibujo(it.dibujo, MargenImagen)
 			if it.parcial {
-				l = marcarImagen(l)
+				l = marcarImagen(l, g.op.Idioma)
 			}
 			frag, fs, _, err := FragmentoSVG(l)
 			if err != nil {

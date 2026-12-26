@@ -54,6 +54,7 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
   - **A.** En Mermaid, salvo sequence (que es de 007), el mínimo común se limita a estilos y etiquetas. Mover y redimensionar aparecen deshabilitados con el motivo «Mermaid calcula la distribución». Requiere ajustar RF-116 en la especificación de 010.
   - **B.** Dibujar las familias de grafo (flowchart, class, state y er) con el lienzo de 005 a partir del modelo de mermaid y con posiciones propias. El coste es alto y el aspecto deja de coincidir con mermaid.
 - **Recomendación. Pendiente del promotor (D-009-2).** Opción A, con la modificación de RF-116 propagada a la especificación de 010 y a CA-116.
+- **Sustituida en parte (decisión del promotor, 26-12-2026).** Mover se admite en Mermaid, salvo secuencias: la posición del complemento desplaza el nodo en el lienzo propio y la fuente no cambia. Redimensionar sigue deshabilitado. Ver RF-116 de [010](../010-edicion-bidireccional/spec.md).
 
 ## R-006 · Piloto de rangos y escena por familia (T009)
 

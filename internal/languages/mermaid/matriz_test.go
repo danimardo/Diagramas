@@ -15,9 +15,9 @@ func fila(m []CapacidadEdicion, op OperacionEdicion) (CapacidadEdicion, bool) {
 	return CapacidadEdicion{}, false
 }
 
-// T011 · D-009-2 (opción A): en las familias con escena, estilos y
-// etiquetas admitidos; mover y redimensionar deshabilitados con el motivo
-// «Mermaid calcula la distribución».
+// T011 · D-009-2 (opción A) y RF-116 (26-12-2026): en las familias con
+// escena, estilos, etiquetas y mover (al complemento) admitidos;
+// redimensionar deshabilitado con el motivo «Mermaid calcula la distribución».
 func TestMatrizFamiliaConEscena(t *testing.T) {
 	m, ok := MatrizEdicion("flowchart")
 	if !ok {
@@ -31,7 +31,7 @@ func TestMatrizFamiliaConEscena(t *testing.T) {
 	}{
 		{OpEstilos, true, ModoComplemento, ""},
 		{OpCambiarEtiqueta, true, ModoEdicionMinima, ""},
-		{OpMover, false, ModoNoAdmitida, CodigoEdicionDistribucion},
+		{OpMover, true, ModoComplemento, ""},
 		{OpRedimensionar, false, ModoNoAdmitida, CodigoEdicionDistribucion},
 	}
 	if len(m) != len(casos) {
@@ -60,8 +60,8 @@ func TestMatrizSoloVisualizacionYExcluidas(t *testing.T) {
 	if f, _ := fila(m, OpCambiarEtiqueta); f.Motivo != CodigoEdicionSoloVisualizacion {
 		t.Errorf("motivo %q", f.Motivo)
 	}
-	if f, _ := fila(m, OpMover); f.Motivo != CodigoEdicionDistribucion {
-		t.Errorf("motivo de mover %q", f.Motivo)
+	if f, _ := fila(m, OpRedimensionar); f.Motivo != CodigoEdicionDistribucion {
+		t.Errorf("motivo de redimensionar %q", f.Motivo)
 	}
 	for _, id := range []string{"zenuml", "desconocida", ""} {
 		if m, ok := MatrizEdicion(id); ok || m != nil {

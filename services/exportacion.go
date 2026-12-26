@@ -24,6 +24,7 @@ import (
 	"diagramas/internal/identidad"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/mermaid"
+	"diagramas/internal/preferences"
 	"diagramas/internal/profiles"
 	"diagramas/internal/reverse"
 	"diagramas/internal/validation"
@@ -343,6 +344,8 @@ type ExportacionService struct {
 	n       *Nucleo
 	mermaid *mermaid.Analizador
 	dbml    *dbml.Analizador
+	// sistema es la etiqueta de idioma de Windows, para la preferencia «sistema».
+	sistema func() string
 
 	mu     sync.Mutex
 	planes map[string]*planGuardado
@@ -353,7 +356,7 @@ type ExportacionService struct {
 func NuevoExportacion(d *Dependencias) *ExportacionService {
 	s := &ExportacionService{n: nucleo(d), planes: map[string]*planGuardado{}, ahora: time.Now}
 	if d != nil {
-		s.mermaid, s.dbml = d.Mermaid, d.ModeloDBML
+		s.mermaid, s.dbml, s.sistema = d.Mermaid, d.ModeloDBML, d.IdiomaSistema
 	}
 	return s
 }
@@ -375,6 +378,30 @@ func candidatos(p *proyectoAbierto) []profiles.Candidato {
 		cs = append(cs, profiles.Candidato{Ruta: d.Ruta, Tipo: d.Tipo, Etiquetas: d.Etiquetas})
 	}
 	return cs
+}
+
+// opciones son las pedidas más el idioma resuelto de la interfaz, que decide
+// la marca de un gráfico parcial (011 RF-053).
+func (s *ExportacionService) opciones(o OpcionesExportacionDTO) (export.Opciones, error) {
+	op, err := opcionesDe(o)
+	op.Idioma = s.idioma()
+	return op, err
+}
+
+// idioma es el de la interfaz; sin preferencias legibles queda el español.
+func (s *ExportacionService) idioma() string {
+	if s.n.op.Preferencias == nil {
+		return "es"
+	}
+	p, err := s.n.op.Preferencias.Obtener()
+	if err != nil {
+		return "es"
+	}
+	var sistema string
+	if s.sistema != nil {
+		sistema = s.sistema()
+	}
+	return preferences.ResolverIdioma(p.Idioma, sistema)
 }
 
 func opcionesDe(o OpcionesExportacionDTO) (export.Opciones, error) {
@@ -683,7 +710,7 @@ func (s *ExportacionService) Planificar(x SolicitudExportacionDTO) (PlanExportac
 	if err = validarSolicitud(x); err != nil {
 		return PlanExportacionDTO{}, err
 	}
-	op, err := opcionesDe(x.Opciones)
+	op, err := s.opciones(x.Opciones)
 	if err != nil {
 		return PlanExportacionDTO{}, err
 	}
@@ -1072,7 +1099,7 @@ func (s *ExportacionService) Previsualizar(x PrevisualizarDTO) (PaginaPrevisuali
 	if err != nil {
 		return PaginaPrevisualizadaDTO{}, err
 	}
-	op, err := opcionesDe(x.Opciones)
+	op, err := s.opciones(x.Opciones)
 	if err != nil {
 		return PaginaPrevisualizadaDTO{}, err
 	}
@@ -1100,7 +1127,7 @@ func (s *ExportacionService) Dimensiones(x DimensionesDTO) (DimensionesImagenDTO
 	if err != nil {
 		return DimensionesImagenDTO{}, err
 	}
-	op, err := opcionesDe(x.Opciones)
+	op, err := s.opciones(x.Opciones)
 	if err != nil {
 		return DimensionesImagenDTO{}, err
 	}

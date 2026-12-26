@@ -27,6 +27,7 @@ import (
 	"diagramas/internal/credentials"
 	"diagramas/internal/ids"
 	"diagramas/internal/projects"
+	"diagramas/internal/reverse"
 	"diagramas/internal/validation"
 )
 
@@ -294,12 +295,46 @@ func recoger(origen string, m *projects.Manifiesto, vinculados map[string]string
 	return lista, nil
 }
 
-// escribirZip escribe el paquete de la copia con el informe al final.
-func escribirZip(w io.Writer, lista []archivo, inf *Informe) error {
+// abrirParaCopiar devuelve lo que se escribirá de un archivo. filtro puede
+// sustituir su contenido u omitirlo (datos nil y omitir).
+func abrirParaCopiar(a archivo, filtro projects.Transformacion) (r io.ReadCloser, omitir bool, errLectura, errFiltro error) {
+	if filtro != nil {
+		datos, omitir, err := filtro(a.rel, func() ([]byte, error) {
+			b, err := os.ReadFile(a.origen)
+			errLectura = err
+			return b, err
+		})
+		switch {
+		case errLectura != nil:
+			return nil, false, errLectura, nil
+		case err != nil:
+			return nil, false, nil, err
+		case omitir:
+			return nil, true, nil, nil
+		case datos != nil:
+			return io.NopCloser(bytes.NewReader(datos)), false, nil, nil
+		}
+	}
+	f, err := os.Open(a.origen)
+	if err != nil {
+		return nil, false, err, nil
+	}
+	return f, false, nil, nil
+}
+
+// escribirZip escribe el paquete de la copia con el informe al final. Si el
+// filtro falla, la copia falla: nada sale sin filtrar.
+func escribirZip(w io.Writer, lista []archivo, inf *Informe, filtro projects.Transformacion) error {
 	z := zip.NewWriter(w)
 	for _, a := range lista {
-		f, err := os.Open(a.origen)
-		if err != nil {
+		f, omitir, errLectura, err := abrirParaCopiar(a, filtro)
+		switch {
+		case err != nil:
+			return err
+		case omitir:
+			inf.Excluidos = append(inf.Excluidos, Entrada{Ruta: a.rel, Motivo: "temporal"})
+			continue
+		case errLectura != nil:
 			inf.Inaccesibles = append(inf.Inaccesibles, Entrada{Ruta: a.rel, Motivo: "sin-acceso"})
 			continue
 		}
@@ -366,6 +401,15 @@ func (c *Copias) Crear(ctx context.Context, s Solicitud) (Copia, error) {
 			return Copia{}, err
 		}
 	}
+	// RF-082: sin elección expresa, las referencias viajan sin definiciones.
+	var filtro projects.Transformacion = reverse.SinDefinicionesAlCompartir
+	incluir, err := c.IncluirDefiniciones(ctx, pid)
+	if err != nil {
+		return Copia{}, err
+	}
+	if incluir {
+		filtro = nil
+	}
 	ahora := c.op.Reloj.Ahora().UTC()
 	inf := &Informe{Formato: 1, ProyectoID: pid, Creada: clock.FormatoInstante(ahora)}
 	lista, err := recoger(s.Origen, p.Manifiesto, s.Vinculados, inf)
@@ -389,13 +433,13 @@ func (c *Copias) Crear(ctx context.Context, s Solicitud) (Copia, error) {
 			_ = pr.CloseWithError(errC)
 			errCifrar <- errC
 		}()
-		err = escribirZip(pw, lista, inf)
+		err = escribirZip(pw, lista, inf, filtro)
 		_ = pw.CloseWithError(err)
 		if errC := <-errCifrar; err == nil {
 			err = errC
 		}
 	} else {
-		err = escribirZip(tmp, lista, inf)
+		err = escribirZip(tmp, lista, inf, filtro)
 	}
 	if err == nil {
 		err = tmp.Sync()

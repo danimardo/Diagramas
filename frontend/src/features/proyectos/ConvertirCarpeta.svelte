@@ -2,7 +2,7 @@
   // UI-SCR-033 · Convertir carpeta (RF-020b): muestra antes qué entra y qué se
   // queda fuera. Cancelar no escribe nada.
   import { untrack } from "svelte";
-  import { Button, Dialog, FormField, Input } from "../../design-system";
+  import { Button, Checkbox, Dialog, FormField, Input } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { textoError } from "./errores";
   import type { ConversionCarpeta, Espacio } from "./espacio.svelte";
@@ -17,6 +17,9 @@
   const t = usarTraductor().t;
   let nombre = $state(untrack(() => conversion.inventario.nombre));
   let error = $state("");
+  // Desmarcadas: sin concesión el proyecto se abre restringido (RF-022).
+  let lectura = $state(false);
+  let escritura = $state(false);
   let ocupado = $state(false);
   let campo = $state<HTMLInputElement | undefined>();
   const uid = $props.id();
@@ -33,7 +36,7 @@
     ocupado = true;
     error = "";
     try {
-      await espacio.convertirCarpeta(nombre.trim());
+      await espacio.convertirCarpeta(nombre.trim(), { lectura: lectura || escritura, escritura });
       onCreado();
     } catch (e) {
       error = textoError(t, e);
@@ -73,6 +76,13 @@
         {/each}
       </ul>
     {/if}
+    <fieldset class="permisos">
+      <legend class="subtitulo">{t("acceso.recurso")}</legend>
+      <!-- La escritura exige la lectura, como en «Revisar acceso…». -->
+      <Checkbox label={t("convertir.concederLectura")} checked={lectura || escritura} disabled={escritura} onchange={(e) => (lectura = e.currentTarget.checked)} />
+      <Checkbox label={t("convertir.concederEscritura")} bind:checked={escritura} />
+    </fieldset>
+    <p class="texto">{t("acceso.nota")}</p>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <div class="acciones">
       <Button variant="secondary" onclick={() => espacio.cancelarConversion()}>{t("comun.cancelar")}</Button>
@@ -93,6 +103,13 @@
   .subtitulo {
     font-size: var(--text-body-size);
     font-weight: var(--text-label-weight);
+  }
+  .permisos {
+    display: grid;
+    gap: var(--space-2);
+    border: 0;
+    margin: 0;
+    padding: 0;
   }
   .lista {
     margin: 0;

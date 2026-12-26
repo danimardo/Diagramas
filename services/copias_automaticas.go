@@ -15,6 +15,17 @@ import (
 // (RF-081). Con Codigo vacío retira el aviso.
 const EventoCopiaFallo = "copia:fallo"
 
+// EventoCopiaNube avisa la primera vez de que las copias automáticas de un
+// proyecto van a OneDrive (RF-081). Con Activo falso retira el aviso.
+const EventoCopiaNube = "copia:nube"
+
+// CopiaNubeEventoDTO es la carga de copia:nube.
+type CopiaNubeEventoDTO struct {
+	ProyectoID string `json:"proyectoId"`
+	Nombre     string `json:"nombre"`
+	Activo     bool   `json:"activo"`
+}
+
 // Cada cuánto se mira si toca la copia y cuánto se espera tras un fallo.
 const (
 	revisarCopias  = time.Minute
@@ -36,6 +47,25 @@ type AjustesCopiaDTO struct {
 	CarpetaEfectiva string `json:"carpetaEfectiva"`
 	Cifrar          bool   `json:"cifrar"`
 	ClaveGuardada   bool   `json:"claveGuardada"`
+	// IncluirDefiniciones: las copias llevan las definiciones SQL completas.
+	IncluirDefiniciones bool `json:"incluirDefiniciones"`
+	// EnOneDrive: la carpeta efectiva está dentro de OneDrive.
+	EnOneDrive bool `json:"enOneDrive"`
+}
+
+// FijarDefinicionesDTO es la casilla «Incluir definiciones completas en las
+// copias» (RF-082).
+type FijarDefinicionesDTO struct {
+	ProyectoID string `json:"proyectoId"`
+	Incluir    bool   `json:"incluir"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *FijarDefinicionesDTO) UnmarshalJSON(d []byte) error {
+	type alias FijarDefinicionesDTO
+	a, err := decodificar[alias](d, topeRef)
+	*x = FijarDefinicionesDTO(a)
+	return err
 }
 
 // ConfigurarCopiasDTO fija los ajustes. Para cifrar hay que consentir que la
@@ -72,11 +102,42 @@ func (s *CopiasService) Ajustes(r ProyectoRefDTO) (AjustesCopiaDTO, error) {
 	if err != nil {
 		return AjustesCopiaDTO{}, err
 	}
-	out := AjustesCopiaDTO{Activas: pr.Activas, Carpeta: pr.Carpeta, CarpetaEfectiva: pr.Carpeta, Cifrar: aj.Cifrar, ClaveGuardada: aj.ClaveEnLlavero}
+	incluir, err := s.n.copias.IncluirDefiniciones(ctx, p.id)
+	if err != nil {
+		return AjustesCopiaDTO{}, err
+	}
+	out := AjustesCopiaDTO{IncluirDefiniciones: incluir, Activas: pr.Activas, Carpeta: pr.Carpeta, CarpetaEfectiva: pr.Carpeta, Cifrar: aj.Cifrar, ClaveGuardada: aj.ClaveEnLlavero}
 	if out.CarpetaEfectiva == "" && s.n.op.CarpetaDocumentos != "" {
 		out.CarpetaEfectiva = backups.CarpetaPorDefecto(s.n.op.CarpetaDocumentos, s.n.nombreProyecto(p))
 	}
+	out.EnOneDrive = backups.EnOneDrive(out.CarpetaEfectiva, s.n.op.Entorno)
 	return out, nil
+}
+
+// AtenderAvisoNube retira para siempre el aviso de OneDrive del proyecto.
+func (s *CopiasService) AtenderAvisoNube(r ProyectoRefDTO) error {
+	p, err := s.n.proyecto(r.ProyectoID)
+	if err != nil {
+		return err
+	}
+	if err = s.n.copias.AtenderAvisoNube(context.Background(), p.id); err != nil {
+		return err
+	}
+	s.n.anotarNube(CopiaNubeEventoDTO{ProyectoID: p.id, Nombre: s.n.nombreProyecto(p)})
+	return nil
+}
+
+// FijarDefiniciones guarda si las copias del proyecto abierto llevan las
+// definiciones SQL completas.
+func (s *CopiasService) FijarDefiniciones(c FijarDefinicionesDTO) error {
+	p, err := s.n.proyecto(c.ProyectoID)
+	if err != nil {
+		return err
+	}
+	if p.copia {
+		return validation.Nuevo(CodigoProyectoNoAbierto, map[string]string{"motivo": "copia-duplicada"})
+	}
+	return s.n.copias.FijarDefiniciones(context.Background(), p.id, c.Incluir)
 }
 
 // Configurar guarda los ajustes de copia del proyecto abierto.
@@ -133,6 +194,7 @@ func (n *Nucleo) copiasPendientes(ahora time.Time) []backups.Automatico {
 // a la vez.
 func (n *Nucleo) copiarProgramadas(ctx context.Context, ahora time.Time) {
 	n.repetirFallosCopia(ahora)
+	n.repetirAvisosNube(ahora)
 	if !n.copiando.CompareAndSwap(false, true) {
 		return
 	}
@@ -146,6 +208,7 @@ func (n *Nucleo) copiarProgramadas(ctx context.Context, ahora time.Time) {
 		for _, p := range lista {
 			_, err := n.copias.Automatica(ctx, p)
 			n.anotarCopia(ctx, p, err)
+			n.revisarNube(ctx, p)
 		}
 	})
 }
@@ -197,5 +260,61 @@ func (n *Nucleo) repetirFallosCopia(ahora time.Time) {
 	n.mu.Unlock()
 	for _, f := range r {
 		n.emitir(EventoCopiaFallo, f)
+	}
+}
+
+// revisarNube avisa si las copias activadas del proyecto van a OneDrive y el
+// aviso no se ha atendido; si ya no procede, lo retira.
+func (n *Nucleo) revisarNube(ctx context.Context, p backups.Automatico) {
+	pr, err := n.copias.Programacion(ctx, p.ID)
+	if err != nil {
+		return // el fallo del almacén ya lo informa la copia
+	}
+	atendido, err := n.copias.AvisoNubeAtendido(ctx, p.ID)
+	if err != nil {
+		return
+	}
+	carpeta := pr.Carpeta
+	if carpeta == "" && p.Documentos != "" {
+		carpeta = backups.CarpetaPorDefecto(p.Documentos, p.Nombre)
+	}
+	n.anotarNube(CopiaNubeEventoDTO{ProyectoID: p.ID, Nombre: p.Nombre,
+		Activo: pr.Activas && !atendido && backups.EnOneDrive(carpeta, n.op.Entorno)})
+}
+
+// anotarNube emite solo los cambios del aviso.
+func (n *Nucleo) anotarNube(a CopiaNubeEventoDTO) {
+	n.mu.Lock()
+	_, habia := n.avisosNube[a.ProyectoID]
+	if a.Activo {
+		n.avisosNube[a.ProyectoID] = a
+		if !habia {
+			n.ultimoAvisoNube = n.op.Reloj.Ahora()
+		}
+	} else {
+		delete(n.avisosNube, a.ProyectoID)
+	}
+	n.mu.Unlock()
+	if a.Activo != habia {
+		n.emitir(EventoCopiaNube, a)
+	}
+}
+
+// repetirAvisosNube vuelve a avisar: la ventana puede no estar escuchando
+// cuando se detectó.
+func (n *Nucleo) repetirAvisosNube(ahora time.Time) {
+	n.mu.Lock()
+	var r []CopiaNubeEventoDTO
+	if len(n.avisosNube) > 0 && ahora.Sub(n.ultimoAvisoNube) >= intervaloAviso {
+		n.ultimoAvisoNube = ahora
+		for id, a := range n.avisosNube {
+			if _, abierto := n.proyectos[id]; abierto {
+				r = append(r, a)
+			}
+		}
+	}
+	n.mu.Unlock()
+	for _, a := range r {
+		n.emitir(EventoCopiaNube, a)
 	}
 }

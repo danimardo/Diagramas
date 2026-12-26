@@ -57,7 +57,7 @@ Comportamiento aprobado por el promotor. Los detalles de interacción marcados s
 - **Etiquetas.** Cada documento del explorador ofrece «Propiedades del documento»: un diálogo con un campo de etiquetas separadas por comas (propuesta sin aprobar: icono en la fila y Alt+Intro sobre ella). En modo restringido el campo queda en solo lectura con su motivo. La pestaña Publicación muestra las etiquetas existentes como casillas en «Filtros».
 - **Identidad.** En la columna de opciones, el grupo «Identidad» reúne logotipo (ruta dentro del proyecto), cuatro colores `#rrggbb`, tipografía de títulos y de texto, encabezado, pie, descripción y autor (propuesta sin aprobar: campo vacío significa «el de la plantilla»; el encabezado y el pie escritos van a la izquierda y el pie conserva la numeración). El título es el campo «Título» del consolidado. Se guarda con el perfil (propuesta sin aprobar).
 - **Contraste.** Al calcular el plan se avisa si el texto o el color primario quedan por debajo de 4,5:1 sobre el fondo, o el acento por debajo de 3:1. Es un aviso, no bloquea (propuesta sin aprobar).
-- **Incompleto.** La marca es el texto «Incompleto» en un recuadro, arriba: en imágenes y SVG en una franja propia sobre el dibujo, en PDF en el margen de cada página y en HTML y Markdown junto al gráfico (colocación: propuesta sin aprobar).
+- **Incompleto.** La marca es, en el idioma de la interfaz, «Incompleto» (es, pt), «Incomplete» (en) o «Incomplet» (fr) en un recuadro, arriba: en imágenes y SVG en una franja propia sobre el dibujo, en PDF en el margen de cada página y en HTML y Markdown junto al gráfico (colocación: propuesta sin aprobar).
 
 ## Componentes
 
@@ -87,7 +87,7 @@ Diálogo con formato y opciones dependientes, lista de documentos con casillas y
 | UI-TEST-058 | RF-042 | Con el editor en oscuro, la exportación sale en claro salvo que se elija otro tema. |
 | UI-TEST-092 | RF-034 | Poner una etiqueta desde las propiedades del documento, filtrar por ella en Publicación y guardar el perfil. La etiqueta queda en el manifiesto. |
 | UI-TEST-093 | RF-036 | Personalizar logotipo, colores, encabezado y autor, generar y comprobarlo en el resultado. Un logotipo SVG se rechaza con su motivo y un contraste bajo se avisa. |
-| UI-TEST-094 | RF-053 | Exportar un gráfico parcial confirmado: la imagen lleva la marca «Incompleto». |
+| UI-TEST-094 | RF-053 | Exportar un gráfico parcial confirmado: la imagen lleva la marca «Incompleto» en el idioma de la interfaz. |
 
 ## Reglas UXEF aplicadas
 
@@ -96,3 +96,7 @@ UX-NAV-002, UX-INT-003, UX-INT-004, UX-INT-005, UX-FORM-003, UX-FORM-008, UX-DAT
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 3.
+
+## Aprobación de propuestas (26-12-2026)
+
+El promotor aprobó en bloque los detalles de este documento marcados como «propuesta sin aprobar» y presentes en la revisión `c5e8e24`, salvo lo que cambien las decisiones del 26-12-2026. Lo añadido después sigue sin aprobar.

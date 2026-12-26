@@ -7,6 +7,7 @@ import (
 
 	"diagramas/internal/documents"
 	"diagramas/internal/projects"
+	"diagramas/internal/trust"
 	"diagramas/internal/validation"
 )
 
@@ -281,5 +282,31 @@ func TestIncorporarEnPaqueteReempaqueta(t *testing.T) {
 	}
 	if leer(t, filepath.Join(salida, "a.dbml")) != "Table a {}" {
 		t.Fatal("el paquete no lleva el documento")
+	}
+}
+
+// RF-020b (26-12-2026): las casillas de concesión se aplican en Go y la
+// escritura sin lectura se rechaza antes de escribir nada.
+func TestConvertirCarpetaConcedeSoloLoMarcado(t *testing.T) {
+	docs := []string{"flujo.mmd", "modelos/ventas.dbml"}
+	for _, c := range []struct{ lectura, escritura bool }{{true, false}, {true, true}} {
+		e := nuevo002(t)
+		raiz := carpetaConDiagramas(t)
+		p, err := e.c.Proyectos.CrearDesdeCarpeta(CrearDesdeCarpetaDTO{Ruta: raiz, Nombre: "Mio", Documentos: docs,
+			ConcederLectura: c.lectura, ConcederEscritura: c.escritura})
+		if err != nil {
+			t.Fatal(err)
+		}
+		acc, err := e.c.Proyectos.Acceso(ProyectoRefDTO{ProyectoID: p.ID})
+		if err != nil || len(acc.Recursos) != 1 || acc.Recursos[0].Lectura != c.lectura || acc.Recursos[0].Escritura != c.escritura {
+			t.Fatalf("acceso = %+v %v", acc, err)
+		}
+	}
+	e := nuevo002(t)
+	raiz := carpetaConDiagramas(t)
+	_, err := e.c.Proyectos.CrearDesdeCarpeta(CrearDesdeCarpetaDTO{Ruta: raiz, Nombre: "Mio", Documentos: docs, ConcederEscritura: true})
+	exigirCodigo(t, err, trust.CodigoPermisoNoValido)
+	if _, errM := os.Lstat(filepath.Join(raiz, projects.ArchivoManifiesto)); !os.IsNotExist(errM) {
+		t.Fatalf("se escribió el manifiesto: %v", errM)
 	}
 }

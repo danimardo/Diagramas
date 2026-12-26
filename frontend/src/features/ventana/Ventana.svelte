@@ -714,6 +714,7 @@
     espacio.almacen === "degradado" ||
       espacio.historialProtegido ||
       espacio.fallosCopia.length > 0 ||
+      espacio.avisosNube.length > 0 ||
       espacio.recuperacionPendiente.length > 0 ||
       docActivo?.estado === "en-conflicto" ||
       Boolean(docActivo?.error) ||
@@ -950,7 +951,22 @@
       <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
         {#if f.codigo === "COP-DESTINO-NO-VALIDO"}{t("copia.fallo.destino")}
         {:else if f.codigo === "COP-CLAVE-NO-DISPONIBLE"}{t("copia.fallo.clave")}
+        {:else if f.codigo === "RI-REFERENCIA-ILEGIBLE"}{t("propiedades.referenciaIlegible")}
         {:else}{t("copia.fallo.otro", { codigo: f.codigo })}{/if}
+      </Alert>
+    {/each}
+    {#each espacio.avisosNube as a (a.proyectoId)}
+      <Alert tone="warning" title={t("copia.nube.titulo", { nombre: a.nombre })}>
+        <p class="aviso__texto">{t("copia.nube.texto")}</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onclick={() => {
+            mostrar(`propiedades:${a.proyectoId}`);
+            void espacio.atenderAvisoNube(a.proyectoId);
+          }}>{t("copia.nube.revisar")}</Button
+        >
+        <Button variant="ghost" size="sm" onclick={() => void espacio.atenderAvisoNube(a.proyectoId)}>{t("copia.nube.entendido")}</Button>
       </Alert>
     {/each}
     {#if espacio.recuperacionPendiente.length > 0}

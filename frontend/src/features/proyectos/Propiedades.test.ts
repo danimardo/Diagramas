@@ -19,7 +19,7 @@ const proyecto: ProyectoDTO = {
 
 const cifrada: CopiaDTO = { id: "c1", proyectoId: "p1", ruta: "D:\\c.cifrada", creada: "2026-12-19", estado: "verificada", cifrada: true };
 
-const ajustes: AjustesCopiaDTO = { activas: true, carpeta: "", carpetaEfectiva: "D:\\Docs\\Diagramas\\Copias\\Ventas", cifrar: false, claveGuardada: false };
+const ajustes: AjustesCopiaDTO = { activas: true, carpeta: "", carpetaEfectiva: "D:\\Docs\\Diagramas\\Copias\\Ventas", cifrar: false, claveGuardada: false, incluirDefiniciones: false, enOneDrive: false };
 
 function montar(
   o: { copias?: CopiaDTO[]; proyecto?: ProyectoDTO; creada?: Partial<CopiaDTO>; onConvertir?: (d: string, definiciones: boolean) => Promise<void>; ajustes?: Partial<AjustesCopiaDTO> } = {},
@@ -27,6 +27,7 @@ function montar(
   const copias = {
     ajustes: vi.fn(async () => ({ ...ajustes, ...o.ajustes })),
     configurar: vi.fn(async () => {}),
+    fijarDefiniciones: vi.fn(async () => {}),
     listar: vi.fn(async () => o.copias ?? []),
     crear: vi.fn(async () => ({ ...cifrada, ...o.creada })),
     verificar: vi.fn(async () => {}),
@@ -210,5 +211,49 @@ describe("Propiedades · copias automáticas (RF-081, RF-083)", () => {
   it("no configura una copia de solo lectura", async () => {
     montar({ proyecto: { ...proyecto, copia: true } });
     expect(await screen.findByRole("button", { name: "Guardar ajustes de copia" })).toBeDisabled();
+  });
+});
+
+describe("Propiedades · definiciones en las copias (RF-082)", () => {
+  const casilla = () => screen.getByRole("checkbox", { name: "Incluir definiciones completas en las copias" });
+
+  it("empieza desmarcada y se guarda al marcarla", async () => {
+    const { copias } = montar();
+    await waitFor(() => expect(casilla()).toBeEnabled());
+    expect(casilla()).not.toBeChecked();
+    await fireEvent.click(casilla());
+    await waitFor(() => expect(copias.fijarDefiniciones).toHaveBeenCalledWith("p1", true));
+  });
+
+  it("muestra la elección guardada y, si no se puede guardar, la repone", async () => {
+    const { copias } = montar({ ajustes: { incluirDefiniciones: true } });
+    await waitFor(() => expect(casilla()).toBeChecked());
+    copias.fijarDefiniciones.mockRejectedValueOnce(new FalloDominio({ codigo: "COP-NO-DISPONIBLE" }));
+    await fireEvent.click(casilla());
+    expect(await screen.findByText(/COP-NO-DISPONIBLE/)).toBeInTheDocument();
+    expect(casilla()).toBeChecked();
+  });
+
+  it("explica por qué no se crea la copia con una referencia ilegible", async () => {
+    const { copias } = montar();
+    copias.crear.mockRejectedValueOnce(new FalloDominio({ codigo: "RI-REFERENCIA-ILEGIBLE" }));
+    await pulsar("Crear copia…");
+    const d = await dialogo("Crear copia");
+    await escribir(within(d).getByLabelText("Ruta absoluta"), "D:\\copias");
+    await pulsar("Aceptar", d);
+    expect(await screen.findByText(/no se crea la copia/)).toBeInTheDocument();
+  });
+});
+
+describe("Propiedades · carpeta en OneDrive (RF-081)", () => {
+  it("lo indica y ofrece cambiar la carpeta o cifrar", async () => {
+    montar({ ajustes: { enOneDrive: true } });
+    expect(await screen.findByText(/está dentro de OneDrive/)).toHaveTextContent(/cambiar la carpeta o activar el cifrado/);
+  });
+
+  it("fuera de OneDrive no dice nada", async () => {
+    montar();
+    await screen.findByText(/Vacía usa/);
+    expect(screen.queryByText(/OneDrive/)).toBeNull();
   });
 });

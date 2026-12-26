@@ -145,3 +145,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T027 [US1] Prueba primero (TST-002): preparar la migración desde una comparación a tres versiones con resumen previo (RF-060a, CA-060a).
 - [x] T028 [US1] Prueba primero (TST-002): gráfico en paralelo con escala y desplazamiento sincronizados, marcas con símbolo, texto y color, filtro y teclado, en cuatro lenguas (RF-062i, CA-062u).
 - [x] T029 [US1] Prueba primero (TST-002): guardar una comparación con su estructura y reabrirla sin las fuentes (RF-062j, CA-062v).
+
+## Actualizar el modelo (26-12-2026)
+
+- [x] T030 [US1] Prueba primero (TST-002): desde la comparación a tres versiones, escribir en el DBML lo resuelto con el valor de la base de datos, con diferencias previas, confirmación, deshacer, comentarios conservados y lista de lo que hay que hacer a mano, en cuatro lenguas y con teclado (RF-060b, CA-060b, UI-TEST-095).

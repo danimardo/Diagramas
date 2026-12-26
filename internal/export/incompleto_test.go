@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"image"
+	"slices"
 	"strings"
 	"testing"
 
@@ -100,4 +101,46 @@ func TestParcialMarcaCadaPaginaPDF(t *testing.T) {
 			}
 		}
 	}
+}
+
+// La marca sigue el idioma de la interfaz; sin idioma, o con uno que no se
+// ofrece, es la española.
+func TestParcialMarcaEnElIdiomaPedido(t *testing.T) {
+	for idioma, texto := range map[string]string{"": "Incompleto", "es": "Incompleto", "en": "Incomplete", "pt": "Incompleto", "fr": "Incomplet", "de": "Incompleto"} {
+		g := NuevoGenerador(unProveedor{"DBML-SINTAXIS"}, []Documento{{ID: "d", Ruta: "d.dbml", Nombre: "d", Tipo: "dbml"}}, nil,
+			Opciones{Idioma: idioma, Auxiliar: func(string, []byte) error { return nil }})
+		for _, formato := range []string{"svg", "html"} {
+			var b bytes.Buffer
+			if _, err := g.Generar(t.Context(), exporting.Entrada{Documento: "d", Formato: formato, Destino: "d." + formato}, &b); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(b.String(), ">"+texto+"</text>") {
+				t.Errorf("%q %s: falta %s", idioma, formato, texto)
+			}
+		}
+		it, err := g.preparar(t.Context(), Documento{ID: "d"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, err := Paginar(it.escena, g.op.Pagina)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := textos(g.laminaPagina(it, plan, 0).Sobre); !slices.Contains(got, texto) {
+			t.Errorf("%q página de PDF: %v, falta %s", idioma, got, texto)
+		}
+		if got := textos(g.laminaImagen(it).Figuras); !slices.Contains(got, texto) {
+			t.Errorf("%q imagen: %v, falta %s", idioma, got, texto)
+		}
+	}
+}
+
+func textos(fs []svg.Figura) []string {
+	var out []string
+	for _, f := range fs {
+		if f.Texto != nil {
+			out = append(out, f.Texto.Cadena)
+		}
+	}
+	return out
 }

@@ -89,6 +89,9 @@ type OpcionesNucleo struct {
 	// CarpetaDocumentos es la carpeta de documentos del usuario, base de la
 	// carpeta de copias por omisión (RF-081).
 	CarpetaDocumentos string
+	// Entorno lee las variables de entorno (detección de OneDrive, RF-081).
+	// Sin ella se usa el entorno del proceso.
+	Entorno func(string) string
 }
 
 type proyectoAbierto struct {
@@ -220,8 +223,11 @@ type Nucleo struct {
 	proximaCopia     map[string]time.Time
 	fallosCopia      map[string]CopiaFalloEventoDTO
 	ultimoAvisoCopia time.Time
-	copiando         atomic.Bool
-	tandas           sync.WaitGroup
+	// Avisos de carpeta en OneDrive sin atender (con mu).
+	avisosNube      map[string]CopiaNubeEventoDTO
+	ultimoAvisoNube time.Time
+	copiando        atomic.Bool
+	tandas          sync.WaitGroup
 }
 
 // NuevoNucleo crea el núcleo de 002.
@@ -229,9 +235,12 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 	if op.Reloj == nil {
 		op.Reloj = clock.Sistema()
 	}
+	if op.Entorno == nil {
+		op.Entorno = os.Getenv
+	}
 	n := &Nucleo{op: op, proyectos: map[string]*proyectoAbierto{}, docProyecto: map[string]string{},
 		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}, lenguajes: map[string]diagrams.Lenguaje{},
-		proximaCopia: map[string]time.Time{}, fallosCopia: map[string]CopiaFalloEventoDTO{}}
+		proximaCopia: map[string]time.Time{}, fallosCopia: map[string]CopiaFalloEventoDTO{}, avisosNube: map[string]CopiaNubeEventoDTO{}}
 	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
 	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
 	// Sin lectura de la base valen los iniciales; el almacén se avisa aparte.

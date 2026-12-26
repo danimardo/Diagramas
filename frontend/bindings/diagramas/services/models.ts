@@ -67,6 +67,13 @@ export interface ActivarReglaDTO {
 }
 
 /**
+ * ActualizacionModeloDTO identifica la operación de deshacer.
+ */
+export interface ActualizacionModeloDTO {
+    "operacionId": string;
+}
+
+/**
  * AjustesCopiaDTO son los ajustes de copia de un proyecto. Carpeta vacía es
  * la carpeta por omisión; CarpetaEfectiva es la que se usa.
  */
@@ -76,6 +83,16 @@ export interface AjustesCopiaDTO {
     "carpetaEfectiva": string;
     "cifrar": boolean;
     "claveGuardada": boolean;
+
+    /**
+     * IncluirDefiniciones: las copias llevan las definiciones SQL completas.
+     */
+    "incluirDefiniciones": boolean;
+
+    /**
+     * EnOneDrive: la carpeta efectiva está dentro de OneDrive.
+     */
+    "enOneDrive": boolean;
 }
 
 /**
@@ -400,6 +417,17 @@ export interface CambioDTO {
     "desde": number;
     "hasta": number;
     "texto": string;
+}
+
+/**
+ * CambioModeloDTO es un cambio que se escribirá, con su antes y después.
+ */
+export interface CambioModeloDTO {
+    "id": string;
+    "objeto": string;
+    "aspecto"?: string;
+    "antes": string;
+    "despues": string;
 }
 
 /**
@@ -1004,6 +1032,15 @@ export interface CopiaFalloEventoDTO {
 }
 
 /**
+ * CopiaNubeEventoDTO es la carga de copia:nube.
+ */
+export interface CopiaNubeEventoDTO {
+    "proyectoId": string;
+    "nombre": string;
+    "activo": boolean;
+}
+
+/**
  * CopiaRefDTO identifica una copia; la contraseña solo si está cifrada y
  * no se guardó en el llavero.
  */
@@ -1113,6 +1150,12 @@ export interface CrearDesdeCarpetaDTO {
     "ruta": string;
     "nombre": string;
     "documentos": string[] | null;
+
+    /**
+     * Concesiones que la persona marcó; por omisión ninguna (RF-022).
+     */
+    "concederLectura"?: boolean;
+    "concederEscritura"?: boolean;
 }
 
 /**
@@ -1693,6 +1736,15 @@ export interface ExtremoDTO {
 }
 
 /**
+ * FijarDefinicionesDTO es la casilla «Incluir definiciones completas en las
+ * copias» (RF-082).
+ */
+export interface FijarDefinicionesDTO {
+    "proyectoId": string;
+    "incluir": boolean;
+}
+
+/**
  * FiltroActividadDTO filtra el registro de actividad.
  */
 export interface FiltroActividadDTO {
@@ -1989,6 +2041,16 @@ export interface LinajeInversaDTO {
     "objetoId": string;
     "sentido": string;
     "profundidad": number;
+}
+
+/**
+ * ManualModeloDTO es un cambio que hay que hacer a mano.
+ */
+export interface ManualModeloDTO {
+    "id": string;
+    "objeto": string;
+    "aspecto"?: string;
+    "motivo": string;
 }
 
 /**
@@ -2634,6 +2696,13 @@ export interface ProponerInversaDTO {
 }
 
 /**
+ * ProponerModeloDTO pide la propuesta de actualización.
+ */
+export interface ProponerModeloDTO {
+    "comparacionId": string;
+}
+
+/**
  * PropuestaEdicionDTO es la salida de Proponer y Renombrar, sin efectos.
  */
 export interface PropuestaEdicionDTO {
@@ -2673,6 +2742,15 @@ export interface PropuestaInversaDTO {
     "excluidos": string[] | null;
     "noLeidas": string[] | null;
     "recuento": { [_ in string]?: number } | null;
+}
+
+/**
+ * PropuestaModeloDTO es lo que haría «Actualizar el modelo», sin efectos.
+ */
+export interface PropuestaModeloDTO {
+    "propuestaId"?: string;
+    "cambios": CambioModeloDTO[] | null;
+    "manuales": ManualModeloDTO[] | null;
 }
 
 /**
