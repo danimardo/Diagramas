@@ -8,7 +8,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -231,6 +233,22 @@ func (a *Almacen) doc(id string) (*documento, error) {
 		return nil, validation.Nuevo(CodigoNoEncontrado, nil)
 	}
 	return d, nil
+}
+
+// Rutas devuelve los archivos de los documentos abiertos.
+func (a *Almacen) Rutas() []string {
+	a.mu.Lock()
+	docs := slices.Collect(maps.Values(a.docs))
+	a.mu.Unlock()
+	var r []string
+	for _, d := range docs {
+		d.mu.Lock()
+		if d.ruta != "" {
+			r = append(r, d.ruta)
+		}
+		d.mu.Unlock()
+	}
+	return r
 }
 
 // Abrir lee un archivo y devuelve su documento. Una ruta ya abierta devuelve

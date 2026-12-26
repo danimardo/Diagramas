@@ -142,6 +142,17 @@ export type AlmacenamientoDTO = z.infer<typeof almacenamientoDTO>;
 export const liberacionDTO = z.strictObject({ puntos: z.number().int().nonnegative(), bytes: z.number().int() });
 export type LiberacionDTO = z.infer<typeof liberacionDTO>;
 // 002 T093 · Cachés de dibujo e índices de búsqueda en memoria.
+// Cambios apartados (RF-014).
+export const apartadoDTO = z.strictObject({
+  nombre: z.string().max(260),
+  proyecto: z.string().max(260),
+  fecha: z.string().max(64),
+  bytes: z.number().int().nonnegative(),
+  ruta: z.string().max(1024),
+});
+export type ApartadoDTO = z.infer<typeof apartadoDTO>;
+export const apartadosDTO = z.strictObject({ carpetas: apartadoDTO.array().nullable(), puedeAbrir: z.boolean() });
+export type ApartadosDTO = z.infer<typeof apartadosDTO>;
 export const cachesDTO = z.strictObject({ dibujos: z.number().int().nonnegative(), indices: z.number().int().nonnegative() });
 export type CachesDTO = z.infer<typeof cachesDTO>;
 

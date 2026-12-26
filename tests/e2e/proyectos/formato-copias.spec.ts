@@ -153,3 +153,22 @@ test("RF-081: una carpeta de copias en OneDrive se indica y se avisa una sola ve
   await expect(aviso).toBeHidden();
   await cerrarTodo(page);
 });
+
+test("CA-082b: una referencia ilegible queda fuera de la copia y se avisa", async ({ page }) => {
+  await abrir(page);
+  const { carpeta } = copiaProyecto("Ilegible");
+  mkdirSync(join(carpeta, "ingenieria"), { recursive: true });
+  writeFileSync(join(carpeta, "ingenieria", "rota.json"), "{rota");
+  const destino = `${carpeta}-copias`;
+  mkdirSync(destino);
+  await abrirCarpeta(page, carpeta);
+  await propiedades(page, "Ilegible");
+  await page.getByRole("button", { name: "Crear copia…" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Crear copia" });
+  await dialogo.getByLabel("Ruta absoluta").fill(destino);
+  await dialogo.getByRole("button", { name: "Aceptar" }).click();
+  await expect(page.getByText("La copia de «Ilegible» está incompleta")).toBeVisible();
+  await expect(page.getByText(/ingenieria\/rota\.json: no se puede interpretar/)).toBeVisible();
+  expect(readdirSync(destino)).toHaveLength(1);
+  await cerrarTodo(page);
+});

@@ -3,6 +3,7 @@
 import { getContext, setContext } from "svelte";
 import type {
   AlmacenamientoDTO,
+  ApartadosDTO,
   CachesDTO,
   LiberacionDTO,
   LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube, CopiaOmitidos,
@@ -86,6 +87,10 @@ export interface PuertosEspacio {
     guardarLimites(limites: LimitesHistorialDTO): Promise<AlmacenamientoDTO>;
     caches(): Promise<CachesDTO>;
     limpiarCaches(): Promise<CachesDTO>;
+    /** Carpetas de cambios apartados (RF-014); nada se borra solo. */
+    apartados(): Promise<ApartadosDTO>;
+    abrirApartado(nombre: string): Promise<void>;
+    eliminarApartado(nombre: string): Promise<void>;
   };
   recuperacion: {
     pendientes(): Promise<PendienteDTO[]>;

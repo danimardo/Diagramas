@@ -8,6 +8,7 @@
   import { FalloDominio } from "../../shared/puertos";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
   import type { AlmacenamientoDTO, CachesDTO, LiberacionDTO, LimitesHistorialDTO } from "../../shared/contratos-espacio";
+  import SeccionApartados from "./SeccionApartados.svelte";
   import { tamanoLegible } from "./tamano";
 
   const i18n = usarTraductor();
@@ -167,6 +168,8 @@
     {/if}
     <Button variant="secondary" disabled={!caches || caches.dibujos + caches.indices === 0 || ocupado} onclick={() => void vaciarCaches()}>{t("alm.caches.vaciar")}</Button>
   </section>
+
+  <SeccionApartados />
 
   <form
     aria-labelledby="alm-limites"

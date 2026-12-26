@@ -107,6 +107,9 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       guardarLimites: (l) => llamar(HistorialService.GuardarLimites(l), c.almacenamientoDTO),
       caches: () => llamar(HistorialService.Caches(), c.cachesDTO),
       limpiarCaches: () => llamar(HistorialService.LimpiarCaches(), c.cachesDTO),
+      apartados: () => llamar(HistorialService.CambiosApartados(), c.apartadosDTO),
+      abrirApartado: (nombre) => llamar(HistorialService.AbrirApartado({ nombre }), null),
+      eliminarApartado: (nombre) => llamar(HistorialService.EliminarApartado({ nombre }), null),
     },
     sesion: {
       guardar: (pestanas) => llamar(SesionService.Guardar({ pestanas: pestanas.map((x) => ({ documentoId: x.documentoId, vista: x.vista, ...(x.activa ? { activa: true } : {}) })) }), null),
