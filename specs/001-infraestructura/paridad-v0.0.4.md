@@ -85,6 +85,6 @@ Están en el código de la versión etiquetada y no tienen fila PAR. No se añad
 | Incidencias, abiertas y cerradas | Consulta del 26-12-2026 | Ninguna. | No |
 | Solicitudes de cambio, abiertas y cerradas | [#1](https://github.com/dquinteros/diagrams/pull/1), integrada en `2c40084` | El commit de integración es anterior a `v0.0.4` (la etiqueta va 1 commit por delante), así que la versión de referencia ya la contiene. Describe arreglos: nombre de archivo en Windows, exportación SQL con notas, comprobaciones y parciales, carril sin nombre en BPMN y subrayado de errores en los cuatro tipos. | No respecto de `v0.0.4` |
 
-**Capacidades nuevas para decidir: ninguna.** No se revisaron las bifurcaciones de terceros, que RF-001 no incluye. HALL-001 sigue abierto hasta que el promotor lo cierre.
+**Capacidades nuevas para decidir: ninguna.** No se revisaron las bifurcaciones de terceros, que RF-001 no incluye. **HALL-001 cerrado el 26-12-2026 con la aprobación del promotor. Resultado: sin diferencias.**
 
 **Observación.** La solicitud #1 describe el subrayado de errores en los cuatro tipos de diagrama, mientras la fila PAR-010 de este documento solo cita DBML. No es una diferencia entre la etiqueta y `main`.

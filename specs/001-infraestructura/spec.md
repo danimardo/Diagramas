@@ -75,7 +75,7 @@ Esta funcionalidad entrega la base que aplican las demás. Las decisiones están
 ## Dependencias y límites
 
 - 001 define el inventario de paridad con una versión de referencia registrada y una fila por capacidad, evidencia, responsable y exclusión justificada. 017 lo coteja con las pruebas. No dar por completa la lista a partir del README.
-- HALL-001 sigue abierto y bloquea declarar paridad. Lo resuelve RF-001a.
+- HALL-001, cerrado por el promotor el 26-12-2026: la [comparación de v0.0.4 con `main`, incidencias y solicitudes de cambio](paridad-v0.0.4.md#comparación-con-main-incidencias-y-solicitudes-de-cambio-hall-001) no encontró diferencias. RF-001a sigue rigiendo el contraste por fila.
 
 ## Inventario preliminar de referencia
 
@@ -96,14 +96,14 @@ Estados posibles: Propuesta, Contrastada, Verificada (con evidencia ejecutada en
 | PAR-006 | HU-007 | Fragmentos | Distinguir ramas alt y repeticiones loop. | [E-PAR-006](paridad-v0.0.4.md#par-006) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-007 | HU-008 | BPMN textual | Abrir una fuente de texto y recuperar los carriles. | [E-PAR-007](paridad-v0.0.4.md#par-007) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-008 | HU-008 | Flujo BPMN | Conservar eventos, compuertas y destinos de las ramas. | [E-PAR-008](paridad-v0.0.4.md#par-008) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
-| PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. | [E-PAR-009](paridad-v0.0.4.md#par-009) | Contrastada | — |
+| PAR-009 | HU-004 | Resaltado de sintaxis | Distinguir palabras clave y comentarios al cambiar de lenguaje. | [E-PAR-009](paridad-v0.0.4.md#par-009) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-010 | HU-004 | Errores en línea | Localizar un error y retirar el aviso al corregirlo. | [E-PAR-010](paridad-v0.0.4.md#par-010) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-011 | HU-004 | Vista previa | Mostrar solo el resultado de la revisión vigente. | [E-PAR-011](paridad-v0.0.4.md#par-011) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-012 | HU-005 | Desplazamiento | Recorrer un modelo extenso sin cambiar coordenadas del modelo. | [E-PAR-012](paridad-v0.0.4.md#par-012) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-013 | HU-005 | Zoom | Variar la escala sin modificar la fuente. | [E-PAR-013](paridad-v0.0.4.md#par-013) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-014 | HU-005 | Encuadre | Mostrar todos los elementos tras alejarse del contenido. | [E-PAR-014](paridad-v0.0.4.md#par-014) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-015 | HU-005 | Minimapa | Identificar el área visible y comprobar que cambia al desplazarse. | [E-PAR-015](paridad-v0.0.4.md#par-015) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
-| PAR-016 | HU-005 | Relaciones bajo el puntero | Destacar conexiones y ofrecer información equivalente con teclado. | [E-PAR-016](paridad-v0.0.4.md#par-016) | Contrastada | — |
+| PAR-016 | HU-005 | Relaciones bajo el puntero | Destacar conexiones y ofrecer información equivalente con teclado. | [E-PAR-016](paridad-v0.0.4.md#par-016) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-017 | HU-005 | Selección de conexiones | Distinguir la conexión seleccionada mediante clic o teclado. | [E-PAR-017](paridad-v0.0.4.md#par-017) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-018 | HU-005 | Animación de selección | Sustituir la animación por una señal estática con movimiento reducido. | [E-PAR-018](paridad-v0.0.4.md#par-018) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |
 | PAR-019 | HU-011 | Importación SQL | Leer DDL y obtener las tablas sin ejecutar sentencias. | [E-PAR-019](paridad-v0.0.4.md#par-019) · [Ejecución 017](../017-validacion/ejecucion.md#verificación-del-inventario-par-26-12-2026) | Verificada | — |

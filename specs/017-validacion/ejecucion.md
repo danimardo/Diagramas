@@ -165,7 +165,7 @@ Discrepancias (la evidencia citada no cubre toda la comprobación de la fila, o 
 
 ## Verificación del inventario PAR (26-12-2026)
 
-Rama `d30-paridad`, código de la aplicación en `736f3f8` y pruebas hasta `e810bb8`; Windows 11 Pro 26300, server build y Edge. Decisión del promotor del 26-12-2026: marcar «Verificada» solo lo que la ejecución demuestre por completo. **T019 sigue sin marcar**: quedan 7 filas y HALL-001 no está cerrado. T020 no se toca.
+Rama `d30-paridad`, código de la aplicación en `736f3f8` y pruebas hasta `e810bb8`; Windows 11 Pro 26300, server build y Edge. Decisión del promotor del 26-12-2026: marcar «Verificada» solo lo que la ejecución demuestre por completo. **T019 sigue sin marcar**: quedan 5 filas. T020 no se toca. HALL-001 quedó cerrado por el promotor el 26-12-2026, sin diferencias. PAR-009 y PAR-016 se verificaron después, en la rama `d31-funciones`, al implementar lo que faltaba.
 
 | Comando | Resultado |
 |---|---|
@@ -175,11 +175,11 @@ Rama `d30-paridad`, código de la aplicación en `736f3f8` y pruebas hasta `e810
 | `go test ./internal/languages/... ./internal/rendering ./internal/interchange/... ./internal/export ./internal/documents` y `./services -run "SesionRestaura\|Autoguardado\|Exportar\|Importa"`, con PyMuPDF en un entorno temporal fuera del repositorio | Correcto. |
 | `npx vitest run` de `editor`, `escena`, `lienzo`, `dbml` y `preferencias/ajustes` | 199 de 199. |
 
-Las pruebas marcadas `test.fail` en `paridad.spec.ts` (PAR-009 en BPMN textual, PAR-016, y PAR-020 en PostgreSQL y SQL Server) cuentan como superadas en Playwright porque documentan un fallo conocido. Al corregirlo, hay que convertirlas en pruebas normales.
+Las pruebas marcadas `test.fail` en `paridad.spec.ts` (PAR-020 en PostgreSQL y SQL Server) cuentan como superadas en Playwright porque documentan un fallo conocido. Al corregirlo, hay que convertirlas en pruebas normales.
 
 **Límites.** Ninguna fila se probó sobre el paquete instalado ni en la ventana nativa. PAR-023 usa una escena sintética. PAR-022 comprueba el fondo configurado (transparente por omisión, RF-041), mientras la referencia usa el del tema.
 
-### Filas verificadas (31)
+### Filas verificadas (33)
 
 | Fila | Pruebas que la demuestran |
 |---|---|
@@ -191,12 +191,14 @@ Las pruebas marcadas `test.fail` en `paridad.spec.ts` (PAR-009 en BPMN textual, 
 | PAR-006 | e2e `paridad.spec.ts` «PAR-003 a PAR-006»; Go `TestEscenaDistingueAltYLoop`; Vitest `secuencia.test.ts` |
 | PAR-007 | e2e `paridad.spec.ts` «PAR-007 y PAR-008»; Go `TestAnalizarPedido` |
 | PAR-008 | e2e `paridad.spec.ts` «PAR-007 y PAR-008»; Go `TestSemanticaDeReferencia`; `bpmn.spec.ts` UI-TEST-045 |
+| PAR-009 | e2e `paridad.spec.ts` «PAR-009» (dos pruebas); Vitest `resaltado.test.ts` |
 | PAR-010 | e2e `editor.spec.ts` UI-TEST-014 (claro y oscuro) |
 | PAR-011 | Go `TestVigencia*` (`internal/rendering`); Vitest `escena.test.ts` |
 | PAR-012 | e2e `vista-lienzo.spec.ts` UI-TEST-098 |
 | PAR-013 | e2e `paridad.spec.ts` «PAR-013» |
 | PAR-014 | e2e `vista-lienzo.spec.ts` UI-TEST-096 a 098 |
 | PAR-015 | e2e `lienzo.spec.ts` UI-TEST-034 |
+| PAR-016 | e2e `paridad.spec.ts` «PAR-016» (grafo y secuencia); teclado en `lienzo.spec.ts` UI-TEST-033 |
 | PAR-017 | e2e `paridad.spec.ts` «PAR-017» (clic); `lienzo.spec.ts` UI-TEST-033 (teclado) |
 | PAR-018 | e2e `paridad.spec.ts` «PAR-018» |
 | PAR-019 | e2e `paridad.spec.ts` «PAR-019»; Go `TestAnalizarSQLConDBMLCore` |
@@ -215,12 +217,10 @@ Las pruebas marcadas `test.fail` en `paridad.spec.ts` (PAR-009 en BPMN textual, 
 | PAR-037 | e2e `editor.spec.ts` «PAR-037»; Vitest `dbml-edicion.test.ts` |
 | PAR-038 | e2e `editor.spec.ts` «PAR-038»; Vitest `dbml-edicion.test.ts` |
 
-### Filas que siguen «Contrastada» (7)
+### Filas que siguen «Contrastada» (5)
 
 | Fila | Motivo |
 |---|---|
-| PAR-009 | Falta función: la sintaxis textual de BPMN se edita como XML y no resalta nada (`test.fail` en `paridad.spec.ts`). DBML, Mermaid, PlantUML y `.seq` sí pasan. |
-| PAR-016 | Falta función: pasar el puntero no destaca las relaciones (`test.fail` en `paridad.spec.ts`). La información equivalente por teclado existe (UI-TEST-033). |
 | PAR-020 | Defecto: desde la interfaz fallan PostgreSQL (el predeterminado) y SQL Server; el diálogo envía `postgresql` y `sqlserver` y Go admite `postgres` y `mssql`. SQLite, MySQL y MariaDB pasan. |
 | PAR-028 | Manual y nativa: «ventanas» (RF-006). Pestañas, activa y selección pasan en la server build (UI-TEST-013). |
 | PAR-029 | Defecto: al alternar el tema la fuente no cambia, pero en oscuro los rótulos de fragmento de las secuencias (`alt`, `loop`, `opt`, `par`) no se leen. |
