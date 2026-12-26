@@ -245,3 +245,5 @@ Rama `d30-integracion`, base `5cb38db`; Windows 11 Pro 26300, server build y Edg
 **Límites.** Sin prueba en ventana nativa ni sobre el paquete. El SQL de PostgreSQL y SQL Server se comprueba por sus claves, sin ejecutarlo en un servidor.
 
 **Intermitencia de `vista-lienzo` «por encima del límite de carga por zonas».** No se reprodujo la diferencia de escala tras «Ajustar». En 40 ejecuciones sueltas pasaron 39 y 1 falló al cerrar pestañas en la limpieza. En una tanda de 40 con trazas fallaron 16 al cerrar pestañas o al abrir (en cascada, con el equipo al 100 % de CPU por otros procesos), ninguno en la comparación de la escala. Otra tanda anterior de 40 tuvo 2 fallos cuyo detalle no se conservó. No se cambió nada.
+
+**Recuento tras integrar (26-12-2026).** 35 «Verificada» y 3 «Contrastada» (PAR-028, PAR-030 y PAR-031, pendientes de prueba manual o nativa). No queda ningún `test.fail` en `paridad.spec.ts`. Sustituye a los recuentos parciales anteriores.
