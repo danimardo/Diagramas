@@ -28,7 +28,7 @@
   import { EstadoReglas } from "../editor/reglas.svelte";
   import { usarPuertosEditor } from "../../shared/puertos-editor";
   import type { Coincidencia, GrupoBusqueda } from "../../shared/contratos-editor";
-  import type { Espacio } from "../proyectos/espacio.svelte";
+  import type { DocumentoAbierto, Espacio } from "../proyectos/espacio.svelte";
   import BandaConflicto from "../guardado/BandaConflicto.svelte";
   import Cierre from "../guardado/Cierre.svelte";
   import { marcaDe } from "../guardado/marca";
@@ -138,7 +138,14 @@
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
-  const docActivo = $derived(pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined);
+  // 016 · Por debajo de la mínima los documentos se ven en solo lectura, con su
+  // motivo (RF-130). Es solo presentación: Go rechaza la edición y sigue
+  // permitiendo guardar lo ya editado (RF-ACL-073).
+  const conPolitica = (d: DocumentoAbierto): DocumentoAbierto => (distribucion?.restringido && !d.soloLectura ? { ...d, soloLectura: true, motivo: "politica" } : d);
+  const docActivo = $derived.by(() => {
+    const d = pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined;
+    return d && conPolitica(d);
+  });
   const proyectoActivo = $derived(docActivo ? espacio.proyecto(docActivo.proyectoId) : undefined);
 
   const idsPestanas = $derived([...pantallas.map((p) => `pestana-${p.replace(":", "-")}`), ...espacio.documentos.map((d) => `pestana-doc-${d.id}`)].join(" "));
@@ -760,6 +767,7 @@
   }
 
   function motivoClave(m?: string): ClaveTexto {
+    if (m === "politica") return "politica.motivo";
     return m === "proyecto-ajeno" || m === "formato-posterior" || m === "recuperacion" || m === "copia-duplicada" ? (`motivo.${m}` as ClaveTexto) : "motivo.otro";
   }
 
@@ -1034,7 +1042,7 @@
         </div>
       {/each}
       {#each espacio.documentos as d (d.id)}
-        {@const marca = marcaDe(d)}
+        {@const marca = marcaDe(conPolitica(d))}
         {@const nombre = espacio.etiqueta(d)}
         <div class="ds-doctab" role="presentation" data-estado-documento={d.estado}>
           <button
