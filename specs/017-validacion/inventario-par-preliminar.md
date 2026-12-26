@@ -2,6 +2,8 @@
 
 **Preliminar, 21-12-2026. T019 sigue sin marcar y T020 (reserva humana) sin pedir.** Este documento solo recoge el estado del inventario de [001](../001-infraestructura/spec.md#inventario-preliminar-de-referencia) tal como está en esta base. No verifica nada ni cambia estados: el estado «Verificada» exige una ejecución sobre el paquete instalado (T018) y su enlace.
 
+**Superado el 26-12-2026** por la [verificación del inventario](ejecucion.md#verificación-del-inventario-par-26-12-2026). Lo que sigue es el estado del 21-12-2026.
+
 ## Resumen
 
 - Filas: 38 (PAR-001 a PAR-038). La especificación de 017 y su plan citan 31: el inventario creció con PAR-032 a PAR-038 y hay que actualizar esas referencias.
