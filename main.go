@@ -186,6 +186,13 @@ func ejecutar() error {
 	motores, an, mm, err := registrarLenguajes(anfitrion, d.Lenguajes, d.Edicion)
 	d.ModeloDBML = an
 	d.Mermaid = mm
+	// 002 T093: las cachés de dibujo que se pueden vaciar desde Preferencias.
+	if an != nil {
+		d.CachesRenderizado = append(d.CachesRenderizado, an)
+	}
+	if mm != nil {
+		d.CachesRenderizado = append(d.CachesRenderizado, mm)
+	}
 	// 011: SQL de PostgreSQL, SQL Server y MySQL con @dbml/core (carga perezosa).
 	if m, errSQL := dbmlcore.Nuevo(anfitrion); errSQL == nil {
 		d.MotorSQL = m
@@ -193,10 +200,11 @@ func ejecutar() error {
 	if err != nil {
 		reg.Registrar(dbml.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	}
-	if m, errBPMN := registrarBPMN(anfitrion, d.Lenguajes, d.Edicion); errBPMN != nil {
+	if m, bp, errBPMN := registrarBPMN(anfitrion, d.Lenguajes, d.Edicion); errBPMN != nil {
 		reg.Registrar(bpmn.EventoNoDisponible, "", logging.Campos{"motivo": "paquete-no-generado"})
 	} else {
 		motores = append(motores, m)
+		d.CachesRenderizado = append(d.CachesRenderizado, bp)
 	}
 	// 005: distribución automática e inteligente sobre el mismo anfitrión.
 	if codigo, errD := paquetes.Leer(layout.Paquete); errD == nil && anfitrion.Registrar(layout.Paquete, codigo) == nil {
@@ -405,18 +413,18 @@ func registrarLenguajes(anfitrion *js.Anfitrion, lenguajes *languages.Registro, 
 // registrarBPMN crea el motor de escena de BPMN (008) y registra su
 // adaptador Lenguaje. Es independiente de DBML: si falta uno de los dos
 // paquetes JS generados, el otro sigue disponible.
-func registrarBPMN(anfitrion *js.Anfitrion, lenguajes *languages.Registro, edicion *editing.Registro) (diagrams.Motor, error) {
+func registrarBPMN(anfitrion *js.Anfitrion, lenguajes *languages.Registro, edicion *editing.Registro) (diagrams.Motor, *bpmn.Analizador, error) {
 	an, err := bpmn.NuevoAnalizador(anfitrion)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := lenguajes.Registrar(diagrams.LenguajeBPMN, bpmn.NuevoLenguaje(an)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := edicion.Registrar(diagrams.LenguajeBPMN, editing.NuevoEditorBPMN(an)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return bpmn.NuevoMotor(an), nil
+	return bpmn.NuevoMotor(an), an, nil
 }
 
 // nucleoEnMarcha avisa de lo pendiente al arrancar y ejecuta cada segundo el

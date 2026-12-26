@@ -106,6 +106,7 @@ export type {
     BorrarPerfilDTO,
     BorrarReglaDTO,
     BusquedaProgresoEventoDTO,
+    CachesDTO,
     CambioConjuntoDTO,
     CambioDTO,
     CambioModeloDTO,

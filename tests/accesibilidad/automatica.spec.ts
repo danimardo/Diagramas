@@ -82,6 +82,7 @@ for (const tema of ["claro", "oscuro"] as const) {
       await abrirPreferencias(page);
       await categoria(page, "Almacenamiento");
       await expect(page.getByRole("heading", { name: "Límites del historial" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Cachés e índices" })).toBeVisible();
       await revisar(page, "almacenamiento");
     });
 

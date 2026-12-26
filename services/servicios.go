@@ -21,6 +21,7 @@ import (
 	"diagramas/internal/menu"
 	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
+	"diagramas/internal/search"
 	"diagramas/internal/updates"
 	"diagramas/internal/validation"
 )
@@ -109,6 +110,12 @@ type Dependencias struct {
 	Sistema           func() string
 	Novedades         []byte
 	LicenciasTerceros []byte
+
+	// CachesRenderizado son los análisis de dibujo que los lenguajes conservan
+	// en memoria (002 T093, RF-088).
+	CachesRenderizado []CacheRenderizado
+	// buscador guarda los índices de búsqueda; lo fija NuevoBusqueda.
+	buscador *search.Buscador
 
 	// reglas es la activación de reglas de calidad compartida por ReglasService
 	// y CorreccionesService (004).

@@ -82,10 +82,13 @@ func puntoDTO(p history.Punto) PuntoDTO {
 }
 
 // HistorialService consulta y restaura puntos (RF-009).
-type HistorialService struct{ n *Nucleo }
+type HistorialService struct {
+	n *Nucleo
+	d *Dependencias
+}
 
 // NuevoHistorial crea el servicio.
-func NuevoHistorial(d *Dependencias) *HistorialService { return &HistorialService{n: nucleo(d)} }
+func NuevoHistorial(d *Dependencias) *HistorialService { return &HistorialService{n: nucleo(d), d: d} }
 
 // Puntos lista los puntos de un documento.
 func (s *HistorialService) Puntos(r RefDocumentoDTO) ([]PuntoDTO, error) {

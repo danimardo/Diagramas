@@ -186,6 +186,7 @@ Numeración a partir de T064 para no chocar con otras ramas; no se renumera ning
 - [x] T085 Prueba primero (TST-002). RF-009 y CA-009: cuando se supera un límite del historial y solo quedan objetos protegidos, avisar en la banda de avisos sin borrarlos. Pruebas en Go y Vitest.
 - [x] T086 Prueba primero (TST-002). RF-088: en Preferencias › Almacenamiento, consumo del historial por proyecto y tipo, liberación de puntos automáticos con vista previa y límites editables, sin borrar borradores, puntos manuales ni copias; el aviso de límite enlaza allí. Pruebas en Go, Vitest, e2e y accesibilidad. Las cachés de CA-088 quedan en T093.
 - [ ] T093 RF-088 y CA-088, parte no cubierta por T086: consumo y limpieza de cachés de renderizado y miniaturas, y regeneración de índices, con sus topes (500 MB y 100 MB).
+  - **Sigue abierta (26-12-2026).** Hecho y probado: consumo (número de elementos) y vaciado, desde Preferencias › Almacenamiento, de los análisis de dibujo de DBML, BPMN y Mermaid y del índice de símbolos de la búsqueda, todos en memoria y reconstruidos bajo demanda, sin tocar originales, borradores, puntos ni copias. No existe en el código: caché de renderizado en disco, miniaturas ni índices persistentes propios; no se crean para poder limpiarlos. Por eso los topes de 500 MB y 100 MB no tienen sobre qué aplicarse y no se implementan. Pendiente de decisión del promotor: dar la tarea por cerrada así o conservar los topes para cuando existan esas cachés.
 
 
 ## Crear y ampliar proyectos (24-12-2026)

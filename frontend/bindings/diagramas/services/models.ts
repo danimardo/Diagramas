@@ -401,6 +401,14 @@ export interface BusquedaProgresoEventoDTO {
 }
 
 /**
+ * CachesDTO cuenta los dibujos e índices en memoria, o los que se vaciaron.
+ */
+export interface CachesDTO {
+    "dibujos": number;
+    "indices": number;
+}
+
+/**
  * CambioConjuntoDTO es un cambio disponible de la biblioteca.
  */
 export interface CambioConjuntoDTO {
