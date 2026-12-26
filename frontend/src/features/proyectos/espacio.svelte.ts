@@ -456,10 +456,10 @@ export function crearEspacio(p: PuertosEspacio) {
       conversion = null;
     },
     /** Los rechazos se propagan para que los muestre el diálogo. */
-    async convertirCarpeta(nombre: string) {
+    async convertirCarpeta(nombre: string, concesion: { lectura: boolean; escritura: boolean }) {
       const c = conversion;
       if (!c) return;
-      const pr = await p.proyectos.crearDesdeCarpeta(c.ruta, nombre, c.inventario.documentos.map((d) => d.ruta));
+      const pr = await p.proyectos.crearDesdeCarpeta(c.ruta, nombre, c.inventario.documentos.map((d) => d.ruta), concesion);
       conversion = null;
       incorporarNuevo(pr, c.ruta);
     },

@@ -91,3 +91,10 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 - Los documentos incorporados reciben identificador nuevo; el suelto se cierra y su archivo original no se modifica.
 - El menú añade `nuevo-proyecto` y `anadir-a-proyecto` (condicional).
 - **Copias automáticas (RF-081, T091).** Se revisa cada proyecto abierto al abrirlo y después cada minuto, en segundo plano. Se copia si están activadas, el contenido cambió desde la última copia automática (o desde la primera observación) y la última copia, manual o automática, tiene al menos 24 h. Tras un fallo se reintenta a los 10 min. No se copian los duplicados de solo lectura ni los proyectos en recuperación. Los ajustes viven en `preferencia_proyecto` y no viajan con el proyecto. La retención solo borra un archivo registrado cuya huella sigue siendo la que se escribió.
+
+## Decisiones del 26-12-2026 (RF-020b, RF-081, RF-082)
+
+- `CrearDesdeCarpeta` admite `concederLectura` y `concederEscritura`, desactivados por omisión. Escritura sin lectura se rechaza con `PRY-PERMISO-NO-VALIDO` antes de escribir nada.
+- `AjustesCopiaDTO` añade `incluirDefiniciones` y `enOneDrive` (sobre la carpeta efectiva).
+- `CopiasService.FijarDefiniciones({proyectoId, incluir})` guarda la elección en este equipo. Sin marcar, `Crear` y la copia automática quitan las definiciones SQL completas de `ingenieria/*.json`; una referencia ilegible falla con `RI-REFERENCIA-ILEGIBLE`.
+- Evento `copia:nube {proyectoId, nombre}`: copias automáticas activadas con destino en OneDrive y aviso sin atender. Se repite como `copia:fallo`. `CopiasService.AtenderAvisoNube({proyectoId})` lo retira para siempre.

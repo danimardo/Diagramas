@@ -28,7 +28,7 @@ Propuesta del 19-12-2026 · Lote 1 de diseño · Aprobado por el promotor el 19-
 | UI-SCR-011 | Recuperación | UI-REG-006, pestaña | Revisar operaciones interrumpidas con detalle (RF-090). |
 | UI-SCR-012 | Acceso del proyecto | UI-REG-012, diálogo | Conceder o revocar permisos locales (RF-022). |
 | UI-SCR-013 | Configuración local y compartida | UI-REG-012, diálogo | Previsualizar y elegir (RF-046). |
-| UI-SCR-014 | Propiedades del proyecto | UI-REG-006, pestaña | Copias, cifrado, inclusión y vínculos (RF-021, RF-081 a RF-083). Sección «Copias automáticas»: activarlas, carpeta, cifrado con consentimiento y guardar (disposición: propuesta sin aprobar). Un fallo se avisa en la banda de avisos. |
+| UI-SCR-014 | Propiedades del proyecto | UI-REG-006, pestaña | Copias, cifrado, inclusión y vínculos (RF-021, RF-081 a RF-083). Sección «Copias automáticas»: activarlas, carpeta, cifrado con consentimiento y guardar (disposición: propuesta sin aprobar). Un fallo se avisa en la banda de avisos. «Incluir definiciones completas en las copias», desmarcada, se aplica al marcarla (RF-082). Si el destino está en OneDrive se indica aquí y con un aviso la primera vez, con «Revisar copias» y «Entendido» (RF-081). |
 
 Esquemas: [Bienvenida y explorador](design/wireframes/bienvenida-explorador.md), [cierre con cambios](design/wireframes/cierre.md), [conflicto externo](design/wireframes/conflicto.md) y [recuperación](design/wireframes/recuperacion.md).
 

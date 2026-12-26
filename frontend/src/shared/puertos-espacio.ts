@@ -58,7 +58,8 @@ export interface PuertosEspacio {
     crear(ruta: string, nombre: string): Promise<ProyectoDTO>;
     /** Lo que incluiría convertir la carpeta; no escribe (RF-020b). */
     explorar(ruta: string): Promise<InventarioDTO>;
-    crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[]): Promise<ProyectoDTO>;
+    /** `concesion`: casillas del diálogo (RF-020b); Go la valida y la aplica. */
+    crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[], concesion: { lectura: boolean; escritura: boolean }): Promise<ProyectoDTO>;
     /** Copia documentos sueltos en un proyecto abierto (RF-020c). */
     incorporar(proyectoId: string, documentos: Incorporado[]): Promise<IncorporacionDTO>;
     recientes(): Promise<RecienteDTO[]>;

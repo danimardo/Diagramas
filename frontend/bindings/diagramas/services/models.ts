@@ -1113,6 +1113,12 @@ export interface CrearDesdeCarpetaDTO {
     "ruta": string;
     "nombre": string;
     "documentos": string[] | null;
+
+    /**
+     * Concesiones que la persona marcó; por omisión ninguna (RF-022).
+     */
+    "concederLectura"?: boolean;
+    "concederEscritura"?: boolean;
 }
 
 /**
