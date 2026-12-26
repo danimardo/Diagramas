@@ -226,3 +226,22 @@ Las pruebas marcadas `test.fail` en `paridad.spec.ts` (PAR-009 en BPMN textual, 
 | PAR-029 | Defecto: al alternar el tema la fuente no cambia, pero en oscuro los rótulos de fragmento de las secuencias (`alt`, `loop`, `opt`, `par`) no se leen. |
 | PAR-030 | Manual y nativa: abrir y editar con la red del equipo desconectada. La server build se sirve por red local y no lo demuestra. |
 | PAR-031 | Manual: monitor de red sobre el paquete instalado (017 T018). |
+
+## Reparación de PAR-020 y PAR-029 (26-12-2026)
+
+Rama `d30-integracion`, base `5cb38db`; Windows 11 Pro 26300, server build y Edge. Flujo `assess → fix → test` a mano (la extensión `bug` no está instalada). Con estas dos filas quedan **33 «Verificada» y 5 «Contrastada»** (PAR-009, PAR-016, PAR-028, PAR-030 y PAR-031). **T019 sigue sin marcar.**
+
+| Fila | Diagnóstico | Corrección |
+|---|---|---|
+| PAR-020 | `Exportar.svelte` enviaba `postgresql` y `sqlserver`; Go (011, DDL, CLI, migraciones y motor JS) usa `postgres` y `mssql`. Ese valor no se guarda en ningún sitio. El motor de una conexión sigue siendo `sqlserver` (013) y no cambia. | El diálogo envía `postgres` y `mssql` y muestra el nombre del producto. |
+| PAR-029 | El canvas de secuencias leía los tokens al dibujar y no se redibujaba al cambiar de tema: los rótulos sin relleno conservaban la tinta clara (contraste 1,1:1). | `MotorSecuencias.svelte` redibuja cuando cambian los atributos de la raíz. Las exportaciones usan su propio tema (`internal/export`) y no se tocan. |
+
+| Comando (puerto 34731) | Resultado |
+|---|---|
+| Rojo: `playwright test paridad.spec.ts -g "PAR-020\|PAR-029"` con las pruebas ya convertidas y el código anterior | 3 fallos: `postgres`, `mssql` y contraste en oscuro. |
+| Verde: `playwright test` de `paridad`, `intercambio`, `vista-lienzo`, `secuencias` y `lienzo` | 56 de 56. |
+| `npx vitest run src/features/exportacion src/features/lienzo`; `svelte-check`; `eslint` de esas carpetas | 91 de 91; sin errores ni avisos; correcto. |
+
+**Límites.** Sin prueba en ventana nativa ni sobre el paquete. El SQL de PostgreSQL y SQL Server se comprueba por sus claves, sin ejecutarlo en un servidor.
+
+**Intermitencia de `vista-lienzo` «por encima del límite de carga por zonas».** No se reprodujo la diferencia de escala tras «Ajustar». En 40 ejecuciones sueltas pasaron 39 y 1 falló al cerrar pestañas en la limpieza. En una tanda de 40 con trazas fallaron 16 al cerrar pestañas o al abrir (en cascada, con el equipo al 100 % de CPU por otros procesos), ninguno en la comparación de la escala. Otra tanda anterior de 40 tuvo 2 fallos cuyo detalle no se conservó. No se cambió nada.
