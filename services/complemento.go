@@ -229,12 +229,18 @@ type estadoVisual struct {
 	vistas    map[string]map[string]map[string]string
 	resto     map[string]json.RawMessage // desconocido dentro de $visual
 	revision  int64
+	// delProyecto son los estilos del proyecto que se pueden asignar.
+	delProyecto map[string]bool
 }
 
 // documentoVisual es el estado visual de un documento abierto.
 type documentoVisual struct {
-	ruta   string // complemento en disco; vacía si el documento no tiene archivo
-	estado *estadoVisual
+	ruta   string // complemento junto a la fuente; vacía si el documento no tiene archivo
+	clave  string // clave en la base local
+	huella string // del archivo visto o escrito
+	// proyecto: el complemento vive en el proyecto y no en la base local.
+	proyecto bool
+	estado   *estadoVisual
 }
 
 // almacenVisual comparte el estado entre ComplementoService y
@@ -264,6 +270,8 @@ func (d *Dependencias) visualDe() *almacenVisual {
 func solicitudVisualNoValida(campo string) error {
 	return validation.Nuevo(CodigoComplementoSolicitudNoValida, map[string]string{"campo": campo})
 }
+
+func validacionEscritura() error { return validation.Nuevo(CodigoComplementoEscritura, nil) }
 
 func ilegible(motivo string) error {
 	return validation.Nuevo(CodigoComplementoIlegible, map[string]string{"motivo": motivo})
@@ -567,34 +575,12 @@ func (n *Nucleo) visualDocumento(a *almacenVisual, docID string) (*documentoVisu
 		return nil, err
 	}
 	if dv := a.docs[docID]; dv != nil {
-		return dv, nil
+		return dv, a.reubicar(n, docID, dv, inst)
 	}
-	dv := &documentoVisual{}
-	if inst.Ruta != "" && filepath.IsAbs(inst.Ruta) {
-		dv.ruta = projects.RutaComplemento(inst.Ruta)
-	}
-	datos, err := leerLimitado(dv.ruta)
-	switch {
-	case err == nil:
-		if dv.estado, err = desdeBytes(datos); err != nil {
-			return nil, err
-		}
-	case errors.Is(err, os.ErrNotExist):
-		if dv.estado, err = vacioEstado(); err != nil {
-			return nil, err
-		}
-	default:
-		return nil, ilegible("lectura")
-	}
-	copia, err := dv.estado.copia()
+	dv, err := a.cargarVisual(n, docID, inst)
 	if err != nil {
 		return nil, err
 	}
-	inicial, err := copia.componerSobreBase()
-	if err != nil {
-		return nil, err
-	}
-	n.degradado(n.hist.IniciarDeshacer(context.Background(), docID, history.AmbitoComplemento, inicial))
 	a.docs[docID] = dv
 	return dv, nil
 }
@@ -700,7 +686,7 @@ func estiloVisual(s *EstiloDTO) (styles.Estilo, error) {
 	return styles.Estilo{ID: s.ID, Nombre: s.Nombre, Propiedades: maps.Clone(s.Propiedades)}, nil
 }
 
-var camposRegla = []string{styles.CampoTipo, styles.CampoEsquema, styles.CampoEtiqueta, styles.CampoPropiedad}
+var camposRegla = []string{styles.CampoTipo, styles.CampoNombre, styles.CampoEsquema, styles.CampoEtiqueta, styles.CampoPropiedad}
 
 func (e *estadoVisual) aplicarCambio(vista string, c CambioVisualDTO) error {
 	switch c.Tipo {
@@ -774,7 +760,7 @@ func (e *estadoVisual) aplicarCambio(vista string, c CambioVisualDTO) error {
 		el.x, el.y, el.ancho, el.alto = nil, nil, nil, nil
 	case "asignar-estilo":
 		if c.EstiloID != "" {
-			if _, ok := e.estilos[c.EstiloID]; !ok {
+			if _, ok := e.estilos[c.EstiloID]; !ok && !e.delProyecto[c.EstiloID] {
 				return solicitudVisualNoValida("estiloId")
 			}
 		}
@@ -865,6 +851,15 @@ func (a *almacenVisual) aplicar(n *Nucleo, docID, vista string, base int64, veri
 	if err != nil {
 		return 0, err
 	}
+	trabajo.delProyecto = map[string]bool{}
+	if p := n.proyectoDe(docID); p != nil {
+		// Un archivo de estilos ilegible no impide mover ni ajustar.
+		if conjunto, errC := leerEstilosProyecto(p.raiz); errC == nil {
+			for _, s := range conjunto.estilos {
+				trabajo.delProyecto[s.ID] = true
+			}
+		}
+	}
 	for _, c := range cambios {
 		if err = trabajo.aplicarCambio(vista, c); err != nil {
 			return 0, err
@@ -897,7 +892,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 		return 0, err
 	}
 	previo, errPrevio := dv.estado.componerSobreBase()
-	if err = a.escribirComplemento(dv.ruta, datos); err != nil {
+	if err = a.persistir(n, docID, dv, datos); err != nil {
 		return 0, err
 	}
 	err = n.hist.RegistrarEstado(context.Background(), history.EntradaDeshacer{DocumentoID: docID, Grupo: grupo, Origen: "lienzo",
@@ -905,7 +900,7 @@ func (a *almacenVisual) confirmar(n *Nucleo, docID string, dv *documentoVisual, 
 	if err != nil {
 		// El historial es la fuente del deshacer: el archivo vuelve a su estado.
 		if errPrevio == nil {
-			_ = a.escribirComplemento(dv.ruta, previo)
+			_ = a.persistir(n, docID, dv, previo)
 		}
 		n.degradado(err)
 		return 0, err
@@ -941,7 +936,7 @@ func (a *almacenVisual) mover(n *Nucleo, docID string, rehacer bool) (int64, err
 	}
 	nuevo, err := desdeBytes(e.Datos)
 	if err == nil {
-		err = a.escribirComplemento(dv.ruta, e.Datos)
+		err = a.persistir(n, docID, dv, e.Datos)
 	}
 	if err != nil {
 		_, _ = inverso(ctx, docID, history.AmbitoComplemento) // el cursor vuelve a su sitio
@@ -1024,12 +1019,21 @@ func (s *ComplementoService) ResolverEstilo(x ResolverEstiloDTO) ([]ValorResuelt
 		return nil, err
 	}
 	var out []ValorResueltoDTO
+	var proyecto conjuntoEstilos
+	if p := s.n.proyectoDe(x.DocumentoID); p != nil {
+		// Ilegible: el lienzo sigue sin ellos y Estilos lo avisa.
+		proyecto, _ = leerEstilosProyecto(p.raiz)
+	}
 	err := s.a.leer(s.n, x.DocumentoID, func(e *estadoVisual) {
-		el := styles.Elemento{ID: x.ElementoID, Tipo: diagrams.ID(x.ElementoID).Tipo(), Esquema: esquemaDe(x.ElementoID)}
+		_, nombre, _ := strings.Cut(x.ElementoID, ":")
+		el := styles.Elemento{ID: x.ElementoID, Tipo: diagrams.ID(x.ElementoID).Tipo(), Esquema: esquemaDe(x.ElementoID), Nombre: nombre}
 		if esc := s.n.escenas.Escena(x.DocumentoID); esc != nil {
 			for _, c := range esc.Elementos {
 				if string(c.ID) == x.ElementoID {
 					el.Tipo, el.Etiqueta = c.Tipo, c.Etiqueta
+					if c.Etiqueta != "" {
+						el.Nombre = c.Etiqueta
+					}
 				}
 			}
 		}
@@ -1039,7 +1043,7 @@ func (s *ComplementoService) ResolverEstilo(x ResolverEstiloDTO) ([]ValorResuelt
 		if x.VistaID != "" {
 			el.Vista = e.vistas[x.VistaID][x.ElementoID]
 		}
-		vs := styles.Resolver(styles.Contexto{Reglas: e.reglas, Estilos: e.estilos, Tema: temaBase}, el)
+		vs := styles.Resolver(combinar(e, proyecto), el)
 		out = make([]ValorResueltoDTO, len(vs))
 		for i, v := range vs {
 			out[i] = ValorResueltoDTO{Propiedad: v.Propiedad, Valor: v.Valor, Origen: string(v.Origen), Referencia: v.Referencia}

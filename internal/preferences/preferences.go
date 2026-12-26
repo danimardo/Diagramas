@@ -59,6 +59,8 @@ type Preferencias struct {
 	NotificarMedia       string
 	NotificarBaja        string
 	NotificarInformativa string
+	// ComplementoVisual: `local` o `compartido` (RF-045a).
+	ComplementoVisual string
 }
 
 // Admitidos: valores de cada clave conocida. Los iniciales los fija Iniciales.
@@ -72,6 +74,7 @@ var Admitidos = map[string][]string{
 	"recalculoUmbral":   {"3", "5", "10", "15", "30", "60"},
 	"inicio":            {"restaurar", "bienvenida"},
 	"cierre":            {"preguntar", "silencioso"},
+	"complementoVisual": {"local", "compartido"},
 
 	"notificarAlta":        {"desactivado", "activado"},
 	"notificarMedia":       {"desactivado", "activado"},
@@ -94,7 +97,7 @@ func Iniciales() Preferencias {
 	return Preferencias{Idioma: "sistema", Apariencia: "sistema", Efectos: "automatico",
 		Autoguardado: "desactivado", IntervaloGuardado: IntervaloInicialGuardado,
 		RecalculoModo: RecalculoPredeterminado, RecalculoUmbral: RecalculoUmbralInicial,
-		Inicio: "restaurar", Cierre: "preguntar",
+		Inicio: "restaurar", Cierre: "preguntar", ComplementoVisual: "local",
 		NotificarAlta: "activado", NotificarMedia: "activado", NotificarBaja: "activado", NotificarInformativa: "desactivado"}
 }
 
@@ -197,6 +200,8 @@ func (s *Servicio) leer() (Preferencias, error) {
 			p.Inicio = valor
 		case "cierre":
 			p.Cierre = valor
+		case "complementoVisual":
+			p.ComplementoVisual = valor
 		case "notificarAlta":
 			p.NotificarAlta = valor
 		case "notificarMedia":
@@ -314,7 +319,7 @@ func (s *Servicio) Restablecer() (Preferencias, error) {
 	if s.base == nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
-	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado', 'recalculoModo', 'recalculoUmbral', 'inicio', 'cierre', 'notificarAlta', 'notificarMedia', 'notificarBaja', 'notificarInformativa') OR clave LIKE 'regla:%'`); err != nil {
+	if _, err := s.base.DB().ExecContext(context.Background(), `DELETE FROM preferencias WHERE clave IN ('idioma', 'apariencia', 'efectos', 'autoguardado', 'intervaloGuardado', 'recalculoModo', 'recalculoUmbral', 'inicio', 'cierre', 'complementoVisual', 'notificarAlta', 'notificarMedia', 'notificarBaja', 'notificarInformativa') OR clave LIKE 'regla:%'`); err != nil {
 		return Iniciales(), validation.Nuevo(CodigoNoDisponible, nil)
 	}
 	return s.leer()

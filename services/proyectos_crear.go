@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -329,6 +330,22 @@ func (s *ProyectosService) IncorporarDocumentos(c IncorporarDTO) (IncorporacionD
 			return fallar(err)
 		}
 		hechos = append(hechos, escrito{x.destino, x.previo})
+	}
+	// Las propiedades visuales acompañan al documento (RF-045).
+	for _, x := range planes {
+		visual := s.n.complementoParaIncorporar(x.anterior)
+		if visual == nil {
+			continue
+		}
+		lateral := projects.RutaComplemento(x.destino)
+		antes, errPrevio := contenidoPrevio(lateral)
+		if errPrevio != nil && !errors.Is(errPrevio, os.ErrNotExist) {
+			return fallar(errPrevio)
+		}
+		if err = recovery.EscribirSeguro(lateral, visual); err != nil {
+			return fallar(err)
+		}
+		hechos = append(hechos, escrito{lateral, antes})
 	}
 	if err = recovery.EscribirSeguro(rutaManifiesto, datos); err != nil {
 		return fallar(err)

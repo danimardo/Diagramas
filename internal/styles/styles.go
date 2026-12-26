@@ -38,6 +38,9 @@ const (
 	CampoEsquema   = "esquema"
 	CampoEtiqueta  = "etiqueta"
 	CampoPropiedad = "propiedad"
+	// CampoNombre coincide si el nombre del elemento contiene el valor, sin
+	// distinguir mayúsculas (RF-044a).
+	CampoNombre = "nombre"
 )
 
 // Códigos de error estables.
@@ -98,6 +101,7 @@ type Elemento struct {
 	Tipo        string
 	Esquema     string
 	Etiqueta    string
+	Nombre      string
 	Propiedades map[string]string
 	Estilo      string
 	Manual      map[string]string
@@ -140,7 +144,7 @@ func Resolver(ctx Contexto, el Elemento) []ValorResuelto {
 	resueltos := map[string]ValorResuelto{}
 	for _, c := range capas {
 		for prop, valor := range c.props {
-			if _, hecho := resueltos[prop]; !hecho {
+			if _, hecho := resueltos[prop]; !hecho && ValorSeguro(prop, valor) {
 				resueltos[prop] = ValorResuelto{Propiedad: prop, Valor: valor, Origen: c.origen, Referencia: c.ref}
 			}
 		}
@@ -177,6 +181,8 @@ func coincide(c Condicion, el Elemento) bool {
 		return el.Esquema == c.Valor
 	case CampoEtiqueta:
 		return el.Etiqueta == c.Valor
+	case CampoNombre:
+		return c.Valor != "" && strings.Contains(strings.ToLower(el.Nombre), strings.ToLower(c.Valor))
 	case CampoPropiedad:
 		v, ok := el.Propiedades[c.Nombre]
 		return ok && v == c.Valor

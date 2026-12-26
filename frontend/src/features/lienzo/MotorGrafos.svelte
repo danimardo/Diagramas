@@ -18,6 +18,7 @@
   import AvisoCarga from "../rendimiento/AvisoCarga.svelte";
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
   import NodoZona from "../rendimiento/NodoZona.svelte";
+  import { fijarNivelVisto } from "./nivel-visto";
 
   let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
 
@@ -38,6 +39,13 @@
   $effect(() => {
     const l = lenguaje;
     nivelVista = nivelPorZoom(l, untrack(() => zoomVista));
+  });
+  // 011 RF-042a · Lo que se ve, para exportar «como se ve»: el nivel común de
+  // las decoraciones (nivel global de 006) o, sin él, el del zoom.
+  $effect(() => {
+    const propios = new Set([...(decoraciones?.nodos.values() ?? [])].map((d) => d.nivel));
+    const [comun] = propios;
+    fijarNivelVisto(escena.documentoId, propios.size === 1 && comun ? comun : nivelVista);
   });
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);

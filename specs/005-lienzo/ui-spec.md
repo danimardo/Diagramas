@@ -31,6 +31,10 @@ Esquemas: [estilo en el inspector](design/wireframes/estilo.md) y [paneles divid
 - **A · Diálogo de formato.** Agrupa todas las propiedades, pero tapa el lienzo y obliga a abrir y cerrar para comparar.
 - **B · Sección Estilo en el inspector** (elegida). Cada propiedad muestra su valor y su origen: ajuste manual de la vista, ajuste manual del modelo, regla condicional, estilo reutilizable, tipo o tema (RF-044). Un ajuste manual se marca con un punto y tiene «Quitar ajuste». Con varios elementos seleccionados, las propiedades distintas muestran «Varios». El selector de color ofrece los tokens de categoría; un color libre se valida contra el contraste mínimo y se rechaza con explicación (RF-043). Estilos reutilizables y reglas condicionales se gestionan desde la misma sección.
 
+## UI-DEC-010a · Gestión de estilos y reglas (26-12-2026, propuesta sin aprobar)
+
+La sección Estilo añade el desplegable «Estilo reutilizable», que aplica un estilo a la selección, y el botón «Estilos y reglas», disponible también sin selección. Abre un diálogo con dos listas. Estilos: nombre editable, relleno, borde, texto y grosor, borrar y «Nuevo estilo». Reglas: condición (tipo de elemento o nombre contiene), valor, estilo, subir, bajar, borrar y «Nueva regla». «Guardar» escribe el conjunto entero; cancelar no cambia nada. Los estilos del proyecto no entran en deshacer.
+
 ## UI-DEC-011 · Reorganización
 
 - **A · Previsualizar antes de aplicar.** Más control, pero añade un paso a una operación que ya es reversible.

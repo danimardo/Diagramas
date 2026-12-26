@@ -200,3 +200,7 @@ Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en
 
 - [x] T091 Prueba primero (TST-002). RF-081 y CA-081: hacer la copia diaria de cada proyecto abierto y modificado, en `Documentos\Diagramas\Copias\<proyecto>` por omisión, con retención que solo borra copias propias sin cambios y aviso si falla.
 - [x] T092 Prueba primero (TST-002). RF-081 y RF-083: configurar desde Propiedades la desactivación, la carpeta y el cifrado con la contraseña en el llavero; la desinstalación olvida esas contraseñas.
+
+## Complemento visual local o compartible (26-12-2026)
+
+- [x] T094 Prueba primero (TST-002). RF-045a: tabla local, preferencia y cambio de modo sin pérdida.

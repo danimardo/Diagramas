@@ -3,7 +3,7 @@
 // Es la única pieza que habla con los puertos de 005; los motores solo reciben
 // lo que `PropsMotor` define.
 import { SvelteMap } from "svelte/reactivity";
-import type { ComplementoDTO, ResultadoDistribucionDTO, SolicitudDistribucionDTO, ValorResueltoDTO } from "../../shared/contratos-lienzo";
+import type { ComplementoDTO, EstilosDTO, GuardarEstilosDTO, ResultadoDistribucionDTO, SolicitudDistribucionDTO, ValorResueltoDTO } from "../../shared/contratos-lienzo";
 import type { EscenaDTO } from "../../shared/contratos-escena";
 import type { PuertosLienzo } from "../../shared/puertos-lienzo";
 import { FalloDominio } from "../../shared/puertos";
@@ -133,6 +133,15 @@ export class EstadoLienzo {
 
   async valoresDe(elementoId: string): Promise<ValorResueltoDTO[]> {
     return this.puertos.resolver(this.documentoId, elementoId);
+  }
+
+  estilosEditables(): Promise<EstilosDTO> {
+    return this.puertos.estilos(this.documentoId);
+  }
+
+  /** Sustituye el conjunto de estilos y reglas y vuelve a resolver el lienzo. */
+  guardarEstilos(e: Omit<GuardarEstilosDTO, "documentoId">, escena: EscenaDTO | null): Promise<boolean> {
+    return this.#operar(escena, () => this.puertos.guardarEstilos({ documentoId: this.documentoId, ...e }));
   }
 
   async #intentar(f: () => Promise<void>): Promise<boolean> {

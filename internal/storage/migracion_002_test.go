@@ -18,7 +18,7 @@ var tablas002 = []string{
 
 func comprobarEsquema(t *testing.T, b *Base) {
 	t.Helper()
-	if b.Version() != 3 || b.SoloLectura() {
+	if b.Version() != 4 || b.SoloLectura() {
 		t.Fatalf("versión %d, solo lectura %v", b.Version(), b.SoloLectura())
 	}
 	for _, tabla := range tablas002 {

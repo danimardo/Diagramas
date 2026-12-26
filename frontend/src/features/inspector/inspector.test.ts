@@ -45,6 +45,8 @@ function montar(extra: Partial<PuertosLienzo> = {}) {
       ajustado = false;
       return Promise.resolve({ revisionVisual: ++rev });
     }),
+    estilos: () => Promise.resolve({ ambito: "proyecto" as const, huella: "h", soloLectura: false, estilos: [], reglas: [] }),
+    guardarEstilos: (x) => Promise.resolve({ ambito: "proyecto" as const, huella: "i", soloLectura: false, estilos: x.estilos, reglas: x.reglas }),
     deshacer: () => Promise.resolve({ revisionVisual: 0 }),
     rehacer: () => Promise.resolve({ revisionVisual: 0 }),
     distribuir: () => Promise.resolve({ operacionId: "o" }),
@@ -91,5 +93,89 @@ describe("Inspector · sección Estilo", () => {
   it("sin selección muestra el vacío y en solo lectura no ofrece controles", async () => {
     montar();
     expect(screen.getByText("Selecciona un elemento para ver sus propiedades.")).toBeInTheDocument();
+  });
+});
+
+describe("Inspector · estilos con nombre del proyecto", () => {
+  const conjunto = {
+    ambito: "proyecto" as const,
+    huella: "h1",
+    soloLectura: false,
+    estilos: [{ id: "e1", nombre: "Hechos", propiedades: { relleno: "token:cat-1" } }],
+    reglas: [{ campo: "tipo", valor: "tabla", estilo: "e1" }],
+  };
+
+  it("aplica un estilo del proyecto a la selección", async () => {
+    const { estado, p } = montar({ estilos: () => Promise.resolve(conjunto) });
+    estado.seleccion.fijar(["tabla:a", "tabla:b"]);
+    const select = await screen.findByRole("combobox", { name: "Estilo reutilizable" });
+    await waitFor(() => expect(within(select).getByRole("option", { name: "Hechos" })).toBeInTheDocument());
+    await fireEvent.change(select, { target: { value: "e1" } });
+    await waitFor(() =>
+      expect(p.aplicar).toHaveBeenCalledWith(
+        expect.objectContaining({ cambios: [{ tipo: "asignar-estilo", elementoId: "tabla:a", estiloId: "e1" }, { tipo: "asignar-estilo", elementoId: "tabla:b", estiloId: "e1" }] }),
+      ),
+    );
+  });
+
+  it("renombra y guarda el conjunto entero con su huella; borrar un estilo quita sus reglas", async () => {
+    const guardarEstilos = vi.fn<PuertosLienzo["guardarEstilos"]>((x) => Promise.resolve({ ...conjunto, huella: "h2", estilos: x.estilos, reglas: x.reglas }));
+    montar({ estilos: () => Promise.resolve(conjunto), guardarEstilos });
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    const nombre = await screen.findByRole("textbox", { name: "Nombre del estilo 1" });
+    await fireEvent.input(nombre, { target: { value: "Dimensiones" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar estilos" }));
+    await waitFor(() => expect(guardarEstilos).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(guardarEstilos.mock.calls[0]![0]).toEqual({ documentoId: "doc", huella: "h1", estilos: [{ id: "e1", nombre: "Dimensiones", propiedades: { relleno: "token:cat-1" } }], reglas: conjunto.reglas });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Borrar estilo Hechos" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar estilos" }));
+    await waitFor(() => expect(guardarEstilos).toHaveBeenCalledTimes(2));
+    expect(guardarEstilos.mock.calls[1]![0]).toMatchObject({ estilos: [], reglas: [] });
+  });
+
+  it("un estilo nuevo rechazado por contraste se explica sin cerrar el diálogo", async () => {
+    montar({ guardarEstilos: () => Promise.reject(new FalloDominio({ codigo: "CMP-COLOR-SIN-CONTRASTE", parametros: { relacion: "1.10", minimo: "3", tema: "claro" } })) });
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Nuevo estilo" }));
+    await fireEvent.input(screen.getByRole("textbox", { name: "Nombre del estilo 1" }), { target: { value: "Claro" } });
+    await fireEvent.input(screen.getByRole("combobox", { name: "Fondo del estilo 1" }), { target: { value: "#FFFFFF" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar estilos" }));
+    expect(await screen.findByText(/Color rechazado: contraste 1\.10:1/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nombre del estilo 1" })).toHaveValue("Claro");
+  });
+});
+
+describe("Inspector · reglas condicionales", () => {
+  const conjunto = {
+    ambito: "proyecto" as const,
+    huella: "h1",
+    soloLectura: false,
+    estilos: [{ id: "e1", nombre: "Hechos", propiedades: { relleno: "token:cat-1" } }],
+    reglas: [{ campo: "tipo", valor: "tabla", estilo: "e1" }],
+  };
+
+  it("añade una regla por nombre y la sube: el orden es el que se guarda", async () => {
+    const guardarEstilos = vi.fn<PuertosLienzo["guardarEstilos"]>((x) => Promise.resolve({ ...conjunto, huella: "h2", estilos: x.estilos, reglas: x.reglas }));
+    montar({ estilos: () => Promise.resolve(conjunto), guardarEstilos });
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Nueva regla" }));
+    await fireEvent.change(screen.getByRole("combobox", { name: "Condición de la regla 2" }), { target: { value: "nombre" } });
+    await fireEvent.input(screen.getByRole("textbox", { name: "Valor de la regla 2" }), { target: { value: "ventas" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Subir la regla 2" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Guardar estilos" }));
+    await waitFor(() => expect(guardarEstilos).toHaveBeenCalled());
+    expect(guardarEstilos.mock.calls[0]![0].reglas).toEqual([
+      { campo: "nombre", valor: "ventas", estilo: "e1" },
+      { campo: "tipo", valor: "tabla", estilo: "e1" },
+    ]);
+  });
+
+  it("sin estilos no se pueden crear reglas", async () => {
+    montar();
+    await fireEvent.click(screen.getByRole("button", { name: "Estilos y reglas" }));
+    expect(await screen.findByRole("button", { name: "Nueva regla" })).toBeDisabled();
   });
 });

@@ -325,6 +325,9 @@ type PreferenciasDTO struct {
 	NotificarMedia       string `json:"notificarMedia"`
 	NotificarBaja        string `json:"notificarBaja"`
 	NotificarInformativa string `json:"notificarInformativa"`
+	// Complemento visual de los documentos sueltos (RF-045a): `local` o
+	// `compartido`.
+	ComplementoVisual string `json:"complementoVisual"`
 }
 
 // CambioPreferenciaDTO es una actualización de una preferencia.
@@ -349,7 +352,8 @@ func dto(p preferences.Preferencias) PreferenciasDTO {
 		Autoguardado: p.Autoguardado, IntervaloGuardado: p.IntervaloGuardado,
 		RecalculoModo: p.RecalculoModo, RecalculoUmbral: p.RecalculoUmbral,
 		Inicio: p.Inicio, Cierre: p.Cierre,
-		NotificarAlta: p.NotificarAlta, NotificarMedia: p.NotificarMedia, NotificarBaja: p.NotificarBaja, NotificarInformativa: p.NotificarInformativa}
+		NotificarAlta: p.NotificarAlta, NotificarMedia: p.NotificarMedia, NotificarBaja: p.NotificarBaja, NotificarInformativa: p.NotificarInformativa,
+		ComplementoVisual: p.ComplementoVisual}
 }
 
 // PreferenciasService lee y cambia las preferencias.
@@ -375,6 +379,9 @@ func (s *PreferenciasService) Actualizar(cambio CambioPreferenciaDTO) (Preferenc
 		}
 		s.d.Registro.Registrar("PRF-VALOR-RECHAZADO", "", logging.Campos{"clave": clave, "motivo": "valor-no-admitido"})
 	}
+	if err == nil && cambio.Clave == "complementoVisual" && s.d.Nucleo != nil {
+		s.d.visualDe().recargarSueltos(s.d.Nucleo)
+	}
 	return dto(p), err
 }
 
@@ -383,6 +390,9 @@ func (s *PreferenciasService) Restablecer() (PreferenciasDTO, error) {
 	p, err := s.d.Preferencias.Restablecer()
 	if err == nil {
 		s.d.Registro.Registrar("PRF-RESTABLECIDA", "", nil)
+		if s.d.Nucleo != nil {
+			s.d.visualDe().recargarSueltos(s.d.Nucleo)
+		}
 	}
 	return dto(p), err
 }

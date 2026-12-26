@@ -4,6 +4,8 @@ import { getContext, setContext } from "svelte";
 import type {
   AplicarCambiosVisualesDTO,
   ComplementoDTO,
+  EstilosDTO,
+  GuardarEstilosDTO,
   ResultadoDistribucionDTO,
   RevisionVisualDTO,
   SolicitudDistribucionDTO,
@@ -15,6 +17,8 @@ export interface PuertosLienzo {
   aplicar(c: AplicarCambiosVisualesDTO): Promise<RevisionVisualDTO>;
   resolver(documentoId: string, elementoId: string, vistaId?: string): Promise<ValorResueltoDTO[]>;
   quitarAjuste(documentoId: string, elementoId: string, propiedad: string, vistaId?: string): Promise<RevisionVisualDTO>;
+  estilos(documentoId: string): Promise<EstilosDTO>;
+  guardarEstilos(e: GuardarEstilosDTO): Promise<EstilosDTO>;
   deshacer(documentoId: string): Promise<RevisionVisualDTO>;
   rehacer(documentoId: string): Promise<RevisionVisualDTO>;
   distribuir(s: SolicitudDistribucionDTO): Promise<{ operacionId: string }>;

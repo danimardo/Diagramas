@@ -13,6 +13,19 @@ var MigracionesHistorial = []Migracion{
 	{Version: 1, Aplicar: func(context.Context, *sql.Tx) error { return nil }},
 	{Version: 2, Aplicar: ejecutar(esquema002...)},
 	{Version: 3, Aplicar: ejecutar(esquema010...)},
+	{Version: 4, Aplicar: ejecutar(esquemaComplemento...)},
+}
+
+// esquemaComplemento guarda el complemento visual local (005 y 002 RF-045a).
+var esquemaComplemento = []string{
+	`CREATE TABLE complemento_local(
+		clave TEXT PRIMARY KEY,
+		documento_id TEXT NOT NULL,
+		datos BLOB NOT NULL,
+		huella_archivo TEXT NOT NULL DEFAULT '',
+		actualizado TEXT NOT NULL
+	)`,
+	`CREATE INDEX complemento_local_documento ON complemento_local(documento_id)`,
 }
 
 func ejecutar(sentencias ...string) func(context.Context, *sql.Tx) error {

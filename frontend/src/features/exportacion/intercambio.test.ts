@@ -10,6 +10,7 @@ import Revision from "../importacion/Revision.svelte";
 import Arnes from "./ArnesIntercambio.svelte";
 import Exportar from "./Exportar.svelte";
 import Publicar from "./Publicar.svelte";
+import { fijarNivelVisto } from "../lienzo/nivel-visto";
 import { crearDoblesIntercambio, plan } from "./dobles";
 
 const t = CATALOGOS.es;
@@ -362,5 +363,39 @@ describe("Revisión de importación (UI-SCR-022)", () => {
     montar(Revision, { puertos: d.puertos.importacion, restringido: true, onCreado: () => {} });
     expect(screen.getByText(t["ix.importar.restringido"])).toBeTruthy();
     expect(screen.queryByRole("button", { name: t["ix.importar.revisar"] })).toBeNull();
+  });
+});
+
+// 011 T040 · Nivel de detalle: completo por omisión; «como se ve» sigue al lienzo.
+describe("Exportar · nivel de detalle", () => {
+  const exportar = async () => {
+    await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
+    await fireEvent.click(screen.getByRole("button", { name: t["ix.exportar.accion"] }));
+  };
+  const elegir = (v: string) => fireEvent.change(screen.getByLabelText(t["ix.exportar.nivel"]), { target: { value: v } });
+
+  it("completo no añade la opción; «claves» y «como se ve» viajan a Go", async () => {
+    fijarNivelVisto("d1", "esquematico");
+    for (const [eleccion, esperado] of [["completo", undefined], ["claves", "claves"], ["como", "titulos"]] as const) {
+      const d = crearDoblesIntercambio();
+      montar(Exportar, { puertos: d.puertos, documento });
+      expect((screen.getByLabelText(t["ix.exportar.nivel"]) as HTMLSelectElement).value).toBe("completo");
+      await elegir(eleccion);
+      await exportar();
+      await waitFor(() => expect(d.planificar).toHaveBeenCalled());
+      expect(d.planificar.mock.calls[0]![0].opciones.nivel).toBe(esperado);
+      document.body.replaceChildren();
+      localStorage.clear();
+    }
+  });
+
+  it("solo se ofrece en DBML con formato de dibujo", async () => {
+    montar(Exportar, { puertos: crearDoblesIntercambio().puertos, documento });
+    await fireEvent.click(screen.getByRole("radio", { name: "Draw.io" }));
+    expect(screen.queryByLabelText(t["ix.exportar.nivel"])).toBeNull();
+    document.body.replaceChildren();
+    localStorage.clear();
+    montar(Exportar, { puertos: crearDoblesIntercambio().puertos, documento: { ...documento, tipo: "bpmn" } });
+    expect(screen.queryByLabelText(t["ix.exportar.nivel"])).toBeNull();
   });
 });

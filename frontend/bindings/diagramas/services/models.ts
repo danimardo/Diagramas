@@ -1540,6 +1540,18 @@ export interface EstiloDTO {
 }
 
 /**
+ * EstilosDTO es el conjunto editable de estilos y reglas de un documento:
+ * el del proyecto o, sin proyecto, el de su complemento.
+ */
+export interface EstilosDTO {
+    "ambito": string;
+    "huella": string;
+    "soloLectura": boolean;
+    "estilos": EstiloDTO[] | null;
+    "reglas": ReglaEstiloDTO[] | null;
+}
+
+/**
  * EstructuraDTO son los dos lados: antes es el estado actual y después el
  * modelo (a tres bandas, la base de datos y el modelo).
  */
@@ -1781,6 +1793,16 @@ export interface GuardarComparacionDTO {
     "proyectoId": string;
     "comparacionId": string;
     "nombre": string;
+}
+
+/**
+ * GuardarEstilosDTO sustituye el conjunto entero.
+ */
+export interface GuardarEstilosDTO {
+    "documentoId": string;
+    "huella": string;
+    "estilos": EstiloDTO[] | null;
+    "reglas": ReglaEstiloDTO[] | null;
 }
 
 /**
@@ -2208,6 +2230,12 @@ export interface OpcionesExportacionDTO {
      * Identidad sobre la plantilla (RF-036). Ausente, la del perfil.
      */
     "identidad"?: identidad$0.Identidad | null;
+
+    /**
+     * Nivel de detalle de un diagrama DBML: «titulos», «claves» o «completo»
+     * (vacío) (RF-042a).
+     */
+    "nivel"?: string;
 }
 
 /**
@@ -2515,6 +2543,12 @@ export interface PreferenciasDTO {
     "notificarMedia": string;
     "notificarBaja": string;
     "notificarInformativa": string;
+
+    /**
+     * Complemento visual de los documentos sueltos (RF-045a): `local` o
+     * `compartido`.
+     */
+    "complementoVisual": string;
 }
 
 /**
@@ -2887,6 +2921,17 @@ export interface ReglaCalidadDTO {
 export interface ReglaDTO {
     "orden": number;
     "condicion": CondicionDTO;
+    "estilo": string;
+}
+
+/**
+ * ReglaEstiloDTO es una regla del conjunto de estilos; su posición en la
+ * lista es su precedencia.
+ */
+export interface ReglaEstiloDTO {
+    "campo": string;
+    "nombre"?: string;
+    "valor": string;
     "estilo": string;
 }
 

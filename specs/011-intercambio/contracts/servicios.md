@@ -38,3 +38,5 @@ Estados de resultado de RF-118. Con `strict`, cada salida afectada conserva su d
 Ninguna operación ejecuta SQL ni abre conexiones.
 
 `Planificar` admite `incluirDefiniciones` (falso por omisión): escribe en PDF, HTML y Markdown las definiciones SQL completas que el proyecto conserva (014 RF-058).
+
+**Nivel de detalle** (26-12-2026). `OpcionesExportacionDTO.nivel`: vacío o `completo`, `titulos` o `claves`; otro valor da `EXP-OPCION-NO-VALIDA`. Solo cambia la escena de los documentos DBML; «como se ve» lo resuelve la interfaz a uno de los tres.
