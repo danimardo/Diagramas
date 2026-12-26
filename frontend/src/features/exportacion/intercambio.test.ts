@@ -335,7 +335,7 @@ describe("Revisión de importación (UI-SCR-022)", () => {
     await fireEvent.input(screen.getByLabelText(t["ix.importar.archivo"]), { target: { value: "C:/datos/esquema.sql" } });
     await fireEvent.click(screen.getByRole("button", { name: t["ix.importar.revisar"] }));
     expect(await screen.findByText(t["ix.importar.ambiguo"])).toBeTruthy();
-    expect((screen.getByLabelText(t["ix.importar.dialecto"]) as HTMLSelectElement).value).toBe("postgresql");
+    expect((screen.getByLabelText(t["ix.importar.dialecto"]) as HTMLSelectElement).value).toBe("postgres");
     await fireEvent.click(screen.getByRole("button", { name: t["ix.importar.reanalizar"] }));
     expect(await screen.findByText(t["ix.importar.linea"].replace("{linea}", "4"))).toBeTruthy();
     expect(screen.getByText(t["ix.importar.linea"].replace("{linea}", "9"))).toBeTruthy();

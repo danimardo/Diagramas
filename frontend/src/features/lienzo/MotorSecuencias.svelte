@@ -61,6 +61,9 @@
   let capa: Konva.Layer | undefined;
   let observador: ResizeObserver | undefined;
   let listo = $state(false);
+  // El canvas no hereda CSS: los tokens se leen al dibujar y hay que repetirlo al cambiar de tema.
+  let apariencia = $state(0);
+  let tema: MutationObserver | undefined;
   let dibujados: { grupo: Konva.Group; ext: Extension }[] = [];
 
   function css(nombre: string, porOmision: string): string {
@@ -278,6 +281,9 @@
       });
       observador = new ResizeObserver(ajustar);
       observador.observe(contenedor);
+      // El cambio de tema altera los atributos de la raíz (como en Panoramica).
+      tema = new MutationObserver(() => apariencia++);
+      tema.observe(document.documentElement, { attributes: true });
       if (!reponer()) encuadrar();
       listo = true;
     });
@@ -287,11 +293,12 @@
   });
   onDestroy(() => {
     observador?.disconnect();
+    tema?.disconnect();
     stage?.destroy();
   });
 
   $effect(() => {
-    void [escena, cajas, estilos, seleccion.ids, fijados, editable, listo];
+    void [escena, cajas, estilos, seleccion.ids, fijados, editable, listo, apariencia];
     if (listo && visto !== escena.documentoId && !untrack(reponer)) untrack(encuadrar);
     if (listo) dibujar();
   });

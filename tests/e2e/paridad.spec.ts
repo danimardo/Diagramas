@@ -342,7 +342,7 @@ DROP TABLE clientes;
   const dialecto = d.getByLabel("Dialecto del SQL");
   await expect(dialecto.or(d.getByRole("checkbox", { name: /clientes/ }).first())).toBeVisible({ timeout: 60_000 });
   if (await dialecto.isVisible()) {
-    await dialecto.selectOption("postgresql");
+    await dialecto.selectOption("postgres");
     await d.getByRole("button", { name: "Revisar con este dialecto" }).click();
   }
   await expect(d.getByRole("checkbox", { name: /clientes/ }).first()).toBeChecked({ timeout: 60_000 });
@@ -368,12 +368,8 @@ async function exportar(page: Page, formato: string, salida: string, antes?: (d:
   await expect(d).toBeHidden();
 }
 
-// Defecto: el diálogo envía «postgresql» y «sqlserver», y Go solo admite
-// «postgres» y «mssql», así que esas dos exportaciones fallan.
-const SIN_EXPORTAR = new Set(["postgresql", "sqlserver"]);
-
-for (const dialecto of ["sqlite", "postgresql", "sqlserver", "mysql", "mariadb"]) {
-  (SIN_EXPORTAR.has(dialecto) ? test.fail : test)(`PAR-020: el SQL ${dialecto} generado desde DBML lleva las claves del esquema`, async ({ page }) => {
+for (const dialecto of ["sqlite", "postgres", "mssql", "mysql", "mariadb"]) {
+  test(`PAR-020: el SQL ${dialecto} generado desde DBML lleva las claves del esquema`, async ({ page }) => {
     await abrirDbml(page, "ParSql");
     const salida = carpetaSalida();
     await exportar(page, "SQL", salida, async (d) => {
@@ -452,6 +448,43 @@ test("PAR-029: alternar claro y oscuro en cada familia redibuja sin modificar la
     expect((await lienzo.screenshot()).equals(claro), d.archivo).toBe(false);
     for (const [tema, imagen] of [["claro", claro], ["oscuro", await lienzo.screenshot()]] as const) writeFileSync(test.info().outputPath(`${d.archivo}-${tema}.png`), imagen);
     expect(readFileSync(p.ruta(d.archivo), "utf8"), d.archivo).toBe(d.texto);
+  }
+});
+
+/** Contraste WCAG de cada texto de la secuencia contra lo que tiene debajo: su propio relleno o el fondo del lienzo. */
+function contrastesDeSecuencia(page: Page) {
+  return page.locator("[data-motor='konva']").filter({ visible: true }).evaluate((contenedor) => {
+    const c = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
+    const luminancia = (color: string) => {
+      c.fillStyle = color;
+      c.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    type Nodo = { text?: () => string; fill: () => string | undefined; getParent: () => { findOne: (s: string) => Nodo | undefined } };
+    const konva = (window as unknown as { Konva: { stages: { container: () => Element; find: (s: string) => Nodo[] }[] } }).Konva;
+    const fondo = getComputedStyle(contenedor).backgroundColor;
+    const escenario = konva.stages.find((s) => s.container() === contenedor)!;
+    return escenario.find("Text").map((t) => {
+      const [a, b] = [luminancia(t.fill()!), luminancia(t.getParent().findOne("Rect")?.fill() ?? fondo)];
+      return { texto: t.text!(), contraste: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+    });
+  });
+}
+
+test("PAR-029: los rótulos de la secuencia se leen con contraste AA al cambiar de tema", async ({ page }) => {
+  await proyectoCon(page, "ParContraste", [{ archivo: "flujo.mmd", tipo: "mermaid", texto: SECUENCIA }]);
+  await abrirDoc(page, "ParContraste", "flujo.mmd");
+  await expect(page.locator("[data-motor='konva'][data-listo='1']")).toBeVisible({ timeout: 30_000 });
+  for (const [tema, atributo] of [["claro", "light"], ["oscuro", "dark"], ["claro", "light"]] as const) {
+    fijarSistema({ tema });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", atributo);
+    await expect.poll(async () => (await contrastesDeSecuencia(page)).filter((r) => r.contraste < 4.5), { message: tema }).toEqual([]);
+    const rotulos = (await contrastesDeSecuencia(page)).map((r) => r.texto.split(" ")[0]);
+    for (const operador of ["alt", "loop", "opt", "par"]) expect(rotulos).toContain(operador);
   }
 });
 
