@@ -437,20 +437,20 @@ test("PAR-029: alternar claro y oscuro en cada familia redibuja sin modificar la
     { archivo: "d.mmd", tipo: "mermaid", texto: "flowchart LR\n  A[Inicio] --> B[Fin]\n" },
   ];
   const p = await proyectoCon(page, "ParTemas", docs);
-  const lienzo = page.locator("[data-panel][data-vistas*='lienzo']");
+  // Lo que se captura es el propio dibujo, no el panel con sus botones.
+  const lienzo = page.locator(".svelte-flow, [data-motor='konva'], [data-motor='mermaid']").filter({ visible: true }).first();
   for (const d of docs) {
     fijarSistema({ tema: "claro" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await abrirDoc(page, "ParTemas", d.archivo);
-    await expect(lienzo.locator(".svelte-flow__node, [data-motor='konva'][data-listo='1'], svg").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".svelte-flow__node, [data-motor='konva'][data-listo='1'], [data-motor='mermaid'] svg").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     const claro = await lienzo.screenshot();
     fijarSistema({ tema: "oscuro" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.waitForTimeout(1500);
     expect((await lienzo.screenshot()).equals(claro), d.archivo).toBe(false);
-    await test.info().attach(`${d.archivo}-oscuro`, { body: await lienzo.screenshot(), contentType: "image/png" });
-    await test.info().attach(`${d.archivo}-claro`, { body: claro, contentType: "image/png" });
+    for (const [tema, imagen] of [["claro", claro], ["oscuro", await lienzo.screenshot()]] as const) writeFileSync(test.info().outputPath(`${d.archivo}-${tema}.png`), imagen);
     expect(readFileSync(p.ruta(d.archivo), "utf8"), d.archivo).toBe(d.texto);
   }
 });

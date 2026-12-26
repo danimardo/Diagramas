@@ -79,6 +79,40 @@ func TestEscenaDelModelo(t *testing.T) {
 	}
 }
 
+// PAR-006 (001): las ramas de alt y la repetición loop se distinguen.
+func TestEscenaDistingueAltYLoop(t *testing.T) {
+	t.Parallel()
+	s := &Secuencia{}
+	s.Asegurar("A", Pos{})
+	s.Asegurar("B", Pos{})
+	s.Pasos = []Paso{
+		&Fragmento{Tipo: FragmentoAlt, Condicion: "hay", Pasos: []Paso{&Mensaje{Origen: "A", Destino: "B"}}, Ramas: []*Rama{{Condicion: "no hay", Pasos: []Paso{&Mensaje{Origen: "B", Destino: "A"}}}}},
+		&Fragmento{Tipo: FragmentoLoop, Condicion: "cada minuto", Pasos: []Paso{&Mensaje{Origen: "A", Destino: "B"}}},
+	}
+	e, err := EscenaDe(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valida(t, e)
+	alt, _ := elemento(e, "fragmento:1")
+	loop, _ := elemento(e, "fragmento:2")
+	if alt.Tipo != "fragmento-alt" || alt.Etiqueta != "hay" || loop.Tipo != "fragmento-loop" || loop.Etiqueta != "cada minuto" {
+		t.Fatalf("fragmentos %+v %+v", alt, loop)
+	}
+	ramas := 0
+	for _, el := range e.Elementos {
+		if el.Tipo == "rama" {
+			ramas++
+			if el.Padre != alt.ID || el.Etiqueta != "no hay" {
+				t.Fatalf("rama %+v", el)
+			}
+		}
+	}
+	if ramas != 1 {
+		t.Fatalf("ramas = %d", ramas)
+	}
+}
+
 // PAR-032 (T023): opt y par se distinguen en la escena.
 func TestEscenaDistingueOptYPar(t *testing.T) {
 	t.Parallel()
