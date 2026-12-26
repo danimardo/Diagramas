@@ -37,6 +37,8 @@ Aprobado por el promotor el 25-12-2026. Completa RF-060.
 Aprobado por el promotor el 26-12-2026. Completa RF-060a.
 
 - **RF-060b**. En la comparación a tres versiones, «Actualizar el modelo» lleva al DBML lo resuelto con el valor de la base de datos. Antes muestra cada diferencia (antes y después) y solo escribe tras confirmarlo. La actualización se puede deshacer, conserva comentarios y formato, y respeta los permisos, el solo lectura, el modo restringido y el conflicto externo. Lo que no se pueda escribir con seguridad queda en una lista visible para hacerlo a mano, con su motivo; ante la duda, va a la lista. La base de datos no se modifica.
+
+**Limitación aprobada** (promotor, 26-12-2026). Las acciones `ON DELETE` y `ON UPDATE` de las claves foráneas no se leen del DBML y reaparecen como diferencia al volver a comparar, también después de «Actualizar el modelo». El alcance actual de «Actualizar el modelo» queda aprobado.
 - **CA-060b · EV-060b**. Con un cambio remoto de tipo y una columna nueva en la base, ver ambas diferencias antes de aplicar. Cancelar y comprobar que el DBML no cambia. Confirmar: el DBML recoge los dos cambios y conserva sus comentarios. Deshacer lo devuelve a su texto anterior. Una clave primaria cambiada en la base figura en la lista manual y no se escribe.
 
 ### Gráfico en paralelo
