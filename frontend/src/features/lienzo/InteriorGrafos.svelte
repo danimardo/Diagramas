@@ -2,11 +2,12 @@
   // 005 · Parte del motor de grafos que necesita el contexto de @xyflow/svelte:
   // minimapa operable con flechas (PAR-015) y centrado en el elemento pedido.
   import { MiniMap, useSvelteFlow } from "@xyflow/svelte";
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import { algunoVisible, type Tamano } from "./encuadre";
   import type { Caja, Limites } from "./geometria";
   import type { Seleccion } from "./seleccion.svelte";
-  import { usarMemoriaVistas } from "./vista";
+  import { usarMemoriaVistas, type VistaLienzo } from "./vista";
 
   interface Props {
     documentoId: string;
@@ -17,9 +18,15 @@
     movimientoReducido: boolean;
     /** Cada valor nuevo (> 0) pide encuadrar `limitesTodo()`: sin nodos montados @xyflow no puede hacerlo por su cuenta. */
     encuadre: number;
+    /** Cada valor nuevo es la orden «Ajustar a la ventana» (RF-137). */
+    ajuste: number;
+    /** Vista guardada con la que se montó el motor. */
+    guardada: VistaLienzo | undefined;
     limitesTodo: () => Limites;
+    cajasNodos: () => Caja[];
+    tamano: () => Tamano;
   }
-  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, encuadre, limitesTodo }: Props = $props();
+  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, encuadre, ajuste, guardada, limitesTodo, cajasNodos, tamano }: Props = $props();
   const t = usarTraductor().t;
   const flujo = useSvelteFlow();
   const duracion = $derived(movimientoReducido ? 0 : 200);
@@ -38,6 +45,46 @@
     void flujo.setViewport({ x: v.x - dx * w * paso, y: v.y - dy * h * paso, zoom: v.zoom }, { duration: duracion });
   }
 
+  /** Repite `paso` en cada cuadro hasta que devuelva true; el lienzo puede no tener medidas todavía. */
+  function cuandoSePueda(paso: () => boolean | Promise<boolean>): () => void {
+    let h = 0;
+    let intentos = 0;
+    let vivo = true;
+    const intentar = async () => {
+      if (!(await paso()) && vivo && intentos++ < 120) h = requestAnimationFrame(() => void intentar());
+    };
+    h = requestAnimationFrame(() => void intentar());
+    return () => {
+      vivo = false;
+      cancelAnimationFrame(h);
+    };
+  }
+
+  /** Todo el diagrama a la vista y centrado, también lo que no está montado (017). */
+  function encajar(duration: number): () => void {
+    return cuandoSePueda(() => {
+      const l = limitesTodo();
+      if (l.ancho <= 0 || l.alto <= 0) return false;
+      return flujo.fitBounds({ x: l.x, y: l.y, width: l.ancho, height: l.alto }, { padding: 0.05, duration });
+    });
+  }
+
+  /** RF-135 · Una vista repuesta que no muestra ningún elemento se cambia por el diagrama entero. */
+  function revisar(v: VistaLienzo): () => void {
+    let parar = () => {};
+    const dejar = cuandoSePueda(() => {
+      const tam = tamano();
+      if (tam.ancho <= 0 || tam.alto <= 0) return false;
+      if (!algunoVisible(cajasNodos(), v, tam)) parar = encajar(0);
+      return true;
+    });
+    return () => {
+      dejar();
+      parar();
+    };
+  }
+  onMount(() => (guardada ? revisar(guardada) : undefined));
+
   // Al cambiar de documento, el mismo lienzo vuelve a la vista que tenía el nuevo (002 RF-006).
   const vistas = usarMemoriaVistas();
   let visto = untrack(() => documentoId);
@@ -45,24 +92,25 @@
     const id = documentoId;
     if (id === visto) return;
     visto = id;
-    const v = untrack(() => vistas?.vistaLienzo(id));
-    if (v) void flujo.setViewport(v, { duration: 0 });
+    return untrack(() => {
+      const v = vistas?.vistaLienzo(id);
+      if (!v) return encajar(0);
+      void flujo.setViewport(v, { duration: 0 });
+      return revisar(v);
+    });
   });
 
-  // Encuadre del modelo entero (017): se reintenta hasta que el lienzo tenga medidas.
+  // Encuadre del modelo entero de la panorámica (017).
   $effect(() => {
     if (encuadre === 0) return;
-    let h = 0;
-    let intentos = 0;
-    const intentar = () => {
-      const l = limitesTodo();
-      if (l.ancho <= 0 || l.alto <= 0) return;
-      void flujo.fitBounds({ x: l.x, y: l.y, width: l.ancho, height: l.alto }, { padding: 0.05, duration: 0 }).then((ok) => {
-        if (!ok && intentos++ < 120) h = requestAnimationFrame(intentar);
-      });
-    };
-    h = requestAnimationFrame(intentar);
-    return () => cancelAnimationFrame(h);
+    return untrack(() => encajar(0));
+  });
+
+  let ajusteVisto = untrack(() => ajuste);
+  $effect(() => {
+    if (ajuste === ajusteVisto) return;
+    ajusteVisto = ajuste;
+    return untrack(() => encajar(duracion));
   });
 
   // Centrar el elemento que la vista estructurada pide mostrar (RF-105).

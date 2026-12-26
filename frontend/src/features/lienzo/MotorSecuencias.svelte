@@ -6,15 +6,16 @@
   // participantes (010 T022): arrastrando la cabecera o su asa, o con las
   // flechas (Alt para la anchura), sin reordenar.
   import type Konva from "konva";
-  import { onDestroy, onMount } from "svelte";
-  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, zoomInicial, type Extension } from "./secuencia";
-  import { ajustarACuadricula, PASO_CUADRICULA } from "./geometria";
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
+  import { ajustarACuadricula, limitesDe, PASO_CUADRICULA } from "./geometria";
+  import { algunoVisible, vistaAjustada } from "./encuadre";
   import type { PropsMotor } from "./motor";
   import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
-  let { escena, cajas, estilos, fijados, seleccion, cuadricula, movimientoReducido, editable, onMover, onRedimensionar }: PropsMotor = $props();
+  let { escena, cajas, estilos, fijados, seleccion, cuadricula, mano, ajuste, movimientoReducido, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
@@ -30,7 +31,28 @@
     if (!v || !stage) return false;
     stage.scale({ x: v.zoom, y: v.zoom });
     stage.position({ x: v.x, y: v.y });
+    // RF-135 · Si no se ve nada, el diagrama entero; se recuerda para la próxima vez.
+    if (!algunoVisible(extension(), v, { ancho: stage.width(), alto: stage.height() })) {
+      encuadrar();
+      recordar();
+    }
     return true;
+  }
+
+  /** Todo lo que se dibuja: las cajas y el recorrido de los mensajes. */
+  function extension(): Caja[] {
+    const out: Caja[] = [];
+    for (const e of escena.elementos) {
+      const c = cajas.get(e.id);
+      if (c) out.push(c);
+    }
+    for (const r of escena.relaciones) for (const p of r.puntos) out.push({ id: r.id, x: p.x, y: p.y, ancho: 1, alto: 1 });
+    return out;
+  }
+
+  /** Vista vigente en el DOM, para las pruebas de extremo a extremo. */
+  function publicar() {
+    if (stage) contenedor.dataset["vista"] = `${stage.x()},${stage.y()},${stage.scaleX()}`;
   }
 
   let contenedor: HTMLDivElement;
@@ -117,6 +139,8 @@
     if (pendientes) dibujarMensajes(sel, colorRel, foco);
     for (const { id, c } of asas) dibujarAsa(id, c, foco);
     recortar();
+    const l = limitesDe(extension());
+    contenedor.dataset["contenido"] = `${l.x},${l.y},${l.ancho},${l.alto}`;
     capa.batchDraw();
   }
 
@@ -168,6 +192,7 @@
   /** Oculta lo que queda fuera de la vista: el coste depende de lo visible, no del tamaño de la secuencia. */
   function recortar() {
     if (!stage) return;
+    publicar();
     const z = stage.scaleX();
     const m = 20 / z; // trazos, puntas y rótulos sobresalen de su caja
     const vista = { x0: -stage.x() / z - m, y0: -stage.y() / z - m, x1: (stage.width() - stage.x()) / z + m, y1: (stage.height() - stage.y()) / z + m };
@@ -213,12 +238,13 @@
     stage.batchDraw();
   }
 
+  /** RF-135 y RF-137 · Todo a la vista y centrado. */
   function encuadrar() {
     if (!stage) return;
-    const caja = escena.limites;
-    const z = zoomInicial(caja, { ancho: stage.width(), alto: stage.height() });
-    stage.scale({ x: z, y: z });
-    stage.position({ x: 20 - caja.x * z, y: 20 - caja.y * z });
+    const v = vistaAjustada(limitesDe(extension()), { ancho: stage.width(), alto: stage.height() });
+    stage.scale({ x: v.zoom, y: v.zoom });
+    stage.position({ x: v.x, y: v.y });
+    recortar();
   }
 
   onMount(() => {
@@ -235,7 +261,8 @@
         const vieja = stage.scaleX();
         const p = stage.getPointerPosition();
         if (!p) return;
-        const nueva = Math.min(4, Math.max(0.05, ev.evt.deltaY < 0 ? vieja * 1.1 : vieja / 1.1));
+        // Un diagrama encuadrado puede quedar por debajo del mínimo de la rueda.
+        const nueva = Math.min(4, Math.max(Math.min(0.05, vieja), ev.evt.deltaY < 0 ? vieja * 1.1 : vieja / 1.1));
         const origen = { x: (p.x - stage.x()) / vieja, y: (p.y - stage.y()) / vieja };
         stage.scale({ x: nueva, y: nueva });
         stage.position({ x: p.x - origen.x * nueva, y: p.y - origen.y * nueva });
@@ -247,7 +274,7 @@
         recordar();
       });
       stage.on("click tap", (ev) => {
-        if (ev.target === stage) seleccion.limpiar();
+        if (ev.target === stage && !mano) seleccion.limpiar();
       });
       observador = new ResizeObserver(ajustar);
       observador.observe(contenedor);
@@ -265,8 +292,24 @@
 
   $effect(() => {
     void [escena, cajas, estilos, seleccion.ids, fijados, editable, listo];
-    if (listo && visto !== escena.documentoId) reponer();
+    if (listo && visto !== escena.documentoId && !untrack(reponer)) untrack(encuadrar);
     if (listo) dibujar();
+  });
+
+  // RF-136 · Sin escuchar la capa, el arrastre llega al escenario, que ya se desplaza.
+  $effect(() => {
+    const m = mano;
+    if (listo) capa?.listening(!m);
+  });
+
+  let ajusteVisto = untrack(() => ajuste);
+  $effect(() => {
+    if (ajuste === ajusteVisto) return;
+    ajusteVisto = ajuste;
+    untrack(() => {
+      encuadrar();
+      recordar();
+    });
   });
 
   $effect(() => {
@@ -281,13 +324,19 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-<div class="secuencias" bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
+<div class="secuencias" class:secuencias--mano={mano} bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
 
 <style>
   .secuencias {
     width: 100%;
     height: 100%;
     background: var(--surface-sunken);
+  }
+  .secuencias--mano {
+    cursor: grab;
+  }
+  .secuencias--mano:active {
+    cursor: grabbing;
   }
   .secuencias:focus-visible {
     outline: var(--focus-width) solid var(--focus);

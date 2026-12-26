@@ -10,6 +10,7 @@
   import type { EscritorGeometria } from "./geometria-fuente";
   import { alinear, distribuirUniforme, PASO_CUADRICULA, type EjeDistribucion, type ModoAlineacion } from "./geometria";
   import type { Lenguaje } from "./extensiones";
+  import { espacioEsMano } from "./mano";
   import MenuBarra from "./MenuBarra.svelte";
   import type { Decoraciones } from "./motor";
   import { disponerSecuencia, lenguajeDeDibujo } from "./secuencia";
@@ -50,6 +51,13 @@
   let cuadriculaActiva = $state(false);
   let minimapa = $state(false);
   let movimientoReducido = $state(false);
+  // RF-136 · La mano del conmutador y la temporal de Espacio; RF-137 · órdenes de ajustar.
+  let mano = $state(false);
+  let espacio = $state(false);
+  let ajuste = $state(0);
+  let zona = $state<HTMLDivElement>();
+  let punteroEncima = false;
+  let focoPorPuntero = false;
   let aviso = $state("");
   let portapapeles = $state<Record<string, string> | null>(null);
 
@@ -134,6 +142,26 @@
     await estado.aplicar(cambios, "pegar-formato", escena);
   }
 
+  function alPulsarEspacio(e: KeyboardEvent) {
+    if (e.key === "Tab") focoPorPuntero = false;
+    if (e.code !== "Space" || e.ctrlKey || e.altKey || e.metaKey || !zona) return;
+    if (!espacio && !espacioEsMano(e.target, { lienzo: zona, punteroEncima, focoPorPuntero })) return;
+    e.preventDefault(); // ni desplaza la página ni activa el botón que quedara enfocado
+    espacio = true;
+  }
+  function alSoltarEspacio(e: KeyboardEvent) {
+    if (e.code !== "Space" || !espacio) return;
+    e.preventDefault();
+    espacio = false;
+  }
+  /**
+   * Arrastrar no mueve el foco: tras el gesto, si sigue fuera del lienzo (el
+   * editor), se trae aquí, o Espacio y los atajos actuarían allí.
+   */
+  function enfocar() {
+    if (zona && !zona.contains(document.activeElement)) zona.focus({ preventScroll: true });
+  }
+
   function alTeclear(e: KeyboardEvent) {
     const k = e.key.toLowerCase();
     if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) return;
@@ -145,6 +173,9 @@
       e.preventDefault();
       e.stopPropagation();
       void estado.rehacer(escena);
+    } else if (e.ctrlKey && !e.altKey && !e.shiftKey && k === "0") {
+      e.preventDefault();
+      ajuste++;
     } else if (e.ctrlKey && e.altKey && k === "c") {
       e.preventDefault();
       copiarFormato();
@@ -186,6 +217,8 @@
   const calculando = $derived(estado.reorganizacion === "calculando");
 </script>
 
+<svelte:window onkeydowncapture={alPulsarEspacio} onkeyup={alSoltarEspacio} onblur={() => (espacio = false)} onpointerdowncapture={() => (focoPorPuntero = true)} />
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="visual" role="group" aria-label={t("lienzo.region")} onkeydown={alTeclear} data-motor-id={motor.id}>
   <div class="visual__barra" role="toolbar" aria-label={t("lienzo.barra")}>
@@ -197,6 +230,11 @@
     <Button variant="secondary" size="sm" disabled={!editable || nSel === 0} onclick={() => void restablecerFormato()}>{t("lienzo.restablecerFormato")}</Button>
     <Button variant="secondary" size="sm" aria-pressed={cuadriculaActiva} onclick={() => (cuadriculaActiva = !cuadriculaActiva)}>{t("lienzo.cuadricula")}</Button>
     <Button variant="secondary" size="sm" aria-pressed={minimapa} onclick={() => (minimapa = !minimapa)}>{t("lienzo.minimapa")}</Button>
+    <!-- La marca y el borde doble muestran el estado sin depender del color. -->
+    <Button variant="secondary" size="sm" aria-pressed={mano} title={t("lienzo.mano.ayuda")} style={mano ? "border-style:double;border-width:3px" : ""} onclick={() => (mano = !mano)}>
+      {#if mano}<span aria-hidden="true">✓ </span>{/if}{t("lienzo.mano")}
+    </Button>
+    <Button variant="secondary" size="sm" title={`${t("lienzo.ajustarVentana")} (Ctrl+0)`} aria-keyshortcuts="Control+0" onclick={() => ajuste++}>{t("lienzo.ajustarVentana")}</Button>
     {#if calculando}
       <Button variant="secondary" size="sm" onclick={() => void estado.cancelarReorganizacion()}>{t("lienzo.cancelarReorganizacion")}</Button>
     {/if}
@@ -209,7 +247,19 @@
     {:else if estado.error}<span data-estado="error" data-codigo={estado.error.codigo}>{t("lienzo.error", { codigo: estado.error.codigo })}</span>{/if}
   </div>
 
-  <div class="visual__motor" use:sinDesplazamientoAutomatico use:medirFluidez data-movimiento-reducido={movimientoReducido ? "1" : "0"}>
+  <div
+    bind:this={zona}
+    class="visual__motor"
+    role="presentation"
+    tabindex="-1"
+    use:sinDesplazamientoAutomatico
+    use:medirFluidez
+    onpointerupcapture={enfocar}
+    onpointerenter={() => (punteroEncima = true)}
+    onpointerleave={() => (punteroEncima = false)}
+    data-movimiento-reducido={movimientoReducido ? "1" : "0"}
+    data-mano={mano || espacio ? "1" : "0"}
+  >
     <!-- El motor encuadra una sola vez, al montarse: con las posiciones guardadas, no con las de la escena. -->
     {#if estado.leido}
       <Motor
@@ -221,6 +271,8 @@
         seleccion={estado.seleccion}
         cuadricula={cuadriculaActiva ? PASO_CUADRICULA : null}
         {minimapa}
+        mano={mano || espacio}
+        {ajuste}
         {movimientoReducido}
         {editable}
         {decoraciones}

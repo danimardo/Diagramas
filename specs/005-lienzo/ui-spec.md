@@ -48,6 +48,16 @@ La sección Estilo añade el desplegable «Estilo reutilizable», que aplica un 
 - **T5.** La actividad Estructura lista elementos y, bajo cada uno, sus relaciones con destino y cardinalidad como texto: «cliente_id → clientes.id, muchos a uno». Seleccionar en la lista selecciona en el lienzo y en el código, y a la inversa; el lienzo desplaza la vista hasta el elemento si no está visible (RF-105).
 - **Minimapa.** Botón en los controles flotantes; muestra el área visible y permite desplazarla con el puntero o con flechas cuando tiene el foco (PAR-015).
 
+## UI-DEC-012 · Vista, mano y ajuste (26-12-2026)
+
+Decisiones del promotor: RF-135 a RF-137. La barra del lienzo añade, tras «Minimapa», el conmutador «Mano» (`aria-pressed`; activado muestra una marca ✓ y borde doble, además del cursor de mano) y el botón «Ajustar a la ventana». Espacio mantenido equivale a la mano; no actúa con el foco en un campo, en el editor o en un diálogo, ni sobre un botón enfocado con el teclado. Con la mano, una pulsación sin arrastre tampoco selecciona. La forma del control, la marca y el atajo Ctrl+0 son **propuesta sin aprobar**.
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-096 | RF-135 | Un modelo de varias decenas de tablas se abre entero y centrado; reabierto con la vista fuera del contenido se centra, y con parte visible conserva la vista. |
+| UI-TEST-097 | RF-136 | Con la mano o con Espacio, arrastrar sobre una tabla desplaza la vista sin moverla ni seleccionar; sin ellas la mueve. Espacio en el editor escribe. |
+| UI-TEST-098 | RF-137 | Alejado del contenido, «Ajustar a la ventana» y Ctrl+0 muestran todo sin cambiar fuente ni posiciones. |
+
 ## Componentes
 
 Lienzo con cuadrícula, contorno de selección, asas de redimensionado, alfiler de fijado, minimapa, menú de reorganización, menú de alineación, selector de color con tokens y validación de contraste, lista de propiedades con origen, división de paneles y menú de distribuciones.

@@ -17,13 +17,6 @@ export function lenguajeDeDibujo(lenguaje: Lenguaje | undefined, escena: Pick<Es
   return lenguaje === "mermaid" && escena.elementos.some((e) => e.tipo === LINEA_DE_VIDA) ? "secuencias" : lenguaje;
 }
 
-/** Zoom inicial mínimo: una secuencia larga empieza arriba y legible en vez de caber entera e ilegible. */
-const ZOOM_LEGIBLE = 0.5;
-export function zoomInicial(escena: { ancho: number; alto: number }, vista: { ancho: number; alto: number }): number {
-  const cabe = Math.min((vista.ancho - 40) / Math.max(escena.ancho, 1), (vista.alto - 40) / Math.max(escena.alto, 1));
-  return Math.min(1, Math.max(ZOOM_LEGIBLE, cabe));
-}
-
 export interface Extension {
   x0: number;
   y0: number;
