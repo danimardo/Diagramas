@@ -74,6 +74,9 @@ tasks:
       - task: claves:comprobar
         vars: {CLAVES_POLITICA: '{{.CLAVES_POLITICA}}', CLAVE_ACTUALIZADOR: '{{.CLAVE_ACTUALIZADOR}}'}
       - cmd: mkdir -p "{{.ORIGEN}}" && mkdir -p bin && cp "{{.NODE}}" "{{.ORIGEN}}/node.exe"
+      # Sin este recurso el ejecutable sale con el icono genérico de Windows.
+      - wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso
+      - defer: rm -f wails_windows_amd64.syso
       - go build -tags production -ldflags "-H windowsgui -X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.claveActualizador={{.CLAVE_ACTUALIZADOR}} -X main.urlPolitica={{.URL_POLITICA}} -X main.urlActualizaciones={{.URL_ACTUALIZACIONES | default "" | replace "@platform@" "{{platform}}" | replace "@arch@" "{{arch}}" | replace "@channel@" "{{channel}}"}}" -o "{{.ORIGEN}}/Diagramas.exe" .
       - go build -tags production -ldflags "-X main.clavesPolitica={{.CLAVES_POLITICA}} -X main.urlPolitica={{.URL_POLITICA}}" -o "{{.ORIGEN}}/diagramas-cli.exe" ./cmd/diagramas-cli
       - cmd: >-
