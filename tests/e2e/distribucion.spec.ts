@@ -4,8 +4,9 @@
 //   simula (T034, R2-11). La espera real de Go se prueba en
 //   services/actualizacion_test.go y la firma en services/actualizador_test.go.
 // - 061: política real con una clave efímera y un servidor propio, porque la
-//   mínima nunca baja y dejaría restringidas las demás pruebas. La banda de
-//   «trabajo en curso» se simula aparte.
+//   mínima nunca baja y dejaría restringidas las demás pruebas. La banda se
+//   comprueba durante una exportación real (un guardado no cuenta como trabajo
+//   en curso, RF-073) y, aparte, con la política simulada.
 // - 062 y 063: servicios reales.
 // - 064 no está aquí: es el desinstalador NSIS, sin interfaz web (T034, T019).
 import { expect, test, type Page } from "@playwright/test";
@@ -22,6 +23,16 @@ const ACTUALIZACION_ESTADO = 862222081;
 const ACTUALIZACION_INSTALAR = 207246269;
 const POLITICA_IMPORTAR = 3708126903;
 const DOCUMENTOS_GUARDAR = 1448345899;
+const EXPORTACION_EXPORTAR = 519262847;
+
+/** Un modelo grande: su exportación dura lo bastante para recibir la política entretanto. */
+function modeloGrande(tablas: number): string {
+  return Array.from({ length: tablas }, (_, i) => {
+    const columnas = Array.from({ length: 8 }, (_, c) => `  c${c} varchar`).join("\n");
+    const ref = i > 0 ? `\n  anterior integer [ref: > t${Math.floor((i - 1) / 2)}.id]` : "";
+    return `Table t${i} {\n  id integer [pk]\n${columnas}${ref}\n}\n`;
+  }).join("\n");
+}
 
 const indicador = (page: Page) => page.locator("[data-indicador='actualizacion']");
 const banda = (page: Page) => page.locator("[data-region='UI-REG-011']");
@@ -127,7 +138,8 @@ test.describe("UI-TEST-061 (política real)", () => {
     servidor?.kill();
   });
 
-  test("una mínima superior recibida durante un guardado: guarda, restringe, deshabilita editar con motivo y deja exportar", async ({ page }) => {
+  test("una mínima superior recibida durante una exportación y un guardado: ambos terminan, avisa, restringe, deshabilita editar con motivo y deja exportar", async ({ page }) => {
+    test.setTimeout(150_000);
     const carpetaPolitica = mkdtempSync(join(tmpdir(), "diagramas-politica-"));
     const rutaPolitica = join(carpetaPolitica, "diagramas-policy.json");
     const firmada = Buffer.from(JSON.stringify({ formato: 1, emitida: "2026-12-10T00:00:00Z", min_version: "9.0.0", avisos: [] }));
@@ -136,6 +148,7 @@ test.describe("UI-TEST-061 (política real)", () => {
 
     await abrir(page);
     const p = copiaProyecto("Minima");
+    writeFileSync(p.documento, modeloGrande(50));
     await abrirCarpeta(page, p.carpeta);
     await conceder(page, "Minima", { escritura: true });
     await abrirDocumento(page, "Minima");
@@ -156,6 +169,18 @@ test.describe("UI-TEST-061 (política real)", () => {
     });
     await page.keyboard.press("Control+s");
     await expect.poll(() => retenido).toBe(true);
+
+    // Un trabajo real en curso: la exportación del modelo grande.
+    const salida = join(datos(), "salidas", "minima");
+    mkdirSync(salida, { recursive: true });
+    await page.keyboard.press("Control+e");
+    const exportar = page.getByRole("dialog", { name: "Exportar" });
+    await exportar.getByLabel("Carpeta de destino").fill(salida);
+    // Las dimensiones solo salen con el gráfico ya dibujado: antes, PNG no está disponible.
+    await expect(exportar.getByText(/^Dimensiones: /)).toBeVisible({ timeout: 60_000 });
+    const lanzada = page.waitForResponse((r) => metodo(r.request().postData()) === EXPORTACION_EXPORTAR, { timeout: 60_000 });
+    await exportar.getByRole("button", { name: "Exportar", exact: true }).click();
+    await lanzada;
     await page.evaluate(
       async ([id, ruta]) => {
         const r = await fetch("/wails/runtime", {
@@ -167,8 +192,13 @@ test.describe("UI-TEST-061 (política real)", () => {
       },
       [POLITICA_IMPORTAR, rutaPolitica] as const,
     );
-    await expect(page.locator("[data-estado='UI-EST-012']")).toContainText("Modo restringido");
+    await expect(banda(page).getByText(/Se requiere actualizar a 9\.0\.0\. Puedes terminar o cancelar/)).toBeVisible();
     soltar();
+    // La exportación termina y entonces entra el modo restringido.
+    await expect(exportar.getByText(/^Exportado en /)).toBeVisible({ timeout: 60_000 });
+    expect(existsSync(join(salida, "modelos", "ventas.png"))).toBe(true);
+    await expect(page.locator("[data-estado='UI-EST-012']")).toContainText("Modo restringido");
+    await page.keyboard.press("Escape");
     await expect.poll(() => readFileSync(p.documento, "utf8")).toContain("// antes de la minima");
 
     // Editar: deshabilitado, con candado y motivo.
@@ -179,15 +209,15 @@ test.describe("UI-TEST-061 (política real)", () => {
     await expect(page.locator("[data-indicador='solo-lectura']")).toHaveText("Solo lectura: No disponible por debajo de la versión mínima");
     await expect(page.getByRole("tab", { name: "ventas.dbml, solo lectura" })).toBeVisible();
 
-    // Exportar una copia: disponible.
-    const salida = join(datos(), "salidas", "minima");
-    mkdirSync(salida, { recursive: true });
+    // Exportar una copia sigue disponible ya en modo restringido.
+    const otra = join(datos(), "salidas", "minima-restringida");
+    mkdirSync(otra, { recursive: true });
     await page.keyboard.press("Control+e");
-    const exportar = page.getByRole("dialog", { name: "Exportar" });
-    await exportar.getByLabel("Carpeta de destino").fill(salida);
+    await exportar.getByLabel("Carpeta de destino").fill(otra);
+    await expect(exportar.getByText(/^Dimensiones: /)).toBeVisible({ timeout: 60_000 });
     await exportar.getByRole("button", { name: "Exportar", exact: true }).click();
-    await expect(exportar.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
-    expect(existsSync(join(salida, "modelos", "ventas.png"))).toBe(true);
+    await expect(exportar.getByText(/^Exportado en /)).toBeVisible({ timeout: 60_000 });
+    expect(existsSync(join(otra, "modelos", "ventas.png"))).toBe(true);
     await page.keyboard.press("Escape");
     await cerrarTodo(page);
   });

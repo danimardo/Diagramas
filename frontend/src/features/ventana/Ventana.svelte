@@ -141,7 +141,10 @@
   // 016 · Por debajo de la mínima los documentos se ven en solo lectura, con su
   // motivo (RF-130). Es solo presentación: Go rechaza la edición y sigue
   // permitiendo guardar lo ya editado (RF-ACL-073).
-  const conPolitica = (d: DocumentoAbierto): DocumentoAbierto => (distribucion?.restringido && !d.soloLectura ? { ...d, soloLectura: true, motivo: "politica" } : d);
+  // Derivado aparte: cada trabajo emite politica:estado y el documento activo
+  // solo debe cambiar cuando cambia el modo.
+  const restringido = $derived(Boolean(distribucion?.restringido));
+  const conPolitica = (d: DocumentoAbierto): DocumentoAbierto => (restringido && !d.soloLectura ? { ...d, soloLectura: true, motivo: "politica" } : d);
   const docActivo = $derived.by(() => {
     const d = pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined;
     return d && conPolitica(d);
