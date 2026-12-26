@@ -54,9 +54,10 @@ Decisiones del promotor: RF-135 a RF-137. La barra del lienzo añade, tras «Min
 
 | ID | Requisito | Criterio |
 |---|---|---|
-| UI-TEST-096 | RF-135 | Un modelo de varias decenas de tablas se abre entero y centrado; reabierto con la vista fuera del contenido se centra, y con parte visible conserva la vista. |
+| UI-TEST-096 | RF-135 | Un modelo de varias decenas de tablas se abre entero y centrado; reabierto con menos del 10 % de los elementos a la vista, o ninguno, se centra, y con el 10 % o más conserva la vista. |
 | UI-TEST-097 | RF-136 | Con la mano o con Espacio, arrastrar sobre una tabla desplaza la vista sin moverla ni seleccionar; sin ellas la mueve. Espacio en el editor escribe. |
 | UI-TEST-098 | RF-137 | Alejado del contenido, «Ajustar a la ventana» y Ctrl+0 muestran todo sin cambiar fuente ni posiciones. |
+| UI-TEST-099 | RF-138 | Pasar el puntero por una tabla, una relación o un participante destaca con grosor y contorno sus relaciones y extremos, sin cambiar la selección; con la mano o arrastrando no destaca nada. |
 
 ## Componentes
 

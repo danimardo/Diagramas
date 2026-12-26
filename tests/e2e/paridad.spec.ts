@@ -242,9 +242,7 @@ test("PAR-009: palabras clave y comentarios se distinguen al cambiar de lenguaje
   await distinguir(page, "ParResalte", casos);
 });
 
-// Falta la función: el editor trata todo `.bpmn` como XML y la sintaxis textual
-// (PAR-007) se ve sin resaltar. Mientras falte, PAR-009 no está «Verificada».
-test.fail("PAR-009: la sintaxis textual de BPMN distingue palabras clave y comentarios", async ({ page }) => {
+test("PAR-009: la sintaxis textual de BPMN distingue palabras clave y comentarios", async ({ page }) => {
   await distinguir(page, "ParResalteBpmn", [{ archivo: "e.bpmn", tipo: "bpmn", texto: '# apunte\nlane "L"\n  task a "A"\n', clave: "lane", comentario: "# apunte" }]);
 });
 
@@ -282,15 +280,63 @@ test("PAR-013: variar la escala no modifica la fuente", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /ventas\.dbml/ })).not.toHaveAttribute("data-estado-documento", "modificado");
 });
 
-// Falta la función: pasar el puntero no destaca ninguna relación (con teclado sí
-// está la información equivalente, en «Estructura del diagrama»).
-test.fail("PAR-016: pasar el puntero destaca las relaciones", async ({ page }) => {
+test("PAR-016: pasar el puntero destaca las relaciones y sus extremos, sin cambiar la selección", async ({ page }) => {
   await abrirDbml(page, "ParPuntero", (doc) => writeFileSync(doc, CUATRO));
   await expect(aristas(page)).toHaveCount(3);
   const trazos = () => aristas(page).locator("path.svelte-flow__edge-path").evaluateAll((es) => es.map((e) => `${getComputedStyle(e).stroke} ${getComputedStyle(e).strokeWidth}`));
+  const grosores = () => aristas(page).locator("path.svelte-flow__edge-path").evaluateAll((es) => es.map((e) => parseFloat(getComputedStyle(e).strokeWidth)));
+  const contornos = () => nodos(page).evaluateAll((es) => es.filter((e) => getComputedStyle(e).outlineStyle === "dashed").map((e) => e.querySelector(".nodo__titulo")!.textContent).sort());
   const reposo = await trazos();
+  const antes = await grosores();
   await nodo(page, "clientes").hover();
   await expect.poll(trazos, { timeout: 3_000 }).not.toEqual(reposo);
+  // No depende solo del color: la relación gana grosor y los extremos, contorno.
+  const unidas = (await contornos()).length;
+  expect(unidas).toBeGreaterThanOrEqual(2);
+  expect((await grosores()).filter((g, i) => g > antes[i]!)).toHaveLength(unidas - 1);
+  await expect(page.locator(".svelte-flow__node.selected, .svelte-flow__edge.selected")).toHaveCount(0);
+  await page.mouse.move(2, 2);
+  await expect.poll(trazos).toEqual(reposo);
+  expect(await contornos()).toEqual([]);
+
+  // Arrastrando no se destaca nada.
+  const c = (await nodo(page, "clientes").boundingBox())!;
+  await page.mouse.move(c.x + c.width / 2, c.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(c.x + c.width / 2 + 40, c.y + 50, { steps: 4 });
+  expect(await contornos()).toEqual([]);
+  await page.mouse.up();
+
+  // Con la mano, tampoco.
+  await page.mouse.move(2, 2);
+  await page.getByRole("button", { name: "Mano" }).click();
+  await nodo(page, "clientes").hover({ force: true });
+  expect(await contornos()).toEqual([]);
+});
+
+test("PAR-016: en una secuencia, pasar el puntero por un participante destaca sus mensajes", async ({ page }) => {
+  await proyectoCon(page, "ParPunteroSeq", [{ archivo: "s.seq", tipo: "diagrams", texto: "participant A\nparticipant B\nparticipant C\nA->>B: uno\nB->>C: dos\n" }]);
+  await abrirDoc(page, "ParPunteroSeq", "s.seq");
+  const lienzo = page.locator("[data-motor='konva'][data-listo='1']");
+  await expect(lienzo).toBeVisible({ timeout: 30_000 });
+  // El motor publica lo destacado (es un canvas) y la vista para situar el puntero.
+  await expect(lienzo).toHaveAttribute("data-contenido", /./);
+  const punto = () =>
+    lienzo.evaluate((e) => {
+      const [x, y] = (e as HTMLElement).dataset["contenido"]!.split(",").map(Number) as [number, number];
+      const [vx, vy, z] = (e as HTMLElement).dataset["vista"]!.split(",").map(Number) as [number, number, number];
+      const c = e.getBoundingClientRect();
+      return { x: c.left + vx + (x + 20) * z, y: c.top + vy + (y + 10) * z };
+    });
+  const p = await punto();
+  await page.mouse.move(p.x, p.y);
+  await expect.poll(() => lienzo.getAttribute("data-destacados")).toContain("participante:A");
+  const destacados = (await lienzo.getAttribute("data-destacados"))!.split(" ");
+  expect(destacados).toContain("participante:B");
+  expect(destacados).not.toContain("participante:C");
+  expect(destacados).toHaveLength(3);
+  await page.mouse.move(2, 2);
+  await expect(lienzo).not.toHaveAttribute("data-destacados", /./);
 });
 
 test("PAR-017: un clic selecciona la relación y se distingue de las demás", async ({ page }) => {
