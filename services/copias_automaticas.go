@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"diagramas/internal/backups"
+	"diagramas/internal/policy"
 	"diagramas/internal/validation"
 )
 
@@ -206,6 +207,8 @@ func (n *Nucleo) copiarProgramadas(ctx context.Context, ahora time.Time) {
 	n.tandas.Go(func() {
 		defer n.copiando.Store(false)
 		for _, p := range lista {
+			// Solo cuenta cuando de verdad copia (016 T041).
+			p.AlCopiar = func() (func(), error) { return n.iniciarTrabajo(policy.OpExportarCopia) }
 			_, err := n.copias.Automatica(ctx, p)
 			n.anotarCopia(ctx, p, err)
 			n.revisarNube(ctx, p)

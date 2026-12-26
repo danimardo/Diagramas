@@ -68,7 +68,7 @@ Indicador de barra de estado, panel flotante de actualización, banda de avisos,
 |---|---|---|
 | UI-TEST-059 | RF-073 | Con una conversión de la CLI en curso, «Reiniciar e instalar» lista el proceso como bloqueo y espera; al terminar, continúa. |
 | UI-TEST-060 | HU-016-A | Simular una firma inválida: aviso con explicación y ningún indicador de «lista». |
-| UI-TEST-061 | RF-ACL-073, RF-130 | Recibir una mínima superior durante un guardado: el guardado termina, aparece la banda y después el modo restringido, con exportar disponible y editar deshabilitado con motivo. |
+| UI-TEST-061 | RF-ACL-073, RF-130 | Recibir una mínima superior durante un trabajo en curso (RF-073, decisión del 26-12-2026; por ejemplo, una exportación) y un guardado: ambos terminan, la banda se ve mientras dura el trabajo y después el modo restringido, con exportar disponible y editar deshabilitado con motivo. |
 | UI-TEST-062 | HU-016-B | Sin red, Acerca de muestra la versión del paquete y Novedades termina en la versión instalada. |
 | UI-TEST-063 | RF-077 | Filtrar registros por nivel con teclado; Narrador anuncia encabezados de columna. El paquete se guarda localmente y no existe acción de envío. |
 | UI-TEST-064 | RF-079 | Desinstalar sin marcar nada conserva los datos; marcar la casilla muestra la lista sin proyectos ni exportaciones. |

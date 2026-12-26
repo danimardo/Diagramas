@@ -444,9 +444,11 @@ func (s *IngenieriaInversaService) Proponer(x ProponerInversaDTO) (PropuestaInve
 	if err != nil {
 		return PropuestaInversaDTO{}, err
 	}
-	if err = s.n.exigir(policy.OpImportar); err != nil {
+	fin, err := s.n.iniciarTrabajo(policy.OpImportar)
+	if err != nil {
 		return PropuestaInversaDTO{}, err
 	}
+	defer fin()
 	f, err := fuenteDe(context.Background(), di, x.ProyectoID, x.ConexionID)
 	if err != nil {
 		return PropuestaInversaDTO{}, err
@@ -503,9 +505,11 @@ func (s *IngenieriaInversaService) Confirmar(x ConfirmarInversaDTO) (ResultadoIn
 	if err != nil {
 		return ResultadoInversaDTO{}, err
 	}
-	if err = s.n.exigir(policy.OpImportar); err != nil {
+	fin, err := s.n.iniciarTrabajo(policy.OpImportar)
+	if err != nil {
 		return ResultadoInversaDTO{}, err
 	}
+	defer fin()
 	p, err := s.tomar(di, x.PropuestaID)
 	if err != nil {
 		return ResultadoInversaDTO{}, err
@@ -513,11 +517,11 @@ func (s *IngenieriaInversaService) Confirmar(x ConfirmarInversaDTO) (ResultadoIn
 	imp := reverse.Importar(p.fuente, p.p, reverse.OpcionesImportacion{ID: "importacion:" + nuevoID(), ConexionID: p.conexion,
 		Instante: di.ahora().UTC(), ConservarDefiniciones: x.ConservarDefiniciones})
 	docs := &DocumentosService{n: s.n}
-	nuevo, err := docs.Nuevo(NuevoDTO{Tipo: "dbml"})
+	nuevo, err := docs.crearSinGuarda(NuevoDTO{Tipo: "dbml"})
 	if err != nil {
 		return ResultadoInversaDTO{}, err
 	}
-	if _, err = docs.AplicarCambios(CambiosDTO{DocumentoID: nuevo.ID, RevisionBase: nuevo.Revision,
+	if _, err = docs.aplicarSinGuarda(CambiosDTO{DocumentoID: nuevo.ID, RevisionBase: nuevo.Revision,
 		Cambios: []CambioDTO{{Desde: 0, Hasta: 0, Texto: reverse.EmitirDBML(imp, nil)}}, Grupo: "ingenieria-inversa", Origen: string(documents.OrigenCodigo)}); err != nil {
 		s.n.docs.Cerrar(nuevo.ID)
 		return ResultadoInversaDTO{}, err
