@@ -234,9 +234,11 @@ func (s *ProyectosService) AbrirPaquete(r RutaDTO) (ProyectoDTO, error) {
 // convierte; los abiertos se cierran para que se reabran en la forma nueva y
 // no sigan escribiendo en la anterior.
 func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
-	if err := s.n.exigir(policy.OpConvertir); err != nil {
+	fin, err := s.n.iniciarTrabajo(policy.OpConvertir)
+	if err != nil {
 		return ProyectoDTO{}, err
 	}
+	defer fin()
 	ctx := context.Background()
 	p, err := s.n.proyecto(c.ProyectoID)
 	if err != nil {

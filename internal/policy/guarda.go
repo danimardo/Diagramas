@@ -55,10 +55,13 @@ const (
 
 // Estado de la guarda para la interfaz y la CLI.
 type Estado struct {
-	Modo       Modo
-	Version    string
-	Minima     string
-	EnCurso    int
+	Modo    Modo
+	Version string
+	Minima  string
+	EnCurso int
+	// Anteriores son los trabajos en curso que empezaron antes de restringir:
+	// los que se pueden terminar o cancelar (RF-ACL-073).
+	Anteriores int
 	Bloqueadas []Operacion
 }
 
@@ -69,6 +72,7 @@ type Guarda struct {
 	version   string
 	minima    string
 	enCurso   int
+	previos   int // en curso iniciados sin restricción
 	alCambiar func(Estado)
 }
 
@@ -104,7 +108,7 @@ func (g *Guarda) Estado() Estado {
 }
 
 func (g *Guarda) estado() Estado {
-	e := Estado{Modo: ModoNormal, Version: g.version, Minima: g.minima, EnCurso: g.enCurso}
+	e := Estado{Modo: ModoNormal, Version: g.version, Minima: g.minima, EnCurso: g.enCurso, Anteriores: g.previos}
 	if Inferior(g.version, g.minima) {
 		e.Modo = ModoRestringido
 		e.Bloqueadas = append([]Operacion(nil), bloqueables...)
@@ -138,6 +142,10 @@ func (g *Guarda) Iniciar(op Operacion) (fin func(), err error) {
 		return func() {}, err
 	}
 	g.enCurso++
+	previo := !Inferior(g.version, g.minima)
+	if previo {
+		g.previos++
+	}
 	e, f := g.estado(), g.alCambiar
 	g.mu.Unlock()
 	if f != nil {
@@ -148,6 +156,9 @@ func (g *Guarda) Iniciar(op Operacion) (fin func(), err error) {
 		una.Do(func() {
 			g.mu.Lock()
 			g.enCurso--
+			if previo {
+				g.previos--
+			}
 			e, f := g.estado(), g.alCambiar
 			g.mu.Unlock()
 			if f != nil {

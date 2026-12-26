@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"path/filepath"
+	"sync"
 
 	"diagramas/internal/logging"
 	"diagramas/internal/policy"
@@ -28,11 +29,13 @@ type AvisoPoliticaDTO struct {
 
 // EstadoPoliticaDTO resume la política vigente y el modo (contracts/servicios.md de 016).
 type EstadoPoliticaDTO struct {
-	Modo       string                  `json:"modo"`
-	Version    string                  `json:"version"`
-	Minima     string                  `json:"minima,omitempty"`
-	Emitida    string                  `json:"emitida,omitempty"`
-	Origen     string                  `json:"origen,omitempty"`
+	Modo    string `json:"modo"`
+	Version string `json:"version"`
+	Minima  string `json:"minima,omitempty"`
+	Emitida string `json:"emitida,omitempty"`
+	Origen  string `json:"origen,omitempty"`
+	// EnCurso, en modo restringido, cuenta solo los trabajos que ya estaban
+	// en marcha al subir la mínima.
 	EnCurso    int                     `json:"enCurso"`
 	Bloqueadas []OperacionBloqueadaDTO `json:"bloqueadas"`
 	Avisos     []AvisoPoliticaDTO      `json:"avisos"`
@@ -52,7 +55,12 @@ func ConectarPolitica(d *Dependencias) {
 	}
 	g := d.Politica.Guarda()
 	d.Nucleo.FijarGuarda(g)
+	// Los trabajos terminan a la vez: leer y emitir juntos evita que un estado
+	// antiguo («en curso») llegue después del último.
+	var orden sync.Mutex
 	g.AlCambiar(func(policy.Estado) {
+		orden.Lock()
+		defer orden.Unlock()
 		if d.Emisor != nil {
 			d.Emisor.Emitir(EventoPolitica, estadoPolitica(d))
 		}
@@ -68,7 +76,7 @@ func estadoPolitica(d *Dependencias) EstadoPoliticaDTO {
 		return out
 	}
 	e := d.Politica.Guarda().Estado()
-	out.Modo, out.Version, out.Minima, out.EnCurso = string(e.Modo), e.Version, e.Minima, e.EnCurso
+	out.Modo, out.Version, out.Minima, out.EnCurso = string(e.Modo), e.Version, e.Minima, e.Anteriores
 	for _, op := range e.Bloqueadas {
 		out.Bloqueadas = append(out.Bloqueadas, OperacionBloqueadaDTO{Operacion: string(op), Motivo: policy.CodigoRestringido})
 	}

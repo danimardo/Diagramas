@@ -33,7 +33,7 @@
       <p class="tenue" role="status">{t("act.bloqueos")}</p>
       <ul>
         {#each a.bloqueos as b, i (i)}
-          <li>{t(`act.bloqueo.${b.tipo}`)}{#if b.detalle} · {b.detalle}{/if}</li>
+          <li>{t(`act.bloqueo.${b.tipo}`)}{b.detalle ? ` · ${b.detalle}` : ""}</li>
         {/each}
       </ul>
     {/if}

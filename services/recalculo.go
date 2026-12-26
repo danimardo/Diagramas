@@ -9,6 +9,7 @@ import (
 
 	"diagramas/internal/migrations"
 	"diagramas/internal/notices"
+	"diagramas/internal/policy"
 	"diagramas/internal/schema/diff"
 	"diagramas/internal/trust"
 	"diagramas/internal/validation"
@@ -127,6 +128,11 @@ func (s *MigracionesService) lanzar(dm *DependenciasMigraciones, m *migracionViv
 	if err != nil {
 		return "", err
 	}
+	// El recálculo automático también es una simulación en curso (016 T041).
+	fin, err := s.n.iniciarTrabajo(policy.OpMigrar)
+	if err != nil {
+		return "", err
+	}
 	tarea := nuevoIDMig("sim")
 	ctx, cancelar := context.WithCancel(context.Background())
 	hecho := make(chan struct{})
@@ -151,6 +157,7 @@ func (s *MigracionesService) lanzar(dm *DependenciasMigraciones, m *migracionViv
 	go func() {
 		defer close(hecho)
 		defer cancelar()
+		defer fin()
 		if dm.Pausa != nil {
 			dm.Pausa()
 		}

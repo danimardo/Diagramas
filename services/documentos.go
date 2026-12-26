@@ -219,6 +219,11 @@ func (s *DocumentosService) Nuevo(n NuevoDTO) (DocumentoDTO, error) {
 	if err := s.n.exigir(policy.OpEditar); err != nil {
 		return DocumentoDTO{}, err
 	}
+	return s.crearSinGuarda(n)
+}
+
+// crearSinGuarda es Nuevo para un trabajo que ya pasó la guarda.
+func (s *DocumentosService) crearSinGuarda(n NuevoDTO) (DocumentoDTO, error) {
 	i, err := s.n.docs.Nuevo(n.Tipo)
 	if err != nil {
 		return DocumentoDTO{}, err
@@ -233,6 +238,11 @@ func (s *DocumentosService) AplicarCambios(c CambiosDTO) (RevisionDTO, error) {
 	if err := s.n.exigir(policy.OpEditar); err != nil {
 		return RevisionDTO{}, err
 	}
+	return s.aplicarSinGuarda(c)
+}
+
+// aplicarSinGuarda es AplicarCambios para un trabajo que ya pasó la guarda.
+func (s *DocumentosService) aplicarSinGuarda(c CambiosDTO) (RevisionDTO, error) {
 	cambios := make([]documents.Cambio, len(c.Cambios))
 	for i, x := range c.Cambios {
 		cambios[i] = documents.Cambio{Desde: x.Desde, Hasta: x.Hasta, Texto: x.Texto}

@@ -24,6 +24,7 @@ import (
 	"diagramas/internal/identidad"
 	"diagramas/internal/languages/dbml"
 	"diagramas/internal/languages/mermaid"
+	"diagramas/internal/policy"
 	"diagramas/internal/preferences"
 	"diagramas/internal/profiles"
 	"diagramas/internal/reverse"
@@ -1035,6 +1036,16 @@ func resultadoExportacion(r exporting.Resultado) ResultadoExportacionDTO {
 // Exportar ejecuta el plan en segundo plano; el avance llega por
 // exportacion:progreso. Un plan solo se ejecuta una vez.
 func (s *ExportacionService) Exportar(x ExportarDTO) (TareaExportacionDTO, error) {
+	fin, err := s.n.iniciarTrabajo(policy.OpExportarCopia)
+	if err != nil {
+		return TareaExportacionDTO{}, err
+	}
+	lanzada := false
+	defer func() {
+		if !lanzada {
+			fin()
+		}
+	}()
 	plan, err := s.tomar(x.PlanID)
 	if err != nil {
 		return TareaExportacionDTO{}, err
@@ -1049,7 +1060,11 @@ func (s *ExportacionService) Exportar(x ExportarDTO) (TareaExportacionDTO, error
 		return TareaExportacionDTO{}, err
 	}
 	tarea := hex.EncodeToString(idb[:])
-	go s.ejecutar(tarea, raiz, plan, x.Confirmaciones)
+	lanzada = true
+	go func() {
+		defer fin()
+		s.ejecutar(tarea, raiz, plan, x.Confirmaciones)
+	}()
 	return TareaExportacionDTO{TareaID: tarea}, nil
 }
 

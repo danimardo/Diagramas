@@ -89,6 +89,12 @@ func NuevoCopias(d *Dependencias) *CopiasService { return &CopiasService{n: nucl
 
 // Crear copia el proyecto abierto en destino.
 func (s *CopiasService) Crear(c CrearCopiaDTO) (CopiaDTO, error) {
+	// Copiar está permitido siempre (RF-130); se cuenta como trabajo en curso.
+	fin, err := s.n.iniciarTrabajo(policy.OpExportarCopia)
+	if err != nil {
+		return CopiaDTO{}, err
+	}
+	defer fin()
 	p, err := s.n.proyecto(c.ProyectoID)
 	if err != nil {
 		return CopiaDTO{}, err
@@ -150,9 +156,11 @@ func (s *CopiasService) Verificar(r CopiaRefDTO) error {
 
 // Restaurar crea un proyecto independiente a partir de la copia.
 func (s *CopiasService) Restaurar(r RestaurarCopiaDTO) (RestauracionDTO, error) {
-	if err := s.n.exigir(policy.OpEditar); err != nil {
+	fin, err := s.n.iniciarTrabajo(policy.OpEditar)
+	if err != nil {
 		return RestauracionDTO{}, err
 	}
+	defer fin()
 	ctx := context.Background()
 	c, err := s.n.copias.Buscar(ctx, r.CopiaID)
 	if err != nil {

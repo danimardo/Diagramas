@@ -16,7 +16,8 @@ export function marcaDe(d: DocumentoAbierto): Marca {
   if (d.estado === "en-conflicto") return { icono: "triangle-alert", texto: "pestana.conflicto", punto: true };
   if (d.estado === "fallo-al-guardar" || d.error) return { icono: "circle-alert", texto: "pestana.modificado", punto: true };
   if (d.estado === "guardando") return { icono: "loader-circle", texto: "pestana.guardando", punto: false };
-  if (d.estado === "modificado") return { icono: null, texto: "pestana.modificado", punto: true };
+  // El candado de la versión mínima se ve aunque queden cambios (RF-130).
+  if (d.estado === "modificado") return { icono: d.motivo === "politica" ? "lock" : null, texto: "pestana.modificado", punto: true };
   if (d.soloLectura) return { icono: "lock", texto: "pestana.soloLectura", punto: false };
   return { icono: null, texto: null, punto: false };
 }
