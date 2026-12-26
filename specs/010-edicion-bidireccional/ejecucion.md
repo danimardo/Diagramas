@@ -86,3 +86,10 @@ Decisiones por delegación (ningún documento las fijaba):
 - **Mínimo.** 24×24; un elemento que ya es menor no crece al tocarlo.
 - **Sin «tamaño original».** Se vuelve atrás con deshacer; «Restablecer formato» sigue quitando solo estilos.
 - **Alcance.** DBML y BPMN. La exportación no usa el complemento, igual que con las posiciones (no cambiado).
+
+## Mover en Mermaid (26-12-2026)
+
+| Fecha | Tarea | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 26-12-2026 | T024 (rojo) | `go test ./internal/languages/mermaid ./internal/editing` | 3 pruebas rojas: la matriz y `Proponer` rechazaban `mover` | Rama `d27-decisiones-002`, base `c5e8e24`, Windows 11 Pro 26300. La e2e no se vio en rojo: el lienzo ya movía los nodos. |
+| 26-12-2026 | T024 (verde) | `go test ./internal/languages/mermaid ./internal/editing ./services`; `golangci-lint run` de los dos primeros; `wails3 task build:server` y Playwright `redimensionar` (puerto 34411) | Go en verde y lint sin incidencias; e2e 7 de 8 y, repetidas aparte dos veces las de secuencia y Mermaid, 3 de 3 | La e2e T022 de secuencias falló una vez en la tanda completa (arrastre del asa: x 260 y ancho 210 en vez de 240 y 250) y pasó las dos repeticiones; no toca código cambiado. Sin prueba nativa. |

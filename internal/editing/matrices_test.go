@@ -33,7 +33,7 @@ func TestRegistroConLosCuatroAdaptadores(t *testing.T) {
 	// Mermaid publica una matriz por familia: flowchart y sequence difieren.
 	flujo := r.Capacidades(diagrams.LenguajeMermaid, corpus(t, "flujo.mmd"))
 	sec := r.Capacidades(diagrams.LenguajeMermaid, corpus(t, "secuencia.mmd"))
-	if estadoDeOp(flujo, "mover") != NoAdmitida || estadoDeOp(sec, "mover-redimensionar") != Admitida {
+	if estadoDeOp(flujo, "redimensionar") != NoAdmitida || estadoDeOp(sec, "mover-redimensionar") != Admitida {
 		t.Fatalf("matrices de Mermaid: flujo %+v; secuencia %+v", flujo, sec)
 	}
 }
@@ -102,13 +102,13 @@ func TestMatricesMinimoComun(t *testing.T) {
 			esperado: `<bpmn:userTask   id="Revisar"   name="Revisar el pedido" />`},
 		{nombre: "bpmn no admitida", lenguaje: diagrams.LenguajeBPMN, archivo: "pedido.bpmn", etiqueta: "Revisar pedido",
 			op: OperacionGrafica{Tipo: "editar-ejecutable"}, noAdmite: "contenido-ejecutable"},
-		// Mermaid (D-009-2): estilos y etiquetas; mover y redimensionar no.
+		// Mermaid: estilos, etiquetas y mover al complemento (RF-116, 26-12-2026); redimensionar no.
 		{nombre: "mermaid estilos", lenguaje: diagrams.LenguajeMermaid, archivo: "flujo.mmd", etiqueta: "Revisar pedido", op: OperacionGrafica{Tipo: "estilos"}},
 		{nombre: "mermaid etiqueta", lenguaje: diagrams.LenguajeMermaid, archivo: "flujo.mmd", etiqueta: "Revisar pedido",
 			op:       OperacionGrafica{Tipo: "cambiar-etiqueta", Parametros: map[string]string{"etiqueta": "Comprobar pedido"}},
 			esperado: "revisar[Comprobar pedido]", quitarAnt: "Revisar pedido"},
 		{nombre: "mermaid mover", lenguaje: diagrams.LenguajeMermaid, archivo: "flujo.mmd", etiqueta: "Revisar pedido",
-			op: OperacionGrafica{Tipo: "mover"}, noAdmite: "MMD-EDICION-DISTRIBUCION-AUTOMATICA"},
+			op: OperacionGrafica{Tipo: "mover"}},
 		{nombre: "mermaid redimensionar", lenguaje: diagrams.LenguajeMermaid, archivo: "flujo.mmd", etiqueta: "Revisar pedido",
 			op: OperacionGrafica{Tipo: "redimensionar"}, noAdmite: "MMD-EDICION-DISTRIBUCION-AUTOMATICA"},
 		{nombre: "mermaid secuencia mover", lenguaje: diagrams.LenguajeMermaid, archivo: "secuencia.mmd", op: OperacionGrafica{Tipo: "mover-redimensionar", ElementoID: "participante:A"}},

@@ -74,7 +74,7 @@ Autor: Claude Code. Revisor: pendiente. Base: `main` sobre 0c0c731.
 | ID | Decisión | Recomendación |
 |---|---|---|
 | D-009-1 | Inventario de familias | 33 admitidas, una de ellas delegada en 007; zenuml excluida |
-| D-009-2 | Edición gráfica en Mermaid | Opción A: solo estilos y etiquetas, salvo sequence; ajustar RF-116 |
+| D-009-2 | Edición gráfica en Mermaid | Opción A: solo estilos y etiquetas, salvo sequence; ajustar RF-116 (el 26-12-2026 el promotor admite además mover, al complemento) |
 
 ## Seguimiento de complejidad
 

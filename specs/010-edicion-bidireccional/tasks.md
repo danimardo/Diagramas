@@ -86,9 +86,9 @@ Las matrices de DBML y BPMN declaraban `redimensionar` y el lienzo no lo ofrecí
 
 - [x] T020 [US1] Escribir en rojo las pruebas de redimensionado: `frontend/src/features/lienzo/lienzo.test.ts` y `tests/e2e/redimensionar.spec.ts`.
 - [x] T021 [US1] Redimensionar con asas y con Alt+flechas en DBML y BPMN: tamaño en el complemento, deshacer y rehacer, elementos fijados y proyectos de solo lectura sin cambios; en Mermaid, deshabilitado con su motivo.
-- [x] T022 [US1] Decisión del promotor (24-12-2026): en secuencias, ajustar separación y anchura de participantes (arrastre y Alt+flechas), sin reordenar, en el complemento, con deshacer y sin cambios en solo lectura.
+- [x] T022 [US1] Decisión del promotor (24-12-2026): en secuencias, ajustar separación y anchura de participantes (arrastre y Alt+flechas), sin reordenar, en el complemento, con deshacer y sin cambios en solo lectura. Aclaración (26-12-2026): con el teclado, las flechas separan participantes y Alt+flechas cambian la anchura (confirmado por el promotor; sin cambio de código).
 - [x] T023 [US1] Decisión del promotor (24-12-2026): con BPMN DI, mover y redimensionar escriben la geometría en el archivo, confirmando la primera vez por documento y mostrando el cambio antes; fuente nunca dañada y deshacer.
-- [ ] T024 [US1] Decisión del promotor: arrastrar y Mayús+flechas siguen moviendo nodos en Mermaid (salvo secuencias), aunque CA-116 pide «mover» deshabilitado.
+- [x] T024 [US1] Decisión del promotor (26-12-2026, RF-116 y CA-116): en Mermaid, salvo secuencias, arrastrar y las flechas mueven los nodos (posiciones en el complemento, fuente sin cambios); redimensionar sigue deshabilitado. Fijarlo con prueba.
 - [x] T025 [US1] Decisión del promotor (24-12-2026): redimensionado aprobado, y eventos y compuertas de BPMN mantienen la proporción con asas y teclado.
 
 ## Dependencias y orden

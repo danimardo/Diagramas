@@ -69,7 +69,7 @@ Autor: Claude Code. Revisor: pendiente. Base: `main` sobre 0c0c731.
 | Trazabilidad | OBJ-002 → OUT-002. |
 | Dueño del estado | Fuente, revisión e historial: 002. Propuestas: `internal/editing`, sin persistencia. |
 | Dependencias | 010 depende de 004 a 009. Ningún adaptador depende de 010: solo implementan su interfaz. |
-| Impacto | D-009-2 aprobada: RF-116 y CA-116 de esta especificación ajustados el 19-12-2026 (R-006). |
+| Impacto | D-009-2 aprobada: RF-116 y CA-116 de esta especificación ajustados el 19-12-2026 (R-006) y de nuevo el 26-12-2026 (mover admitido). |
 
 **Dictamen**: aprobado por el promotor el 19-12-2026. Matrices de 006 a 009 aprobadas y RF-116 ajustado. Queda la revisión independiente de solo lectura del análisis global.
 

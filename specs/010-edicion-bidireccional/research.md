@@ -40,3 +40,4 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 - **Decisión.** 010 reúne las matrices de 006, 007, 008 y 009 en un registro de capacidades. La interfaz consulta el registro para habilitar o deshabilitar cada operación con su motivo. CA-BASE-010 se verifica contra las cuatro matrices.
 - **D-009-2 aprobada (opción A).** RF-116 y CA-116 se han ajustado en la especificación: «En Mermaid, salvo la familia de secuencias, el mínimo común se limita a estilos y etiquetas; mover y redimensionar se deshabilitan con su motivo».
+- **D-009-2, sustituida en parte (decisión del promotor, 26-12-2026).** En Mermaid, salvo secuencias, mover sí se admite (posiciones en el complemento, fuente sin cambios). Redimensionar sigue deshabilitado. Sustituye a la frase anterior sobre mover.

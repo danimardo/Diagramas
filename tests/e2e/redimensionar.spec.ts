@@ -271,7 +271,7 @@ test("T023: con BPMN DI, mover y redimensionar escriben en el archivo tras confi
   await expect.poll(() => readFileSync(documento, "utf8")).toBe(original);
 });
 
-test("CA-116: en Mermaid no hay asas y «Redimensionar» aparece deshabilitado con su motivo", async ({ page }) => {
+test("RF-116 y CA-116: en Mermaid se mueve con arrastre y flechas, sin tocar la fuente, y no se redimensiona", async ({ page }) => {
   const p = copiaProyecto("MermaidTam");
   const manifest = join(p.carpeta, "manifest.json");
   const m = JSON.parse(readFileSync(manifest, "utf8"));
@@ -290,4 +290,29 @@ test("CA-116: en Mermaid no hay asas y «Redimensionar» aparece deshabilitado c
   const fila = page.locator("[data-seccion='edicion'] [data-operacion='redimensionar']");
   await expect(fila.getByRole("button")).toBeDisabled();
   await expect(fila).toContainText(/Mermaid calcula la distribución/);
+  // Mover sí: la posición va al complemento y la fuente no cambia.
+  await expect(page.locator("[data-seccion='edicion'] [data-operacion='mover'] button")).toBeEnabled();
+  const documento = join(p.carpeta, "modelos", "flujo.mmd");
+  const fuente = readFileSync(documento);
+  const posiciones = () => {
+    const ruta = `${documento}.diagramas.json`;
+    if (!existsSync(ruta)) return "";
+    return JSON.stringify((JSON.parse(readFileSync(ruta, "utf8")) as { posiciones?: object }).posiciones ?? "");
+  };
+  const uno = nodo(page, "Uno");
+  const posicion = () => uno.evaluate((n) => (n as HTMLElement).style.transform);
+  const inicial = await posicion();
+  const caja = (await uno.boundingBox())!;
+  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(caja.x + caja.width / 2 + 90, caja.y + caja.height / 2 + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(posiciones).not.toBe("");
+  await expect.poll(posicion).not.toBe(inicial);
+  const arrastrado = await posicion();
+  const escrito = posiciones();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(posicion).not.toBe(arrastrado);
+  await expect.poll(posiciones).not.toBe(escrito);
+  expect(readFileSync(documento).equals(fuente)).toBe(true);
 });
