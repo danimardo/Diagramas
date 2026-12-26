@@ -2,7 +2,7 @@
 // reabrirlo conserva los cambios aparte y avisa.
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { abrir, datos } from "../ayuda";
 import { abrirDocumento, cerrarTodo, conceder, editor } from "./ayuda";
@@ -48,4 +48,8 @@ test("reabrir un paquete que cambió fuera conserva lo no empaquetado y avisa", 
   await expect(aviso).toContainText("pendientes");
   const carpeta = (await aviso.textContent())!.match(/Los cambios se conservan en (.+?): ábrela/)![1]!;
   expect(readFileSync(join(carpeta, "modelos", "ventas.dbml"), "utf8")).toContain("Table solo_en_la_carpeta {}");
+  // El paquete comparte identificador de proyecto con el de otras pruebas y el
+  // servidor sigue vivo: sin el archivo, abrir otro no cuenta como duplicado.
+  await cerrarTodo(page);
+  rmSync(paquete);
 });
