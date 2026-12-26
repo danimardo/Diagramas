@@ -63,6 +63,8 @@ export const proyectoDTO = z.strictObject({
   // RF-015a: duplicado abierto aislado y en solo lectura.
   copia: z.boolean(),
   documentos: z.array(documentoProyectoDTO),
+  // 002 RF-014: cambios que no llegaron al paquete .diagramas.
+  pendiente: z.strictObject({ tipo: z.enum(["recuperado", "apartado"]), carpeta: z.string().max(4096) }).nullable().optional(),
 });
 export type ProyectoDTO = z.infer<typeof proyectoDTO>;
 

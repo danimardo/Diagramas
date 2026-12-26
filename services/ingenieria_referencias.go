@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"diagramas/internal/reverse"
@@ -79,9 +80,104 @@ func (di *DependenciasIngenieria) guardarRegistro(ctx context.Context, reg rever
 	return nil
 }
 
-// registroDe busca la referencia de un documento: primero en el proyecto
-// al que pertenece o en los abiertos, y después en la cuenta.
-func (di *DependenciasIngenieria) registroDe(documento string) (reverse.Registro, bool) {
+// registroDe busca la referencia de un documento. Si no la tiene con su
+// identificador y es un documento suelto ya guardado, la busca con el que
+// corresponde a su archivo (la referencia sigue al archivo, ver seguir).
+func (di *DependenciasIngenieria) registroDe(ctx context.Context, documento string) (reverse.Registro, bool) {
+	if reg, ok := di.registroPorID(documento); ok {
+		return reg, true
+	}
+	if otro := di.idDeArchivo(ctx, documento); otro != "" {
+		return di.registroPorID(otro)
+	}
+	return reverse.Registro{}, false
+}
+
+// idDeArchivo devuelve el identificador con el que se volverá a abrir el
+// archivo de un documento suelto abierto: el del documento del proyecto que
+// lo declara o el estable de su ruta. "" si no tiene otro.
+func (di *DependenciasIngenieria) idDeArchivo(ctx context.Context, documento string) string {
+	n := di.nucleo
+	if n == nil || n.proyectoConDocumento(documento) != nil {
+		return ""
+	}
+	inst, err := n.docs.Instantanea(documento)
+	if err != nil || inst.Ruta == "" {
+		return ""
+	}
+	id := ""
+	if propio, ok := n.documentoDeProyecto(inst.Ruta); ok {
+		id = propio.DocumentoID
+	} else if id, err = n.hist.DocumentoPorRuta(ctx, filepath.Clean(inst.Ruta)); err != nil {
+		n.degradado(err)
+		return ""
+	}
+	if id == documento {
+		return ""
+	}
+	return id
+}
+
+// seguir lleva la referencia de un documento al identificador que tendrá su
+// archivo a partir de ahora (al guardarlo o incorporarlo a un proyecto). La
+// anterior solo se retira si la nueva quedó guardada; la de un proyecto sin
+// escritura no se toca.
+func (di *DependenciasIngenieria) seguir(ctx context.Context, documento, nuevo string) error {
+	reg, ok := di.registroDe(ctx, documento)
+	if !ok || nuevo == "" || reg.DocumentoID == nuevo {
+		return nil
+	}
+	anterior := reg.DocumentoID
+	reg.DocumentoID = nuevo
+	if err := di.guardarRegistro(ctx, reg); err != nil {
+		return err
+	}
+	if p := di.escribibleDe(ctx, reg.ProyectoID); p != nil {
+		raiz, err := os.OpenRoot(p.raiz)
+		if err != nil {
+			return err
+		}
+		err = reverse.NuevasReferencias(raiz).Quitar(anterior)
+		_ = raiz.Close()
+		if err != nil {
+			return err
+		}
+		if err = di.nucleo.reempaquetar(p); err != nil {
+			return err
+		}
+	}
+	if _, ok := di.Almacen.PorDocumento(anterior); ok {
+		return di.Almacen.Quitar(ctx, anterior)
+	}
+	return nil
+}
+
+// referenciaSuelta devuelve el identificador de la referencia que debe seguir
+// a un documento suelto al guardarlo como otro archivo. "" si no tiene o si
+// pertenece a un modelo de un proyecto, que se queda con ella.
+func (n *Nucleo) referenciaSuelta(ctx context.Context, documento string) string {
+	di := n.ingenieria.Load()
+	if di == nil || di.Almacen == nil || n.proyectoConDocumento(documento) != nil {
+		return ""
+	}
+	reg, ok := di.registroDe(ctx, documento)
+	if !ok || n.proyectoConDocumento(reg.DocumentoID) != nil {
+		return ""
+	}
+	return reg.DocumentoID
+}
+
+// seguirImportacion aplica seguir si 014 está compuesta. El documento ya está
+// escrito: un fallo no deshace nada y la referencia anterior se conserva.
+func (n *Nucleo) seguirImportacion(ctx context.Context, documento, nuevo string) {
+	if di := n.ingenieria.Load(); di != nil && di.Almacen != nil {
+		_ = di.seguir(ctx, documento, nuevo)
+	}
+}
+
+// registroPorID busca la referencia: primero en el proyecto al que
+// pertenece o en los abiertos, y después en la cuenta.
+func (di *DependenciasIngenieria) registroPorID(documento string) (reverse.Registro, bool) {
 	if di.nucleo != nil {
 		di.nucleo.mu.Lock()
 		abiertos := make([]*proyectoAbierto, 0, len(di.nucleo.proyectos))

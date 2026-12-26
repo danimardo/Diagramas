@@ -362,6 +362,7 @@ export type {
     SesionDTO,
     SimulacionDTO,
     SimulacionProgresoEventoDTO,
+    SinEmpaquetarDTO,
     SolicitudDistribucionDTO,
     SolicitudEscenaDTO,
     SolicitudExportacionDTO,

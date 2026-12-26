@@ -2785,6 +2785,11 @@ export interface ProyectoDTO {
      */
     "copia": boolean;
     "documentos": DocumentoProyectoDTO[] | null;
+
+    /**
+     * Pendiente solo en un paquete con cambios que no se empaquetaron.
+     */
+    "pendiente"?: SinEmpaquetarDTO | null;
 }
 
 /**
@@ -3375,6 +3380,14 @@ export interface SimulacionProgresoEventoDTO {
      */
     "estado": string;
     "progreso": number;
+}
+
+/**
+ * SinEmpaquetarDTO avisa de cambios que no llegaron a un paquete (002 RF-014).
+ */
+export interface SinEmpaquetarDTO {
+    "tipo": string;
+    "carpeta": string;
 }
 
 /**
