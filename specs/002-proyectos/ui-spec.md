@@ -107,6 +107,8 @@ Detalles, propuesta sin aprobar: diálogo con campo de búsqueda y lista (combob
 
 Categoría nueva de UI-SCR-004 (RF-088, T086). Muestra el total del historial local y, por proyecto, lo que ocupa cada tipo (puntos manuales, de emergencia, borradores, deshacer y automáticos). «Ver qué se liberaría» enseña cuántos puntos automáticos y cuánto espacio antes de «Liberar»; borradores, puntos manuales y de emergencia y copias no se pueden quitar desde aquí. Los límites editables son días, versiones por documento y tamaño máximo en MB; si al guardar se borraría algo, se dice cuánto y se pide confirmación. El aviso de límite superado lleva el botón «Ir a Almacenamiento».
 
+**Cachés e índices** (T093, **propuesta sin aprobar**). Sección de la misma categoría: dice que no se guardan miniaturas ni cachés en disco, cuenta los dibujos y los documentos indexados en memoria y ofrece «Vaciar cachés e índices» (desactivado si no hay nada), con aviso de cuántos se vaciaron. Se cuenta al abrir la categoría. También se permite en modo restringido, porque no cambia datos.
+
 Detalles, **propuesta sin aprobar**: casillas por proyecto para elegir qué liberar; los archivos sueltos y lo sin proyecto conocido forman un grupo; un contenido compartido cuenta una sola vez, en el tipo más protegido; intervalos de 1 a 3650 días, 10 a 1000 versiones y 100 MB a 100 GB; los límites de borradores y de deshacer no se editan; liberar y guardar límites se bloquean en modo restringido.
 
 ## Crear y ampliar proyectos (24-12-2026)

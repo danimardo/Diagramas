@@ -3,6 +3,7 @@
 import { getContext, setContext } from "svelte";
 import type {
   AlmacenamientoDTO,
+  CachesDTO,
   LiberacionDTO,
   LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube,
   AbrirEvento,
@@ -83,6 +84,8 @@ export interface PuertosEspacio {
     liberar(proyectos: string[]): Promise<LiberacionDTO>;
     previsualizarLimites(limites: LimitesHistorialDTO): Promise<LiberacionDTO>;
     guardarLimites(limites: LimitesHistorialDTO): Promise<AlmacenamientoDTO>;
+    caches(): Promise<CachesDTO>;
+    limpiarCaches(): Promise<CachesDTO>;
   };
   recuperacion: {
     pendientes(): Promise<PendienteDTO[]>;

@@ -141,6 +141,9 @@ export const almacenamientoDTO = z.strictObject({
 export type AlmacenamientoDTO = z.infer<typeof almacenamientoDTO>;
 export const liberacionDTO = z.strictObject({ puntos: z.number().int().nonnegative(), bytes: z.number().int() });
 export type LiberacionDTO = z.infer<typeof liberacionDTO>;
+// 002 T093 · Cachés de dibujo e índices de búsqueda en memoria.
+export const cachesDTO = z.strictObject({ dibujos: z.number().int().nonnegative(), indices: z.number().int().nonnegative() });
+export type CachesDTO = z.infer<typeof cachesDTO>;
 
 export const pendienteDTO = z.strictObject({
   id,

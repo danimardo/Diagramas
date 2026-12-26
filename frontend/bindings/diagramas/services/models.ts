@@ -401,6 +401,14 @@ export interface BusquedaProgresoEventoDTO {
 }
 
 /**
+ * CachesDTO cuenta los dibujos e índices en memoria, o los que se vaciaron.
+ */
+export interface CachesDTO {
+    "dibujos": number;
+    "indices": number;
+}
+
+/**
  * CambioConjuntoDTO es un cambio disponible de la biblioteca.
  */
 export interface CambioConjuntoDTO {
@@ -1568,6 +1576,11 @@ export interface EstadoPoliticaDTO {
     "minima"?: string;
     "emitida"?: string;
     "origen"?: string;
+
+    /**
+     * EnCurso, en modo restringido, cuenta solo los trabajos que ya estaban
+     * en marcha al subir la mínima.
+     */
     "enCurso": number;
     "bloqueadas": OperacionBloqueadaDTO[] | null;
     "avisos": AvisoPoliticaDTO[] | null;

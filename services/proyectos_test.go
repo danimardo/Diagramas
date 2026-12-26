@@ -50,6 +50,7 @@ func (e *emisorEventos) cuenta(nombre string) int {
 }
 
 type entorno002 struct {
+	d       *Dependencias
 	c       Conjunto
 	n       *Nucleo
 	em      *emisorEventos
@@ -100,7 +101,7 @@ func nuevo002(t *testing.T, motores ...diagrams.Motor) *entorno002 {
 	d.Nucleo = n
 	carpeta := filepath.Join(t.TempDir(), "ventas")
 	copiarArbol(t, "../tests/fixtures/proyectos/ventas", carpeta)
-	return &entorno002{c: Nuevos(d), n: n, em: em, reloj: reloj, carpeta: carpeta, base: b, datos: dir}
+	return &entorno002{d: d, c: Nuevos(d), n: n, em: em, reloj: reloj, carpeta: carpeta, base: b, datos: dir}
 }
 
 const idVentas = "8a2d4b9e-61f0-4f73-b1c5-7e3a90d4c222"
@@ -399,7 +400,7 @@ func (e *entorno002) reiniciar(t *testing.T) *entorno002 {
 	n := NuevoNucleo(OpcionesNucleo{Base: e.base.DB(), Datos: e.datos, Reloj: e.reloj, Credenciales: credentials.NuevaMemoria(), Emisor: em,
 		Parametros: backups.Parametros{MemoriaKiB: 8 * 1024, Pasadas: 1, Hilos: 1}})
 	d.Nucleo = n
-	return &entorno002{c: Nuevos(d), n: n, em: em, reloj: e.reloj, carpeta: e.carpeta, base: e.base, datos: e.datos}
+	return &entorno002{d: d, c: Nuevos(d), n: n, em: em, reloj: e.reloj, carpeta: e.carpeta, base: e.base, datos: e.datos}
 }
 
 // PAR-028 y UI-TEST-013: la sesión conserva las pestañas con su vista y un

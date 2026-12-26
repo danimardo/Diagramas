@@ -7,7 +7,7 @@
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
-  import type { AlmacenamientoDTO, LiberacionDTO, LimitesHistorialDTO } from "../../shared/contratos-espacio";
+  import type { AlmacenamientoDTO, CachesDTO, LiberacionDTO, LimitesHistorialDTO } from "../../shared/contratos-espacio";
   import { tamanoLegible } from "./tamano";
 
   const i18n = usarTraductor();
@@ -21,6 +21,7 @@
   let versiones = $state("");
   let megabytes = $state("");
   let previaLimites = $state<LiberacionDTO | null>(null);
+  let caches = $state<CachesDTO | null>(null);
   let mensaje = $state<string | null>(null);
   let error = $state<string | null>(null);
   let ocupado = $state(false);
@@ -55,7 +56,11 @@
     }
   }
 
-  const cargar = () => hacer(async () => mostrar(await puerto!.consultar()));
+  const cargar = () =>
+    hacer(async () => {
+      mostrar(await puerto!.consultar());
+      caches = await puerto!.caches();
+    });
   onMount(() => {
     if (puerto) void cargar();
   });
@@ -67,6 +72,13 @@
       previa = null;
       mostrar(await puerto!.consultar());
       mensaje = t("alm.liberar.hecho", { n: r.puntos, tamano: tamano(r.bytes) });
+    });
+
+  const vaciarCaches = () =>
+    hacer(async () => {
+      const r = await puerto!.limpiarCaches();
+      caches = await puerto!.caches();
+      mensaje = t("alm.caches.hecho", { dibujos: r.dibujos, indices: r.indices });
     });
 
   // Lo que no es un número viaja como 0 y lo rechaza Go.
@@ -144,6 +156,18 @@
     {/if}
   </section>
 
+  <section aria-labelledby="alm-caches">
+    <h3 id="alm-caches">{t("alm.caches.titulo")}</h3>
+    <p class="nota">{t("alm.caches.sinDisco")}</p>
+    {#if caches}
+      <ul class="cuentas">
+        <li>{t("alm.caches.dibujos", { n: caches.dibujos })}</li>
+        <li>{t("alm.caches.indices", { n: caches.indices })}</li>
+      </ul>
+    {/if}
+    <Button variant="secondary" disabled={!caches || caches.dibujos + caches.indices === 0 || ocupado} onclick={() => void vaciarCaches()}>{t("alm.caches.vaciar")}</Button>
+  </section>
+
   <form
     aria-labelledby="alm-limites"
     onsubmit={(e) => {
@@ -202,6 +226,10 @@
   dd {
     margin: 0;
     text-align: end;
+  }
+  .cuentas {
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
   }
   .ordenes {
     display: flex;

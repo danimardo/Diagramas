@@ -488,6 +488,23 @@ func recorrerTexto(ctx context.Context, m *emparejador, texto string, anadir fun
 	return nil
 }
 
+// Indices dice cuántos índices de símbolos hay en memoria (002 T093, RF-088).
+func (b *Buscador) Indices() int {
+	b.imu.Lock()
+	defer b.imu.Unlock()
+	return len(b.indices)
+}
+
+// VaciarIndices los descarta y dice cuántos eran; la siguiente búsqueda los
+// reconstruye.
+func (b *Buscador) VaciarIndices() int {
+	b.imu.Lock()
+	defer b.imu.Unlock()
+	n := len(b.indices)
+	clear(b.indices)
+	return n
+}
+
 func (b *Buscador) simbolos(d Documento, texto string, l languages.Lenguaje) []languages.Simbolo {
 	k := claveIndice{d.Lenguaje, d.Sintaxis, d.ID, d.Revision}
 	if d.Revision >= 0 && d.ID != "" {

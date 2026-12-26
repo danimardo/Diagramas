@@ -95,6 +95,20 @@ func (a *Analizador) buscar(h [sha256.Size]byte) (*Modelo, []diagrams.Diagnostic
 	return nil, nil, false
 }
 
+// EnMemoria dice cuántos análisis se conservan (002 T093, RF-088).
+func (a *Analizador) EnMemoria() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return len(a.cache)
+}
+
+// Vaciar descarta los análisis conservados; se rehacen al pedirlos.
+func (a *Analizador) Vaciar() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.cache = nil
+}
+
 func (a *Analizador) guardar(e entradaCache) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

@@ -494,3 +494,22 @@ func TestVariasCoincidenciasEnUnaLinea(t *testing.T) {
 		}
 	}
 }
+
+// 002 T093 (RF-088, CA-088): el índice de símbolos se descarta y se reconstruye
+// en la siguiente búsqueda, con el mismo resultado.
+func TestIndicesSeVacianYSeReconstruyenAlBuscar(t *testing.T) {
+	d := doc("p", "a", "def clientes\nref clientes\n")
+	b := nuevo(t, search.Opciones{}, d)
+	c := consulta("clientes")
+	c.Modo = search.ModoDefinicion
+	antes := total(buscar(t, b, c))
+	if antes != 1 || b.Indices() != 1 {
+		t.Fatalf("coincidencias %d, índices %d", antes, b.Indices())
+	}
+	if n := b.VaciarIndices(); n != 1 || b.Indices() != 0 {
+		t.Fatalf("vaciados %d, quedan %d", n, b.Indices())
+	}
+	if despues := total(buscar(t, b, c)); despues != antes || b.Indices() != 1 {
+		t.Fatalf("tras regenerar: %d coincidencias, %d índices", despues, b.Indices())
+	}
+}
