@@ -247,6 +247,8 @@
   const puertosConversion = usarPuertosConversion();
   const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
   let avisoConversion = $state("");
+  // Avisos de paquetes con cambios sin empaquetar ya cerrados.
+  let paquetesVistos = $state<string[]>([]);
   const destinosConversion = $derived(destinosConversionDeTipo(docActivo?.tipo));
   const conErrores = $derived(Boolean(vistaEscena?.diagnosticos.some((d) => d.gravedad === "error")));
   const opcionesConversion = $derived(
@@ -720,7 +722,8 @@
       Boolean(docActivo?.error) ||
       Boolean(proyectoActivo?.ajeno) ||
       espacio.avisoApertura > 0 ||
-      Boolean(espacio.ultimoError),
+      Boolean(espacio.ultimoError) ||
+      espacio.proyectos.some((p) => p.pendiente && !paquetesVistos.includes(p.pendiente.carpeta)),
   );
 
   // 015: la comparación trabaja sobre los modelos DBML del proyecto activo.
@@ -1000,6 +1003,14 @@
         >
       </Alert>
     {/if}
+    {#each espacio.proyectos as p (p.id)}
+      {#if p.pendiente && !paquetesVistos.includes(p.pendiente.carpeta)}
+        {@const carpeta = p.pendiente.carpeta}
+        <Alert tone="warning" title={t(`paquete.${p.pendiente.tipo}.titulo`, { nombre: p.nombre })} dismissible closeLabel={t("aviso.cerrar")} onDismiss={() => paquetesVistos.push(carpeta)}>
+          {t(`paquete.${p.pendiente.tipo}.texto`, { carpeta })}
+        </Alert>
+      {/if}
+    {/each}
     {#if espacio.avisoApertura > 0}
       <Alert tone="warning">{t("apertura.fallidas", { n: espacio.avisoApertura })}</Alert>
     {/if}

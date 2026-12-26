@@ -370,6 +370,9 @@ func NuevoIngenieriaInversa(d *Dependencias) *IngenieriaInversaService {
 	s := &IngenieriaInversaService{n: nucleo(d), d: d, pps: map[string]propuestaInversa{}}
 	if d != nil {
 		s.an = d.ModeloDBML
+		if di, err := ingenieriaDe(d); err == nil && s.n != nil {
+			s.n.ingenieria.Store(di)
+		}
 	}
 	return s
 }
@@ -551,7 +554,7 @@ func (s *IngenieriaInversaService) registro(documento string) (*DependenciasInge
 	if err != nil {
 		return nil, reverse.Registro{}, err
 	}
-	reg, ok := di.registroDe(documento)
+	reg, ok := di.registroDe(context.Background(), documento)
 	if !ok {
 		return nil, reverse.Registro{}, validation.Nuevo(CodigoInversaSinImportacion, nil)
 	}

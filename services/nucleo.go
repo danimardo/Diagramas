@@ -102,6 +102,8 @@ type proyectoAbierto struct {
 	// copia: duplicado de otro proyecto abierto, con identidad propia y sin
 	// escritura (RF-015a).
 	copia bool
+	// pendiente avisa de lo que no llegó al paquete en una sesión anterior.
+	pendiente *SinEmpaquetarDTO
 }
 
 // origen es la ruta que eligió el usuario: el paquete o la carpeta.
@@ -211,6 +213,9 @@ type Nucleo struct {
 	// enRecuperacion: proyectos con operaciones sin cerrar (UI-DEC-005).
 	enRecuperacion map[string]bool
 	guardando      sync.Mutex
+	// ingenieria es 014, para que la referencia de importación siga al
+	// archivo. Nil si no está compuesta.
+	ingenieria atomic.Pointer[DependenciasIngenieria]
 	// guarda es GuardaPolitica de 016 (RF-130). Nil permite todo.
 	guarda atomic.Pointer[policy.Guarda]
 	// rendimiento recibe el tamaño de cada escena (017); nil si no se registra.
@@ -495,7 +500,8 @@ func (n *Nucleo) asignarHistorial(ctx context.Context, p *proyectoAbierto) {
 }
 
 // abrirPaquete valida el paquete y lo extrae en una carpeta de trabajo
-// propia; al guardar se vuelve a empaquetar.
+// propia; al guardar se vuelve a empaquetar. Lo que no llegó al paquete en un
+// guardado anterior no se borra (prepararTrabajo).
 func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string, modo modoApertura) (*proyectoAbierto, error) {
 	if !filepath.IsAbs(ruta) {
 		return nil, validation.Nuevo(projects.CodigoRutaNoValida, nil)
@@ -523,13 +529,8 @@ func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string, modo modoApertur
 		idTrabajo = idCopia(idTrabajo, ruta) // no pisar la carpeta de trabajo del original
 	}
 	trabajo := filepath.Join(n.op.Datos, "trabajo", idTrabajo)
-	if err = os.RemoveAll(trabajo); err != nil { // carpeta propia de la aplicación
-		return nil, err
-	}
-	if err = os.MkdirAll(filepath.Dir(trabajo), 0o750); err != nil {
-		return nil, err
-	}
-	if err = projects.ExtraerPaquete(ruta, trabajo, projects.TopesIniciales()); err != nil {
+	aviso, err := n.prepararTrabajo(trabajo, ruta)
+	if err != nil {
 		return nil, err
 	}
 	pa, err := projects.AbrirCarpeta(trabajo)
@@ -540,7 +541,7 @@ func (n *Nucleo) abrirPaquete(ctx context.Context, ruta string, modo modoApertur
 		aislar(pa, ruta)
 	}
 	p := &proyectoAbierto{id: pa.Manifiesto.Proyecto.ID, raiz: trabajo, paquete: ruta, huellaPaquete: huellaArchivo(ruta),
-		m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan, copia: copia}
+		m: pa.Manifiesto, soloLectura: pa.SoloLectura, faltan: pa.Faltan, copia: copia, pendiente: aviso}
 	n.registrarProyecto(p)
 	n.asignarHistorial(ctx, p)
 	n.degradado(n.recientes.Anotar(ctx, trust.Reciente{Tipo: trust.TipoProyecto, Ruta: ruta, Nombre: p.m.Proyecto.Nombre}))
@@ -558,6 +559,11 @@ func (n *Nucleo) reempaquetar(p *proyectoAbierto) error {
 	}
 	tmp := filepath.Join(filepath.Dir(p.paquete), "."+filepath.Base(p.paquete)+"-"+p.id[:8]+".tmp")
 	_ = os.Remove(tmp) // restos de un intento anterior propio
+	// Antes de empaquetar: lo que se escriba después no cuenta como incluido.
+	carpeta, err := huellaCarpeta(p.raiz)
+	if err != nil {
+		return err
+	}
 	if err := projects.Empaquetar(p.raiz, tmp, projects.TopesIniciales()); err != nil {
 		return err
 	}
@@ -565,9 +571,11 @@ func (n *Nucleo) reempaquetar(p *proyectoAbierto) error {
 		_ = os.Remove(tmp) // temporal propio
 		return err
 	}
+	huella := huellaArchivo(p.paquete)
 	n.mu.Lock()
-	p.huellaPaquete = huellaArchivo(p.paquete)
+	p.huellaPaquete, p.pendiente = huella, nil
 	n.mu.Unlock()
+	n.sellar(p.raiz, p.paquete, huella, carpeta)
 	return nil
 }
 
@@ -696,9 +704,13 @@ func (n *Nucleo) guardarUno(ctx context.Context, id string) (documents.Resultado
 // guardarComo escribe en un destino nuevo y deja la versión del guardado manual.
 func (n *Nucleo) guardarComo(ctx context.Context, id, destino string) (documents.ResultadoGuardado, error) {
 	previo, errPrevio := n.docs.Instantanea(id)
+	referencia := n.referenciaSuelta(ctx, id)
 	r, err := n.docs.GuardarComo(ctx, id, destino)
 	if err == nil && errPrevio == nil {
 		n.versionGuardado(ctx, previo, r.Revision)
+	}
+	if di := n.ingenieria.Load(); err == nil && di != nil && referencia != "" {
+		n.seguirImportacion(ctx, referencia, di.idDeArchivo(ctx, id))
 	}
 	return r, err
 }
