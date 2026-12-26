@@ -1028,6 +1028,12 @@ export interface CopiaDTO {
      * creada (CA-082). Listar no las informa.
      */
     "dependencias"?: number;
+
+    /**
+     * Omitidos: referencias de ingeniería que no han entrado en la copia
+     * recién creada (RF-082). Listar no las informa.
+     */
+    "omitidos"?: OmitidoDTO[] | null;
 }
 
 /**
@@ -1046,6 +1052,15 @@ export interface CopiaNubeEventoDTO {
     "proyectoId": string;
     "nombre": string;
     "activo": boolean;
+}
+
+/**
+ * CopiaOmitidosEventoDTO es la carga de copia:omitidos.
+ */
+export interface CopiaOmitidosEventoDTO {
+    "proyectoId": string;
+    "nombre": string;
+    "archivos": OmitidoDTO[] | null;
 }
 
 /**

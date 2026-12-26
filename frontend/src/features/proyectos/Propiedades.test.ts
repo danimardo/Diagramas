@@ -234,14 +234,21 @@ describe("Propiedades · definiciones en las copias (RF-082)", () => {
     expect(casilla()).toBeChecked();
   });
 
-  it("explica por qué no se crea la copia con una referencia ilegible", async () => {
-    const { copias } = montar();
-    copias.crear.mockRejectedValueOnce(new FalloDominio({ codigo: "RI-REFERENCIA-ILEGIBLE" }));
+  it("002 T098: dice qué referencia no ha entrado en la copia y por qué", async () => {
+    montar({
+      creada: {
+        omitidos: [
+          { ruta: "ingenieria/a.json", motivo: "referencia-ilegible" },
+          { ruta: "ingenieria/b.json", motivo: "sin-acceso" },
+        ],
+      },
+    });
     await pulsar("Crear copia…");
     const d = await dialogo("Crear copia");
     await escribir(within(d).getByLabelText("Ruta absoluta"), "D:\\copias");
     await pulsar("Aceptar", d);
-    expect(await screen.findByText(/no se crea la copia/)).toBeInTheDocument();
+    expect(await screen.findByText(/ingenieria\/a\.json: no se puede interpretar/)).toBeInTheDocument();
+    expect(screen.getByText(/ingenieria\/b\.json: no se ha podido leer/)).toBeInTheDocument();
   });
 });
 

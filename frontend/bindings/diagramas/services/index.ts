@@ -157,6 +157,7 @@ export type {
     CopiaDTO,
     CopiaFalloEventoDTO,
     CopiaNubeEventoDTO,
+    CopiaOmitidosEventoDTO,
     CopiaRefDTO,
     CorreccionDTO,
     CorrespondenciaDTO,

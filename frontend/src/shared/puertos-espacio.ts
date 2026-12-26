@@ -5,7 +5,7 @@ import type {
   AlmacenamientoDTO,
   CachesDTO,
   LiberacionDTO,
-  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube,
+  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube, CopiaOmitidos,
   AbrirEvento,
   AccesoDTO,
   AccionConflicto,
@@ -120,6 +120,8 @@ export interface PuertosEspacio {
     /** La copia automática falla (RF-081); `codigo` vacío retira el aviso. */
     alFalloCopia(cb: (e: FalloCopia) => void): Liberar;
     alAvisoNube(cb: (e: CopiaNube) => void): Liberar;
+    /** La última copia dejó fuera referencias (RF-082); sin archivos retira el aviso. */
+    alOmitidosCopia(cb: (e: CopiaOmitidos) => void): Liberar;
     alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
     alAbrir(cb: (e: AbrirEvento) => void): Liberar;
     /** La ventana se quiso cerrar con cambios sin guardar. */

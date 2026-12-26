@@ -2,7 +2,7 @@
 // Valida cada respuesta con Zod y convierte los rechazos en FalloDominio.
 import { Dialogs, Events } from "@wailsio/runtime";
 import { CopiasService, DocumentosService, HistorialService, ProyectosService, RecuperacionService, SesionService } from "../../bindings/diagramas/services";
-import { AlmacenEstado, AplicacionAbrir, CopiaFallo, CopiaNube, DocumentoEstado, DocumentoRevision, HistorialLimite, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
+import { AlmacenEstado, AplicacionAbrir, CopiaFallo, CopiaNube, CopiaOmitidos, DocumentoEstado, DocumentoRevision, HistorialLimite, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
 import { aErrorDominio } from "../shared/contratos";
 import * as c from "../shared/contratos-espacio";
 import { FalloDominio } from "../shared/puertos";
@@ -121,6 +121,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       alLimiteHistorial: (cb) => oir(HistorialLimite, c.limiteHistorialEventoDTO, cb),
       alFalloCopia: (cb) => oir(CopiaFallo, c.falloCopiaEventoDTO, cb),
       alAvisoNube: (cb) => oir(CopiaNube, c.copiaNubeEventoDTO, cb),
+      alOmitidosCopia: (cb) => oir(CopiaOmitidos, c.copiaOmitidosEventoDTO, cb),
       alRecuperacion: (cb) => oir(RecuperacionPendiente, c.recuperacionEventoDTO, cb),
       alAbrir: (cb) => oir(AplicacionAbrir, c.abrirEventoDTO, cb),
       alCerrarVentana: (cb) => oir(VentanaCerrar, c.cerrarVentanaEventoDTO, () => cb()),

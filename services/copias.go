@@ -68,6 +68,17 @@ type CopiaDTO struct {
 	// Dependencias: archivos vinculados que no han entrado en la copia recién
 	// creada (CA-082). Listar no las informa.
 	Dependencias int `json:"dependencias,omitempty"`
+	// Omitidos: referencias de ingeniería que no han entrado en la copia
+	// recién creada (RF-082). Listar no las informa.
+	Omitidos []OmitidoDTO `json:"omitidos,omitempty"`
+}
+
+func omitidosDTO(i backups.Informe) []OmitidoDTO {
+	var r []OmitidoDTO
+	for _, e := range i.Omitidas() {
+		r = append(r, OmitidoDTO{Ruta: e.Ruta, Motivo: e.Motivo})
+	}
+	return r
 }
 
 // RestauracionDTO es el proyecto independiente restaurado.
@@ -106,6 +117,12 @@ func (s *CopiasService) Crear(c CrearCopiaDTO) (CopiaDTO, error) {
 	}
 	cp, err := s.n.copias.Crear(ctx, sol)
 	out := copiaDTO(cp)
+	out.Omitidos = omitidosDTO(cp.Informe)
+	// Una copia completa retira el aviso de la automática; si le falta algo,
+	// lo dice la respuesta.
+	if cp.Ruta != "" && len(out.Omitidos) == 0 {
+		s.n.anotarOmitidos(CopiaOmitidosEventoDTO{ProyectoID: p.id, Nombre: s.n.nombreProyecto(p)})
+	}
 	out.Dependencias = len(cp.Informe.Dependencias)
 	for _, e := range cp.Informe.Inaccesibles {
 		if strings.HasPrefix(e.Ruta, "vinculados/") {

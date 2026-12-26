@@ -64,6 +64,11 @@ export const CopiaFallo = "copia:fallo";
 export const CopiaNube = "copia:nube";
 
 /**
+ * Name of the custom event "copia:omitidos".
+ */
+export const CopiaOmitidos = "copia:omitidos";
+
+/**
  * Name of the custom event "documento:estado".
  */
 export const DocumentoEstado = "documento:estado";

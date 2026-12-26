@@ -109,6 +109,10 @@ Categoría nueva de UI-SCR-004 (RF-088, T086). Muestra el total del historial lo
 
 **Cachés e índices** (T093, **propuesta sin aprobar**). Sección de la misma categoría: dice que no se guardan miniaturas ni cachés en disco, cuenta los dibujos y los documentos indexados en memoria y ofrece «Vaciar cachés e índices» (desactivado si no hay nada), con aviso de cuántos se vaciaron. Se cuenta al abrir la categoría. También se permite en modo restringido, porque no cambia datos.
 
+**Cambios apartados** (T099; la función está aprobada por el promotor el 26-12-2026, la disposición es **propuesta sin aprobar**). Sección de la misma categoría: una fila por carpeta de `pendientes` con proyecto (o el nombre de la carpeta si no se puede leer), fecha y tamaño, y los botones «Abrir carpeta» (desactivado si el sistema no lo permite, con la ruta visible) y «Eliminar», que pide confirmación en la propia fila con «Cancelar» y «Eliminar definitivamente». Sin carpetas, lo dice.
+
+**Copia con referencias omitidas** (T098, textos y disposición **propuesta sin aprobar**). En Propiedades, tras crear la copia, un aviso nombra cada archivo y el motivo; la copia automática lo muestra en la banda de avisos hasta que una copia posterior no omita nada.
+
 Detalles, **propuesta sin aprobar**: casillas por proyecto para elegir qué liberar; los archivos sueltos y lo sin proyecto conocido forman un grupo; un contenido compartido cuenta una sola vez, en el tipo más protegido; intervalos de 1 a 3650 días, 10 a 1000 versiones y 100 MB a 100 GB; los límites de borradores y de deshacer no se editan; liberar y guardar límites se bloquean en modo restringido.
 
 ## Crear y ampliar proyectos (24-12-2026)

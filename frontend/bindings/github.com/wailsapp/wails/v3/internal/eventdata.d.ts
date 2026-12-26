@@ -23,6 +23,7 @@ declare module "@wailsio/runtime" {
             "conexion:estado": services$0.ConexionEstadoEventoDTO;
             "copia:fallo": services$0.CopiaFalloEventoDTO;
             "copia:nube": services$0.CopiaNubeEventoDTO;
+            "copia:omitidos": services$0.CopiaOmitidosEventoDTO;
             "documento:estado": services$0.DocumentoEstadoEventoDTO;
             "documento:revision": services$0.DocumentoRevisionEventoDTO;
             "escena:lista": services$0.EscenaListaEventoDTO;

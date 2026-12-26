@@ -9,6 +9,7 @@
   import Preferencias from "../preferencias/Preferencias.svelte";
   import DefinicionesConservadas from "../ingenieria-inversa/DefinicionesConservadas.svelte";
   import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
+  import ArchivosOmitidos from "../proyectos/ArchivosOmitidos.svelte";
   import Acceso from "../proyectos/Acceso.svelte";
   import Bienvenida from "../proyectos/Bienvenida.svelte";
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
@@ -726,6 +727,7 @@
     espacio.almacen === "degradado" ||
       espacio.historialProtegido ||
       espacio.fallosCopia.length > 0 ||
+      espacio.omitidosCopia.length > 0 ||
       espacio.avisosNube.length > 0 ||
       espacio.recuperacionPendiente.length > 0 ||
       docActivo?.estado === "en-conflicto" ||
@@ -965,8 +967,12 @@
       <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
         {#if f.codigo === "COP-DESTINO-NO-VALIDO"}{t("copia.fallo.destino")}
         {:else if f.codigo === "COP-CLAVE-NO-DISPONIBLE"}{t("copia.fallo.clave")}
-        {:else if f.codigo === "RI-REFERENCIA-ILEGIBLE"}{t("propiedades.referenciaIlegible")}
         {:else}{t("copia.fallo.otro", { codigo: f.codigo })}{/if}
+      </Alert>
+    {/each}
+    {#each espacio.omitidosCopia as o (o.proyectoId)}
+      <Alert tone="warning" title={t("copia.omitidos.titulo", { nombre: o.nombre })}>
+        <ArchivosOmitidos archivos={o.archivos} />
       </Alert>
     {/each}
     {#each espacio.avisosNube as a (a.proyectoId)}

@@ -98,5 +98,16 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 
 - `CrearDesdeCarpeta` admite `concederLectura` y `concederEscritura`, desactivados por omisión. Escritura sin lectura se rechaza con `PRY-PERMISO-NO-VALIDO` antes de escribir nada.
 - `AjustesCopiaDTO` añade `incluirDefiniciones` y `enOneDrive` (sobre la carpeta efectiva).
-- `CopiasService.FijarDefiniciones({proyectoId, incluir})` guarda la elección en este equipo. Sin marcar, `Crear` y la copia automática quitan las definiciones SQL completas de `ingenieria/*.json`; una referencia ilegible falla con `RI-REFERENCIA-ILEGIBLE`.
+- `CopiasService.FijarDefiniciones({proyectoId, incluir})` guarda la elección en este equipo. Sin marcar, `Crear` y la copia automática quitan las definiciones SQL completas de `ingenieria/*.json`; una referencia ilegible queda fuera de la copia (informe: excluidos, motivo `referencia-ilegible`; sin permiso de lectura, inaccesibles, `sin-acceso`).
+- `CopiaDTO.omitidos` (solo en la respuesta de `Crear`): `[{ruta, motivo}]` de las referencias que no han entrado. La copia automática emite `copia:omitidos {proyectoId, nombre, archivos[{ruta, motivo}]}`, que se repite como `copia:fallo`; `archivos` vacío retira el aviso.
 - Evento `copia:nube {proyectoId, nombre}`: copias automáticas activadas con destino en OneDrive y aviso sin atender. Se repite como `copia:fallo`. `CopiasService.AtenderAvisoNube({proyectoId})` lo retira para siempre.
+
+## HistorialService: cambios apartados (26-12-2026, RF-014)
+
+| Método | Entrada | Salida | Errores |
+|---|---|---|---|
+| `CambiosApartados` | — | `{carpetas: [{nombre, proyecto, fecha, bytes, ruta}], puedeAbrir}`, la más reciente primero. Solo carpetas reales directamente dentro de `<datos>/pendientes`. `proyecto` y `fecha` pueden venir vacíos. | `ALM-APARTADO-FALLO` |
+| `AbrirApartado` | `{nombre}` | — | `ALM-APARTADO-NO-VALIDO`, `ALM-ABRIR-NO-DISPONIBLE` |
+| `EliminarApartado` | `{nombre}` | — | `ALM-APARTADO-NO-VALIDO`, `ALM-APARTADO-EN-USO` (abierto como proyecto o documento), `ALM-APARTADO-FALLO`; restringido en modo restringido |
+
+`nombre` es un solo componente, nunca una ruta. No se siguen enlaces ni uniones. La confirmación es de la interfaz. Nada se borra automáticamente.
