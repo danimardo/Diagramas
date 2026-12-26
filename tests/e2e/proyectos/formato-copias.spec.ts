@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { abrir } from "../ayuda";
+import { abrir, datos } from "../ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
 
 async function propiedades(page: Page, proyecto: string): Promise<void> {
@@ -125,5 +125,31 @@ test("RF-082: las definiciones SQL solo entran en las copias si se marca la casi
   await expect(casilla).toBeChecked();
   await expect(page.getByText("Ajustes de copia guardados.")).toBeVisible();
   expect(await copiarYRestaurar("con", 2)).toContain("MARCA-SQL");
+  await cerrarTodo(page);
+});
+
+test("RF-081: una carpeta de copias en OneDrive se indica y se avisa una sola vez", async ({ page }) => {
+  await abrir(page);
+  const { carpeta } = copiaProyecto("Nube");
+  // La config de Playwright declara esta carpeta como la de OneDrive.
+  const nube = join(datos(), "OneDrive", `copias-${Date.now()}`);
+  mkdirSync(nube, { recursive: true });
+  await abrirCarpeta(page, carpeta);
+  await propiedades(page, "Nube");
+  await page.getByLabel("Carpeta de las copias").fill(nube);
+  await page.getByRole("button", { name: "Guardar ajustes de copia" }).click();
+  await expect(page.getByText(/La carpeta de las copias está dentro de OneDrive/)).toBeVisible();
+
+  const aviso = page.getByText("Las copias de «Nube» van a OneDrive");
+  await expect(aviso).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("button", { name: "Revisar copias" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Propiedades de Nube" })).toBeVisible();
+  await expect(aviso).toBeHidden();
+
+  await page.reload();
+  // Pasa de sobra el intervalo de repetición de Go (5 s).
+  await page.waitForTimeout(7_000);
+  await expect(aviso).toBeHidden();
   await cerrarTodo(page);
 });

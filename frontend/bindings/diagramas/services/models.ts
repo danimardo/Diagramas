@@ -81,6 +81,11 @@ export interface AjustesCopiaDTO {
      * IncluirDefiniciones: las copias llevan las definiciones SQL completas.
      */
     "incluirDefiniciones": boolean;
+
+    /**
+     * EnOneDrive: la carpeta efectiva está dentro de OneDrive.
+     */
+    "enOneDrive": boolean;
 }
 
 /**
@@ -1006,6 +1011,15 @@ export interface CopiaFalloEventoDTO {
     "proyectoId": string;
     "nombre": string;
     "codigo": string;
+}
+
+/**
+ * CopiaNubeEventoDTO es la carga de copia:nube.
+ */
+export interface CopiaNubeEventoDTO {
+    "proyectoId": string;
+    "nombre": string;
+    "activo": boolean;
 }
 
 /**

@@ -22,6 +22,13 @@ export function Ajustes(r: $models.ProyectoRefDTO): $CancellablePromise<$models.
 }
 
 /**
+ * AtenderAvisoNube retira para siempre el aviso de OneDrive del proyecto.
+ */
+export function AtenderAvisoNube(r: $models.ProyectoRefDTO): $CancellablePromise<void> {
+    return $Call.ByID(1907360034, r);
+}
+
+/**
  * Configurar guarda los ajustes de copia del proyecto abierto.
  */
 export function Configurar(c: $models.ConfigurarCopiasDTO): $CancellablePromise<void> {

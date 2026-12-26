@@ -3,7 +3,7 @@
 // de la fuente (R-006); aquí se guarda la copia de la vista y su revisión.
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosEspacio } from "../../shared/puertos-espacio";
-import type { FalloCopia,
+import type { CopiaNube, FalloCopia,
   AccionConflicto,
   Cambio,
   DecisionCierre,
@@ -91,6 +91,7 @@ export function crearEspacio(p: PuertosEspacio) {
   let historialProtegido = $state(false);
   let recuperacionPendiente = $state<string[]>([]);
   let fallosCopia = $state<FalloCopia[]>([]);
+  let avisosNube = $state<CopiaNube[]>([]);
   let avisoApertura = $state(0);
   let ultimoError = $state<string | null>(null);
 
@@ -347,6 +348,15 @@ export function crearEspacio(p: PuertosEspacio) {
     get fallosCopia() {
       return fallosCopia;
     },
+    /** RF-081: proyectos cuyas copias van a OneDrive y aún no se ha atendido el aviso. */
+    get avisosNube() {
+      return avisosNube;
+    },
+    async atenderAvisoNube(proyectoId: string) {
+      avisosNube = avisosNube.filter((a) => a.proyectoId !== proyectoId);
+      // Si no se pudo guardar, Go lo repite.
+      await p.copias.atenderAvisoNube(proyectoId).catch(() => {});
+    },
     get historialProtegido() {
       return historialProtegido;
     },
@@ -410,6 +420,11 @@ export function crearEspacio(p: PuertosEspacio) {
           if (fallosCopia.some((f) => f.proyectoId === e.proyectoId && f.codigo === e.codigo)) return;
           const resto = fallosCopia.filter((f) => f.proyectoId !== e.proyectoId);
           fallosCopia = e.codigo ? [...resto, e] : resto;
+        }),
+        p.eventos.alAvisoNube((e) => {
+          if (e.activo && avisosNube.some((a) => a.proyectoId === e.proyectoId)) return;
+          const resto = avisosNube.filter((a) => a.proyectoId !== e.proyectoId);
+          avisosNube = e.activo ? [...resto, e] : resto;
         }),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
         p.eventos.alCerrarVentana(() => cierreVentanaPedido++),

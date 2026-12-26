@@ -19,7 +19,7 @@ const proyecto: ProyectoDTO = {
 
 const cifrada: CopiaDTO = { id: "c1", proyectoId: "p1", ruta: "D:\\c.cifrada", creada: "2026-12-19", estado: "verificada", cifrada: true };
 
-const ajustes: AjustesCopiaDTO = { activas: true, carpeta: "", carpetaEfectiva: "D:\\Docs\\Diagramas\\Copias\\Ventas", cifrar: false, claveGuardada: false, incluirDefiniciones: false };
+const ajustes: AjustesCopiaDTO = { activas: true, carpeta: "", carpetaEfectiva: "D:\\Docs\\Diagramas\\Copias\\Ventas", cifrar: false, claveGuardada: false, incluirDefiniciones: false, enOneDrive: false };
 
 function montar(
   o: { copias?: CopiaDTO[]; proyecto?: ProyectoDTO; creada?: Partial<CopiaDTO>; onConvertir?: (d: string, definiciones: boolean) => Promise<void>; ajustes?: Partial<AjustesCopiaDTO> } = {},
@@ -242,5 +242,18 @@ describe("Propiedades · definiciones en las copias (RF-082)", () => {
     await escribir(within(d).getByLabelText("Ruta absoluta"), "D:\\copias");
     await pulsar("Aceptar", d);
     expect(await screen.findByText(/no se crea la copia/)).toBeInTheDocument();
+  });
+});
+
+describe("Propiedades · carpeta en OneDrive (RF-081)", () => {
+  it("lo indica y ofrece cambiar la carpeta o cifrar", async () => {
+    montar({ ajustes: { enOneDrive: true } });
+    expect(await screen.findByText(/está dentro de OneDrive/)).toHaveTextContent(/cambiar la carpeta o activar el cifrado/);
+  });
+
+  it("fuera de OneDrive no dice nada", async () => {
+    montar();
+    await screen.findByText(/Vacía usa/);
+    expect(screen.queryByText(/OneDrive/)).toBeNull();
   });
 });

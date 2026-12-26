@@ -153,6 +153,7 @@ export type {
     ConvertirDTO,
     CopiaDTO,
     CopiaFalloEventoDTO,
+    CopiaNubeEventoDTO,
     CopiaRefDTO,
     CorreccionDTO,
     CorrespondenciaDTO,

@@ -2,7 +2,7 @@
 // Valida cada respuesta con Zod y convierte los rechazos en FalloDominio.
 import { Dialogs, Events } from "@wailsio/runtime";
 import { CopiasService, DocumentosService, HistorialService, ProyectosService, RecuperacionService, SesionService } from "../../bindings/diagramas/services";
-import { AlmacenEstado, AplicacionAbrir, CopiaFallo, DocumentoEstado, DocumentoRevision, HistorialLimite, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
+import { AlmacenEstado, AplicacionAbrir, CopiaFallo, CopiaNube, DocumentoEstado, DocumentoRevision, HistorialLimite, RecuperacionPendiente, VentanaCerrar } from "../../bindings/events";
 import { aErrorDominio } from "../shared/contratos";
 import * as c from "../shared/contratos-espacio";
 import { FalloDominio } from "../shared/puertos";
@@ -94,6 +94,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       listar: (proyectoId) => llamar(CopiasService.Listar({ proyectoId }), c.copiaDTO.array().nullable()).then((r) => r ?? []),
       ajustes: (proyectoId) => llamar(CopiasService.Ajustes({ proyectoId }), c.ajustesCopiaDTO),
       configurar: (x) => llamar(CopiasService.Configurar(x), null),
+      atenderAvisoNube: (proyectoId) => llamar(CopiasService.AtenderAvisoNube({ proyectoId }), null),
       fijarDefiniciones: (proyectoId, incluir) => llamar(CopiasService.FijarDefiniciones({ proyectoId, incluir }), null),
       verificar: (copiaId, contrasena) => llamar(CopiasService.Verificar({ copiaId, ...(contrasena ? { contrasena } : {}) }), null),
       restaurar: (copiaId, destino, contrasena) => llamar(CopiasService.Restaurar({ copiaId, destino, ...(contrasena ? { contrasena } : {}) }), c.restauracionDTO),
@@ -117,6 +118,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
       alAlmacen: (cb) => oir(AlmacenEstado, c.almacenEventoDTO, cb),
       alLimiteHistorial: (cb) => oir(HistorialLimite, c.limiteHistorialEventoDTO, cb),
       alFalloCopia: (cb) => oir(CopiaFallo, c.falloCopiaEventoDTO, cb),
+      alAvisoNube: (cb) => oir(CopiaNube, c.copiaNubeEventoDTO, cb),
       alRecuperacion: (cb) => oir(RecuperacionPendiente, c.recuperacionEventoDTO, cb),
       alAbrir: (cb) => oir(AplicacionAbrir, c.abrirEventoDTO, cb),
       alCerrarVentana: (cb) => oir(VentanaCerrar, c.cerrarVentanaEventoDTO, () => cb()),

@@ -208,5 +208,5 @@ Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en
 ## Decisiones del 26-12-2026
 
 - [x] T095 Prueba primero (TST-002). RF-020b y CA-020b: casillas «Conceder lectura» y «Conceder escritura», desmarcadas, al convertir una carpeta; Go valida y aplica la concesión.
-- [ ] T096 Prueba primero (TST-002). RF-081 y CA-081a: detectar en Go una carpeta de copias dentro de OneDrive, indicarlo en Propiedades y avisar la primera vez con acceso a cambiarla o cifrar.
+- [x] T096 Prueba primero (TST-002). RF-081 y CA-081a: detectar en Go una carpeta de copias dentro de OneDrive, indicarlo en Propiedades y avisar la primera vez con acceso a cambiarla o cifrar.
 - [x] T097 Prueba primero (TST-002). RF-082 y CA-082a: «Incluir definiciones completas en las copias», desmarcada, para copias manuales y automáticas, con verificación y restauración.

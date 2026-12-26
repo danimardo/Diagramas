@@ -40,6 +40,9 @@ export default defineConfig({
       DIAGRAMAS_DATOS: process.env.DIAGRAMAS_DATOS,
       DIAGRAMAS_PUERTO: puerto,
       DIAGRAMAS_IDIOMA_SISTEMA: "es-ES",
+      // OneDrive de mentira dentro de los datos: aísla del equipo y permite
+      // probar el aviso de 002 (RF-081).
+      OneDrive: join(process.env.DIAGRAMAS_DATOS, "OneDrive"),
     },
   },
 });

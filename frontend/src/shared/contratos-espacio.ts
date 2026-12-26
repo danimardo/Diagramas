@@ -170,10 +170,13 @@ export const ajustesCopiaDTO = z.strictObject({
   cifrar: z.boolean(),
   claveGuardada: z.boolean(),
   incluirDefiniciones: z.boolean(),
+  enOneDrive: z.boolean(),
 });
 export type AjustesCopiaDTO = z.infer<typeof ajustesCopiaDTO>;
 export const falloCopiaEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), codigo: z.string().max(64) });
 export type FalloCopia = z.infer<typeof falloCopiaEventoDTO>;
+export const copiaNubeEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), activo: z.boolean() });
+export type CopiaNube = z.infer<typeof copiaNubeEventoDTO>;
 export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });
 export type RestauracionDTO = z.infer<typeof restauracionDTO>;
 

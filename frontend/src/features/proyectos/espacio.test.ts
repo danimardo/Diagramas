@@ -65,9 +65,10 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       listar: vi.fn(async () => []),
       verificar: vi.fn(async () => {}),
       restaurar: vi.fn(async () => ({ carpeta: "", proyectoId: "p2", dependencias: 0 })),
-      ajustes: vi.fn(async () => ({ activas: true, carpeta: "", carpetaEfectiva: "", cifrar: false, claveGuardada: false, incluirDefiniciones: false })),
+      ajustes: vi.fn(async () => ({ activas: true, carpeta: "", carpetaEfectiva: "", cifrar: false, claveGuardada: false, incluirDefiniciones: false, enOneDrive: false })),
       configurar: vi.fn(async () => {}),
       fijarDefiniciones: vi.fn(async () => {}),
+      atenderAvisoNube: vi.fn(async () => {}),
     },
     sesion: {
       guardar: vi.fn(async () => {}),
@@ -81,6 +82,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       alAlmacen: (cb) => ((oyentes.almacen = cb as (d: unknown) => void), () => {}),
       alLimiteHistorial: (cb) => ((oyentes.limite = cb as (d: unknown) => void), () => {}),
       alFalloCopia: (cb) => ((oyentes.falloCopia = cb as (d: unknown) => void), () => {}),
+      alAvisoNube: (cb) => ((oyentes.avisoNube = cb as (d: unknown) => void), () => {}),
       alRecuperacion: (cb) => ((oyentes.recuperacion = cb as (d: unknown) => void), () => {}),
       alAbrir: (cb) => ((oyentes.abrir = cb as (d: unknown) => void), () => {}),
       alCerrarVentana: (cb) => ((oyentes.cerrarVentana = cb as (d: unknown) => void), () => {}),
@@ -184,6 +186,16 @@ describe("espacio de trabajo", () => {
     expect(e.fallosCopia).toEqual([fallo]);
     emitir("falloCopia", { ...fallo, codigo: "" });
     expect(e.fallosCopia).toEqual([]);
+    const nube = { proyectoId: "p1", nombre: "Ventas", activo: true };
+    emitir("avisoNube", nube);
+    emitir("avisoNube", nube);
+    expect(e.avisosNube).toEqual([nube]);
+    await e.atenderAvisoNube("p1");
+    expect(p.copias.atenderAvisoNube).toHaveBeenCalledWith("p1");
+    expect(e.avisosNube).toEqual([]);
+    emitir("avisoNube", nube);
+    emitir("avisoNube", { ...nube, activo: false });
+    expect(e.avisosNube).toEqual([]);
     emitir("recuperacion", { proyectos: ["p1"] });
     expect(e.recuperacionPendiente).toEqual(["p1"]);
   });
