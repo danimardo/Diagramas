@@ -43,7 +43,7 @@ func TestRetirarDefinicionesConservaEstructuraYLinajeSinRed(t *testing.T) {
 	if err != nil || !strings.Contains(string(antes), "secreto-filtro") {
 		t.Fatalf("la referencia no conserva las definiciones: %v", err)
 	}
-	reg, _ := x.dep.registroDe(doc.ID)
+	reg, _ := x.dep.registroDe(t.Context(), doc.ID)
 	linaje, objetos := len(reg.Importacion.Linaje), len(reg.Importacion.Objetos)
 	x.sinRed()
 
@@ -65,7 +65,7 @@ func TestRetirarDefinicionesConservaEstructuraYLinajeSinRed(t *testing.T) {
 			t.Fatalf("la referencia todavía contiene %q", f)
 		}
 	}
-	reg, _ = x.dep.registroDe(doc.ID)
+	reg, _ = x.dep.registroDe(t.Context(), doc.ID)
 	if linaje == 0 || len(reg.Importacion.Linaje) != linaje || len(reg.Importacion.Objetos) != objetos {
 		t.Fatalf("se perdió estructura o linaje: %d/%d", len(reg.Importacion.Linaje), len(reg.Importacion.Objetos))
 	}

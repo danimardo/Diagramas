@@ -140,3 +140,13 @@ Decisión del promotor del 26-12-2026: lo resuelto con el valor de la base de da
 | 26-12-2026 | T030 (verde) | `go test -count=1 ./services ./internal/editing ./internal/languages/... ./internal/reverse`; `golangci-lint run` de `services` e `internal/editing`; `svelte-check --fail-on-warnings`; `eslint .`; `npx vitest run`; `wails3 task build:server` y `playwright test actualizar-modelo migraciones` (puerto 34421) | ok; Vitest 636 de 641; e2e 2 de 2 | Windows 11. Las 5 de Vitest que fallan son `tests/watchers/exclusiones.test.ts`, que rechaza rutas de copia como la de esta. Base SQLite desechable, solo leída. Sin `wails3 task verify`, sin prueba nativa, Narrador ni NVDA. |
 
 - **Límite observado (anterior a T030).** La importación de 014 queda registrada con el documento «Sin título»; al guardarlo en el proyecto no aparece entre los modelos de la comparación y el registro no sigue al archivo. El e2e prepara el caso copiando lo importado sobre un modelo del proyecto y reapuntando el registro.
+
+## Reparación D28-A · La referencia de importación sigue al archivo (26-12-2026)
+
+Extensión `bug` no instalada; pasos `assess → fix → test` a mano. Resuelve el «Límite observado (anterior a T030)».
+
+- **Assess.** `Confirmar` liga la referencia al identificador del documento sin título. Incorporarlo al proyecto crea otro identificador; guardarlo sobre un modelo o reabrir el archivo suelto tras reiniciar usa otro. La comparación no la encontraba.
+- **Rojo.** `go test ./services -run LaImportacionSigue`: 3 de 3 fallos (incorporar, guardar sobre un modelo, archivo suelto tras reiniciar).
+- **Fix.** La referencia se mueve al identificador del documento incorporado o al del archivo elegido en «Guardar como»; un documento suelto ya guardado la encuentra por su archivo. La de un modelo del proyecto no se mueve. La anterior solo se retira si la nueva quedó guardada.
+- **Test.** `go test ./services` en verde; e2e `actualizar-modelo` sin el apaño, recorriendo «Añadir al proyecto…», superada.
+- **Límites.** Si se incorpora a un proyecto distinto del de la conexión, la referencia sigue perteneciendo al de la conexión y allí no se compara (opción conservadora). Un fallo al mover la referencia no se avisa: se conserva la anterior. El reinicio solo se probó en Go.

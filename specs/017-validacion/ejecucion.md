@@ -143,3 +143,22 @@ T012 queda marcada por decisión del promotor: no falta ninguna muestra, contand
 | 23-12-2026 | T022 (verde) | Las mismas órdenes | ok | La prueba de T009 cambia su límite DBML de 1.000 a 200 tablas. |
 
 **Abierto.** No está escrito si la disposición que BPMN y Mermaid calculan al dibujar cuenta como «distribución automática» a efectos del tope; hoy solo lo activan el dibujo de DBML y la orden de distribuir.
+
+## T019 · Revisión de enlaces del inventario PAR (26-12-2026)
+
+Rama `d28-cache`, base `741c600`, Windows 11 Pro 26300. **T019 sigue sin marcar**: el inventario no se puede cerrar. No se cambió ningún estado ni ninguna fila; no había enlaces rotos que corregir.
+
+| Comprobación | Resultado |
+|---|---|
+| Estados de las 38 filas de [001](../001-infraestructura/spec.md#inventario-preliminar-de-referencia) | 38 «Contrastada», 0 «Verificada», 0 «Excluida», 0 «Propuesta». No hay ninguna «Verificada» cuya evidencia comprobar. |
+| Enlaces relativos y anclas de `spec.md`, `paridad-v0.0.4.md` e `inventario-par-preliminar.md` | Todos resuelven, incluidas las 38 anclas `#par-NNN`. |
+| Pruebas citadas en PAR-024 a PAR-028 | Existen. `playwright test proyectos/proyectos.spec proyectos/guardado.spec` (puerto 34511, server build): 12 de 12. `go test ./services -run SesionRestaura`: correcto. |
+| Rutas de la referencia v0.0.4 citadas en `paridad-v0.0.4.md` | No comprobadas: el clon no está en el repositorio. |
+
+Discrepancias (la evidencia citada no cubre toda la comprobación de la fila, o el documento no está al día):
+
+- **PAR-025.** UI-TEST-011 mueve la carpeta de un proyecto, no un archivo suelto; comprueba el motivo «No encontrado», Relocalizar y Quitar, pero no reabre desde la lista un reciente que sigue disponible.
+- **PAR-026.** La prueba activa el guardado automático con 5 s y espera el guardado (hasta 15 s); no acota el intervalo por abajo una vez activado. El conflicto lo cubre UI-TEST-008 con guardado manual y el automático desactivado: el conflicto de RF-005 durante el guardado automático no está en la evidencia citada.
+- **PAR-028.** Las pruebas cubren pestañas, activa, selección y borrador tras recargar la página, y el reinicio en Go. «Ventanas» (RF-006) no se cubre: queda en el recorrido nativo (002 T027).
+- **HALL-001.** `001/spec.md` e `intent.md` lo dan por abierto, aunque RF-001a (T043 y T044 de 001, marcadas) dejó todas las filas fuera de «Propuesta». Falta que el promotor lo declare resuelto o no.
+- **Recuento.** 001 T043 habla de 31 filas; el inventario tiene 38 (PAR-032 a PAR-038 se añadieron en T044).

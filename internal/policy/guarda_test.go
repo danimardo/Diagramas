@@ -102,3 +102,30 @@ func TestGuardaOperacionDesconocidaSeBloquea(t *testing.T) {
 		t.Fatalf("una operación desconocida falla cerrado: %v", err)
 	}
 }
+
+// 016 T041: la banda habla del trabajo que ya estaba en curso al subir la
+// mínima. Una copia permitida que empieza después cuenta para aplazar la
+// actualización (EnCurso), pero no como trabajo anterior.
+func TestGuardaTrabajosAnterioresALaRestriccion(t *testing.T) {
+	g := NuevaGuarda("1.0.0")
+	previo, err := g.Iniciar(OpExportarCopia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.FijarMinima("1.1.0")
+	nuevo, err := g.Iniciar(OpExportarCopia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := g.Estado(); e.EnCurso != 2 || e.Anteriores != 1 {
+		t.Fatalf("con uno anterior y uno nuevo: %+v", e)
+	}
+	previo()
+	if e := g.Estado(); e.EnCurso != 1 || e.Anteriores != 0 {
+		t.Fatalf("solo el nuevo: %+v", e)
+	}
+	nuevo()
+	if e := g.Estado(); e.EnCurso != 0 || e.Anteriores != 0 {
+		t.Fatalf("ninguno: %+v", e)
+	}
+}

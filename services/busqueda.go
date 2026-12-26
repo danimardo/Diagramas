@@ -101,7 +101,11 @@ func NuevoBusqueda(d *Dependencias) *BusquedaService {
 		}
 		return n.documentosDeBusqueda(a, documentoID)
 	}
-	return &BusquedaService{b: search.Nuevo(reg, fuentes, search.Opciones{Progreso: progreso}), reg: reg}
+	b := search.Nuevo(reg, fuentes, search.Opciones{Progreso: progreso})
+	if d != nil {
+		d.buscador = b
+	}
+	return &BusquedaService{b: b, reg: reg}
 }
 
 // Buscar valida la consulta y arranca la búsqueda; una búsqueda nueva cancela

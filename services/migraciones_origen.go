@@ -39,7 +39,7 @@ func OrigenesMigraciones(d *Dependencias) func(ctx context.Context, proyectoID s
 			if err != nil {
 				return OrigenLeido{}, err
 			}
-			reg, ok := di.registroDe(o.DocumentoID)
+			reg, ok := di.registroDe(ctx, o.DocumentoID)
 			if !ok || reg.ProyectoID != proyectoID {
 				return OrigenLeido{}, validation.Nuevo(CodigoCmpSinImportacion, nil)
 			}

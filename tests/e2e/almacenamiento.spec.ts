@@ -34,3 +34,28 @@ test("RF-088: consumo por proyecto, liberación con vista previa y límites", as
   await page.getByRole("button", { name: "Guardar límites" }).click();
   await expect(page.getByText("Límites guardados.")).toBeVisible();
 });
+
+test("RF-088: vaciar con el teclado las cachés de dibujo y los índices sin perder lo editado", async ({ page }) => {
+  const p = copiaProyecto("Caches");
+  await abrir(page);
+  await abrirCarpeta(page, p.carpeta);
+  await conceder(page, "Caches", { escritura: true });
+  await abrirDocumento(page, "Caches");
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible();
+  await editor(page).click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\nTable sin_guardar_e2e {\n  id int\n}\n");
+
+  await abrirPreferencias(page);
+  await categoria(page, "Almacenamiento");
+  await expect(page.getByText("No se guardan miniaturas ni cachés en disco.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Dibujos en memoria: [1-9]/)).toBeVisible();
+  const vaciar = page.getByRole("button", { name: "Vaciar cachés e índices" });
+  await vaciar.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Se vaciaron \d+ dibujos y \d+ índices/)).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await abrirDocumento(page, "Caches");
+  await expect(editor(page)).toContainText("sin_guardar_e2e");
+});

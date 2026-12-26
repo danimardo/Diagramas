@@ -3,11 +3,11 @@
 // comparación a tres versiones escribe el cambio en el DBML. Solo lee la base.
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { abrir, datos } from "./ayuda";
-import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor } from "./proyectos/ayuda";
+import { abrirCarpeta, cerrarTodo, conceder, copiaProyecto, editor } from "./proyectos/ayuda";
 
 test.setTimeout(60_000);
 test.afterEach(async ({ page }) => cerrarTodo(page));
@@ -40,29 +40,15 @@ test("ver antes y después, actualizar el modelo y deshacerlo, solo con teclado"
   const importar = page.getByRole("dialog", { name: "Importar catálogo" });
   await importar.getByRole("button", { name: "Importar", exact: true }).click();
   await expect(editor(page)).toContainText('Table "main"."clientes"');
-  // Preparación del caso: el modelo de la comparación es un documento del
-  // proyecto. Se guarda lo importado sobre ventas.dbml y se apunta el registro
-  // de la importación a ese documento (hoy 014 lo deja ligado al documento sin
-  // título, que no figura entre los modelos del proyecto).
-  await editor(page).click();
-  await page.keyboard.press("Control+s");
-  const destino = page.getByRole("dialog", { name: "Elegir destino" });
-  const copia = join(p.carpeta, "importado.txt");
-  await destino.getByLabel("Ruta absoluta").fill(copia);
-  await destino.getByRole("button", { name: "Aceptar" }).click();
-  await expect(destino).toBeHidden();
-  await expect.poll(() => existsSync(copia)).toBe(true);
-  await cerrarTodo(page);
-  writeFileSync(p.documento, readFileSync(copia));
-  const manifiesto = JSON.parse(readFileSync(join(p.carpeta, "manifest.json"), "utf8"));
-  const ventas: string = manifiesto.documentos[0].id;
-  const registros = join(p.carpeta, "ingenieria");
-  const [nombre] = readdirSync(registros);
-  const registro = JSON.parse(readFileSync(join(registros, nombre!), "utf8"));
-  registro.documentoId = ventas;
-  writeFileSync(join(registros, `${ventas}.json`), JSON.stringify(registro));
+  // Lo importado se incorpora al proyecto: la referencia de la importación
+  // acompaña al modelo (D28).
   await page.getByRole("button", { name: "Explorador", exact: true }).click();
-  await abrirDocumento(page, "Actualizar");
+  await page.getByRole("button", { name: "Añadir al proyecto…" }).click();
+  const anadir = page.getByRole("dialog", { name: "Añadir al proyecto" });
+  await anadir.getByLabel(/^Ruta/).fill("modelos/importado.dbml");
+  await anadir.getByLabel("Proyecto de destino").selectOption({ label: "Actualizar" });
+  await anadir.getByRole("button", { name: "Añadir", exact: true }).click();
+  await expect(anadir).toBeHidden();
   await expect(editor(page)).toContainText('Table "main"."clientes"');
 
   // La base cambia después de importar.
@@ -71,7 +57,7 @@ test("ver antes y después, actualizar el modelo y deshacerlo, solo con teclado"
   await page.getByRole("button", { name: "Comparar y migrar" }).click();
   const pantalla = page.locator('[data-pantalla="migracion"]');
   const modelo = pantalla.getByLabel(/^Modelo/);
-  await modelo.selectOption({ label: "modelos/ventas.dbml" });
+  await modelo.selectOption({ label: "modelos/importado.dbml" });
   await pantalla.getByLabel("Estado actual (a actualizar)").selectOption({ label: `Conexión ${conexion}` });
   await pantalla.getByLabel("Comparar también con la importación original").check();
   await pantalla.getByRole("button", { name: "Comparar", exact: true }).click();
@@ -93,7 +79,7 @@ test("ver antes y después, actualizar el modelo y deshacerlo, solo con teclado"
   await expect(pantalla.getByRole("status", { name: "Actualización del modelo" })).toContainText("Modelo actualizado");
   await expect(pantalla.getByRole("button", { name: "Preparar migración" })).toBeDisabled();
 
-  const pestana = page.getByRole("tab", { name: /ventas\.dbml/ });
+  const pestana = page.getByRole("tab", { name: /importado\.dbml/ });
   await pestana.click();
   await expect(editor(page)).toContainText("alta TEXT");
   await page.getByRole("tab", { name: "Comparar y migrar" }).click();

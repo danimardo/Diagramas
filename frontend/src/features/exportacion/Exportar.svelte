@@ -125,9 +125,13 @@
     return o;
   }
 
+  // Solo el identificador: el mismo documento puede llegar como objeto nuevo (al
+  // pasar a solo lectura) sin que deba perderse lo que hay en curso.
+  const documentoId = $derived(documento?.id);
+
   // El incompleto se confirma para un documento y un motivo concretos.
   $effect(() => {
-    void [open, documento?.id, motivoSinGrafico];
+    void [open, documentoId, motivoSinGrafico];
     confirmando = false;
     incompleto = false;
     incluirDefiniciones = false;
@@ -159,7 +163,7 @@
 
   // Todo cambio invalida el plan calculado.
   $effect(() => {
-    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, nivel, destino, incompleto, incluirDefiniciones, documento?.id];
+    void [formato, escala, ancho, alto, dpi, calidad, fondo, tema, nivel, destino, incompleto, incluirDefiniciones, documentoId];
     plan = null;
     progreso = null;
     error = null;

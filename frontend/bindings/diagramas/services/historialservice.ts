@@ -22,6 +22,13 @@ export function Almacenamiento(): $CancellablePromise<$models.AlmacenamientoDTO>
 }
 
 /**
+ * Caches dice cuántos dibujos e índices hay en memoria.
+ */
+export function Caches(): $CancellablePromise<$models.CachesDTO> {
+    return $Call.ByID(3446717860);
+}
+
+/**
  * CrearPunto guarda un punto manual con el texto vigente.
  */
 export function CrearPunto(c: $models.CrearPuntoDTO): $CancellablePromise<$models.PuntoDTO> {
@@ -49,6 +56,14 @@ export function GuardarLimites(x: $models.LimitesHistorialDTO): $CancellableProm
  */
 export function Liberar(x: $models.LiberarHistorialDTO): $CancellablePromise<$models.LiberacionDTO> {
     return $Call.ByID(3788960122, x);
+}
+
+/**
+ * LimpiarCaches los descarta y dice cuántos eran. No toca archivos ni la base
+ * local, así que también se permite en modo restringido.
+ */
+export function LimpiarCaches(): $CancellablePromise<$models.CachesDTO> {
+    return $Call.ByID(2216194308);
 }
 
 /**

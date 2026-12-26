@@ -28,6 +28,8 @@ function montar() {
     liberar: vi.fn(async () => ({ puntos: 2, bytes: 1024 })),
     previsualizarLimites: vi.fn(async (l: LimitesHistorialDTO) => ({ puntos: l.dias < 90 ? 5 : 0, bytes: 2048 })),
     guardarLimites: vi.fn(async (l: LimitesHistorialDTO) => ({ ...datos, limites: l })),
+    caches: vi.fn(async () => ({ dibujos: 3, indices: 2 })),
+    limpiarCaches: vi.fn(async () => ({ dibujos: 3, indices: 2 })),
   };
   render(Proveedor, { props: { componente: ArnesAlmacenamiento, props: { puertos: { almacenamiento } } } });
   return almacenamiento;
@@ -68,6 +70,18 @@ describe("Almacenamiento", () => {
     expect(p.guardarLimites).toHaveBeenCalledTimes(1);
     await fireEvent.click(boton(t["alm.limites.aplicar"]));
     await waitFor(() => expect(p.guardarLimites).toHaveBeenLastCalledWith({ dias: 30, versiones: 100, megabytes: 1024 }));
+  });
+
+  it("dice qué cachés hay en memoria, las vacía y vuelve a consultar", async () => {
+    const p = montar();
+    expect(await screen.findByText(/Dibujos en memoria: 3/)).toBeTruthy();
+    expect(screen.getByText(/Documentos indexados para la búsqueda: 2/)).toBeTruthy();
+    expect(screen.getByText(t["alm.caches.sinDisco"])).toBeTruthy();
+    p.caches.mockResolvedValue({ dibujos: 0, indices: 0 });
+    await fireEvent.click(boton(t["alm.caches.vaciar"]));
+    await waitFor(() => expect(p.limpiarCaches).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/Se vaciaron 3 dibujos y 2 índices/)).toBeTruthy();
+    await waitFor(() => expect((boton(t["alm.caches.vaciar"]) as HTMLButtonElement).disabled).toBe(true));
   });
 
   it("explica un límite fuera de su intervalo", async () => {

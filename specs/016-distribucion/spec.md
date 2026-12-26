@@ -90,6 +90,7 @@ Simular una actualización con firma incorrecta durante un guardado. Conservar e
 Recomendación aceptada por delegación el 19 de diciembre de 2026. Compatibiliza la protección del trabajo con la política de versiones.
 
 - **RF-ACL-073**. Si una política válida eleva la mínima durante un trabajo activo, permitir finalizar o cancelar de forma segura y proteger los cambios antes de aplicar el bloqueo. Impedir iniciar nuevos trabajos sujetos a la mínima. Conservar el acceso a la recuperación y actualización previstas.
+- **Trabajo en curso** (decisión del promotor, 26-12-2026; RF-073 y RF-ACL-073). Cuentan como trabajo en curso: exportar (incluida la publicación de documentación), publicar, convertir un proyecto entre carpeta y paquete, importar de una base de datos, crear y restaurar copias (manuales y automáticas) y simular migraciones. Conectar y comparar no cuentan. Cada trabajo se cuenta desde que empieza hasta que termina, falla o se cancela. Uno ya iniciado cuando se eleva la mínima termina o se cancela; los nuevos se rechazan si RF-130 no los permite.
 - **CA-ACL-073**. Recibir una mínima superior mientras se guarda un proyecto. Verificar que el guardado termina sin interrupción y que el siguiente trabajo queda bloqueado. Probar también el caso sin red con la última política válida.
 
 ## Criterios de éxito compartidos

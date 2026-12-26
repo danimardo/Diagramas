@@ -371,6 +371,11 @@ func (s *ProyectosService) IncorporarDocumentos(c IncorporarDTO) (IncorporacionD
 	p.m = m
 	s.n.mu.Unlock()
 
+	// La referencia de importación acompaña al documento (014), antes de
+	// cerrar el anterior.
+	for _, x := range planes {
+		s.n.seguirImportacion(ctx, x.anterior, x.nuevo)
+	}
 	for _, x := range planes {
 		s.n.cerrar(x.anterior)
 	}

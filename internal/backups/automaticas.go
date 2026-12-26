@@ -36,6 +36,9 @@ type Programacion struct {
 // por omisión.
 type Automatico struct {
 	ID, Nombre, Origen, Documentos string
+	// AlCopiar avisa de que va a copiar y devuelve cómo dar la copia por
+	// terminada; nil no avisa.
+	AlCopiar func() (fin func(), err error)
 }
 
 // nombresReservados de Windows: no sirven como carpeta, ni con extensión.
@@ -182,6 +185,13 @@ func (c *Copias) Automatica(ctx context.Context, p Automatico) (bool, error) {
 		if err = os.MkdirAll(carpeta, 0o750); err != nil {
 			return false, destinoNoValido("escritura")
 		}
+	}
+	if p.AlCopiar != nil {
+		fin, errT := p.AlCopiar()
+		if errT != nil {
+			return false, errT
+		}
+		defer fin()
 	}
 	cp, err := c.Crear(ctx, Solicitud{Origen: p.Origen, Destino: carpeta})
 	if cp.Ruta == "" {

@@ -845,9 +845,11 @@ func (s *ComparacionService) Publicar(x PublicarDTO) (ConjuntoDTO, error) {
 
 // Exportar escribe un conjunto, sin credenciales ni datos de conexión.
 func (s *ComparacionService) Exportar(x ExportarConjuntoDTO) error {
-	if err := s.n.exigir(policy.OpExportarCopia); err != nil {
+	fin, err := s.n.iniciarTrabajo(policy.OpExportarCopia)
+	if err != nil {
 		return err
 	}
+	defer fin()
 	dm, err := s.dep()
 	if err != nil {
 		return err

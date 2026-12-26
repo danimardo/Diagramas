@@ -10,6 +10,8 @@ describe("marca de estado", () => {
     expect(marcaDe({ ...base, estado: "modificado" }).punto).toBe(true);
     expect(marcaDe({ ...base, soloLectura: true }).icono).toBe("lock");
     expect(marcaDe({ ...base, estado: "modificado", soloLectura: true }).texto).toBe("pestana.modificado");
+    // 016 RF-130: por debajo de la mínima el candado no oculta los cambios pendientes.
+    expect(marcaDe({ ...base, estado: "modificado", soloLectura: true, motivo: "politica" })).toEqual({ icono: "lock", texto: "pestana.modificado", punto: true });
     expect(marcaDe({ ...base, estado: "en-conflicto", error: "X" }).texto).toBe("pestana.conflicto");
     expect(marcaDe({ ...base, estado: "modificado", error: "DOC-SIN-ESPACIO" }).icono).toBe("circle-alert");
   });

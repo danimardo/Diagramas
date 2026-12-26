@@ -63,6 +63,8 @@ export const proyectoDTO = z.strictObject({
   // RF-015a: duplicado abierto aislado y en solo lectura.
   copia: z.boolean(),
   documentos: z.array(documentoProyectoDTO),
+  // 002 RF-014: cambios que no llegaron al paquete .diagramas.
+  pendiente: z.strictObject({ tipo: z.enum(["recuperado", "apartado"]), carpeta: z.string().max(4096) }).nullable().optional(),
 });
 export type ProyectoDTO = z.infer<typeof proyectoDTO>;
 
@@ -139,6 +141,9 @@ export const almacenamientoDTO = z.strictObject({
 export type AlmacenamientoDTO = z.infer<typeof almacenamientoDTO>;
 export const liberacionDTO = z.strictObject({ puntos: z.number().int().nonnegative(), bytes: z.number().int() });
 export type LiberacionDTO = z.infer<typeof liberacionDTO>;
+// 002 T093 · Cachés de dibujo e índices de búsqueda en memoria.
+export const cachesDTO = z.strictObject({ dibujos: z.number().int().nonnegative(), indices: z.number().int().nonnegative() });
+export type CachesDTO = z.infer<typeof cachesDTO>;
 
 export const pendienteDTO = z.strictObject({
   id,

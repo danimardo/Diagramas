@@ -156,3 +156,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 - [x] T040 Aviso único en la ventana tras restaurar el ejecutable anterior, en los cuatro idiomas y sin bloquear (extiende T026).
 - [x] T036 Con T016: incluir en las licencias generadas y en la prueba de compatibilidad las fuentes OFL y, si se mantiene Rust, `Cargo.lock` (R2-27).
 - [x] T037 Con T003: los avisos de la política tienen un tope de longitud y se muestran como texto plano escapado; prueba (R2-35).
+- [ ] T041 Trabajo en curso (RF-073, RF-ACL-073; decisión del promotor del 26-12-2026): `GuardaPolitica.Iniciar` en exportar y publicar, convertir carpeta/paquete, importar de base de datos, crear y restaurar copias (manuales y automáticas) y simular migraciones, con liberación al terminar, fallar o cancelar. Prueba primero (TST-002) en `services/trabajo_en_curso_test.go`; UI-TEST-061 comprueba la banda durante un trabajo real.

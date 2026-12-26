@@ -28,7 +28,7 @@
   import { EstadoReglas } from "../editor/reglas.svelte";
   import { usarPuertosEditor } from "../../shared/puertos-editor";
   import type { Coincidencia, GrupoBusqueda } from "../../shared/contratos-editor";
-  import type { Espacio } from "../proyectos/espacio.svelte";
+  import type { DocumentoAbierto, Espacio } from "../proyectos/espacio.svelte";
   import BandaConflicto from "../guardado/BandaConflicto.svelte";
   import Cierre from "../guardado/Cierre.svelte";
   import { marcaDe } from "../guardado/marca";
@@ -138,7 +138,17 @@
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
   let pestanaActiva = $state<string>("bienvenida");
   const claveDoc = (id: string) => `doc:${id}`;
-  const docActivo = $derived(pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined);
+  // 016 · Por debajo de la mínima los documentos se ven en solo lectura, con su
+  // motivo (RF-130). Es solo presentación: Go rechaza la edición y sigue
+  // permitiendo guardar lo ya editado (RF-ACL-073).
+  // Derivado aparte: cada trabajo emite politica:estado y el documento activo
+  // solo debe cambiar cuando cambia el modo.
+  const restringido = $derived(Boolean(distribucion?.restringido));
+  const conPolitica = (d: DocumentoAbierto): DocumentoAbierto => (restringido && !d.soloLectura ? { ...d, soloLectura: true, motivo: "politica" } : d);
+  const docActivo = $derived.by(() => {
+    const d = pestanaActiva.startsWith("doc:") ? espacio.documento(pestanaActiva.slice(4)) : undefined;
+    return d && conPolitica(d);
+  });
   const proyectoActivo = $derived(docActivo ? espacio.proyecto(docActivo.proyectoId) : undefined);
 
   const idsPestanas = $derived([...pantallas.map((p) => `pestana-${p.replace(":", "-")}`), ...espacio.documentos.map((d) => `pestana-doc-${d.id}`)].join(" "));
@@ -247,6 +257,8 @@
   const puertosConversion = usarPuertosConversion();
   const conversion = puertosConversion ? new EstadoConversion(puertosConversion) : null;
   let avisoConversion = $state("");
+  // Avisos de paquetes con cambios sin empaquetar ya cerrados.
+  let paquetesVistos = $state<string[]>([]);
   const destinosConversion = $derived(destinosConversionDeTipo(docActivo?.tipo));
   const conErrores = $derived(Boolean(vistaEscena?.diagnosticos.some((d) => d.gravedad === "error")));
   const opcionesConversion = $derived(
@@ -720,7 +732,8 @@
       Boolean(docActivo?.error) ||
       Boolean(proyectoActivo?.ajeno) ||
       espacio.avisoApertura > 0 ||
-      Boolean(espacio.ultimoError),
+      Boolean(espacio.ultimoError) ||
+      espacio.proyectos.some((p) => p.pendiente && !paquetesVistos.includes(p.pendiente.carpeta)),
   );
 
   // 015: la comparación trabaja sobre los modelos DBML del proyecto activo.
@@ -760,6 +773,7 @@
   }
 
   function motivoClave(m?: string): ClaveTexto {
+    if (m === "politica") return "politica.motivo";
     return m === "proyecto-ajeno" || m === "formato-posterior" || m === "recuperacion" || m === "copia-duplicada" ? (`motivo.${m}` as ClaveTexto) : "motivo.otro";
   }
 
@@ -1000,6 +1014,14 @@
         >
       </Alert>
     {/if}
+    {#each espacio.proyectos as p (p.id)}
+      {#if p.pendiente && !paquetesVistos.includes(p.pendiente.carpeta)}
+        {@const carpeta = p.pendiente.carpeta}
+        <Alert tone="warning" title={t(`paquete.${p.pendiente.tipo}.titulo`, { nombre: p.nombre })} dismissible closeLabel={t("aviso.cerrar")} onDismiss={() => paquetesVistos.push(carpeta)}>
+          {t(`paquete.${p.pendiente.tipo}.texto`, { carpeta })}
+        </Alert>
+      {/if}
+    {/each}
     {#if espacio.avisoApertura > 0}
       <Alert tone="warning">{t("apertura.fallidas", { n: espacio.avisoApertura })}</Alert>
     {/if}
@@ -1034,7 +1056,7 @@
         </div>
       {/each}
       {#each espacio.documentos as d (d.id)}
-        {@const marca = marcaDe(d)}
+        {@const marca = marcaDe(conPolitica(d))}
         {@const nombre = espacio.etiqueta(d)}
         <div class="ds-doctab" role="presentation" data-estado-documento={d.estado}>
           <button

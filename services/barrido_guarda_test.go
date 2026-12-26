@@ -96,7 +96,7 @@ func metodosDeServicios(t *testing.T) []metodo {
 				}
 				switch fun := c.Fun.(type) {
 				case *ast.SelectorExpr:
-					if fun.Sel.Name == "exigir" && len(c.Args) == 1 {
+					if (fun.Sel.Name == "exigir" || fun.Sel.Name == "iniciarTrabajo") && len(c.Args) == 1 {
 						if a, esSel := c.Args[0].(*ast.SelectorExpr); esSel {
 							guardas = append(guardas, a.Sel.Name)
 						}

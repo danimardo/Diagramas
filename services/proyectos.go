@@ -123,6 +123,22 @@ type DocumentoProyectoDTO struct {
 	Etiquetas []string `json:"etiquetas"`
 }
 
+// Tipos de PendienteDTO.
+const (
+	// PendienteRecuperado: se abrió la carpeta de trabajo, con cambios que no
+	// están en el paquete.
+	PendienteRecuperado = "recuperado"
+	// PendienteApartado: el paquete cambió; los cambios sin empaquetar se
+	// conservan aparte y se abrió el paquete.
+	PendienteApartado = "apartado"
+)
+
+// SinEmpaquetarDTO avisa de cambios que no llegaron a un paquete (002 RF-014).
+type SinEmpaquetarDTO struct {
+	Tipo    string `json:"tipo"`
+	Carpeta string `json:"carpeta"`
+}
+
 // ProyectoDTO describe un proyecto abierto.
 type ProyectoDTO struct {
 	ID          string `json:"id"`
@@ -133,6 +149,8 @@ type ProyectoDTO struct {
 	// Copia: duplicado abierto aislado y en solo lectura (RF-015a).
 	Copia      bool                   `json:"copia"`
 	Documentos []DocumentoProyectoDTO `json:"documentos"`
+	// Pendiente solo en un paquete con cambios que no se empaquetaron.
+	Pendiente *SinEmpaquetarDTO `json:"pendiente,omitempty"`
 }
 
 // RecienteDTO es un reciente con su disponibilidad.
@@ -181,6 +199,9 @@ func (n *Nucleo) proyectoDTO(ctx context.Context, p *proyectoAbierto) (ProyectoD
 	}
 	out := ProyectoDTO{ID: p.id, Nombre: p.m.Proyecto.Nombre, Paquete: p.paquete != "", SoloLectura: p.soloLectura,
 		Ajeno: acc.Ajeno, Copia: p.copia, Documentos: make([]DocumentoProyectoDTO, 0, len(p.m.Documentos))}
+	n.mu.Lock()
+	out.Pendiente = p.pendiente
+	n.mu.Unlock()
 	for _, d := range p.m.Documentos {
 		out.Documentos = append(out.Documentos, DocumentoProyectoDTO{ID: d.ID, Ruta: d.Ruta, Tipo: d.Tipo, Vinculado: d.Vinculado, Pendiente: faltan[d.ID],
 			Etiquetas: append([]string{}, d.Etiquetas...)})
@@ -213,9 +234,11 @@ func (s *ProyectosService) AbrirPaquete(r RutaDTO) (ProyectoDTO, error) {
 // convierte; los abiertos se cierran para que se reabran en la forma nueva y
 // no sigan escribiendo en la anterior.
 func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
-	if err := s.n.exigir(policy.OpConvertir); err != nil {
+	fin, err := s.n.iniciarTrabajo(policy.OpConvertir)
+	if err != nil {
 		return ProyectoDTO{}, err
 	}
+	defer fin()
 	ctx := context.Background()
 	p, err := s.n.proyecto(c.ProyectoID)
 	if err != nil {
@@ -255,6 +278,15 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 		}
 		nuevo, err = s.n.abrirPaquete(ctx, c.Destino, abrirReemplazando)
 	} else {
+		// La carpeta nueva sale del paquete: con cambios que no llegaron a él
+		// quedarían atrás.
+		pendiente, errP := sinEmpaquetar(p.raiz, p.paquete)
+		if errP != nil {
+			return ProyectoDTO{}, errP
+		}
+		if pendiente {
+			return ProyectoDTO{}, validation.Nuevo(CodigoProyectoConCambios, nil)
+		}
 		if err = projects.ExtraerPaquete(p.paquete, c.Destino, projects.TopesIniciales()); err != nil {
 			return ProyectoDTO{}, err
 		}

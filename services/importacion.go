@@ -21,6 +21,7 @@ import (
 	"diagramas/internal/interchange/sql/dbmlcore"
 	"diagramas/internal/interchange/sql/sqlite"
 	"diagramas/internal/languages/dbml"
+	"diagramas/internal/policy"
 	"diagramas/internal/validation"
 )
 
@@ -341,6 +342,11 @@ func (s *ImportacionService) emisores() map[sql.Dialecto]ddl.Emisor {
 
 // ExportarDDL escribe el SQL del documento DBML.
 func (s *ImportacionService) ExportarDDL(x ExportarDDLDTO) ([]AvisoDDLDTO, error) {
+	fin, err := s.n.iniciarTrabajo(policy.OpExportarCopia)
+	if err != nil {
+		return nil, err
+	}
+	defer fin()
 	if !filepath.IsAbs(x.Ruta) {
 		return nil, rutaImportacion()
 	}
@@ -395,6 +401,11 @@ func escrituraError(err error) error {
 // ExportarDrawio escribe la escena vigente del documento como Draw.io y
 // devuelve las pérdidas declaradas.
 func (s *ImportacionService) ExportarDrawio(x ExportarDrawioDTO) ([]string, error) {
+	fin, err := s.n.iniciarTrabajo(policy.OpExportarCopia)
+	if err != nil {
+		return nil, err
+	}
+	defer fin()
 	if !filepath.IsAbs(x.Ruta) {
 		return nil, rutaImportacion()
 	}
