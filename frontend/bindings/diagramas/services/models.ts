@@ -76,6 +76,11 @@ export interface AjustesCopiaDTO {
     "carpetaEfectiva": string;
     "cifrar": boolean;
     "claveGuardada": boolean;
+
+    /**
+     * IncluirDefiniciones: las copias llevan las definiciones SQL completas.
+     */
+    "incluirDefiniciones": boolean;
 }
 
 /**
@@ -1696,6 +1701,15 @@ export interface ExtremoCorrDTO {
 export interface ExtremoDTO {
     "tabla": string;
     "columnas": string[] | null;
+}
+
+/**
+ * FijarDefinicionesDTO es la casilla «Incluir definiciones completas en las
+ * copias» (RF-082).
+ */
+export interface FijarDefinicionesDTO {
+    "proyectoId": string;
+    "incluir": boolean;
 }
 
 /**

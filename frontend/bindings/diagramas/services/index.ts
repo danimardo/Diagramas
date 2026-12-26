@@ -211,6 +211,7 @@ export type {
     ExpresionAfectadaDTO,
     ExtremoCorrDTO,
     ExtremoDTO,
+    FijarDefinicionesDTO,
     FiltroActividadDTO,
     FiltroAvisosDTO,
     FiltroRegistrosDTO,

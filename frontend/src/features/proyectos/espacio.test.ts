@@ -65,8 +65,9 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       listar: vi.fn(async () => []),
       verificar: vi.fn(async () => {}),
       restaurar: vi.fn(async () => ({ carpeta: "", proyectoId: "p2", dependencias: 0 })),
-      ajustes: vi.fn(async () => ({ activas: true, carpeta: "", carpetaEfectiva: "", cifrar: false, claveGuardada: false })),
+      ajustes: vi.fn(async () => ({ activas: true, carpeta: "", carpetaEfectiva: "", cifrar: false, claveGuardada: false, incluirDefiniciones: false })),
       configurar: vi.fn(async () => {}),
+      fijarDefiniciones: vi.fn(async () => {}),
     },
     sesion: {
       guardar: vi.fn(async () => {}),

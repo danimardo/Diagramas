@@ -2,7 +2,7 @@
 // Propiedades (CA-096) y copia cifrada con verificación y restauración
 // (CA-083).
 import { expect, test, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { abrir } from "../ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
@@ -77,5 +77,53 @@ test("CA-083: cifrar una copia, verificarla y restaurarla con su contraseña", a
   await dialogo.getByRole("button", { name: "Aceptar" }).click();
   await expect(page.getByText("Restaurada como proyecto nuevo.")).toBeVisible();
   expect(existsSync(join(restaurado, "modelos", "ventas.dbml"))).toBe(true);
+  await cerrarTodo(page);
+});
+
+test("RF-082: las definiciones SQL solo entran en las copias si se marca la casilla", async ({ page }) => {
+  await abrir(page);
+  const { carpeta } = copiaProyecto("Definiciones");
+  const id = JSON.parse(readFileSync(join(carpeta, "manifest.json"), "utf8")).documentos[0].id as string;
+  mkdirSync(join(carpeta, "ingenieria"));
+  writeFileSync(
+    join(carpeta, "ingenieria", `${id}.json`),
+    JSON.stringify({
+      formato: "diagramas.importacion",
+      version: 1,
+      documentoId: id,
+      conexionId: "c1",
+      importacion: { id: "i1", conexionId: "c1", definicionesConservadas: true, definiciones: { "vista:public.a": "SELECT 'MARCA-SQL'" } },
+    }),
+  );
+  const destino = `${carpeta}-copias`;
+  mkdirSync(destino);
+  await abrirCarpeta(page, carpeta);
+  await propiedades(page, "Definiciones");
+
+  const copiarYRestaurar = async (sufijo: string, total: number) => {
+    await page.getByRole("button", { name: "Crear copia…" }).click();
+    let dialogo = page.getByRole("dialog", { name: "Crear copia" });
+    await dialogo.getByLabel("Ruta absoluta").fill(destino);
+    await dialogo.getByRole("button", { name: "Aceptar" }).click();
+    await expect(page.getByRole("button", { name: "Restaurar…" })).toHaveCount(total);
+    const restaurado = `${carpeta}-${sufijo}`;
+    await page.getByRole("button", { name: "Restaurar…" }).first().click();
+    dialogo = page.getByRole("dialog", { name: "Elegir destino" });
+    await dialogo.getByLabel("Ruta absoluta").fill(restaurado);
+    await dialogo.getByRole("button", { name: "Aceptar" }).click();
+    await expect(page.getByText("Restaurada como proyecto nuevo.")).toBeVisible();
+    return readFileSync(join(restaurado, "ingenieria", `${id}.json`), "utf8");
+  };
+
+  const casilla = page.getByRole("checkbox", { name: "Incluir definiciones completas en las copias" });
+  await expect(casilla).toBeEnabled();
+  await expect(casilla).not.toBeChecked();
+  expect(await copiarYRestaurar("sin", 1)).not.toContain("MARCA-SQL");
+
+  await casilla.focus();
+  await page.keyboard.press("Space");
+  await expect(casilla).toBeChecked();
+  await expect(page.getByText("Ajustes de copia guardados.")).toBeVisible();
+  expect(await copiarYRestaurar("con", 2)).toContain("MARCA-SQL");
   await cerrarTodo(page);
 });

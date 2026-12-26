@@ -92,6 +92,8 @@ export interface PuertosEspacio {
     crear(proyectoId: string, destino: string, cifrar?: boolean, contrasena?: string, incluirVinculados?: boolean): Promise<CopiaDTO>;
     listar(proyectoId: string): Promise<CopiaDTO[]>;
     ajustes(proyectoId: string): Promise<AjustesCopiaDTO>;
+    /** RF-082: definiciones SQL completas en las copias manuales y automáticas. */
+    fijarDefiniciones(proyectoId: string, incluir: boolean): Promise<void>;
     /** `contrasena` vacía conserva la guardada en el llavero. */
     configurar(c: { proyectoId: string; activas: boolean; carpeta: string; cifrar: boolean; contrasena?: string; guardarEnLlavero?: boolean }): Promise<void>;
     verificar(copiaId: string, contrasena?: string): Promise<void>;

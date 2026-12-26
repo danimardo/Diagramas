@@ -36,6 +36,23 @@ type AjustesCopiaDTO struct {
 	CarpetaEfectiva string `json:"carpetaEfectiva"`
 	Cifrar          bool   `json:"cifrar"`
 	ClaveGuardada   bool   `json:"claveGuardada"`
+	// IncluirDefiniciones: las copias llevan las definiciones SQL completas.
+	IncluirDefiniciones bool `json:"incluirDefiniciones"`
+}
+
+// FijarDefinicionesDTO es la casilla «Incluir definiciones completas en las
+// copias» (RF-082).
+type FijarDefinicionesDTO struct {
+	ProyectoID string `json:"proyectoId"`
+	Incluir    bool   `json:"incluir"`
+}
+
+// UnmarshalJSON rechaza los campos desconocidos (VAL-002).
+func (x *FijarDefinicionesDTO) UnmarshalJSON(d []byte) error {
+	type alias FijarDefinicionesDTO
+	a, err := decodificar[alias](d, topeRef)
+	*x = FijarDefinicionesDTO(a)
+	return err
 }
 
 // ConfigurarCopiasDTO fija los ajustes. Para cifrar hay que consentir que la
@@ -72,11 +89,28 @@ func (s *CopiasService) Ajustes(r ProyectoRefDTO) (AjustesCopiaDTO, error) {
 	if err != nil {
 		return AjustesCopiaDTO{}, err
 	}
-	out := AjustesCopiaDTO{Activas: pr.Activas, Carpeta: pr.Carpeta, CarpetaEfectiva: pr.Carpeta, Cifrar: aj.Cifrar, ClaveGuardada: aj.ClaveEnLlavero}
+	incluir, err := s.n.copias.IncluirDefiniciones(ctx, p.id)
+	if err != nil {
+		return AjustesCopiaDTO{}, err
+	}
+	out := AjustesCopiaDTO{IncluirDefiniciones: incluir, Activas: pr.Activas, Carpeta: pr.Carpeta, CarpetaEfectiva: pr.Carpeta, Cifrar: aj.Cifrar, ClaveGuardada: aj.ClaveEnLlavero}
 	if out.CarpetaEfectiva == "" && s.n.op.CarpetaDocumentos != "" {
 		out.CarpetaEfectiva = backups.CarpetaPorDefecto(s.n.op.CarpetaDocumentos, s.n.nombreProyecto(p))
 	}
 	return out, nil
+}
+
+// FijarDefiniciones guarda si las copias del proyecto abierto llevan las
+// definiciones SQL completas.
+func (s *CopiasService) FijarDefiniciones(c FijarDefinicionesDTO) error {
+	p, err := s.n.proyecto(c.ProyectoID)
+	if err != nil {
+		return err
+	}
+	if p.copia {
+		return validation.Nuevo(CodigoProyectoNoAbierto, map[string]string{"motivo": "copia-duplicada"})
+	}
+	return s.n.copias.FijarDefiniciones(context.Background(), p.id, c.Incluir)
 }
 
 // Configurar guarda los ajustes de copia del proyecto abierto.

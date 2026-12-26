@@ -36,6 +36,14 @@ export function Crear(c: $models.CrearCopiaDTO): $CancellablePromise<$models.Cop
 }
 
 /**
+ * FijarDefiniciones guarda si las copias del proyecto abierto llevan las
+ * definiciones SQL completas.
+ */
+export function FijarDefiniciones(c: $models.FijarDefinicionesDTO): $CancellablePromise<void> {
+    return $Call.ByID(2331949619, c);
+}
+
+/**
  * Listar devuelve las copias del proyecto.
  */
 export function Listar(r: $models.ProyectoRefDTO): $CancellablePromise<$models.CopiaDTO[] | null> {

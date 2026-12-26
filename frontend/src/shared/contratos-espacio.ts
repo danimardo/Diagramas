@@ -169,6 +169,7 @@ export const ajustesCopiaDTO = z.strictObject({
   carpetaEfectiva: z.string().max(1024),
   cifrar: z.boolean(),
   claveGuardada: z.boolean(),
+  incluirDefiniciones: z.boolean(),
 });
 export type AjustesCopiaDTO = z.infer<typeof ajustesCopiaDTO>;
 export const falloCopiaEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), codigo: z.string().max(64) });
