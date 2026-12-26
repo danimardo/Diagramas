@@ -213,3 +213,4 @@ Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en
 - [x] T097 Prueba primero (TST-002). RF-082 y CA-082a: «Incluir definiciones completas en las copias», desmarcada, para copias manuales y automáticas, con verificación y restauración.
 - [x] T098 Prueba primero (TST-002). RF-082 y CA-082b: copia manual y automática que excluye solo la referencia de ingeniería ilegible, con informe y aviso.
 - [x] T099 Prueba primero (TST-002). RF-014 y CA-014a: carpetas de cambios apartados en Preferencias › Almacenamiento, con «Abrir carpeta» y «Eliminar» validados en Go.
+- [x] T100 Prueba primero (TST-002). RF-081, RF-082 y CA-082c: conservar la última copia con la referencia mientras las copias la omitan.

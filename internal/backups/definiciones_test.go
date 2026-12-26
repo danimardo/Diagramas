@@ -197,3 +197,67 @@ func TestCopiaAutomaticaExcluyeSoloLaReferenciaIlegible(t *testing.T) {
 	}
 	comprobarSinRota(t, p, hecha, rota)
 }
+
+// 002 T100 (RF-082, CA-082c): mientras las copias omitan una referencia, se
+// conserva además la última que la incluyó. Una copia que la llevó ya
+// estropeada (con las definiciones marcadas) no cuenta.
+func TestRetencionConservaLaUltimaCopiaConLaReferencia(t *testing.T) {
+	p := nuevoPerfil(t)
+	origen, destino := conReferencia(t), t.TempDir()
+	copiar := func() Copia {
+		t.Helper()
+		p.reloj.Avanzar(time.Hour)
+		c, err := p.copias.Crear(t.Context(), Solicitud{Origen: origen, Destino: destino})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	marcar := func(v bool) {
+		t.Helper()
+		if err := p.copias.FijarDefiniciones(t.Context(), idPrueba, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	existe := func(c Copia) bool {
+		_, err := os.Stat(c.Ruta)
+		return err == nil
+	}
+	vieja, buena := copiar(), copiar()
+	refs, err := filepath.Glob(filepath.Join(origen, "ingenieria", "*.json"))
+	if err != nil || len(refs) != 1 {
+		t.Fatalf("referencias: %v %v", refs, err)
+	}
+	original, err := os.ReadFile(refs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(refs[0], []byte(`{"definiciones":"`+marcaSQL), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	marcar(true)
+	rota := copiar()
+	marcar(false)
+	var ultima Copia
+	for range Conservar + 2 {
+		ultima = copiar()
+	}
+	if len(ultima.Informe.Omitidas()) != 1 {
+		t.Fatalf("la copia debía omitirla: %+v", ultima.Informe)
+	}
+	if !existe(buena) || existe(vieja) || existe(rota) {
+		t.Fatalf("buena=%v vieja=%v rota=%v", existe(buena), existe(vieja), existe(rota))
+	}
+	lista, err := p.copias.Listar(t.Context(), idPrueba)
+	if err != nil || len(lista) != Conservar+1 || len(archivos(t, destino)) != Conservar+1 {
+		t.Fatalf("una copia de más: %d %v %v", len(lista), archivos(t, destino), err)
+	}
+	// Reparada, la siguiente copia no omite nada y la de más se borra.
+	if err = os.WriteFile(refs[0], original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	copiar()
+	if existe(buena) || len(archivos(t, destino)) != Conservar {
+		t.Fatalf("tras reparar: %v", archivos(t, destino))
+	}
+}

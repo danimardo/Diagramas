@@ -22,6 +22,7 @@ const (
 	claveDesactivadas = "copias.desactivadas"
 	claveCarpeta      = "copias.carpeta"
 	claveContenido    = "copias.contenido"
+	claveIntegra      = "copias.integra"
 )
 
 // Programacion de las copias automáticas de un proyecto. Carpeta vacía es la
