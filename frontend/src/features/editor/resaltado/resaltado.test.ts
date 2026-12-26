@@ -2,7 +2,8 @@
 // palabras clave, literales y comentarios de cada lenguaje, y sus colores
 // alcanzan 4,5:1 en ambos temas.
 import { highlightTree, tagHighlighter, tags as t } from "@lezer/highlight";
-import type { Language } from "@codemirror/language";
+import { language, type Language } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import { xml } from "@codemirror/lang-xml";
 import { dbml } from "../lenguajes/dbml";
 import { diagrams } from "../lenguajes/diagrams";
 import { lenguajeDeTipo } from "../lenguajes";
+import { bpmnTextual, esXml } from "../lenguajes/bpmn";
 import { mermaid } from "../lenguajes/mermaid";
 import { plantuml } from "../lenguajes/plantuml";
 import { ESTILOS } from "./estilo";
@@ -117,6 +119,40 @@ describe("BPMN (XML)", () => {
     expect(s).toContain("etiqueta:process");
     expect(s).toContain("atributo:id");
     expect(s).toContain('texto:"p1"');
+  });
+});
+
+describe("BPMN textual (PAR-009)", () => {
+  const salida = tokens(
+    bpmnTextual,
+    '# apunte\n  // otro\nLane "Ventas"\n  start s "Inicio"\n  task a Revisar pedido\n  xor and "¿Sí?"\ns -> a : "ok"\nand -> a\ntask -> a',
+  );
+  it("distingue palabras clave, comentarios, literales, flujos e identificadores", () => {
+    expect(salida).toContain("comentario:# apunte");
+    expect(salida).toContain("comentario:// otro");
+    for (const c of ["Lane", "start", "task", "xor"]) expect(salida).toContain(`clave:${c}`);
+    expect(salida).toContain('texto:"Ventas"');
+    expect(salida).toContain('texto:"ok"');
+    expect(salida).toContain("operador:->");
+    expect(salida).toContain("ident:s");
+  });
+  it("un identificador con nombre de tipo no es palabra clave", () => {
+    expect(salida.filter((x) => x === "clave:and")).toEqual([]);
+    expect(salida.filter((x) => x === "clave:task")).toHaveLength(1);
+  });
+  it("distingue el XML como Go: el primer carácter significativo es «<»", () => {
+    expect(esXml('\uFEFF  \n<?xml version="1.0"?>')).toBe(true);
+    expect(esXml("<definitions/>")).toBe(true);
+    expect(esXml("")).toBe(false);
+    expect(esXml('# <no>\nlane "L"')).toBe(false);
+  });
+  it("cambia de lenguaje cuando el texto cambia de formato", () => {
+    let estado = EditorState.create({ doc: 'lane "L"', extensions: lenguajeDeTipo("bpmn", 'lane "L"') });
+    expect(estado.facet(language)?.name).toBe("bpmn-textual");
+    estado = estado.update({ changes: { from: 0, to: estado.doc.length, insert: "<definitions/>" } }).state;
+    expect(estado.facet(language)?.name).not.toBe("bpmn-textual");
+    estado = estado.update({ changes: { from: 0, to: estado.doc.length, insert: "lane L" } }).state;
+    expect(estado.facet(language)?.name).toBe("bpmn-textual");
   });
 });
 
