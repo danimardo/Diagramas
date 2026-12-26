@@ -53,12 +53,6 @@ func TestMatrizSoloVisualizacionYExcluidas(t *testing.T) {
 		t.Fatal("xychart sin matriz")
 	}
 	for _, f := range m {
-		if f.Operacion == OpMover {
-			if !f.Admitida || f.Modo != ModoComplemento {
-				t.Errorf("mover: %+v", f)
-			}
-			continue
-		}
 		if f.Admitida || f.Modo != ModoNoAdmitida {
 			t.Errorf("%s admitida en una familia de solo visualización", f.Operacion)
 		}

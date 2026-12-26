@@ -51,8 +51,8 @@ type CapacidadEdicion struct {
 //   - sequence: la de 007 (D-007-3), que también rige su edición;
 //   - una familia con escena: estilos, etiquetas y mover admitidos;
 //     redimensionar no;
-//   - una de solo visualización (R-006): solo mover, porque sus elementos
-//     no están ligados a la fuente.
+//   - una de solo visualización (R-006): nada admitido, porque sus
+//     elementos no están ligados a la fuente.
 //
 // Una familia excluida o desconocida no tiene matriz (false).
 func MatrizEdicion(familia string) ([]CapacidadEdicion, bool) {
@@ -75,7 +75,10 @@ func MatrizEdicion(familia string) ([]CapacidadEdicion, bool) {
 		return append([]CapacidadEdicion{
 			{Operacion: OpEstilos, Modo: ModoNoAdmitida, Motivo: CodigoEdicionSoloVisualizacion},
 			{Operacion: OpCambiarEtiqueta, Modo: ModoNoAdmitida, Motivo: CodigoEdicionSoloVisualizacion},
-		}, distribucion...), true
+		},
+			// Sin elementos ligados a la fuente no hay nada que mover.
+			CapacidadEdicion{Operacion: OpMover, Modo: ModoNoAdmitida, Motivo: CodigoEdicionDistribucion},
+			distribucion[1]), true
 	}
 	return append([]CapacidadEdicion{
 		{Operacion: OpEstilos, Admitida: true, Modo: ModoComplemento},
