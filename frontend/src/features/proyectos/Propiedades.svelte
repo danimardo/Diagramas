@@ -31,6 +31,9 @@
   let pedirConversion = $state(false);
   // Desmarcada por omisión: el paquete es para compartir (014 RF-058).
   let incluirDefiniciones = $state(false);
+  // RF-082: elección guardada para las copias; hasta leerla no se cambia.
+  let enCopias = $state(false);
+  let leidaEnCopias = $state(false);
   const hayVinculados = $derived(proyecto.documentos.some((d) => d.vinculado));
 
   async function cargar() {
@@ -45,8 +48,17 @@
       await cargar();
     } catch (e) {
       const codigo = e instanceof FalloDominio ? e.codigo : "APP-ERROR";
-      error = codigo === "PRY-CON-CAMBIOS" ? t("propiedades.conCambios") : t("operacion.error", { codigo });
+      if (codigo === "PRY-CON-CAMBIOS") error = t("propiedades.conCambios");
+      else if (codigo === "RI-REFERENCIA-ILEGIBLE") error = t("propiedades.referenciaIlegible");
+      else error = t("operacion.error", { codigo });
+      return false;
     }
+    return true;
+  }
+
+  async function fijarEnCopias() {
+    const valor = enCopias;
+    if (!(await hacer(() => p.copias.fijarDefiniciones(proyecto.id, valor), t("automaticas.guardados")))) enCopias = !valor;
   }
 
   async function crear({ destino, contrasena, incluirVinculados }: DatosCopia) {
@@ -63,6 +75,20 @@
   }
 
   onMount(cargar);
+
+  const proyectoId = $derived(proyecto.id);
+  $effect(() => {
+    const id = proyectoId;
+    leidaEnCopias = enCopias = false;
+    void p.copias.ajustes(id).then(
+      (a) => {
+        if (id !== proyectoId) return;
+        enCopias = a.incluirDefiniciones;
+        leidaEnCopias = true;
+      },
+      () => {},
+    );
+  });
 </script>
 
 <section class="propiedades" aria-labelledby="propiedades-titulo">
@@ -84,6 +110,8 @@
     </Button>
   </div>
   <h2 class="subtitulo">{t("propiedades.copias")}</h2>
+  <Checkbox label={t("propiedades.definicionesCopias")} bind:checked={enCopias} onchange={fijarEnCopias} disabled={proyecto.copia || !leidaEnCopias} />
+  <p class="nota">{t("propiedades.definicionesCopiasNota")}</p>
   <div><Button variant="secondary" onclick={() => (pedirDestino = true)}>{t("propiedades.crearCopia")}</Button></div>
   {#if copias.length === 0}
     <p class="nota">{t("propiedades.sinCopias")}</p>

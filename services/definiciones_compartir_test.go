@@ -133,3 +133,28 @@ func TestExportarYPublicarSinDefiniciones(t *testing.T) {
 		}
 	}
 }
+
+// 002 RF-082 (T097): la casilla de Propiedades rige la copia manual.
+func TestCopiaConDefinicionesSoloSiSePide(t *testing.T) {
+	e := nuevo002(t)
+	guardarReferenciaConDefiniciones(t, e.carpeta)
+	p := e.abrirVentas(t, true)
+	ref := ProyectoRefDTO{ProyectoID: p.ID}
+	for _, incluir := range []bool{false, true} {
+		if err := e.c.Copias.FijarDefiniciones(FijarDefinicionesDTO{ProyectoID: p.ID, Incluir: incluir}); err != nil {
+			t.Fatal(err)
+		}
+		a, err := e.c.Copias.Ajustes(ref)
+		if err != nil || a.IncluirDefiniciones != incluir {
+			t.Fatalf("ajustes: %+v %v", a, err)
+		}
+		c, err := e.c.Copias.Crear(CrearCopiaDTO{ProyectoID: p.ID, Destino: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sale := strings.Contains(contenidoPaquete(t, c.Ruta)["ingenieria/"+idVentas+".json"], marcaDefinicion)
+		if sale != incluir {
+			t.Fatalf("incluir=%v y sale=%v", incluir, sale)
+		}
+	}
+}

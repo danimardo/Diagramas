@@ -4,7 +4,7 @@ import { getContext, setContext } from "svelte";
 import type {
   AlmacenamientoDTO,
   LiberacionDTO,
-  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia,
+  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube,
   AbrirEvento,
   AccesoDTO,
   AccionConflicto,
@@ -58,7 +58,8 @@ export interface PuertosEspacio {
     crear(ruta: string, nombre: string): Promise<ProyectoDTO>;
     /** Lo que incluiría convertir la carpeta; no escribe (RF-020b). */
     explorar(ruta: string): Promise<InventarioDTO>;
-    crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[]): Promise<ProyectoDTO>;
+    /** `concesion`: casillas del diálogo (RF-020b); Go la valida y la aplica. */
+    crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[], concesion: { lectura: boolean; escritura: boolean }): Promise<ProyectoDTO>;
     /** Copia documentos sueltos en un proyecto abierto (RF-020c). */
     incorporar(proyectoId: string, documentos: Incorporado[]): Promise<IncorporacionDTO>;
     recientes(): Promise<RecienteDTO[]>;
@@ -91,6 +92,10 @@ export interface PuertosEspacio {
     crear(proyectoId: string, destino: string, cifrar?: boolean, contrasena?: string, incluirVinculados?: boolean): Promise<CopiaDTO>;
     listar(proyectoId: string): Promise<CopiaDTO[]>;
     ajustes(proyectoId: string): Promise<AjustesCopiaDTO>;
+    /** RF-082: definiciones SQL completas en las copias manuales y automáticas. */
+    fijarDefiniciones(proyectoId: string, incluir: boolean): Promise<void>;
+    /** RF-081: el aviso de OneDrive de este proyecto no vuelve. */
+    atenderAvisoNube(proyectoId: string): Promise<void>;
     /** `contrasena` vacía conserva la guardada en el llavero. */
     configurar(c: { proyectoId: string; activas: boolean; carpeta: string; cifrar: boolean; contrasena?: string; guardarEnLlavero?: boolean }): Promise<void>;
     verificar(copiaId: string, contrasena?: string): Promise<void>;
@@ -111,6 +116,7 @@ export interface PuertosEspacio {
     alLimiteHistorial(cb: (e: { soloProtegidos: boolean }) => void): Liberar;
     /** La copia automática falla (RF-081); `codigo` vacío retira el aviso. */
     alFalloCopia(cb: (e: FalloCopia) => void): Liberar;
+    alAvisoNube(cb: (e: CopiaNube) => void): Liberar;
     alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
     alAbrir(cb: (e: AbrirEvento) => void): Liberar;
     /** La ventana se quiso cerrar con cambios sin guardar. */

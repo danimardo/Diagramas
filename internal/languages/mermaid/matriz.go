@@ -4,8 +4,9 @@ import "diagramas/internal/languages/sequence"
 
 // Matriz de edición gráfica de Mermaid (D-009-2, opción A, R-005), que
 // consume el registro de capacidades de 010 (RF-116 ajustado). mermaid
-// calcula la distribución y no admite posiciones manuales: mover y
-// redimensionar se muestran deshabilitados con su motivo. Las operaciones
+// calcula la distribución: redimensionar se muestra deshabilitado con su
+// motivo. Mover sí se admite (RF-116, 26-12-2026): la posición va al
+// complemento y la fuente no cambia. Las operaciones
 // admitidas se declaran aquí; su aplicación sobre la fuente es de 010.
 
 // Motivos de las operaciones no admitidas: la interfaz compone el texto
@@ -48,10 +49,10 @@ type CapacidadEdicion struct {
 
 // MatrizEdicion devuelve la matriz de una familia del inventario:
 //   - sequence: la de 007 (D-007-3), que también rige su edición;
-//   - una familia con escena: estilos y etiquetas admitidos; mover y
+//   - una familia con escena: estilos, etiquetas y mover admitidos;
 //     redimensionar no;
-//   - una de solo visualización (R-006): nada admitido, porque sus
-//     elementos no están ligados a la fuente.
+//   - una de solo visualización (R-006): solo mover, porque sus elementos
+//     no están ligados a la fuente.
 //
 // Una familia excluida o desconocida no tiene matriz (false).
 func MatrizEdicion(familia string) ([]CapacidadEdicion, bool) {
@@ -67,7 +68,7 @@ func MatrizEdicion(familia string) ([]CapacidadEdicion, bool) {
 		return out, true
 	}
 	distribucion := []CapacidadEdicion{
-		{Operacion: OpMover, Modo: ModoNoAdmitida, Motivo: CodigoEdicionDistribucion},
+		{Operacion: OpMover, Admitida: true, Modo: ModoComplemento},
 		{Operacion: OpRedimensionar, Modo: ModoNoAdmitida, Motivo: CodigoEdicionDistribucion},
 	}
 	if f.SoloVisualizacion {

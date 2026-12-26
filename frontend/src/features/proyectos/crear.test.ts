@@ -67,8 +67,8 @@ describe("espacio: crear y ampliar proyectos", () => {
     const p = puertos({ abrirCarpeta: vi.fn(async () => Promise.reject(sinManifiesto())) });
     const e = crearEspacio(p);
     await e.abrirCarpeta("C:\\ventas");
-    await e.convertirCarpeta("Mío");
-    expect(p.proyectos.crearDesdeCarpeta).toHaveBeenCalledWith("C:\\ventas", "Mío", ["modelos/a.dbml"]);
+    await e.convertirCarpeta("Mío", { lectura: false, escritura: false });
+    expect(p.proyectos.crearDesdeCarpeta).toHaveBeenCalledWith("C:\\ventas", "Mío", ["modelos/a.dbml"], { lectura: false, escritura: false });
     expect(e.conversion).toBeNull();
     expect(e.proyectos).toHaveLength(1);
   });
@@ -146,7 +146,23 @@ describe("diálogo Convertir carpeta", () => {
     await escribir("Nombre del proyecto", "Otro");
     await pulsar("Convertir en proyecto");
     await waitFor(() => expect(hecho).toHaveBeenCalled());
-    expect(p.proyectos.crearDesdeCarpeta).toHaveBeenCalledWith("C:\\ventas", "Otro", ["modelos/a.dbml"]);
+    expect(p.proyectos.crearDesdeCarpeta).toHaveBeenCalledWith("C:\\ventas", "Otro", ["modelos/a.dbml"], { lectura: false, escritura: false });
+  });
+
+  it("las casillas de concesión empiezan desmarcadas y la escritura incluye la lectura", async () => {
+    const p = puertos({ abrirCarpeta: vi.fn(async () => Promise.reject(sinManifiesto())) });
+    const e = crearEspacio(p);
+    await e.abrirCarpeta("C:\\ventas");
+    render(ArnesCrear, { props: { puertos: p, espacio: e, dialogo: "convertir" } });
+    const lectura = screen.getByRole("checkbox", { name: "Conceder lectura" });
+    const escritura = screen.getByRole("checkbox", { name: "Conceder escritura" });
+    expect(lectura).not.toBeChecked();
+    expect(escritura).not.toBeChecked();
+    await fireEvent.click(escritura);
+    expect(lectura).toBeChecked();
+    expect(lectura).toBeDisabled();
+    await pulsar("Convertir en proyecto");
+    await waitFor(() => expect(p.proyectos.crearDesdeCarpeta).toHaveBeenCalledWith("C:\\ventas", "ventas", ["modelos/a.dbml"], { lectura: true, escritura: true }));
   });
 });
 

@@ -13,8 +13,8 @@ import (
 
 // EditorMermaid aplica la matriz de D-009-2 (opción A, 009 T011): en las
 // familias con escena, estilos (complemento) y cambiar etiqueta (edición
-// mínima); mover y redimensionar deshabilitados porque mermaid calcula la
-// distribución; la familia sequence delega en la matriz y la edición de 007.
+// mínima) y mover (complemento); redimensionar deshabilitado porque mermaid
+// calcula la distribución; la familia sequence delega en la matriz y la edición de 007.
 // 009 anotó que aplicar las operaciones es trabajo de 010: este editor
 // localiza la etiqueta dentro del rango del elemento y la sustituye solo si
 // aparece una única vez.
@@ -105,7 +105,7 @@ func (e *EditorMermaid) Proponer(ctx context.Context, f languages.Fuente, esc *d
 	if doc.Familia.Estado == mermaid.Delegada {
 		return e.secuencia.Proponer(ctx, f, esc, op)
 	}
-	if mermaid.OperacionEdicion(op.Tipo) == mermaid.OpEstilos {
+	if o := mermaid.OperacionEdicion(op.Tipo); o == mermaid.OpEstilos || o == mermaid.OpMover {
 		return CambiosDocumento{SoloComplemento: true}, nil
 	}
 	if e.an == nil {

@@ -56,7 +56,8 @@ export function Convertir(c: $models.ConvertirDTO): $CancellablePromise<$models.
 /**
  * CrearDesdeCarpeta convierte la carpeta en proyecto añadiendo solo el
  * manifiesto, con las rutas que la persona vio y que siguen en el inventario.
- * Su contenido puede ser de un tercero: se abre sin permisos (RF-022).
+ * Su contenido puede ser de un tercero: se abre sin permisos, salvo los que
+ * la persona marque en el diálogo (RF-020b, RF-022).
  */
 export function CrearDesdeCarpeta(c: $models.CrearDesdeCarpetaDTO): $CancellablePromise<$models.ProyectoDTO> {
     return $Call.ByID(906792986, c);

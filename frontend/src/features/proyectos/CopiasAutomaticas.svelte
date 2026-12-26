@@ -88,6 +88,9 @@
     {/snippet}
   </FormField>
   <div><Button variant="secondary" disabled={bloqueado} onclick={examinar}>{t("ruta.examinar")}</Button></div>
+  {#if leidos?.enOneDrive}
+    <Alert tone="warning">{t("automaticas.oneDrive")}</Alert>
+  {/if}
   <Checkbox label={t("automaticas.cifrar")} bind:checked={cifrar} disabled={bloqueado} />
   {#if cifrar}
     <p class="nota">{t("copia.aviso")}</p>

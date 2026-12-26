@@ -76,6 +76,16 @@ export interface AjustesCopiaDTO {
     "carpetaEfectiva": string;
     "cifrar": boolean;
     "claveGuardada": boolean;
+
+    /**
+     * IncluirDefiniciones: las copias llevan las definiciones SQL completas.
+     */
+    "incluirDefiniciones": boolean;
+
+    /**
+     * EnOneDrive: la carpeta efectiva está dentro de OneDrive.
+     */
+    "enOneDrive": boolean;
 }
 
 /**
@@ -1004,6 +1014,15 @@ export interface CopiaFalloEventoDTO {
 }
 
 /**
+ * CopiaNubeEventoDTO es la carga de copia:nube.
+ */
+export interface CopiaNubeEventoDTO {
+    "proyectoId": string;
+    "nombre": string;
+    "activo": boolean;
+}
+
+/**
  * CopiaRefDTO identifica una copia; la contraseña solo si está cifrada y
  * no se guardó en el llavero.
  */
@@ -1113,6 +1132,12 @@ export interface CrearDesdeCarpetaDTO {
     "ruta": string;
     "nombre": string;
     "documentos": string[] | null;
+
+    /**
+     * Concesiones que la persona marcó; por omisión ninguna (RF-022).
+     */
+    "concederLectura"?: boolean;
+    "concederEscritura"?: boolean;
 }
 
 /**
@@ -1690,6 +1715,15 @@ export interface ExtremoCorrDTO {
 export interface ExtremoDTO {
     "tabla": string;
     "columnas": string[] | null;
+}
+
+/**
+ * FijarDefinicionesDTO es la casilla «Incluir definiciones completas en las
+ * copias» (RF-082).
+ */
+export interface FijarDefinicionesDTO {
+    "proyectoId": string;
+    "incluir": boolean;
 }
 
 /**

@@ -64,6 +64,9 @@ type CrearDesdeCarpetaDTO struct {
 	Ruta       string   `json:"ruta"`
 	Nombre     string   `json:"nombre"`
 	Documentos []string `json:"documentos"`
+	// Concesiones que la persona marcó; por omisión ninguna (RF-022).
+	ConcederLectura   bool `json:"concederLectura,omitempty"`
+	ConcederEscritura bool `json:"concederEscritura,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -201,10 +204,14 @@ func (s *ProyectosService) ExplorarCarpeta(r RutaDTO) (InventarioDTO, error) {
 
 // CrearDesdeCarpeta convierte la carpeta en proyecto añadiendo solo el
 // manifiesto, con las rutas que la persona vio y que siguen en el inventario.
-// Su contenido puede ser de un tercero: se abre sin permisos (RF-022).
+// Su contenido puede ser de un tercero: se abre sin permisos, salvo los que
+// la persona marque en el diálogo (RF-020b, RF-022).
 func (s *ProyectosService) CrearDesdeCarpeta(c CrearDesdeCarpetaDTO) (ProyectoDTO, error) {
 	if err := s.n.exigir(policy.OpEditar); err != nil {
 		return ProyectoDTO{}, err
+	}
+	if c.ConcederEscritura && !c.ConcederLectura {
+		return ProyectoDTO{}, validation.Nuevo(trust.CodigoPermisoNoValido, nil)
 	}
 	m, err := projects.NuevoManifiesto(c.Nombre)
 	if err != nil {
@@ -233,6 +240,12 @@ func (s *ProyectosService) CrearDesdeCarpeta(c CrearDesdeCarpetaDTO) (ProyectoDT
 	raiz := filepath.Clean(c.Ruta)
 	if err = escribirManifiestoNuevo(raiz, m); err != nil {
 		return ProyectoDTO{}, err
+	}
+	if c.ConcederLectura {
+		permisos := trust.Permisos{Lectura: true, Escritura: c.ConcederEscritura}
+		if err = s.n.confianza.Conceder(context.Background(), m.Proyecto.ID, trust.RecursoProyecto, permisos); err != nil {
+			s.n.degradado(err) // se abre restringido; la persona puede revisar el acceso
+		}
 	}
 	return s.AbrirCarpeta(RutaDTO{Ruta: raiz})
 }

@@ -28,7 +28,7 @@ Propuesta del 19-12-2026 · Lote 1 de diseño · Aprobado por el promotor el 19-
 | UI-SCR-011 | Recuperación | UI-REG-006, pestaña | Revisar operaciones interrumpidas con detalle (RF-090). |
 | UI-SCR-012 | Acceso del proyecto | UI-REG-012, diálogo | Conceder o revocar permisos locales (RF-022). |
 | UI-SCR-013 | Configuración local y compartida | UI-REG-012, diálogo | Previsualizar y elegir (RF-046). |
-| UI-SCR-014 | Propiedades del proyecto | UI-REG-006, pestaña | Copias, cifrado, inclusión y vínculos (RF-021, RF-081 a RF-083). Sección «Copias automáticas»: activarlas, carpeta, cifrado con consentimiento y guardar (disposición: propuesta sin aprobar). Un fallo se avisa en la banda de avisos. |
+| UI-SCR-014 | Propiedades del proyecto | UI-REG-006, pestaña | Copias, cifrado, inclusión y vínculos (RF-021, RF-081 a RF-083). Sección «Copias automáticas»: activarlas, carpeta, cifrado con consentimiento y guardar (disposición: propuesta sin aprobar). Un fallo se avisa en la banda de avisos. «Incluir definiciones completas en las copias», desmarcada, se aplica al marcarla (RF-082). Si el destino está en OneDrive se indica aquí y con un aviso la primera vez, con «Revisar copias» y «Entendido» (RF-081). |
 
 Esquemas: [Bienvenida y explorador](design/wireframes/bienvenida-explorador.md), [cierre con cambios](design/wireframes/cierre.md), [conflicto externo](design/wireframes/conflicto.md) y [recuperación](design/wireframes/recuperacion.md).
 
@@ -117,7 +117,7 @@ Las tres funciones (RF-020a a RF-020c) están **aprobadas por el promotor el 24-
 |---|---|
 | Entradas | «Nuevo proyecto…» en Bienvenida, en Archivo (menú nativo) y en el explorador. «Añadir al proyecto…» en Archivo y en el explorador, solo con documentos sueltos abiertos. |
 | UI-SCR-032 · Nuevo proyecto | Diálogo con Nombre y Carpeta vacía (escribir o Examinar). Una carpeta inexistente se crea si su carpeta superior existe. El foco empieza en Nombre; Intro crea. |
-| UI-SCR-033 · Convertir carpeta | Se abre al intentar abrir una carpeta sin manifiesto que tenga diagramas. Muestra Nombre (propuesto: el de la carpeta), la lista de archivos que se incluirán y los omitidos con su motivo. Cancelar no escribe nada. Sin diagramas se mantiene el error actual. |
+| UI-SCR-033 · Convertir carpeta | Se abre al intentar abrir una carpeta sin manifiesto que tenga diagramas. Muestra Nombre (propuesto: el de la carpeta), la lista de archivos que se incluirán y los omitidos con su motivo. Casillas «Conceder lectura» y «Conceder escritura», desmarcadas; la escritura incluye la lectura, como en «Revisar acceso…» (RF-020b). Cancelar no escribe nada. Sin diagramas se mantiene el error actual. |
 | UI-SCR-034 · Añadir al proyecto | Lista con casilla y ruta relativa de cada documento suelto (marcado: el activo) y destino: un proyecto abierto en que se pueda escribir, o «Proyecto nuevo». Se **copia** el texto actual; el archivo original no cambia. La pestaña pasa a ser la del documento del proyecto. |
 | Sobrescritura | Si un destino existe, no se escribe nada; el diálogo lo nombra y ofrece «Sobrescribir y añadir». Una ruta que ya está en el manifiesto no se puede sobrescribir. |
 | Archivo ya dentro del proyecto | Si el documento suelto es el propio archivo de destino, solo se añade al manifiesto; con cambios sin guardar se pide guardar antes. |
