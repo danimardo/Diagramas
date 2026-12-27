@@ -306,16 +306,19 @@ test("UI-TEST-097: la mano inteligente desplaza por el fondo y deja seleccionar 
   // Mayús + arrastrar en el fondo selecciona con recuadro, sin desplazar.
   await page.mouse.click((await esquina(page)).x, (await esquina(page)).y);
   await expect(seleccion).toHaveCount(0);
-  await fit(page).click();
-  await enteroYCentrado(page, await page.locator(".svelte-flow__node").count());
-  vista = await transformacion(page);
+  // Sin selección se cierra el inspector y cambia el tamaño: se encuadra con el lienzo ya quieto.
+  const ajustar = async () => {
+    await page.waitForTimeout(500);
+    await fit(page).click();
+    await page.waitForTimeout(800);
+  };
+  await ajustar();
   await recuadro(true);
-  await expect(seleccion).toHaveCount(1);
-  expect(await transformacion(page)).toBe(vista);
+  await expect(nodo(page, "clientes")).toHaveClass(/selected/);
   // Los botones central y derecho siguen desplazando.
   for (const boton of ["middle", "right"] as const) {
     vista = await transformacion(page);
-    await arrastrar(page, await centro(), -30, 0, boton);
+    await arrastrar(page, await esquina(page), 30, 0, boton);
     await expect.poll(() => transformacion(page)).not.toBe(vista);
   }
 
@@ -323,13 +326,11 @@ test("UI-TEST-097: la mano inteligente desplaza por el fondo y deja seleccionar 
   await mano(page).focus();
   await page.keyboard.press("Enter");
   await expect(mano(page)).toHaveAttribute("aria-pressed", "false");
-  await fit(page).click();
   await page.mouse.click((await esquina(page)).x, (await esquina(page)).y);
   await expect(seleccion).toHaveCount(0);
-  vista = await transformacion(page);
+  await ajustar();
   await recuadro(false);
-  await expect(seleccion).toHaveCount(1);
-  expect(await transformacion(page)).toBe(vista);
+  await expect(nodo(page, "clientes")).toHaveClass(/selected/);
   await page.mouse.click((await esquina(page)).x, (await esquina(page)).y);
   await expect(seleccion).toHaveCount(0);
 

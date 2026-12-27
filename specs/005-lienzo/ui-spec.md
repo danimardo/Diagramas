@@ -71,7 +71,7 @@ Aprobada la opción «A · Grupos, sin pestañas» de la maqueta del 27-12-2026.
 | Organizar | Reorganizar (grande), Alinear, Fijar, Quitar formato y, mientras calcula, Cancelar. |
 | Ventana | Distribución (grande). |
 
-Detalles **sin aprobar**: la conversión de secuencias es un grupo «Convertir»; la etiqueta de familia de Mermaid va al final de la cinta; el plegado usa un botón con flecha; los grupos pasan enteros a «Más», empezando por la derecha; los avisos de estado siguen bajo la cinta, en el diagrama; con el lienzo en otra ventana, la principal muestra solo «Ventana».
+Detalles **sin aprobar**: la conversión de secuencias es un grupo «Convertir»; la etiqueta de familia de Mermaid va al final de la cinta; el plegado usa un botón con flecha; los grupos pasan enteros a «Más», empezando por la derecha; los avisos de estado siguen bajo la cinta, en el diagrama; con el lienzo en otra ventana, la principal muestra solo «Ventana»; en pestañas con el código a la vista, los grupos del diagrama no salen (sus acciones necesitan el diagrama delante); si la cinta se plegó sola por falta de anchura, «Desplegar» está apagado y dice por qué; los botones de texto corto («Ajustar», «Alinear», «Convertir») conservan su nombre completo accesible; «Restablecer formato» pasa a llamarse «Quitar formato».
 
 ## UI-DEC-041 · División inicial (promotor, 27-12-2026)
 

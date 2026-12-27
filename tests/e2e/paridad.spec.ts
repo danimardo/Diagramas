@@ -544,6 +544,9 @@ test("PAR-033 a PAR-035: grupos, enumeraciones y notas se dibujan y se conservan
   const comprobar = async () => {
     await abrirDoc(page, "ParDbml", "paridad.dbml");
     await expect(nodo(page, "movimientos")).toBeVisible({ timeout: 30_000 });
+    // A media anchura (RF-150) el detalle automático no escribe los tipos: se pide completo.
+    await page.getByRole("button", { name: "Detalle", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^Completo/ }).click();
     await expect(nodo(page, "contabilidad")).toBeVisible();
     const enumeracion = nodos(page).filter({ has: page.locator(".nodo__titulo", { hasText: /^estado_cuenta$/ }) });
     await expect(enumeracion).toContainText("activa");

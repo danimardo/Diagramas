@@ -44,25 +44,31 @@ export class AccionesLienzo {
     return this.#entrada().estado.reorganizacion === "calculando";
   }
 
-  #cajas() {
+  // Memorizados: la cinta los consulta muchas veces y un modelo puede tener miles de elementos.
+  readonly #cajas = $derived.by(() => {
     const { estado, escena } = this.#entrada();
     return estado.cajas(escena);
-  }
+  });
   // Las columnas se dibujan dentro de su tabla: no se alinean, fijan ni estilan (006 RF-055h).
-  get seleccionados(): string[] {
+  readonly #seleccionados = $derived.by(() => {
     const { estado, escena } = this.#entrada();
-    const cajas = this.#cajas();
-    const columnas = escena.elementos.filter((e) => e.tipo === "columna").map((e) => e.id);
-    return estado.seleccion.ids.filter((id) => cajas.has(id) && !columnas.includes(id));
+    const ids = estado.seleccion.ids;
+    if (ids.length === 0) return [];
+    const columnas = new Set(escena.elementos.filter((e) => e.tipo === "columna").map((e) => e.id)); // eslint-disable-line svelte/prefer-svelte-reactivity -- local, no se muta después
+    return ids.filter((id) => this.#cajas.has(id) && !columnas.has(id));
+  });
+  get seleccionados(): string[] {
+    return this.#seleccionados;
   }
   #cajasSueltas() {
-    const cajas = this.#cajas();
+    const s = this.#seleccionados;
+    if (s.length === 0) return [];
     const { estado } = this.#entrada();
-    return this.seleccionados.map((id) => cajas.get(id)!).filter((c) => !estado.fijados.has(c.id));
+    return s.map((id) => this.#cajas.get(id)!).filter((c) => !estado.fijados.has(c.id));
   }
   get todosFijados(): boolean {
     const { estado } = this.#entrada();
-    const s = this.seleccionados;
+    const s = this.#seleccionados;
     return s.length > 0 && s.every((id) => estado.fijados.has(id));
   }
 
