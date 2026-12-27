@@ -139,7 +139,8 @@ async function dejarVisibles(page: Page, tope: number) {
   const c = await esquina(page);
   let visibles = (await medir(page)).visibles;
   for (let i = 0; i < 200 && visibles > tope; i++) {
-    const [dx, dy] = visibles > 9 ? [0, c.alto * 0.02] : [c.ancho * 0.02, 0];
+    // Cada paso es menor que una fila o una columna: nunca salen dos a la vez.
+    const [dx, dy] = visibles > 9 ? [0, c.alto * (visibles > 18 ? 0.08 : 0.04)] : [c.ancho * 0.04, 0];
     await arrastrar(page, c, dx, dy, "middle");
     visibles = (await medir(page)).visibles;
   }
@@ -147,6 +148,7 @@ async function dejarVisibles(page: Page, tope: number) {
 }
 
 test("UI-TEST-096: una vista que deja ver el 10 % o más se conserva al reponerla", async ({ page }) => {
+  test.slow(); // decenas de arrastres reales, uno a uno
   await abrirModelo(page, "VistaParcial", modelo(54));
   await enteroYCentrado(page, 54);
   // El 10 % de 54 tablas son 5,4: con 6 o más la vista no cambia.
@@ -158,6 +160,7 @@ test("UI-TEST-096: una vista que deja ver el 10 % o más se conserva al reponerl
 });
 
 test("UI-TEST-096: una vista que deja ver menos del 10 % se centra al reponerla", async ({ page }) => {
+  test.slow(); // decenas de arrastres reales, uno a uno
   await abrirModelo(page, "VistaCasiNada", modelo(54));
   await enteroYCentrado(page, 54);
   const quedan = await dejarVisibles(page, 5);
