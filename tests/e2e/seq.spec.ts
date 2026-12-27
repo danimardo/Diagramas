@@ -138,12 +138,13 @@ test("el .seq se exporta a PNG como el resto de secuencias", async ({ page }) =>
 });
 
 test("Nuevo documento ofrece «Diagrams (.seq)» y lo crea dibujable", async ({ page }) => {
-  await page.getByRole("button", { name: "Nuevo documento…" }).click();
+  await page.getByRole("button", { name: "Nuevo documento", exact: true }).click();
   const dialogo = page.getByRole("dialog", { name: "Nuevo documento" });
   const radio = dialogo.getByRole("radio", { name: "Diagrams (.seq)" });
   await dialogo.locator("label", { has: page.getByRole("radio", { name: "Diagrams (.seq)" }) }).click();
   await expect(radio).toBeChecked();
-  await dialogo.getByRole("button", { name: "Crear" }).click();
+  await dialogo.locator("label").filter({ hasText: "En blanco" }).click();
+  await dialogo.getByRole("button", { name: "Crear documento" }).click();
   await expect(dialogo).toBeHidden();
   await expect(editor(page)).toBeVisible();
   await editor(page).click();

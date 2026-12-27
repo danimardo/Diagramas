@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, abrirPreferencias, categoria, fijarSistema } from "../e2e/ayuda";
-import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "../e2e/proyectos/ayuda";
+import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, crearEnBlanco, editor, proyectoEnArbol, renombrar } from "../e2e/proyectos/ayuda";
 
 test.setTimeout(90_000);
 
@@ -51,8 +51,16 @@ for (const tema of ["claro", "oscuro"] as const) {
       fijarSistema({});
     });
 
-    test("Bienvenida y Preferencias", async ({ page }) => {
-      await revisar(page, "bienvenida");
+    test("Inicio y Preferencias", async ({ page }) => {
+      await revisar(page, "inicio");
+      // UI-DEC-044: con recientes, uno disponible y otro que ya no está.
+      await abrirCarpeta(page, copiaProyecto(`Reciente${tema}`).carpeta);
+      const movido = copiaProyecto(`Movido${tema}`).carpeta;
+      await abrirCarpeta(page, movido);
+      await renombrar(movido, `${movido}-nuevo`);
+      await page.reload();
+      await expect(page.locator("[data-reciente='no-disponible']").first()).toBeVisible();
+      await revisar(page, "inicio con recientes");
       await abrirPreferencias(page);
       await revisar(page, "preferencias");
     });
@@ -159,7 +167,7 @@ for (const tema of ["claro", "oscuro"] as const) {
     });
 
     test("Nuevo documento y documento .seq (tipo diagrams)", async ({ page }) => {
-      await page.getByRole("button", { name: "Nuevo documento…" }).click();
+      await page.getByRole("button", { name: "Nuevo documento", exact: true }).click();
       const dialogo = page.getByRole("dialog", { name: "Nuevo documento" });
       await expect(dialogo.getByRole("radio", { name: "Diagrams (.seq)" })).toBeAttached();
       await revisar(page, "nuevo documento");
@@ -203,7 +211,7 @@ for (const tema of ["claro", "oscuro"] as const) {
     });
 
     test("Nuevo proyecto, convertir carpeta y añadir al proyecto", async ({ page }) => {
-      await page.locator("#documento").getByRole("button", { name: "Nuevo proyecto…" }).click();
+      await page.locator("#documento").getByRole("button", { name: "Nuevo proyecto", exact: true }).click();
       await expect(page.getByRole("dialog", { name: "Nuevo proyecto" })).toBeVisible();
       await revisar(page, "nuevo proyecto");
       await page.keyboard.press("Escape");
@@ -214,8 +222,7 @@ for (const tema of ["claro", "oscuro"] as const) {
       await expect(page.getByRole("dialog", { name: "Convertir la carpeta en proyecto" })).toBeVisible();
       await revisar(page, "convertir carpeta");
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Nuevo documento…" }).click();
-      await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
+      await crearEnBlanco(page);
       await page.getByRole("button", { name: "Añadir al proyecto…" }).click();
       await expect(page.getByRole("dialog", { name: "Añadir al proyecto" })).toBeVisible();
       await revisar(page, "añadir al proyecto");

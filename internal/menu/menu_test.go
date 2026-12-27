@@ -52,7 +52,7 @@ func TestEstructuraTieneArchivoEditarVerYAyuda(t *testing.T) {
 			}
 		}
 	}
-	want := []Accion{AccionNuevo, AccionNuevoProyecto, AccionAbrir, AccionAnadirAProyecto, AccionGuardar, AccionGuardarComo, AccionGuardarProyecto, AccionGuardarVentana, AccionGuardarTodo, AccionSalir, AccionRenombrar, AccionHistorial, AccionComparar, AccionPreferencias, AccionDiagnostico, AccionAcercaDe}
+	want := []Accion{AccionNuevo, AccionNuevoProyecto, AccionAbrir, AccionAnadirAProyecto, AccionGuardar, AccionGuardarComo, AccionGuardarProyecto, AccionGuardarVentana, AccionGuardarTodo, AccionCerrar, AccionCerrarTodo, AccionSalir, AccionRenombrar, AccionInicio, AccionHistorial, AccionComparar, AccionPreferencias, AccionDiagnostico, AccionAcercaDe}
 	if len(acciones) != len(want) {
 		t.Fatalf("acciones %v, esperadas %v", acciones, want)
 	}
@@ -165,7 +165,7 @@ func TestReconstruirConOtroIdiomaCambiaLasEtiquetas(t *testing.T) {
 
 // La interfaz pide estas mismas claves (features/ventana/menu.ts y su prueba).
 func TestClavesCoincidenConLaInterfaz(t *testing.T) {
-	want := []string{"menu.archivo", "menu.archivo.nuevo", "menu.archivo.nuevoProyecto", "menu.archivo.abrir", "menu.archivo.anadirAProyecto", "menu.archivo.guardar", "menu.archivo.guardarComo", "menu.archivo.guardarProyecto", "menu.archivo.guardarVentana", "menu.archivo.guardarTodo", "menu.archivo.salir", "menu.editar", "menu.editar.renombrar", "menu.ver", "menu.ver.historial", "menu.ver.comparar", "menu.ayuda", "menu.ayuda.preferencias", "menu.ayuda.diagnostico", "menu.ayuda.acercaDe"}
+	want := []string{"menu.archivo", "menu.archivo.nuevo", "menu.archivo.nuevoProyecto", "menu.archivo.abrir", "menu.archivo.anadirAProyecto", "menu.archivo.guardar", "menu.archivo.guardarComo", "menu.archivo.guardarProyecto", "menu.archivo.guardarVentana", "menu.archivo.guardarTodo", "menu.archivo.cerrar", "menu.archivo.cerrarTodo", "menu.archivo.salir", "menu.editar", "menu.editar.renombrar", "menu.ver", "menu.ver.inicio", "menu.ver.historial", "menu.ver.comparar", "menu.ayuda", "menu.ayuda.preferencias", "menu.ayuda.diagnostico", "menu.ayuda.acercaDe"}
 	got := Claves()
 	if len(got) != len(want) {
 		t.Fatalf("claves %v", got)

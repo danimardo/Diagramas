@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, datos } from "../ayuda";
-import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
+import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, crearEnBlanco, editor, proyectoEnArbol } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
@@ -45,8 +45,7 @@ test("RF-013: Ctrl+Mayús+S guarda todo sin pedir destino", async ({ page }) => 
 });
 
 test("RF-020 y RF-010: el primer guardado pide ubicación y queda como versión; también se crea un punto manual", async ({ page }) => {
-  await page.getByRole("button", { name: "Nuevo documento…" }).click();
-  await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
+  await crearEnBlanco(page);
   await expect(editor(page)).toBeVisible();
   await editor(page).fill("Table nueva {}\n");
   await page.keyboard.press("Control+s");

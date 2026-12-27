@@ -142,7 +142,7 @@ test("RF-081: una carpeta de copias en OneDrive se indica y se avisa una sola ve
 
   const aviso = page.getByText("Las copias de «Nube» van a OneDrive");
   await expect(aviso).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
   await page.getByRole("button", { name: "Revisar copias" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Propiedades de Nube" })).toBeVisible();
   await expect(aviso).toBeHidden();

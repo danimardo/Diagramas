@@ -152,9 +152,9 @@ test("Escenario 6 (respuesta obsoleta): dos vistas del mismo documento convergen
   await otra.close();
 });
 
-test("desde Bienvenida, el documento que ya estaba activo se vuelve a mostrar al pulsarlo en el explorador", async ({ page }) => {
+test("desde Inicio, el documento que ya estaba activo se vuelve a mostrar al pulsarlo en el explorador", async ({ page }) => {
   await abrirEditable(page, "VolverAlActivo");
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
   await expect(editor(page)).toBeHidden();
   await abrirDocumento(page, "VolverAlActivo");
   await expect(editor(page)).toContainText("Table clientes");

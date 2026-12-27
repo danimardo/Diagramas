@@ -38,7 +38,8 @@ type Liberar = () => void;
 export interface PuertosEspacio {
   documentos: {
     abrir(ref: RefDocumento): Promise<DocumentoDTO>;
-    nuevo(tipo: string): Promise<DocumentoDTO>;
+    /** `ejemplo`: idioma del ejemplo con el que empieza; sin él, en blanco (RF-020d). */
+    nuevo(tipo: string, ejemplo?: string): Promise<DocumentoDTO>;
     aplicarCambios(s: SolicitudCambios): Promise<RevisionDTO>;
     deshacer(id: string): Promise<RevisionDTO>;
     /** Pasa la declaración de un .bpmn de ISO-8859-1 a UTF-8; no guarda. */
@@ -64,6 +65,8 @@ export interface PuertosEspacio {
     crearDesdeCarpeta(ruta: string, nombre: string, documentos: string[], concesion: { lectura: boolean; escritura: boolean }): Promise<ProyectoDTO>;
     /** Copia documentos sueltos en un proyecto abierto (RF-020c). */
     incorporar(proyectoId: string, documentos: Incorporado[]): Promise<IncorporacionDTO>;
+    /** Retira un proyecto sin documentos abiertos; no toca sus archivos (RF-007b). */
+    cerrar(proyectoId: string): Promise<void>;
     recientes(): Promise<RecienteDTO[]>;
     quitarReciente(clave: string): Promise<void>;
     acceso(proyectoId: string): Promise<AccesoDTO>;

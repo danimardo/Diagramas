@@ -224,7 +224,8 @@ export const vistaSesion = z.object({
   ref: z.union([
     z.object({ proyecto: z.object({ ruta: z.string().max(1024), paquete: z.boolean(), copia: z.boolean().optional() }), proyectoId: id, documentoId: id }),
     z.object({ rutaLocal: z.string().max(1024) }),
-    z.object({ sinTitulo: z.literal(true), nombre: z.string().max(260), tipo: z.string().max(32) }),
+    // `ejemplo`: idioma del ejemplo, si el documento aún no se ha modificado (RF-020d).
+    z.object({ sinTitulo: z.literal(true), nombre: z.string().max(260), tipo: z.string().max(32), ejemplo: z.string().max(8).optional() }),
   ]),
   seleccion: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
   /** Zoom y desplazamiento del lienzo (RF-006). Uno no válido se ignora sin perder la pestaña. */

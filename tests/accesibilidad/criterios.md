@@ -2,7 +2,7 @@
 
 Cumple `ComprobacionAccesibilidad` de [data-model.md](../../specs/017-validacion/data-model.md): una fila por criterio WCAG 2.2 AA de RF-134 (15) y de D-017-4 (7), con su tipo de comprobación, el recorrido, el lector y el resultado. Es la base de CA-134 y de T016 y T017.
 
-**Estado de esta versión (21-12-2026): ningún criterio está superado.** T001 y T016 están hechas: axe-core 4.14.1 se ejecuta con `wails3 task test:accesibilidad` sobre Bienvenida, Preferencias, documento (editor, lienzo, inspector), Buscar y Exportar, en los dos temas, sin violaciones. Eso cubre solo la parte automática. Un criterio pasa a `Superado` cuando también consten los recorridos con Narrador y NVDA (T017, reserva humana), con la evidencia enlazada en su fila.
+**Estado de esta versión (21-12-2026): ningún criterio está superado.** T001 y T016 están hechas: axe-core 4.14.1 se ejecuta con `wails3 task test:accesibilidad` sobre Inicio (antes Bienvenida), Preferencias, documento (editor, lienzo, inspector), Buscar y Exportar, en los dos temas, sin violaciones. Eso cubre solo la parte automática. Un criterio pasa a `Superado` cuando también consten los recorridos con Narrador y NVDA (T017, reserva humana), con la evidencia enlazada en su fila.
 
 ## Cómo se completa
 

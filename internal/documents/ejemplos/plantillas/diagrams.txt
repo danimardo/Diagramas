@@ -1,0 +1,9 @@
+# {{ayuda}}
+actor C as {{Cliente}}
+participant T as {{Tienda}}
+participant A as {{Almacen}}
+
+C->>T: {{hacer}}
+T->>A: {{hay}}
+A-->>T: {{reservado}}
+T-->>C: {{confirmado}}

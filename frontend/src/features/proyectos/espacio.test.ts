@@ -43,6 +43,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
         { clave: "C:\\a", tipo: "proyecto" as const, nombre: "A", ruta: "C:\\a", ultimoUso: "2026-12-19T10:00:00Z", disponible: false, motivo: "no-existe" },
       ]),
       quitarReciente: vi.fn(async () => {}),
+      cerrar: vi.fn(async () => {}),
       acceso: vi.fn(async () => ({ ajeno: true, recursos: [] })),
       concederAcceso: vi.fn(async () => ({ ajeno: false, recursos: [{ recurso: "proyecto", lectura: true, escritura: false, concedida: "" }] })),
       relocalizar: vi.fn(async (id) => doc({ id })),

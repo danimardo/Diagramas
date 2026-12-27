@@ -15,10 +15,13 @@ export const CLAVES_MENU = [
   "menu.archivo.guardarProyecto",
   "menu.archivo.guardarVentana",
   "menu.archivo.guardarTodo",
+  "menu.archivo.cerrar",
+  "menu.archivo.cerrarTodo",
   "menu.archivo.salir",
   "menu.editar",
   "menu.editar.renombrar",
   "menu.ver",
+  "menu.ver.inicio",
   "menu.ver.historial",
   "menu.ver.comparar",
   "menu.ayuda",
@@ -41,6 +44,9 @@ export interface AccionesMenu {
   guardarProyecto(): void;
   guardarVentana(): void;
   guardarTodo(): void;
+  cerrar(): void;
+  cerrarTodo(): void;
+  inicio(): void;
   renombrar(): void;
   historial(): void;
   comparar(): void;
@@ -58,6 +64,8 @@ export interface EstadoMenu {
   guardarProyecto: boolean;
   guardarVentana: boolean;
   anadirAProyecto: boolean;
+  cerrar: boolean;
+  cerrarTodo: boolean;
 }
 
 /** Acciones condicionales habilitadas, en un orden estable, tal como las pide Go. */
@@ -70,6 +78,8 @@ export function accionesHabilitadas(e: EstadoMenu): string[] {
     "guardar-proyecto": e.guardarProyecto,
     "guardar-ventana": e.guardarVentana,
     "anadir-a-proyecto": e.anadirAProyecto,
+    cerrar: e.cerrar,
+    "cerrar-todo": e.cerrarTodo,
   };
   return Object.entries(procede).flatMap(([a, si]) => (si ? [a] : []));
 }
@@ -105,6 +115,12 @@ export function ejecutarAccionMenu(accion: string, a: AccionesMenu): void {
       return a.guardarVentana();
     case "guardar-todo":
       return a.guardarTodo();
+    case "cerrar":
+      return a.cerrar();
+    case "cerrar-todo":
+      return a.cerrarTodo();
+    case "inicio":
+      return a.inicio();
     case "renombrar":
       return a.renombrar();
     case "historial":

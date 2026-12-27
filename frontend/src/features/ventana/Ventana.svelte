@@ -8,10 +8,10 @@
   import type { EstadoVentana } from "../../shared/estado.svelte";
   import Preferencias from "../preferencias/Preferencias.svelte";
   import DefinicionesConservadas from "../ingenieria-inversa/DefinicionesConservadas.svelte";
-  import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO } from "../../shared/contratos-espacio";
+  import type { DocumentoDTO, DocumentoProyectoDTO, ProyectoDTO, RecienteDTO, TipoDocumento } from "../../shared/contratos-espacio";
   import ArchivosOmitidos from "../proyectos/ArchivosOmitidos.svelte";
   import Acceso from "../proyectos/Acceso.svelte";
-  import Bienvenida from "../proyectos/Bienvenida.svelte";
+  import Inicio from "../proyectos/Inicio.svelte";
   import DialogoRuta from "../proyectos/DialogoRuta.svelte";
   import AvisoDuplicado from "../proyectos/AvisoDuplicado.svelte";
   import Explorador from "../proyectos/Explorador.svelte";
@@ -133,7 +133,7 @@
     Boolean(distribucion && (distribucion.restringido || (distribucion.politica?.avisos.length ?? 0) > 0 || distribucion.actualizacion?.estado === "fallo")),
   );
 
-  // Pestañas de la ventana: documentos y pantallas (Bienvenida, Recuperación,
+  // Pestañas de la ventana: documentos y pantallas (Inicio, Recuperación,
   // Propiedades, Preferencias). La clave «doc:<id>» enlaza con el espacio.
   type Pantalla = "bienvenida" | "recuperacion" | "preferencias" | "conversion" | "migracion" | "publicacion" | `propiedades:${string}`;
   let pantallas = $state<Pantalla[]>(["bienvenida"]);
@@ -438,7 +438,7 @@
   }
 
   function mostrar(p: Pantalla) {
-    if (!pantallas.includes(p)) pantallas.push(p);
+    if (!pantallas.includes(p)) pantallas = p === "bienvenida" ? [p, ...pantallas] : [...pantallas, p];
     pestanaActiva = p;
     espacio.intervenir();
   }
@@ -461,9 +461,15 @@
 
   // Diálogos de 002.
   let pedirNuevo = $state(false);
+  let tipoNuevo = $state<TipoDocumento | undefined>();
+  function pedirDocumento(tipo?: TipoDocumento) {
+    tipoNuevo = tipo;
+    pedirNuevo = true;
+  }
   // RF-020a y RF-020c.
   let pedirNuevoProyecto = $state(false);
   let pedirAnadir = $state(false);
+  const hayAbierto = $derived(espacio.documentos.length > 0 || espacio.proyectos.length > 0);
   const haySueltos = $derived(espacio.documentos.some((d) => !d.proyectoId));
   /** El proyecto recién creado se enseña en el explorador. */
   function mostrarExplorador() {
@@ -486,18 +492,44 @@
     else await espacio.abrirDocumento({ rutaLocal: ruta });
   }
 
-  function cerrarDocumentos(ids: string[]) {
+  // RF-007a: «Cerrar todo» sigue con los proyectos cuando no quedan documentos.
+  let cerrandoTodo = false;
+  async function cerrarDocumentos(ids: string[], todo = false) {
     cierreDe = ids;
+    cerrandoTodo = todo;
+    // Lo último que se ha escrito también cuenta como cambio.
+    await Promise.all(ids.map((id) => espacio.vaciar(id)));
     if (espacio.conCambios(ids).length > 0) pedirCierre = true;
     else void espacio.cerrar(ids, "descartar").then(alCerrar);
   }
 
   function alCerrar() {
-    pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
     if (cerrandoVentana) {
       cerrandoVentana = false;
       void espacio.salir();
+      return;
     }
+    if (espacio.documentos.length > 0) {
+      if (espacio.activo) pestanaActiva = claveDoc(espacio.activo);
+      return;
+    }
+    mostrar("bienvenida"); // RF-006a
+    if (cerrandoTodo) void cerrarProyectos();
+  }
+
+  function cerrarTodo() {
+    if (espacio.documentos.length > 0) void cerrarDocumentos(espacio.documentos.map((d) => d.id), true);
+    else {
+      mostrar("bienvenida");
+      void cerrarProyectos();
+    }
+  }
+  async function cerrarProyectos() {
+    await espacio.cerrarProyectos();
+    if (espacio.proyectos.length > 0) return;
+    // Estas pantallas trabajan sobre un proyecto o un documento que ya no está.
+    if (pantallas.includes("conversion")) cerrarConversion();
+    pantallas = pantallas.filter((x) => x !== "migracion" && x !== "publicacion" && !x.startsWith("propiedades:"));
   }
 
   // Cerrar la ventana con cambios (RF-007): Go cancela el cierre y pide el
@@ -506,7 +538,7 @@
   function preguntarAlCerrar() {
     cerrandoVentana = true;
     espacio.iniciarCierreVentana();
-    cerrarDocumentos(espacio.documentos.map((d) => d.id));
+    void cerrarDocumentos(espacio.documentos.map((d) => d.id));
   }
   $effect(() => {
     if (espacio.cierreVentanaPedido === 0) return;
@@ -636,7 +668,7 @@
   }
 
   const accionesMenu = {
-    nuevo: () => (pedirNuevo = true),
+    nuevo: () => pedirDocumento(),
     nuevoProyecto: () => (pedirNuevoProyecto = true),
     anadirAProyecto: () => {
       if (haySueltos) pedirAnadir = true;
@@ -653,6 +685,11 @@
     },
     guardarVentana: () => void espacio.guardarVentana(),
     guardarTodo: () => void espacio.guardarTodo(),
+    cerrar: () => {
+      if (docActivo) void cerrarDocumentos([docActivo.id]);
+    },
+    cerrarTodo,
+    inicio: () => mostrar("bienvenida"),
     renombrar: () => {
       if (puedeRenombrar) edicion?.pedirRenombrar();
     },
@@ -682,6 +719,8 @@
       "guardar-proyecto": si(Boolean(proyectoActivo), "paleta.motivo.documentoProyecto"),
       "guardar-ventana": si(espacio.documentos.length > 0, "paleta.motivo.sinDocumentos"),
       "anadir-a-proyecto": si(haySueltos, "paleta.motivo.sinSueltos"),
+      cerrar: conDocumento,
+      "cerrar-todo": si(hayAbierto, "paleta.motivo.nadaAbierto"),
       renombrar: si(puedeRenombrar, "paleta.motivo.renombrar"),
       historial: si(Boolean(historial && docActivo), "paleta.motivo.documento"),
       comparar: si(Boolean(puertosMigraciones && proyectoConexiones), "paleta.motivo.proyecto"),
@@ -732,7 +771,7 @@
       accionesMenu.guardar();
     } else if (!e.shiftKey && k === "w" && docActivo) {
       e.preventDefault();
-      cerrarDocumentos([docActivo.id]);
+      accionesMenu.cerrar();
     }
   }
 
@@ -820,6 +859,8 @@
       guardarProyecto: Boolean(proyectoActivo),
       guardarVentana: espacio.documentos.length > 0,
       anadirAProyecto: haySueltos,
+      cerrar: Boolean(docActivo),
+      cerrarTodo: hayAbierto,
     }),
   );
   $effect(() => {
@@ -1111,7 +1152,7 @@
           </button>
           <Tooltip nombre={t("pestana.cerrar", { nombre })} frase={t("tip.pestanaCerrar")}>
             {#snippet children(globo)}
-              <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} {...globo} onclick={() => cerrarDocumentos([d.id])}>
+              <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} {...globo} onclick={() => void cerrarDocumentos([d.id])}>
                 <Icon name="x" />
               </button>
             {/snippet}
@@ -1165,9 +1206,9 @@
     {#if pestanaActiva === "preferencias"}
       <Preferencias {estado} {estrecha} {reglas} almacenDegradado={espacio.almacen === "degradado"} bind:irA={categoriaPreferencias} />
     {:else if pestanaActiva === "bienvenida"}
-      <Bienvenida
+      <Inicio
         {espacio}
-        onNuevo={() => (pedirNuevo = true)}
+        onNuevo={pedirDocumento}
         onNuevoProyecto={accionesMenu.nuevoProyecto}
         onAbrirArchivo={() => (pedirArchivo = true)}
         onAbrirCarpeta={() => (pedirCarpeta = true)}
@@ -1175,7 +1216,6 @@
           relocalizando = { tipo: "reciente", r };
           pedirRelocalizar = true;
         }}
-        onAbierto={() => {}}
       />
     {:else if pestanaActiva === "recuperacion"}
       <Recuperacion {espacio} />
@@ -1401,7 +1441,7 @@
     {/if}
   </Dialog>
 {/if}
-<NuevoDocumento bind:open={pedirNuevo} onCrear={(tipo) => espacio.nuevo(tipo)} />
+<NuevoDocumento bind:open={pedirNuevo} tipo={tipoNuevo} onCrear={(tipo, conEjemplo) => espacio.nuevo(tipo, conEjemplo ? i18n.idioma : undefined)} />
 <NuevoProyecto bind:open={pedirNuevoProyecto} {espacio} onCreado={mostrarExplorador} />
 {#if espacio.conversion}
   <ConvertirCarpeta {espacio} conversion={espacio.conversion} onCreado={mostrarExplorador} />

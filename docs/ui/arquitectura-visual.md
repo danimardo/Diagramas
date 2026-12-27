@@ -77,7 +77,7 @@ flowchart LR
 ```
 
 - La barra de actividades cambia solo el contenido del panel lateral. Pulsar la actividad activa pliega el panel.
-- Todo lo que se edita o se revisa con detalle se abre como pestaña: documentos, comparaciones, bienvenida y preferencias. Las pestañas se acoplan, dividen y mueven entre ventanas según RF-017, y se restauran según RF-006.
+- Todo lo que se edita o se revisa con detalle se abre como pestaña: documentos, comparaciones, Inicio y preferencias. Las pestañas se acoplan, dividen y mueven entre ventanas según RF-017, y se restauran según RF-006.
 - Las decisiones se toman en diálogos modales: exportar, cerrar con cambios, sustituir con pérdidas, conectar y autorizar producción.
 - La paleta de órdenes (Ctrl+Mayús+P) da acceso por teclado a todas las órdenes del menú, incluida Guardar como (RF-013).
 - Acerca de está en el menú Ayuda.

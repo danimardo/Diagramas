@@ -19,10 +19,13 @@ const CLAVES_GO = [
   "menu.archivo.guardarProyecto",
   "menu.archivo.guardarVentana",
   "menu.archivo.guardarTodo",
+  "menu.archivo.cerrar",
+  "menu.archivo.cerrarTodo",
   "menu.archivo.salir",
   "menu.editar",
   "menu.editar.renombrar",
   "menu.ver",
+  "menu.ver.inicio",
   "menu.ver.historial",
   "menu.ver.comparar",
   "menu.ayuda",
@@ -54,17 +57,17 @@ describe("etiquetas del menú", () => {
 });
 
 describe("acciones del menú", () => {
-  const acciones = () => ({ nuevo: vi.fn(), nuevoProyecto: vi.fn(), abrir: vi.fn(), anadirAProyecto: vi.fn(), guardar: vi.fn(), guardarComo: vi.fn(), guardarProyecto: vi.fn(), guardarVentana: vi.fn(), guardarTodo: vi.fn(), renombrar: vi.fn(), historial: vi.fn(), comparar: vi.fn(), preferencias: vi.fn(), diagnostico: vi.fn(), acercaDe: vi.fn() });
+  const acciones = () => ({ nuevo: vi.fn(), nuevoProyecto: vi.fn(), abrir: vi.fn(), anadirAProyecto: vi.fn(), guardar: vi.fn(), guardarComo: vi.fn(), guardarProyecto: vi.fn(), guardarVentana: vi.fn(), guardarTodo: vi.fn(), cerrar: vi.fn(), cerrarTodo: vi.fn(), inicio: vi.fn(), renombrar: vi.fn(), historial: vi.fn(), comparar: vi.fn(), preferencias: vi.fn(), diagnostico: vi.fn(), acercaDe: vi.fn() });
 
   it("cada acción llama a la misma función que su atajo", () => {
     const a = acciones();
-    for (const x of ["nuevo", "nuevo-proyecto", "anadir-a-proyecto", "abrir", "guardar", "guardar-como", "guardar-proyecto", "guardar-ventana", "guardar-todo", "renombrar", "historial", "comparar", "preferencias", "diagnostico", "acerca-de"] as const) ejecutarAccionMenu(x, a);
+    for (const x of ["nuevo", "nuevo-proyecto", "anadir-a-proyecto", "abrir", "guardar", "guardar-como", "guardar-proyecto", "guardar-ventana", "guardar-todo", "cerrar", "cerrar-todo", "inicio", "renombrar", "historial", "comparar", "preferencias", "diagnostico", "acerca-de"] as const) ejecutarAccionMenu(x, a);
     expect(a.nuevo).toHaveBeenCalledTimes(1);
     expect(a.abrir).toHaveBeenCalledTimes(1);
     expect(a.guardar).toHaveBeenCalledTimes(1);
     expect(a.preferencias).toHaveBeenCalledTimes(1);
     expect(a.acercaDe).toHaveBeenCalledTimes(1);
-    for (const f of [a.nuevoProyecto, a.anadirAProyecto, a.guardarComo, a.guardarProyecto, a.guardarVentana, a.guardarTodo, a.renombrar, a.historial, a.comparar, a.diagnostico]) expect(f).toHaveBeenCalledTimes(1);
+    for (const f of [a.nuevoProyecto, a.anadirAProyecto, a.guardarComo, a.guardarProyecto, a.guardarVentana, a.guardarTodo, a.cerrar, a.cerrarTodo, a.inicio, a.renombrar, a.historial, a.comparar, a.diagnostico]) expect(f).toHaveBeenCalledTimes(1);
   });
 
   it("«salir» lo atiende Go y una acción desconocida se ignora", () => {
@@ -76,7 +79,7 @@ describe("acciones del menú", () => {
 
   it("el evento de Go solo admite acciones conocidas y sin campos extra", () => {
     expect(menuAccionEventoDTO.safeParse({ accion: "guardar" }).success).toBe(true);
-    for (const x of ["nuevo-proyecto", "anadir-a-proyecto", "guardar-como", "guardar-proyecto", "guardar-ventana", "guardar-todo", "renombrar", "historial", "comparar", "diagnostico"]) expect(menuAccionEventoDTO.safeParse({ accion: x }).success).toBe(true);
+    for (const x of ["nuevo-proyecto", "anadir-a-proyecto", "guardar-como", "guardar-proyecto", "guardar-ventana", "guardar-todo", "cerrar", "cerrar-todo", "inicio", "renombrar", "historial", "comparar", "diagnostico"]) expect(menuAccionEventoDTO.safeParse({ accion: x }).success).toBe(true);
     expect(menuAccionEventoDTO.safeParse({ accion: "formatear" }).success).toBe(false);
     expect(menuAccionEventoDTO.safeParse({ accion: "guardar", x: 1 }).success).toBe(false);
   });
@@ -127,11 +130,12 @@ describe("conectarMenu", () => {
 
 describe("entradas condicionales (001 T054)", () => {
   it("accionesHabilitadas devuelve solo lo que procede, en orden estable", () => {
-    const nada = { renombrar: false, historial: false, comparar: false, guardarComo: false, guardarProyecto: false, guardarVentana: false, anadirAProyecto: false };
+    const nada = { renombrar: false, historial: false, comparar: false, guardarComo: false, guardarProyecto: false, guardarVentana: false, anadirAProyecto: false, cerrar: false, cerrarTodo: false };
     expect(accionesHabilitadas(nada)).toEqual([]);
     expect(accionesHabilitadas({ ...nada, renombrar: true, historial: true, comparar: true })).toEqual(["renombrar", "historial", "comparar"]);
     expect(accionesHabilitadas({ ...nada, historial: true, guardarVentana: true, guardarComo: true, guardarProyecto: true })).toEqual(["historial", "guardar-como", "guardar-proyecto", "guardar-ventana"]);
     expect(accionesHabilitadas({ ...nada, anadirAProyecto: true })).toEqual(["anadir-a-proyecto"]);
+    expect(accionesHabilitadas({ ...nada, cerrar: true, cerrarTodo: true })).toEqual(["cerrar", "cerrar-todo"]);
   });
 
   it("envía el estado a Go y un rechazo no rompe", async () => {

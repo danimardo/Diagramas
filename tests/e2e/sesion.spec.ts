@@ -1,4 +1,4 @@
-// 002 T084 y 004 T062 · RF-006 (vista del lienzo e inicio en Bienvenida) y
+// 002 T084 y 004 T062 · RF-006 (vista del lienzo e inicio en Inicio) y
 // RF-050 (reglas desactivables y persistentes) contra la server build. Recargar
 // la página repite el arranque de la interfaz, pero no reinicia Go: el
 // reinicio del proceso se cubre en las pruebas de Go. El cierre silencioso
@@ -76,13 +76,13 @@ test("RF-006: el zoom y el desplazamiento del lienzo se restauran", async ({ pag
   await expect.poll(vista).toBe(movida);
 });
 
-test("RF-006: con «Abrir en Bienvenida» no se reabren las pestañas sin cambios", async ({ page }) => {
-  await abrirModelo(page, "Inicio");
+test("RF-006: con «Abrir en Inicio» no se reabren las pestañas sin cambios", async ({ page }) => {
+  await abrirModelo(page, "Arranque");
   await abrirPreferencias(page);
-  await elegir(page, "Abrir en Bienvenida");
+  await elegir(page, "Abrir en Inicio");
   await page.waitForTimeout(800);
   await page.reload();
-  await expect(page.getByRole("tab", { name: "Bienvenida" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Inicio", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: /^ventas\.dbml/ })).toHaveCount(0);
   await abrirPreferencias(page);
   await elegir(page, "Restaurar la sesión anterior");

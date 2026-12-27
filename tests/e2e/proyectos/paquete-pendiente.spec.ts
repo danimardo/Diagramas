@@ -12,9 +12,9 @@ test.afterEach(async ({ page }) => cerrarTodo(page));
 const fixture = resolve(__dirname, "..", "..", "fixtures", "proyectos", "hostiles", "valido.diagramas");
 
 async function abrirPaquete(page: import("@playwright/test").Page, ruta: string): Promise<void> {
-  // Sin pestañas abiertas, «Bienvenida» es un botón del área de documento.
-  await page.getByRole("tab", { name: "Bienvenida" }).or(page.getByRole("main").getByRole("button", { name: "Bienvenida" })).first().click();
-  await page.getByRole("button", { name: "Abrir archivo o paquete…" }).click();
+  // Sin pestañas abiertas, «Inicio» es un botón del área de documento.
+  await page.getByRole("tab", { name: "Inicio", exact: true }).or(page.getByRole("main").getByRole("button", { name: "Inicio", exact: true })).first().click();
+  await page.getByRole("button", { name: "Abrir archivo o paquete" }).click();
   const dialogo = page.getByRole("dialog", { name: /^Abrir archivo o paquete/ });
   await dialogo.getByLabel("Ruta absoluta").fill(ruta);
   await dialogo.getByRole("button", { name: "Aceptar" }).click();

@@ -215,3 +215,10 @@ Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en
 - [x] T099 Prueba primero (TST-002). RF-014 y CA-014a: carpetas de cambios apartados en Preferencias › Almacenamiento, con «Abrir carpeta» y «Eliminar» validados en Go.
 - [x] T100 Prueba primero (TST-002). RF-081, RF-082 y CA-082c: conservar la última copia con la referencia mientras las copias la omitan.
 - [x] T101 Prueba primero (TST-002). Defecto de RF-081: si falta la carpeta del proyecto, el aviso de la copia lo dice (`COP-ORIGEN-NO-DISPONIBLE`) y se retira al abrirlo desde su nueva ruta.
+
+## Inicio y cierre (27-12-2026)
+
+- [x] T102 Prueba primero (TST-002). RF-020d y CA-020d: ejemplos de los cinco lenguajes en los cuatro idiomas en `internal/documents/ejemplos`, y `Nuevo` con `ejemplo`.
+- [x] T103 Prueba primero (TST-002). RF-007b: `CerrarProyecto` en `services/proyectos.go`.
+- [x] T104 Prueba primero (TST-002). RF-006a y RF-007a: «Cerrar», «Cerrar todo» e «Ir al inicio» en `internal/menu`, la paleta y la ventana.
+- [x] T105 Prueba primero (TST-002). UI-DEC-044, RF-020d y RF-095a: pantalla Inicio y diálogo Nuevo documento con fichas.
