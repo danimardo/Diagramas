@@ -112,14 +112,12 @@ describe("escena de la vista (T018, T011)", () => {
 
 describe("niveles de detalle (T010, D-006-1)", () => {
   it("el zoom elige el nivel por los umbrales de D-006-1", () => {
-    expect(UMBRALES).toEqual({ relaciones: 0.25, compacto: 0.4, completo: 0.45 });
+    expect(UMBRALES).toEqual({ relaciones: 0.25, compacto: 0.4, completo: 0.6 });
     expect(nivelPorZoom("dbml", 0.1)).toBe("esquematico");
     expect(nivelPorZoom("dbml", 0.25)).toBe("relaciones");
     expect(nivelPorZoom("dbml", 0.399)).toBe("relaciones");
     expect(nivelPorZoom("dbml", 0.4)).toBe("compacto");
-    expect(nivelPorZoom("dbml", 0.449)).toBe("compacto");
-    // Modelo pequeño a media anchura (005 RF-150): encaja hacia el 46 %.
-    expect(nivelPorZoom("dbml", 0.45)).toBe("completo");
+    expect(nivelPorZoom("dbml", 0.6)).toBe("completo");
     expect(nivelPorZoom("dbml", 3)).toBe("completo");
   });
 

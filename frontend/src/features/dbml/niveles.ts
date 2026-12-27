@@ -5,7 +5,7 @@ import { registrarNiveles, registrarTipoNodo, registrarTrazos } from "../lienzo/
 import { describirEnumeracion, describirNota, describirTabla, describirVistaBd } from "./descripcion";
 
 /** D-006-1: zoom desde el que se aplica cada nivel. «Detallado» nunca sale del zoom. */
-export const UMBRALES = { relaciones: 0.25, compacto: 0.4, completo: 0.45 } as const;
+export const UMBRALES = { relaciones: 0.25, compacto: 0.4, completo: 0.6 } as const;
 
 export interface ConfigNiveles {
   /** Nivel de todas las tablas no fijadas; null deja mandar al zoom. */

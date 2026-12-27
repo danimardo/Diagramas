@@ -24,8 +24,6 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
   Una tabla fijada en un nivel no cambia con el zoom. La exportación elige su nivel sin cambiar la vista.
 
-  **Revisión del 27-12-2026 (sin aprobar; modifica D-006-1).** «Completo» desde el 45 % y «Compacto» del 40 % al 45 %. Con código y diagrama al 50 % (RF-150 de 005), un modelo pequeño encaja hacia el 46 % y el automático dejaba de mostrar los tipos; a ese zoom el texto del tipo se ve casi al mismo tamaño que el del nombre.
-
 ## R-003 · Relaciones y sugerencias (RF-055)
 
 - **Decisión.**
