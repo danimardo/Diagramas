@@ -166,6 +166,14 @@
 /* ---- Estructurales, invariantes por tema ---- */
 :root {
   --space-0: 0px;
+  /* Unidades de la escena del lienzo (006 RF-054f): la geometría de las tarjetas la
+     calcula Go, así que no crecen con la interfaz; para eso está el zoom. */
+  --scene-row: 24px;
+  --scene-header: 29px;
+  --scene-accent: 3px;
+  --scene-text: 13px;
+  --scene-text-sm: 12px;
+  --scene-leading: 18px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;

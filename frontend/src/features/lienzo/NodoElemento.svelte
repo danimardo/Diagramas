@@ -255,10 +255,10 @@
      y no crecen con el tamaño de la interfaz; para eso está el zoom. */
   .nodo--tarjeta {
     border: 1px solid var(--borde, var(--border));
-    border-top: 3px solid var(--acento, var(--border-strong));
+    border-top: var(--scene-accent) solid var(--acento, var(--border-strong));
     border-radius: var(--radius-md);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: var(--scene-text);
+    line-height: var(--scene-leading);
   }
   .nodo--tarjeta.nodo--sel {
     outline: var(--focus-width) solid var(--focus);
@@ -273,7 +273,7 @@
   .nodo--tarjeta .nodo__cab {
     position: relative;
     box-sizing: border-box;
-    height: 29px;
+    height: var(--scene-header);
     padding-block: 0;
     align-items: center;
     justify-content: center;
@@ -293,7 +293,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    height: 24px;
+    height: var(--scene-row);
     padding: 0 var(--space-2);
     border-top: 1px solid var(--border-subtle, var(--border));
     white-space: nowrap;
@@ -353,7 +353,7 @@
     max-width: 55%;
     margin-inline-start: var(--space-1);
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--scene-text-sm);
   }
   .nodo__tipo-nombre {
     overflow: hidden;
