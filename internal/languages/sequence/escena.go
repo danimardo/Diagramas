@@ -103,7 +103,9 @@ func EscenaDe(s *Secuencia) (diagrams.Escena, error) {
 	for i, c := range s.Cajas {
 		d.caja(i+1, c, alto)
 	}
-	return d.cerrar(alto), nil
+	e := d.cerrar(alto)
+	colorear(s, e.Elementos)
+	return e, nil
 }
 
 func posPtr(p *Pos) *diagrams.Rango {
