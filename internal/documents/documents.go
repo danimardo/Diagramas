@@ -303,14 +303,17 @@ func (a *Almacen) abrir(nuevoID, ruta, tipo string, estable bool) (Instantanea, 
 }
 
 // Nuevo crea un documento sin ruta con nombre provisional (RF-020).
-func (a *Almacen) Nuevo(tipo string) (Instantanea, error) {
+func (a *Almacen) Nuevo(tipo string) (Instantanea, error) { return a.NuevoCon(tipo, "") }
+
+// NuevoCon es Nuevo con un texto de partida, que no cuenta como cambio (RF-020d).
+func (a *Almacen) NuevoCon(tipo, texto string) (Instantanea, error) {
 	if !TiposAdmitidos[tipo] {
 		return Instantanea{}, validation.Nuevo(CodigoTipoNoAdmitido, nil)
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.nuevos++
-	d := &documento{id: ids.Nuevo(), nombre: fmt.Sprintf("Sin título %d", a.nuevos), tipo: tipo, estado: Limpio}
+	d := &documento{id: ids.Nuevo(), nombre: fmt.Sprintf("Sin título %d", a.nuevos), tipo: tipo, texto: texto, estado: Limpio}
 	a.docs[d.id] = d
 	return d.instantanea(), nil
 }

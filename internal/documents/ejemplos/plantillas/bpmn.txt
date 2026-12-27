@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- {{ayuda}} -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definiciones" targetNamespace="http://diagramas.local/ejemplo">
+  <bpmn:collaboration id="colaboracion">
+    <bpmn:participant id="tienda" name="{{Tienda}}" processRef="proceso" />
+  </bpmn:collaboration>
+  <bpmn:process id="proceso" isExecutable="false">
+    <bpmn:laneSet id="carriles">
+      <bpmn:lane id="atencion" name="{{Atencion}}">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>revisar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hay</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>avisar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>sinPedido</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="almacen" name="{{Almacen}}">
+        <bpmn:flowNodeRef>enviar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>servido</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="{{recibido}}" />
+    <bpmn:userTask id="revisar" name="{{revisar}}" />
+    <bpmn:exclusiveGateway id="hay" name="{{hay}}" />
+    <bpmn:sendTask id="avisar" name="{{avisar}}" />
+    <bpmn:endEvent id="sinPedido" name="{{agotado}}" />
+    <bpmn:task id="enviar" name="{{enviar}}" />
+    <bpmn:endEvent id="servido" name="{{terminado}}" />
+    <bpmn:sequenceFlow id="f1" sourceRef="inicio" targetRef="revisar" />
+    <bpmn:sequenceFlow id="f2" sourceRef="revisar" targetRef="hay" />
+    <bpmn:sequenceFlow id="f3" name="{{no}}" sourceRef="hay" targetRef="avisar" />
+    <bpmn:sequenceFlow id="f4" sourceRef="avisar" targetRef="sinPedido" />
+    <bpmn:sequenceFlow id="f5" name="{{si}}" sourceRef="hay" targetRef="enviar" />
+    <bpmn:sequenceFlow id="f6" sourceRef="enviar" targetRef="servido" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagrama">
+    <bpmndi:BPMNPlane id="plano" bpmnElement="colaboracion">
+      <bpmndi:BPMNShape id="tienda_di" bpmnElement="tienda" isHorizontal="true">
+        <dc:Bounds x="120" y="70" width="740" height="330" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="atencion_di" bpmnElement="atencion" isHorizontal="true">
+        <dc:Bounds x="150" y="70" width="710" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="almacen_di" bpmnElement="almacen" isHorizontal="true">
+        <dc:Bounds x="150" y="240" width="710" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="190" y="132" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="revisar_di" bpmnElement="revisar">
+        <dc:Bounds x="280" y="110" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="hay_di" bpmnElement="hay">
+        <dc:Bounds x="460" y="125" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="avisar_di" bpmnElement="avisar">
+        <dc:Bounds x="580" y="110" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sinPedido_di" bpmnElement="sinPedido">
+        <dc:Bounds x="770" y="132" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="enviar_di" bpmnElement="enviar">
+        <dc:Bounds x="425" y="280" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="servido_di" bpmnElement="servido">
+        <dc:Bounds x="620" y="302" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1">
+        <di:waypoint x="226" y="150" />
+        <di:waypoint x="280" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2">
+        <di:waypoint x="400" y="150" />
+        <di:waypoint x="460" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3">
+        <di:waypoint x="510" y="150" />
+        <di:waypoint x="580" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4">
+        <di:waypoint x="700" y="150" />
+        <di:waypoint x="770" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5">
+        <di:waypoint x="485" y="175" />
+        <di:waypoint x="485" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6">
+        <di:waypoint x="545" y="320" />
+        <di:waypoint x="620" y="320" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -49,7 +49,7 @@ test("UI-TEST-051: un modelo por encima del límite activa el modo con su motivo
   await expect(explicacion).toHaveCount(0);
   await expect(indicador(page)).toBeFocused();
   // Al salir del documento, la ventana recupera sus efectos.
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
   await expect(indicador(page)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-effects", /.+/);
 });

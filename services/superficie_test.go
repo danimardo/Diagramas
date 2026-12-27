@@ -14,7 +14,7 @@ var superficie = map[string][]string{
 	"RegistroService":     {"Registrar"},
 	// 002 · contracts/servicios.md
 	"DocumentosService":   {"Abrir", "AplicarCambios", "Cerrar", "Deshacer", "Guardar", "GuardarAlcance", "GuardarComo", "Nuevo", "PasarAUTF8", "Rehacer", "ResolverConflicto"},
-	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "EtiquetarDocumento", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
+	"ProyectosService":    {"AbrirCarpeta", "AbrirPaquete", "Acceso", "CerrarProyecto", "ConcederAcceso", "Convertir", "CrearDesdeCarpeta", "CrearProyecto", "EtiquetarDocumento", "ExplorarCarpeta", "IncorporarDocumentos", "QuitarReciente", "Recientes", "Relocalizar"},
 	"HistorialService":    {"AbrirApartado", "Almacenamiento", "Caches", "CambiosApartados", "CrearPunto", "EliminarApartado", "Entradas", "GuardarLimites", "Liberar", "LimpiarCaches", "Previsualizar", "PrevisualizarLiberacion", "PrevisualizarLimites", "Puntos", "Restaurar"},
 	"RecuperacionService": {"Pendientes", "Resolver"},
 	"CopiasService":       {"Ajustes", "AtenderAvisoNube", "Configurar", "Crear", "FijarDefiniciones", "Listar", "Restaurar", "Verificar"},

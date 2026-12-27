@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, datos } from "../ayuda";
-import { abrirCarpeta, cerrarTodo, conceder, editor, proyectoEnArbol } from "./ayuda";
+import { abrirCarpeta, cerrarTodo, conceder, crearEnBlanco, editor, proyectoEnArbol } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
@@ -23,8 +23,8 @@ test("RF-020a: «Nuevo proyecto…» se completa con teclado y rechaza una carpe
   writeFileSync(join(llena, "nota.txt"), "x");
   const carpeta = unica("vacia");
 
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
-  const entrada = page.locator("#documento").getByRole("button", { name: "Nuevo proyecto…" });
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
+  const entrada = page.locator("#documento").getByRole("button", { name: "Nuevo proyecto", exact: true });
   await entrada.focus();
   await page.keyboard.press("Enter");
   const dialogo = page.getByRole("dialog", { name: "Nuevo proyecto" });
@@ -92,8 +92,8 @@ test("RF-020b: marcar «Conceder escritura» con el teclado abre el proyecto sin
 
 test("RF-020c: un documento nuevo se añade al proyecto y no sobrescribe sin confirmar", async ({ page }) => {
   const carpeta = unica("destino");
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
-  await page.locator("#documento").getByRole("button", { name: "Nuevo proyecto…" }).click();
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
+  await page.locator("#documento").getByRole("button", { name: "Nuevo proyecto", exact: true }).click();
   const nuevo = page.getByRole("dialog", { name: "Nuevo proyecto" });
   await nuevo.getByLabel("Nombre del proyecto").fill("Destino e2e");
   await nuevo.getByLabel("Carpeta vacía").fill(carpeta);
@@ -101,9 +101,8 @@ test("RF-020c: un documento nuevo se añade al proyecto y no sobrescribe sin con
   await expect(nuevo).toBeHidden();
   writeFileSync(join(carpeta, "ya.dbml"), "previo");
 
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
-  await page.getByRole("button", { name: "Nuevo documento…" }).click();
-  await page.getByRole("dialog", { name: "Nuevo documento" }).getByRole("button", { name: "Crear" }).click();
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
+  await crearEnBlanco(page);
   await editor(page).fill("Table suelta {}\n");
 
   await page.getByRole("button", { name: "Añadir al proyecto…" }).click();

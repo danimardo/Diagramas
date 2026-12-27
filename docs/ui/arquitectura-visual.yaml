@@ -66,7 +66,7 @@ regions:
     name: area-de-documento
     origin: observado
     responsibility: contenido-de-la-vista-activa
-    allowed_content: [editor-de-codigo, lienzo, comparacion, bienvenida, preferencias]
+    allowed_content: [editor-de-codigo, lienzo, comparacion, inicio, preferencias]
     forbidden_content: [avisos-persistentes, navegacion-principal]
     material: opaco
   - id: UI-REG-007
@@ -131,7 +131,7 @@ modules:
   - {id: UI-MOD-007, name: preferencias-y-version, features: ['001', '016'], region_entry: UI-REG-002, screens: [UI-SCR-004, UI-SCR-005, UI-SCR-023, UI-SCR-024, UI-SCR-025]}
 
 screens:
-  - {id: UI-SCR-001, name: bienvenida, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-006, RF-095]}
+  - {id: UI-SCR-001, name: inicio, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-006, RF-095]}
   - {id: UI-SCR-002, name: vista-de-documento, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-016, RF-105, RF-106]}
   - {id: UI-SCR-003, name: comparacion-de-esquemas, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-059, RF-059e, RF-060, RF-062a, RF-063i]}
   - {id: UI-SCR-004, name: preferencias, kind: pestana, origin: observado, region: UI-REG-006, refs: [RF-092, RF-093, RF-018a]}

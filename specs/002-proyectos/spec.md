@@ -290,9 +290,21 @@ La fuente vigente sigue siendo Historias.md junto con PI-001 y la constitución 
 
 Concreta RF-020, RF-096 y RF-080. Aprobado por el promotor el 24-12-2026.
 
-- **RF-020a**. «Nuevo proyecto…», en Bienvenida y en el menú de la aplicación, pide un nombre y una carpeta vacía, crea el manifiesto y abre el proyecto.
+- **RF-020a**. «Nuevo proyecto…», en Inicio y en el menú de la aplicación, pide un nombre y una carpeta vacía, crea el manifiesto y abre el proyecto.
 - **RF-020b**. Al abrir una carpeta con diagramas y sin `manifest.json`, ofrecer convertirla en proyecto y mostrar antes la lista de archivos que se incluirán. No se modifica ningún archivo existente: solo se añade el manifiesto. El diálogo ofrece las casillas «Conceder lectura» y «Conceder escritura», ambas desmarcadas (decisión del promotor, 26-12-2026). Sin marcar ninguna, el proyecto se abre restringido (RF-022); lo marcado lo valida y lo concede Go, y la escritura exige la lectura. Se aplican los topes y las validaciones de rutas del manifiesto; nada de fuera de la carpeta entra en él y los enlaces no se siguen.
 - **RF-020c**. «Añadir al proyecto» incorpora documentos sueltos, con o sin ruta, a un proyecto abierto o a uno nuevo creado desde varios documentos. No sobrescribe un archivo existente sin confirmación.
 - Los proyectos de solo lectura y en modo restringido no cambian.
 
 Criterios: **CA-020a**, crear un proyecto en una carpeta vacía lo abre con escritura y una carpeta con contenido se rechaza sin tocarla. **CA-020b**, tras convertir, cada archivo previo conserva sus bytes y la única novedad es `manifest.json`; sin marcar las casillas el proyecto queda restringido y, al marcarlas, queda con exactamente los permisos marcados. **CA-020c**, incorporar sobre un archivo existente sin confirmar no escribe nada.
+
+## Inicio, cierre y documento con ejemplo (aprobado el 27-12-2026)
+
+Concreta RF-006, RF-007, RF-020 y RF-095. El promotor eligió el 27-12-2026 el comportamiento y la propuesta C de la maqueta.
+
+- **RF-007a**. El menú Archivo ofrece «Cerrar» (Ctrl+W), que cierra el documento activo, y «Cerrar todo», que cierra todos los documentos y después los proyectos abiertos. Con cambios sin guardar se pregunta antes con el diálogo agrupado de RF-007, también con el cierre silencioso activado, que solo se aplica al cerrar la ventana. Cancelar, o un documento que no se pueda cerrar, deja abiertos los proyectos.
+- **RF-007b**. Cerrar un proyecto lo retira del explorador, de la búsqueda y de los trabajos programados. No modifica ni borra sus archivos, sus permisos, su historial ni su entrada en recientes. Un proyecto con documentos abiertos no se puede cerrar.
+- **RF-006a**. La pantalla «Bienvenida» se llama «Inicio». Al cerrar el último documento se muestra Inicio, y el menú Ver ofrece «Ir al inicio». El valor guardado de la preferencia no cambia.
+- **RF-020d**. Al crear un documento se elige su lenguaje, explicado con un dibujo y una frase, y si empieza con un ejemplo pequeño (marcado por omisión) o en blanco. El ejemplo se escribe en el idioma de la aplicación y se dibuja sin errores. Mientras no se modifique, el documento no tiene cambios sin guardar: se cierra sin preguntar y la sesión lo vuelve a crear.
+- **RF-095a**. En la lista de recientes, el botón de quitar está junto al nombre y dice «Quitar de recientes». Quitar no borra el archivo.
+
+Criterios: **CA-007a**, con un proyecto abierto y un documento modificado, «Cerrar todo» pregunta; al cancelar no se cierra nada y al descartar quedan cerrados el documento y el proyecto, los archivos conservan sus bytes y se muestra Inicio. **CA-020d**, los cinco lenguajes en los cuatro idiomas crean un ejemplo que se analiza y se dibuja sin errores; cerrarlo sin tocarlo no pregunta, y tras modificarlo sí.

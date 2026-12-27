@@ -1,0 +1,16 @@
+@startuml
+' {{ayuda}}
+actor {{Cliente}} as C
+participant "{{Tienda}}" as T
+participant "{{Almacen}}" as A
+
+C -> T: {{hacer}}
+T -> A: {{hay}}
+alt {{si}}
+  A --> T: {{reservado}}
+  T --> C: {{confirmado}}
+else {{no}}
+  A --> T: {{agotado}}
+  T --> C: {{avisar}}
+end
+@enduml

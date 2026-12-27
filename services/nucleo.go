@@ -55,6 +55,10 @@ const (
 	// CodigoProyectoConCambios impide convertir un proyecto con documentos
 	// sin guardar: la conversión parte de los archivos (RF-096).
 	CodigoProyectoConCambios = "PRY-CON-CAMBIOS"
+	// CodigoProyectoConDocumentos impide cerrar un proyecto con documentos abiertos (RF-007b).
+	CodigoProyectoConDocumentos = "PRY-CON-DOCUMENTOS"
+	// CodigoEjemploNoAdmitido rechaza un ejemplo en un idioma que no existe (RF-020d).
+	CodigoEjemploNoAdmitido = "DOC-EJEMPLO-NO-ADMITIDO"
 )
 
 // modoApertura decide qué hacer si el proyecto ya está abierto desde otra ruta.
@@ -479,6 +483,35 @@ func (n *Nucleo) registrarProyecto(p *proyectoAbierto) {
 	if retirar {
 		n.emitir(EventoCopiaFallo, CopiaFalloEventoDTO{ProyectoID: p.id, Nombre: nombre})
 	}
+}
+
+// cerrarProyecto retira un proyecto sin documentos abiertos. No toca sus
+// archivos: lo que no llegó a un paquete se vuelve a ofrecer al abrirlo.
+func (n *Nucleo) cerrarProyecto(id string) error {
+	n.guardando.Lock() // un guardado múltiple en curso termina antes
+	defer n.guardando.Unlock()
+	n.mu.Lock()
+	p, ok := n.proyectos[id]
+	if !ok {
+		n.mu.Unlock()
+		return validation.Nuevo(CodigoProyectoNoAbierto, nil)
+	}
+	for _, pid := range n.docProyecto {
+		if pid == id {
+			n.mu.Unlock()
+			return validation.Nuevo(CodigoProyectoConDocumentos, nil)
+		}
+	}
+	nombre := p.m.Proyecto.Nombre
+	_, retirar := n.fallosCopia[id]
+	delete(n.proyectos, id)
+	delete(n.fallosCopia, id)
+	delete(n.proximaCopia, id)
+	n.mu.Unlock()
+	if retirar {
+		n.emitir(EventoCopiaFallo, CopiaFalloEventoDTO{ProyectoID: id, Nombre: nombre})
+	}
+	return nil
 }
 
 // abrirCarpeta registra un proyecto en carpeta.

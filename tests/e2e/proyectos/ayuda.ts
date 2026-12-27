@@ -1,5 +1,5 @@
 // Utilidades de las e2e de 002: copias del proyecto de ejemplo con
-// identificador propio y apertura desde la Bienvenida.
+// identificador propio y apertura desde Inicio.
 import { expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { cpSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -24,11 +24,20 @@ export function copiaProyecto(nombre: string): { carpeta: string; documento: str
 }
 
 export async function abrirCarpeta(page: Page, carpeta: string): Promise<void> {
-  await page.getByRole("tab", { name: "Bienvenida" }).click();
-  await page.getByRole("button", { name: "Abrir carpeta de proyecto…" }).click();
+  await page.getByRole("tab", { name: "Inicio", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir carpeta de proyecto" }).click();
   const dialogo = page.getByRole("dialog", { name: "Abrir carpeta de proyecto" });
   await dialogo.getByLabel("Ruta absoluta").fill(carpeta);
   await dialogo.getByRole("button", { name: "Aceptar" }).click();
+  await expect(dialogo).toBeHidden();
+}
+
+/** Crea un «Sin título» vacío desde Inicio: el ejemplo viene marcado (RF-020d). */
+export async function crearEnBlanco(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Nuevo documento", exact: true }).click();
+  const dialogo = page.getByRole("dialog", { name: "Nuevo documento" });
+  await dialogo.locator("label").filter({ hasText: "En blanco" }).click();
+  await dialogo.getByRole("button", { name: "Crear documento" }).click();
   await expect(dialogo).toBeHidden();
 }
 
@@ -96,6 +105,7 @@ export async function renombrar(origen: string, destino: string): Promise<void> 
 export async function cerrarTodo(page: Page): Promise<void> {
   const cerrar = page.locator(".ds-doctab__cerrar");
   for (let n = await cerrar.count(); n > 0; n = await cerrar.count()) {
+    const nombre = (await cerrar.first().getAttribute("aria-label"))!;
     await cerrar.first().click();
     const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
     if (await dialogo.isVisible().catch(() => false)) {
@@ -103,7 +113,8 @@ export async function cerrarTodo(page: Page): Promise<void> {
       await dialogo.getByRole("button", { name: "Descartar cambios" }).click();
       await expect(dialogo).toBeHidden();
     }
-    await expect(cerrar).toHaveCount(n - 1);
+    // Al cerrar el último documento vuelve Inicio: el número de pestañas puede no bajar.
+    await expect(page.locator(".ds-doctab__cerrar").and(page.getByRole("button", { name: nombre, exact: true }))).toHaveCount(0);
   }
   await page.waitForTimeout(700);
 }

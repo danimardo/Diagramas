@@ -10,7 +10,7 @@ Propuesta del 19-12-2026 · Lote 1 de diseño · Aprobado por el promotor el 19-
 
 | Tarea | Persona y frecuencia | Entrada | Resultado |
 |---|---|---|---|
-| T1 · Primer arranque | Todas · una vez | Abrir la aplicación | Ventana en el idioma y tema del sistema, con Bienvenida abierta. |
+| T1 · Primer arranque | Todas · una vez | Abrir la aplicación | Ventana en el idioma y tema del sistema, con Inicio abierto (RF-006a de 002). |
 | T2 · Cambiar apariencia, efectos o idioma | Todas · ocasional | Ayuda › Preferencias, Ctrl+, o barra de actividades | El cambio se aplica al momento y se conserva. |
 | T3 · Trabajar solo con teclado | USR-001, USR-002 · diaria | Cualquier región | Llegar a cualquier control y volver al anterior. |
 
@@ -34,7 +34,7 @@ Categorías iniciales y quién las rellena:
 
 | Categoría | Contenido | Funcionalidad |
 |---|---|---|
-| General | Idioma (RF-069), inicio con Bienvenida o restaurar sesión (RF-006) | 001, 002 |
+| General | Idioma (RF-069), abrir en Inicio o restaurar sesión (RF-006) | 001, 002 |
 | Apariencia | Sistema, Claro y Oscuro (RF-092); Efectos (RF-093) | 001 |
 | Guardado y recuperación | Guardado automático e intervalo (RF-002, RF-004), versiones (RF-009), almacenamiento (RF-088) | 002 |
 | Editor | Reglas de diagnóstico por lenguaje (RF-050) | 004 |
@@ -45,7 +45,7 @@ Categorías iniciales y quién las rellena:
 
 ## Recorridos y foco
 
-- **T1.** Sin preferencias previas, el idioma se toma del sistema si es español, inglés, portugués o francés; si no, español. El tema es Sistema y Efectos es Automático. El foco inicial está en la primera acción de Bienvenida.
+- **T1.** Sin preferencias previas, el idioma se toma del sistema si es español, inglés, portugués o francés; si no, español. El tema es Sistema y Efectos es Automático. El foco inicial está en la primera acción de Inicio.
 - **T2.** Al abrir Preferencias, el foco va al buscador. Escribir filtra los ajustes de todas las categorías y muestra a qué categoría pertenece cada uno. Cambiar el idioma traduce la interfaz sin cerrar pestañas ni perder cambios; el contenido del usuario no se traduce.
 - **T3.** F6 y Mayús+F6 recorren las regiones visibles. Alt abre el menú nativo. Ctrl+Mayús+P abre la paleta de órdenes. Al cerrar un diálogo o la paleta, el foco vuelve al control que los abrió. Al volver a la ventana, el foco vuelve al último control activo (RF-094).
 
@@ -59,7 +59,7 @@ Del sistema de diseño derivado de BeCall 1.14.0 (RF-091): botones, grupo segmen
 
 | Estado | Activación | Comportamiento |
 |---|---|---|
-| UI-EST-002 vacío | Sin pestañas abiertas | Área con «No hay pestañas abiertas» y accesos a Bienvenida, Abrir y paleta de órdenes. |
+| UI-EST-002 vacío | Sin pestañas abiertas | Área con «No hay pestañas abiertas» y accesos a Inicio, Abrir y paleta de órdenes. |
 | Valor inválido | Fuera de rango o formato | Mensaje junto al control, valor anterior conservado y anunciado al lector. |
 | Preferencias ilegibles | Archivo local dañado | Banda de avisos: se usan los valores iniciales y se ofrece restablecer. El original se conserva para diagnóstico. |
 | Efecto no admitido | Windows no ofrece transparencia | Superficie opaca sin aviso, sin pérdida de función (RF-093). |

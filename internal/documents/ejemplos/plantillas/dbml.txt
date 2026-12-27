@@ -1,0 +1,28 @@
+// {{ayuda}}
+Table {{clientes}} {
+  id integer [pk, increment]
+  {{nombre}} varchar(80) [not null]
+  {{correo}} varchar(255) [unique]
+}
+
+Table {{pedidos}} {
+  id integer [pk, increment]
+  {{cliente}}_id integer [not null, ref: > {{clientes}}.id]
+  {{fecha}} date [not null]
+}
+
+Table {{productos}} {
+  id integer [pk, increment]
+  {{nombre}} varchar(80) [not null]
+  {{precio}} decimal(10,2) [not null]
+}
+
+Table {{lineas}} {
+  {{pedido}}_id integer [not null, ref: > {{pedidos}}.id]
+  {{producto}}_id integer [not null, ref: > {{productos}}.id]
+  {{cantidad}} integer [not null]
+
+  indexes {
+    ({{pedido}}_id, {{producto}}_id) [pk]
+  }
+}

@@ -1,0 +1,8 @@
+flowchart TD
+  %% {{ayuda}}
+  inicio([{{recibido}}]) --> revisar[{{revisar}}]
+  revisar --> hay{{{hay}}}
+  hay -- {{si}} --> enviar[{{enviar}}]
+  hay -- {{no}} --> avisar[{{avisar}}]
+  enviar --> fin([{{terminado}}])
+  avisar --> fin

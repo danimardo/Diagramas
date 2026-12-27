@@ -137,6 +137,9 @@ export function crearEspacio(p: PuertosEspacio) {
   let conversion = $state<ConversionCarpeta | null>(null);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const rutasDocumento = new Map<string, string>();
+  // Idioma del ejemplo con el que empezó cada «Sin título» (RF-020d).
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const ejemplos = new Map<string, string>();
   let restaurando = false;
   let temporizadorSesion: ReturnType<typeof setTimeout> | undefined;
   // Cierre de la ventana (RF-007): la sesión se fija con las pestañas que
@@ -154,7 +157,8 @@ export function crearEspacio(p: PuertosEspacio) {
       ref = { proyecto: pr, proyectoId: d.proyectoId, documentoId: d.id };
     } else {
       const ruta = rutasDocumento.get(d.id);
-      ref = ruta ? { rutaLocal: ruta } : { sinTitulo: true, nombre: d.nombre, tipo: d.tipo };
+      const ejemplo = d.estado === "limpio" ? ejemplos.get(d.id) : undefined;
+      ref = ruta ? { rutaLocal: ruta } : { sinTitulo: true, nombre: d.nombre, tipo: d.tipo, ...(ejemplo ? { ejemplo } : {}) };
     }
     const s = selecciones.get(d.id);
     const l = lienzos.get(d.id);
@@ -179,9 +183,23 @@ export function crearEspacio(p: PuertosEspacio) {
     }, 500);
   }
 
+  async function crearDocumento(tipo: string, ejemplo?: string): Promise<DocumentoDTO> {
+    const dto = await (ejemplo ? p.documentos.nuevo(tipo, ejemplo) : p.documentos.nuevo(tipo));
+    if (ejemplo) ejemplos.set(dto.id, ejemplo);
+    return dto;
+  }
+
   async function reabrir(vista: VistaSesion, documentoId: string): Promise<DocumentoDTO> {
     const r = vista.ref;
-    if ("sinTitulo" in r) return p.sesion.recuperarBorrador(documentoId, r.nombre, r.tipo);
+    if ("sinTitulo" in r) {
+      try {
+        return await p.sesion.recuperarBorrador(documentoId, r.nombre, r.tipo);
+      } catch (e) {
+        // Sin cambios no hay borrador: se vuelve a crear como estaba.
+        if (vista.borrador || codigo(e) !== "DOC-NO-ENCONTRADO") throw e;
+        return crearDocumento(r.tipo, r.ejemplo);
+      }
+    }
     if ("rutaLocal" in r) {
       const dto = await p.documentos.abrir({ rutaLocal: r.rutaLocal });
       rutasDocumento.set(dto.id, r.rutaLocal);
@@ -450,6 +468,22 @@ export function crearEspacio(p: PuertosEspacio) {
     },
 
     cargarRecientes,
+    /** RF-007b: retira los proyectos abiertos; el que Go rechace sigue abierto. */
+    async cerrarProyectos() {
+      for (const { id } of [...proyectos]) {
+        try {
+          await p.proyectos.cerrar(id);
+        } catch (e) {
+          ultimoError = codigo(e);
+          continue;
+        }
+        proyectos.splice(proyectos.findIndex((x) => x.id === id), 1);
+        rutasProyecto.delete(id);
+        fallosCopia = fallosCopia.filter((x) => x.proyectoId !== id);
+        avisosNube = avisosNube.filter((x) => x.proyectoId !== id);
+        omitidosCopia = omitidosCopia.filter((x) => x.proyectoId !== id);
+      }
+    },
     async quitarReciente(clave: string) {
       await intentar(() => p.proyectos.quitarReciente(clave));
       recientes = recientes.filter((r) => r.clave !== clave);
@@ -568,8 +602,9 @@ export function crearEspacio(p: PuertosEspacio) {
     incorporarDocumento(dto: DocumentoDTO) {
       incorporar(dto);
     },
-    async nuevo(tipo: string) {
-      const dto = await intentar(() => p.documentos.nuevo(tipo));
+    /** `ejemplo`: idioma del ejemplo con el que empieza (RF-020d); sin él, en blanco. */
+    async nuevo(tipo: string, ejemplo?: string) {
+      const dto = await intentar(() => crearDocumento(tipo, ejemplo));
       if (dto) incorporar(dto);
       return dto;
     },
@@ -659,7 +694,7 @@ export function crearEspacio(p: PuertosEspacio) {
             fallidas++;
             continue;
           }
-          if (enBienvenida && !vista.borrador && !("sinTitulo" in vista.ref)) continue;
+          if (enBienvenida && !vista.borrador) continue;
           try {
             let dto = await reabrir(vista, x.documentoId);
             if (vista.borrador && !("sinTitulo" in vista.ref)) dto = await conBorrador(dto);

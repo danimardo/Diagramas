@@ -36,6 +36,13 @@ export function Acceso(r: $models.ProyectoRefDTO): $CancellablePromise<$models.A
 }
 
 /**
+ * CerrarProyecto retira un proyecto abierto sin modificar sus archivos (RF-007b).
+ */
+export function CerrarProyecto(r: $models.ProyectoRefDTO): $CancellablePromise<void> {
+    return $Call.ByID(569761310, r);
+}
+
+/**
  * ConcederAcceso concede o revoca permisos y reaplica la restricción a los
  * documentos abiertos del proyecto.
  */

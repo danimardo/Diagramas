@@ -133,8 +133,8 @@ test("UI-TEST-004: cambiar a inglés traduce la interfaz y se conserva al volver
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  // Desde 002 la ventana arranca con la Bienvenida (ui-spec 002, T1).
-  await expect(page.getByRole("tab", { name: "Welcome" })).toBeVisible();
+  // Desde 002 la ventana arranca con Inicio (ui-spec 002, T1).
+  await expect(page.getByRole("tab", { name: "Home", exact: true })).toBeVisible();
 });
 
 test("UI-TEST-005: la búsqueda encuentra ajustes con su categoría y un valor no admitido se rechaza", async ({ page }) => {

@@ -48,7 +48,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
   return {
     documentos: {
       abrir: (ref) => llamar(DocumentosService.Abrir(ref), c.documentoDTO),
-      nuevo: (tipo) => llamar(DocumentosService.Nuevo({ tipo }), c.documentoDTO),
+      nuevo: (tipo, ejemplo) => llamar(DocumentosService.Nuevo({ tipo, ...(ejemplo ? { ejemplo } : {}) }), c.documentoDTO),
       aplicarCambios: (s) => llamar(DocumentosService.AplicarCambios(s), c.revisionDTO),
       pasarAUTF8: (id) => llamar(DocumentosService.PasarAUTF8({ documentoId: id }), c.revisionDTO),
       deshacer: (id) => llamar(DocumentosService.Deshacer({ documentoId: id }), c.revisionDTO),
@@ -71,6 +71,7 @@ export function crearPuertosEspacioWails(): PuertosEspacio {
         llamar(ProyectosService.CrearDesdeCarpeta({ ruta: r, nombre, documentos, ...(lectura ? { concederLectura: true } : {}), ...(escritura ? { concederEscritura: true } : {}) }), c.proyectoDTO),
       incorporar: (proyectoId, documentos) => llamar(ProyectosService.IncorporarDocumentos({ proyectoId, documentos }), c.incorporacionDTO),
       recientes: () => llamar(ProyectosService.Recientes(), c.recienteDTO.array().nullable()).then((r) => r ?? []),
+      cerrar: (proyectoId) => llamar(ProyectosService.CerrarProyecto({ proyectoId }), null),
       quitarReciente: (clave) => llamar(ProyectosService.QuitarReciente({ clave }), null),
       acceso: (proyectoId) => llamar(ProyectosService.Acceso({ proyectoId }), c.accesoDTO),
       concederAcceso: (proyectoId, recurso, lectura, escritura) =>

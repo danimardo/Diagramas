@@ -301,6 +301,11 @@ func (s *ProyectosService) Convertir(c ConvertirDTO) (ProyectoDTO, error) {
 	return s.n.proyectoDTO(ctx, nuevo)
 }
 
+// CerrarProyecto retira un proyecto abierto sin modificar sus archivos (RF-007b).
+func (s *ProyectosService) CerrarProyecto(r ProyectoRefDTO) error {
+	return s.n.cerrarProyecto(r.ProyectoID)
+}
+
 // Recientes lista proyectos y documentos recientes con su disponibilidad.
 func (s *ProyectosService) Recientes() ([]RecienteDTO, error) {
 	lista, err := s.n.recientes.Listar(context.Background())

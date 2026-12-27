@@ -243,8 +243,8 @@ func codigoCopia(err error) string {
 
 func (n *Nucleo) anotarCopia(ctx context.Context, p backups.Automatico, err error) {
 	n.mu.Lock()
-	if ab := n.proyectos[p.ID]; ab != nil && ab.raiz != p.Origen {
-		n.mu.Unlock() // se relocalizó mientras se copiaba
+	if ab := n.proyectos[p.ID]; ab == nil || ab.raiz != p.Origen {
+		n.mu.Unlock() // se cerró o se relocalizó mientras se copiaba
 		return
 	}
 	previo, habia := n.fallosCopia[p.ID]

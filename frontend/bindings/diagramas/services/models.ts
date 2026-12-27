@@ -2304,6 +2304,11 @@ export interface NovedadDTO {
  */
 export interface NuevoDTO {
     "tipo": string;
+
+    /**
+     * Ejemplo es el idioma del ejemplo con el que empieza (RF-020d); vacío, en blanco.
+     */
+    "ejemplo"?: string;
 }
 
 /**

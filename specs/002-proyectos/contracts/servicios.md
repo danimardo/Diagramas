@@ -9,7 +9,7 @@ Dueño de la fuente en memoria y de su revisión (R-006). Consumido por 004, 005
 | Método | Entrada | Salida | Errores |
 |---|---|---|---|
 | `Abrir(ref)` | `{proyectoId?, documentoId?, rutaLocal?}` | `DocumentoDTO{id, nombre, tipo, revision, texto, estado, soloLectura?}` | `DOC-NO-ENCONTRADO`, `DOC-SIN-PERMISO`, `VAL-TOPE-SUPERADO` |
-| `Nuevo(tipo)` | `{tipo}` | `DocumentoDTO` («Sin título N») | `DOC-TIPO-NO-ADMITIDO` |
+| `Nuevo(tipo, ejemplo)` | `{tipo, ejemplo?}`; `ejemplo` es el idioma del ejemplo (`es`, `en`, `pt` o `fr`) y sin él empieza en blanco | `DocumentoDTO` («Sin título N», `limpio`) | `DOC-TIPO-NO-ADMITIDO`, `DOC-EJEMPLO-NO-ADMITIDO` |
 | `AplicarCambios(cambio)` | `{documentoId, revisionBase, cambios[{desde, hasta, texto}], grupo, origen}` | `{revision}` | `DOC-REVISION-OBSOLETA`, `DOC-SOLO-LECTURA`, `VAL-TOPE-SUPERADO` |
 | `PasarAUTF8(id)` | `{documentoId}` | `{revision}` | `DOC-SOLO-LECTURA`. Cambia la declaración de un `.bpmn` de ISO-8859-1 a UTF-8 tras `DOC-CARACTER-NO-ADMITIDO` al guardar; no guarda (decisión del promotor del 21-12-2026) |
 | `Deshacer(id)` y `Rehacer(id)` | `{documentoId}` | `{revision}` | `DOC-SIN-HISTORIAL` |
@@ -111,3 +111,9 @@ Los eventos son avisos y el estado se consulta después (contrato de 001).
 | `EliminarApartado` | `{nombre}` | — | `ALM-APARTADO-NO-VALIDO`, `ALM-APARTADO-EN-USO` (abierto como proyecto o documento), `ALM-APARTADO-FALLO`; restringido en modo restringido |
 
 `nombre` es un solo componente, nunca una ruta. No se siguen enlaces ni uniones. La confirmación es de la interfaz. Nada se borra automáticamente.
+
+## Inicio y cierre (27-12-2026)
+
+- `Proyectos.CerrarProyecto({proyectoId})` retira el proyecto abierto (RF-007b). Con documentos suyos abiertos responde `PRY-CON-DOCUMENTOS` y no cambia nada; uno que no está abierto responde `PRY-NO-ABIERTO`. Se permite en modo restringido. No escribe en la carpeta ni en el paquete, y retira el aviso de copia fallida.
+- El menú añade `cerrar` y `cerrar-todo` (condicionales) e `inicio`.
+- Un «Sin título» sin cambios no tiene borrador: al restaurar la sesión, la interfaz lo vuelve a crear con `Nuevo`, con el ejemplo si lo tenía.

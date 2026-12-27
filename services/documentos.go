@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"diagramas/internal/documents"
+	"diagramas/internal/documents/ejemplos"
 	"diagramas/internal/history"
 	"diagramas/internal/policy"
 	"diagramas/internal/recovery"
@@ -47,6 +48,8 @@ func (x *AbrirDTO) UnmarshalJSON(d []byte) error {
 // NuevoDTO pide un documento sin ruta.
 type NuevoDTO struct {
 	Tipo string `json:"tipo"`
+	// Ejemplo es el idioma del ejemplo con el que empieza (RF-020d); vacío, en blanco.
+	Ejemplo string `json:"ejemplo,omitempty"`
 }
 
 // UnmarshalJSON rechaza los campos desconocidos (VAL-002).
@@ -224,7 +227,14 @@ func (s *DocumentosService) Nuevo(n NuevoDTO) (DocumentoDTO, error) {
 
 // crearSinGuarda es Nuevo para un trabajo que ya pasó la guarda.
 func (s *DocumentosService) crearSinGuarda(n NuevoDTO) (DocumentoDTO, error) {
-	i, err := s.n.docs.Nuevo(n.Tipo)
+	var texto string
+	if n.Ejemplo != "" && documents.TiposAdmitidos[n.Tipo] {
+		var ok bool
+		if texto, ok = ejemplos.Texto(n.Tipo, n.Ejemplo); !ok {
+			return DocumentoDTO{}, validation.Nuevo(CodigoEjemploNoAdmitido, nil)
+		}
+	}
+	i, err := s.n.docs.NuevoCon(n.Tipo, texto)
 	if err != nil {
 		return DocumentoDTO{}, err
 	}
