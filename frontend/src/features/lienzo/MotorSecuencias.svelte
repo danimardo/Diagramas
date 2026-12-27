@@ -16,6 +16,9 @@
   import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import { colorCss } from "./campo";
+  import { ICONOS, type NombreIcono } from "../../design-system/icons/catalog";
+  import { trazosDeIcono } from "./icono-trazos";
 
   let { escena, cajas, estilos, fijados, seleccion, cuadricula, arrastre: modo, ajuste, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
@@ -95,6 +98,13 @@
   }
   function resolver(valor: string | undefined, porOmision: string): string {
     if (!valor) return porOmision;
+    if (valor.startsWith("light-dark(")) {
+      // El canvas no entiende light-dark(): lo resuelve el navegador.
+      contenedor.style.color = valor;
+      const c = getComputedStyle(contenedor).color;
+      contenedor.style.color = "";
+      return c;
+    }
     const m = /^var\((--[a-z0-9-]+)\)$/.exec(valor);
     return m?.[1] ? css(m[1], porOmision) : valor;
   }
@@ -161,11 +171,18 @@
       const elegido = sel.has(e.id);
       const forma = formaDe(e.tipo);
       const rotulo = rotuloDe(e.tipo, e.etiqueta);
-      const trazo = elegido ? foco : resolver(est?.borde, forma === "linea" ? colorRel : colorBorde);
-      const grosor = elegido ? 3 : (est?.grosor ?? 1);
+      // 007 RF-112a · Color de la escena; manda el que ponga la persona.
+      const tono = e.color ? resolver(est?.acento ?? colorCss(e.color, e.colorOscuro), colorBorde) : undefined;
+      // El tema también resuelve borde y texto: solo mandan los de la persona.
+      const bordePropio = est?.borde === est?.acento ? est?.borde : undefined;
+      const textoPropio = est?.texto === "var(--text-primary)" ? undefined : est?.texto;
+      const trazo = elegido ? foco : resolver(tono ? bordePropio : est?.borde, tono ?? (forma === "linea" ? colorRel : colorBorde));
+      const grosor = elegido ? 3 : (est?.grosor ?? (tono && forma === "bloque" ? 1.5 : 1));
+      const tinta = resolver(textoPropio ?? est?.tinta, colorTexto);
+      const participante = e.tipo.startsWith("participante-");
       const g = new K.Group({ x: c.x, y: c.y, id: e.id });
       if (forma === "linea") {
-        g.add(new K.Line({ points: [0, 0, c.ancho, c.alto], stroke: trazo, strokeWidth: grosor, dash: [6, 4], hitStrokeWidth: 10 }));
+        g.add(new K.Line({ points: [0, 0, c.ancho, c.alto], stroke: trazo, strokeWidth: grosor, dash: [6, 4], hitStrokeWidth: 10, opacity: tono && !elegido ? 0.6 : 1 }));
       } else if (forma === "texto") {
         // El fondo separa el texto de las líneas de vida que cruza.
         g.add(new K.Rect({ width: c.ancho, height: c.alto, fill: resolver(est?.relleno, css("--surface-sunken", "#fff")), strokeEnabled: elegido, stroke: foco, strokeWidth: 2 }));
@@ -173,15 +190,28 @@
         // Un contenedor solo se rellena si la persona le puso un color propio.
         const propio = est?.relleno && est.relleno !== "var(--surface-raised)";
         const relleno = forma === "contenedor" && !propio ? undefined : resolver(est?.relleno, fondo);
-        g.add(new K.Rect({ width: c.ancho, height: c.alto, ...(relleno ? { fill: relleno } : {}), stroke: trazo, strokeWidth: grosor, cornerRadius: 4 }));
+        g.add(new K.Rect({ width: c.ancho, height: c.alto, ...(relleno ? { fill: relleno } : {}), cornerRadius: 4 }));
+        // El tinte va encima del fondo y el borde, encima del tinte.
+        const fuerza = participante ? 0.13 : e.tipo === "activacion" ? 0.3 : forma === "contenedor" ? 0.07 : 0.16;
+        if (tono && !propio) g.add(new K.Rect({ width: c.ancho, height: c.alto, fill: tono, opacity: fuerza, cornerRadius: 4, listening: false }));
+        g.add(new K.Rect({ width: c.ancho, height: c.alto, stroke: trazo, strokeWidth: grosor, cornerRadius: 4, listening: false }));
       }
-      if (rotulo) {
+      if (rotulo && participante && e.icono && e.icono in ICONOS) {
+        // Icono y nombre, juntos y centrados: solo si la fuente declara la clase.
+        const nombre = new K.Text({ text: rotulo, fill: tinta, fontSize: 13, height: c.alto, verticalAlign: "middle" });
+        const inicio = Math.max(4, (c.ancho - nombre.width() - 20) / 2);
+        nombre.x(inicio + 20);
+        for (const data of trazosDeIcono(ICONOS[e.icono as NombreIcono])) {
+          g.add(new K.Path({ data, x: inicio, y: (c.alto - 14) / 2, scale: { x: 14 / 24, y: 14 / 24 }, stroke: (textoPropio ?? est?.tinta) ? tinta : trazo, strokeWidth: 2, lineCap: "round", lineJoin: "round", listening: false }));
+        }
+        g.add(nombre);
+      } else if (rotulo) {
         const centrado = forma === "bloque" || forma === "texto";
         g.add(
           new K.Text({
             text: rotulo,
             ...(centrado ? { width: c.ancho, height: c.alto, align: "center", verticalAlign: "middle" } : { x: 8, y: 5 }),
-            fill: resolver(est?.texto, colorTexto),
+            fill: tinta,
             fontSize: 13,
             // En un contenedor sin relleno, el rótulo es lo que se pulsa.
             listening: !centrado,

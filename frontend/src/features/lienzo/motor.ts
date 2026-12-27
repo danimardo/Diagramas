@@ -22,6 +22,8 @@ export interface EstiloElemento {
   acento?: string;
   /** Relleno puesto a mano o por una regla: también tiñe la cabecera. */
   rellenoPropio?: string;
+  /** 005 RF-154a · Color que se lee sobre un fondo propio sin color de texto. */
+  tinta?: string;
 }
 
 /** Adornos de un nodo que añade una funcionalidad (006: nivel de detalle, previsualización, indicador). */

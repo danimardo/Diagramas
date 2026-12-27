@@ -7,12 +7,14 @@ const rect = z.object({ x: z.number(), y: z.number(), ancho: z.number(), alto: z
 const lista = <T extends z.ZodType>(e: T) => z.array(e).nullish().transform((v) => v ?? []);
 
 /** 006 RF-054c · Familias de tipo que clasifica Go. */
-export const FAMILIAS_CAMPO = ["numero", "texto", "fecha", "logico", "enumeracion", "json", "binario", "identificador", "otro"] as const;
+export const FAMILIAS_CAMPO = ["numero", "texto", "fecha", "logico", "enumeracion", "json", "binario", "identificador", "otro", "metodo"] as const;
 export type FamiliaCampo = (typeof FAMILIAS_CAMPO)[number];
 
 const campo = z.object({
   tipo: z.string().optional(), familia: z.enum(FAMILIAS_CAMPO),
   nulable: z.boolean().optional(), pk: z.boolean().optional(), fk: z.boolean().optional(), unico: z.boolean().optional(), indice: z.boolean().optional(),
+  // 009 RF-115b · Miembros de clase y atributos de entidad-relación.
+  visibilidad: z.string().optional(), estatico: z.boolean().optional(), abstracto: z.boolean().optional(), extra: z.string().optional(),
 });
 export type CampoEscena = z.infer<typeof campo>;
 
@@ -37,11 +39,16 @@ export const escenaDTO = z.object({
     color: z.string().optional(), colorOscuro: z.string().optional(),
     area: z.string().optional(), areaColor: z.string().optional(), areaColorOscuro: z.string().optional(),
     campo: campo.nullish(),
+    // 009 RF-115a a c y 007 RF-112a · Aspecto que decide Go.
+    forma: z.string().optional(), icono: z.string().optional(), estereotipo: z.string().optional(),
+    declarado: z.object({ relleno: z.string().optional(), borde: z.string().optional(), texto: z.string().optional() }).nullish(),
   })),
   relaciones: lista(z.object({
     id: z.string(), tipo: z.string(), origen: z.string(), destino: z.string(),
     puntos: lista(z.object({ x: z.number(), y: z.number() })),
     estilo: z.string().optional(), cardinalidad: z.string().optional(), rango: rango.optional(),
+    etiqueta: z.string().optional(), trazo: z.enum(["discontinuo", "punteado"]).optional(), grueso: z.boolean().optional(),
+    puntaOrigen: z.string().optional(), puntaDestino: z.string().optional(), color: z.string().optional(),
   })),
   limites: rect,
 });

@@ -16,7 +16,13 @@ export const ICONO_FAMILIA: Record<FamiliaCampo, NombreIcono> = {
   binario: "binary",
   identificador: "id-card",
   otro: "circle-dashed",
+  metodo: "play",
 };
+
+/** Palabra de cada símbolo de visibilidad UML. */
+const VISIBILIDAD = { "+": "publico", "-": "privado", "#": "protegido", "~": "paquete" } as const;
+/** El símbolo que se ve, con el signo menos tipográfico. */
+export const simboloVisibilidad = (v: string) => (v === "-" ? "−" : v);
 
 export const MARCAS = [
   { marca: "pk", icono: "key-round" },
@@ -28,9 +34,13 @@ export const MARCAS = [
 /** Nombre accesible de una fila: los iconos nunca son la única señal. */
 export function describirCampo(c: CampoNodo, t: Traductor["t"]): string {
   const partes = [c.nombre];
+  const visible = VISIBILIDAD[c.visibilidad as keyof typeof VISIBILIDAD];
+  if (visible) partes.push(t(`campo.visibilidad.${visible}`));
+  if (c.estatico) partes.push(t("campo.estatico"));
+  if (c.abstracto) partes.push(t("campo.abstracto"));
   if (c.tipo) partes.push(c.tipo);
   partes.push(t(`campo.familia.${c.familia}`));
-  if (c.tipo) partes.push(t(c.nulable ? "campo.nulable" : "campo.noNulable"));
+  if (c.tipo && !c.sinNulos) partes.push(t(c.nulable ? "campo.nulable" : "campo.noNulable"));
   for (const { marca } of MARCAS) if (c[marca]) partes.push(t(`campo.${marca}`));
   if (c.extra) partes.push(c.extra);
   return partes.join(", ");

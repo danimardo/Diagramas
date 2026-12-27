@@ -466,3 +466,25 @@ func TestComplementoQuitarGeometria(t *testing.T) {
 		t.Errorf("%+v", el)
 	}
 }
+
+// 005 RF-154a: con un fondo propio y sin color de texto, Go da la tinta que se
+// lee; con texto fijado por la persona, no.
+func TestResolverEstiloDaTintaSobreUnFondoPropio(t *testing.T) {
+	l, _, _ := escenarioArchivo(t)
+	id := "tabla:ventas.pedidos"
+	if v := resolver(t, l, "", id); v["tinta"].Valor != "" {
+		t.Fatalf("sin ajuste: %+v", v["tinta"])
+	}
+	aplicar(t, l, "g1", CambioVisualDTO{Tipo: "ajuste", ElementoID: id, Propiedad: "relleno", Valor: "#E000E0"})
+	if v := resolver(t, l, "", id); v["tinta"].Valor != "#000000" {
+		t.Fatalf("magenta: %+v", v["tinta"])
+	}
+	aplicar(t, l, "g2", CambioVisualDTO{Tipo: "ajuste", ElementoID: id, Propiedad: "relleno", Valor: "token:cat-0"})
+	if v := resolver(t, l, "", id); v["tinta"].Valor != "#FFFFFF|#000000" {
+		t.Fatalf("categoría: %+v", v["tinta"])
+	}
+	aplicar(t, l, "g3", CambioVisualDTO{Tipo: "ajuste", ElementoID: id, Propiedad: "texto", Valor: "#777777"})
+	if v := resolver(t, l, "", id); v["tinta"].Valor != "" {
+		t.Fatalf("con texto propio: %+v", v["tinta"])
+	}
+}

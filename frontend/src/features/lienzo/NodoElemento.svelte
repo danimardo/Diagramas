@@ -5,7 +5,9 @@
   import { Icon } from "../../design-system";
   import Mascara from "../../design-system/icons/Mascara.svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { colorCss, describirCampo, ICONO_FAMILIA, MARCAS } from "./campo";
+  import { colorCss, describirCampo, ICONO_FAMILIA, MARCAS, simboloVisibilidad } from "./campo";
+  import type { NombreIcono } from "../../design-system/icons/catalog";
+  import { CONTORNOS } from "./contornos";
   import { TAMANO_MINIMO, type Redimension } from "./geometria";
   import { describir, nivelPorZoom, type FormaNodo, type Lenguaje } from "./extensiones";
   import { getContext } from "svelte";
@@ -43,6 +45,21 @@
   const campos = $derived(descripcion.campos ?? []);
   const previa = $derived(Boolean(d.decoracion?.previsualizacion));
   const indicador = $derived(d.decoracion?.indicador);
+  // 009 RF-115a a c · Forma y color de un nodo que no es tarjeta ni zona. Manda
+  // lo de la persona, después lo escrito en la fuente y por último el color.
+  const declarado = $derived(d.elemento.declarado ?? undefined);
+  const tinte = $derived(d.elemento.color ? color : undefined);
+  const pintado = $derived(!tarjeta && !d.contenedor && tinte !== undefined);
+  const relleno = $derived(d.estilo.rellenoPropio ?? declarado?.relleno);
+  const trazo = $derived((d.estilo.borde === d.estilo.acento ? d.estilo.borde : undefined) ?? declarado?.borde);
+  const contorno = $derived(d.forma ? CONTORNOS[d.forma] : undefined);
+  const propia = $derived(Boolean(d.elemento.forma));
+  // 005 RF-154a · Sobre un fondo propio, el texto, los iconos y las marcas.
+  // El tema también resuelve un texto: solo cuenta el que puso la persona.
+  const textoPropio = $derived(d.estilo.texto === "var(--text-primary)" ? undefined : d.estilo.texto);
+  const delTema = $derived(propia && !tarjeta);
+  const tinta = $derived(textoPropio ? undefined : (d.estilo.tinta ?? (d.estilo.rellenoPropio ? undefined : declarado?.texto)));
+  const simbolo = $derived(tarjeta ? undefined : (d.elemento.icono as NombreIcono | undefined));
   const nombre = $derived.by(() => {
     const base = d.fijado ? t("lienzo.fijadoNombre", { nombre: descripcion.titulo }) : descripcion.titulo;
     return previa ? t("lienzo.previsualizacionNombre", { nombre: base }) : base;
@@ -74,6 +91,11 @@
   data-resaltado={d.decoracion?.resaltado ? "1" : undefined}
   class:nodo--circulo={d.forma === "circulo"}
   class:nodo--redondeada={d.forma === "redondeada"}
+  class:nodo--forma={propia && !tarjeta && !d.contenedor}
+  class:nodo--color={pintado}
+  class:nodo--contorno={contorno !== undefined}
+  class:nodo--tinta={tinta !== undefined}
+  class:nodo--region={d.forma === "region"}
   data-forma={d.forma}
   data-previsualizacion={previa ? "1" : undefined}
   data-nivel={nivel}
@@ -81,22 +103,28 @@
   data-color={tarjeta || zona ? (d.estilo.acento ?? d.elemento.color) : undefined}
   aria-label={nombre}
   style:--acento={color}
-  style:--cabecera={d.estilo.rellenoPropio}
-  style:background={d.contenedor ? undefined : d.estilo.relleno}
-  style:border-color={d.contenedor || tarjeta ? undefined : d.estilo.borde}
-  style:--borde={tarjeta ? d.estilo.borde : undefined}
+  style:--cabecera={relleno}
+  style:--fondo={relleno}
+  style:--trazo={trazo}
+  style:background={d.contenedor || pintado ? undefined : (relleno ?? (delTema ? undefined : d.estilo.relleno))}
+  style:border-color={d.contenedor || tarjeta || pintado ? undefined : (trazo ?? (delTema ? undefined : d.estilo.borde))}
+  style:--borde={tarjeta ? (trazo ?? d.estilo.borde) : undefined}
   style:--contenedor-borde={d.contenedor ? d.estilo.borde : undefined}
   style:border-width={d.estilo.grosor && !tarjeta ? `${d.estilo.grosor}px` : undefined}
-  style:color={d.estilo.texto}
+  style:color={textoPropio ?? tinta ?? d.estilo.texto}
 >
   <!-- Todos «source»: en modo Loose una relación puede llegar a cualquiera de ellos. -->
   <Handle id="izquierda" type="source" position={Position.Left} isConnectable={false} />
   <Handle id="arriba" type="source" position={Position.Top} isConnectable={false} />
-  {#if d.forma === "rombo"}
-    <svg class="nodo__rombo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,1 99,50 50,99 1,50" vector-effect="non-scaling-stroke" /></svg>
+  {#if contorno}
+    <svg class="nodo__contorno" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {#each contorno as trazado, i (i)}<path d={trazado} vector-effect="non-scaling-stroke" />{/each}
+    </svg>
   {/if}
   <div class="nodo__cab">
-    {#if zona}<span class="nodo__capas"><Mascara name="layers" /></span>{/if}
+    {#if zona && d.lenguaje !== "bpmn"}<span class="nodo__capas"><Mascara name="layers" /></span>{/if}
+    {#if simbolo}<span class="nodo__simbolo"><Mascara name={simbolo} /></span>{/if}
+    {#if tarjeta && !descripcion.icono && d.elemento.estereotipo}<span class="nodo__estereotipo">{d.elemento.estereotipo}</span>{/if}
     {#if tarjeta && descripcion.icono}<span class="nodo__simbolo"><Mascara name={descripcion.icono} /></span><span class="nodo__solo-texto">{descripcion.subtitulo}</span>{/if}
     <span class="nodo__titulo" title={tarjeta || zona ? descripcion.titulo : undefined}>{descripcion.titulo}</span>
     {#if d.fijado}<span class="nodo__alfiler" title={t("lienzo.fijado")}><Icon name="lock" /></span>{/if}
@@ -111,7 +139,8 @@
         {@const elegible = c.elegible !== false}
         <div role="listitem" class="nodo__campo" class:nodo__linea--elegible={elegible} class:nodo__campo--pk={c.pk} data-columna={elegible ? c.id : undefined} data-familia={c.familia} aria-label={texto} title={texto} aria-current={d.marcadas?.includes(c.id) ? "true" : undefined}>
           {#if !c.sinIcono}<span class="nodo__icono" data-familia={c.familia} aria-hidden="true"><Mascara name={ICONO_FAMILIA[c.familia]} /></span>{/if}
-          <span class="nodo__nombre" aria-hidden="true">{c.nombre}</span>
+          {#if c.visibilidad}<span class="nodo__visibilidad" aria-hidden="true">{simboloVisibilidad(c.visibilidad)}</span>{/if}
+          <span class="nodo__nombre" class:nodo__nombre--estatico={c.estatico} class:nodo__nombre--abstracto={c.abstracto} aria-hidden="true">{c.nombre}</span>
           {#if c.extra}<span class="nodo__extra" aria-hidden="true">{c.extra}</span>{/if}
           {#each MARCAS as m (m.marca)}
             {#if c[m.marca]}<span class="nodo__marca" data-marca={m.marca} aria-hidden="true"><Mascara name={m.icono} /></span>{/if}
@@ -159,22 +188,95 @@
   .nodo--redondeada {
     border-radius: var(--radius-lg);
   }
-  .nodo[data-forma="rombo"] {
+  /* 009 RF-115a a c · Forma centrada con su color suave. */
+  .nodo--forma {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .nodo--forma .nodo__cab {
+    justify-content: center;
+    align-items: center;
+  }
+  .nodo--color {
+    background: var(--fondo, color-mix(in srgb, var(--acento) 13%, var(--surface-raised)));
+    border: var(--focus-width) solid var(--trazo, var(--acento));
+  }
+  .nodo[data-forma="estadio"] {
+    border-radius: var(--radius-full);
+  }
+  .nodo[data-forma="doble-circulo"] {
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 var(--scene-accent) var(--surface-raised), inset 0 0 0 calc(var(--scene-accent) + var(--focus-width)) var(--trazo, var(--acento));
+  }
+  .nodo[data-forma="inicio"],
+  .nodo[data-forma="fin"],
+  .nodo[data-forma="barra"] {
+    background: var(--text-primary);
+    border: var(--focus-width) solid var(--text-primary);
+    border-radius: 50%;
+  }
+  .nodo[data-forma="barra"] {
+    border-radius: var(--radius-xs);
+  }
+  .nodo[data-forma="fin"] {
+    box-shadow: inset 0 0 0 var(--scene-accent) var(--canvas);
+  }
+  .nodo[data-forma="inicio"] .nodo__cab,
+  .nodo[data-forma="fin"] .nodo__cab,
+  .nodo[data-forma="barra"] .nodo__cab {
+    display: none;
+  }
+  /* Las formas que no son un rectángulo se trazan en SVG. */
+  .nodo.nodo--contorno {
     position: relative;
     isolation: isolate;
     border-color: transparent;
     background: transparent !important;
     text-align: center;
   }
-  .nodo__rombo {
+  .nodo__contorno {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    fill: var(--surface-raised);
-    stroke: var(--border);
+    fill: var(--fondo, var(--surface-raised));
+    stroke: var(--trazo, var(--border));
     stroke-width: 1px;
     z-index: -1;
+  }
+  .nodo--color .nodo__contorno {
+    fill: var(--fondo, color-mix(in srgb, var(--acento) 13%, var(--surface-raised)));
+    stroke: var(--trazo, var(--acento));
+    stroke-width: var(--focus-width);
+  }
+  .nodo--region .nodo__cab {
+    display: none;
+  }
+  .nodo__estereotipo {
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--scene-text-sm);
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .nodo--tarjeta .nodo__cab:has(.nodo__estereotipo) {
+    flex-direction: column;
+    gap: 1px;
+    height: calc(var(--scene-header) + var(--scene-text-sm));
+  }
+  .nodo__visibilidad {
+    flex: none;
+    width: 1ch;
+    color: var(--text-secondary);
+  }
+  .nodo__nombre--estatico {
+    text-decoration: underline;
+  }
+  .nodo__nombre--abstracto {
+    font-style: italic;
   }
   /* Contorno discontinuo con degradados: `border-style: dashed` en un carril de miles de píxeles traza miles de guiones por cuadro (017). */
   .nodo--contenedor {
@@ -326,6 +428,7 @@
   .nodo__icono[data-familia="json"] { color: var(--cat-5); }
   .nodo__icono[data-familia="binario"] { color: var(--cat-7); }
   .nodo__icono[data-familia="identificador"] { color: var(--cat-3); }
+  .nodo__icono[data-familia="metodo"] { color: var(--cat-6); }
   .nodo__nombre {
     flex: 1 1 auto;
     min-width: 4ch;
@@ -380,6 +483,16 @@
     display: inline-flex;
     flex: none;
     color: var(--acento, var(--text-secondary));
+  }
+  /* 005 RF-154a · Va al final: manda sobre los colores de arriba. */
+  .nodo--tinta :is(.nodo__cab, .nodo__sub, .nodo__linea, .nodo__tipo, .nodo__extra, .nodo__simbolo, .nodo__etiqueta, .nodo__estereotipo, .nodo__visibilidad, .nodo__capas),
+  .nodo--tinta .nodo__icono[data-familia],
+  .nodo--tinta .nodo__marca[data-marca] {
+    color: inherit;
+  }
+  .nodo--tinta :is(.nodo__campo, .nodo__linea)[aria-current="true"] {
+    background: transparent;
+    color: inherit;
   }
   .nodo__aviso {
     position: absolute;

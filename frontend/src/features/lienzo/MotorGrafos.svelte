@@ -6,12 +6,15 @@
   import "@xyflow/svelte/dist/style.css";
   import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { dasharray, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import { dasharray, esContenedor, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
   import { destacar } from "./destacado";
   import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, redimensionar, type Caja, type Redimension } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
+  import type { FormaNodo } from "./extensiones";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
   import NodoElemento from "./NodoElemento.svelte";
+  import Puntas from "./Puntas.svelte";
+  import { idPunta, puntasDe } from "./puntas";
   import { usarMemoriaVistas } from "./vista";
   import Panoramica from "./Panoramica.svelte";
   import { conservarMedidas } from "./medidas";
@@ -117,7 +120,7 @@
     const out: NodoPanoramico[] = [];
     for (const e of estructura.nodos) {
       const c = cajas.get(e.id);
-      if (c) out.push({ ...c, contenedor: Boolean(tipoNodo(lenguaje, e.tipo).contenedor), color: estilos.get(e.id)?.acento ?? colorCss(e.color, e.colorOscuro) });
+      if (c) out.push({ ...c, contenedor: esContenedor(lenguaje, e), color: estilos.get(e.id)?.acento ?? colorCss(e.color, e.colorOscuro) });
     }
     return out;
   });
@@ -216,6 +219,8 @@
     const nuevos = [...zona, ...cargadosAhora.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
+      const contenedor = esContenedor(lenguaje, e);
+      const forma = (e.forma as FormaNodo | undefined) ?? tipo.forma;
       const dec = decoraciones?.nodos.get(e.id);
       const n: Node = {
         id: e.id,
@@ -225,9 +230,9 @@
         height: c?.alto ?? e.geometria.alto,
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
-        zIndex: tipo.contenedor ? -1 : 1,
+        zIndex: contenedor ? -1 : 1,
         ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
+        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor, forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
       };
       return n;
     })];
@@ -247,7 +252,11 @@
         const [a, b] = [cajas.get(o), cajas.get(d)];
         return { r, o, d, lados: a && b ? ladosDeRelacion(a, b) : (["derecha", "izquierda"] as const) };
       })
-      .map(({ r, o, d, lados }) => ({
+      .map(({ r, o, d, lados }) => {
+        const trazo = r.trazo ?? trazoDe(lenguaje, r.tipo);
+        const texto = [r.etiqueta, r.cardinalidad].filter(Boolean).join("  ");
+        const estilo = [dasharray(trazo) && `stroke-dasharray: ${dasharray(trazo)}`, r.grueso && "stroke-width: 3", r.color && `stroke: ${r.color}`].filter(Boolean).join("; ");
+        return {
         id: r.id,
         source: o,
         target: d,
@@ -255,12 +264,15 @@
         targetHandle: lados[1],
         type: "smoothstep",
         selected: sel.has(r.id),
-        ...(dasharray(trazoDe(lenguaje, r.tipo)) ? { style: `stroke-dasharray: ${dasharray(trazoDe(lenguaje, r.tipo))}` } : {}),
-        data: { trazo: trazoDe(lenguaje, r.tipo) },
-        ...(r.cardinalidad ? { label: r.cardinalidad } : {}),
-        ariaLabel: r.cardinalidad ? `${r.tipo} ${r.cardinalidad}` : r.tipo,
+        ...(estilo ? { style: estilo } : {}),
+        ...(r.puntaOrigen ? { markerStart: idPunta(r.puntaOrigen, r.color) } : {}),
+        ...(r.puntaDestino ? { markerEnd: idPunta(r.puntaDestino, r.color) } : {}),
+        data: { trazo },
+        ...(texto ? { label: texto } : {}),
+        ariaLabel: texto ? `${r.tipo} ${texto}` : r.tipo,
         animated: false,
-      }));
+        };
+      });
   });
 
   // RF-135 · Sin vista guardada se ve entero: lo encuadra InteriorGrafos con las
@@ -297,7 +309,7 @@
   /** Un contenedor movido a mano lleva a su contenido (008 T007). */
   function conContenido(movs: ReturnType<typeof desplazar>) {
     const padres = new Map(escena.elementos.map((e) => [e.id, e.padre]));  
-    const contenedores = new Set(escena.elementos.filter((e) => tipoNodo(lenguaje, e.tipo).contenedor).map((e) => e.id));  
+    const contenedores = new Set(escena.elementos.filter((e) => esContenedor(lenguaje, e)).map((e) => e.id));  
     return acompanarContenedores(movs, cajas, padres, contenedores, fijados);
   }
 
@@ -389,6 +401,7 @@
       <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
     {/if}
   </SvelteFlow>
+  <Puntas puntas={puntasDe(escena.relaciones)} />
   <AvisoCarga {carga} />
 </div>
 

@@ -112,6 +112,10 @@ Valen para todos los tipos de diagrama. Ninguna cambia la fuente ni las posicion
 | VAL-003 | Tope de elementos por escena con diagnóstico identificable (RF-104). |
 | Principio VI | Movimiento reducido según el ajuste Efectos (RF-093). PAR-018 lo verifica. |
 
+### Texto legible sobre un fondo elegido (promotor, 27-12-2026)
+
+- **RF-154a**. Si la persona, una regla o la fuente ponen un color de fondo a un elemento y no el del texto, el nombre, los campos, los tipos, los iconos y las marcas pasan a negro o blanco, el que más contraste dé sobre ese fondo (al menos 4,5:1), en claro y oscuro, en pantalla y al exportar. Si la persona fijó el color del texto, se respeta.
+
 ## Criterios de éxito compartidos
 
 - **OUT-004**. Se puede navegar y trabajar con diagramas de al menos 1.000 elementos y miles de relaciones.

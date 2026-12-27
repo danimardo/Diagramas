@@ -45,9 +45,19 @@ export interface CampoNodo {
   indice?: boolean;
   /** Valor predeterminado, autoincremento y comentario (nivel detallado). */
   extra?: string;
+  /** 009 RF-115b · Visibilidad UML y modificadores de un miembro. */
+  visibilidad?: string;
+  estatico?: boolean;
+  abstracto?: boolean;
+  /** El lenguaje no habla de nulos (Mermaid). */
+  sinNulos?: boolean;
 }
 
-export type FormaNodo = "rectangulo" | "redondeada" | "circulo" | "rombo";
+export type FormaNodo =
+  | "rectangulo" | "redondeada" | "circulo" | "rombo"
+  // 009 RF-115a a c · Las que Go pone en el elemento.
+  | "estadio" | "cilindro" | "doble-circulo" | "hexagono" | "paralelogramo" | "paralelogramo-inv" | "trapecio" | "trapecio-inv" | "bandera" | "subrutina"
+  | "zona" | "region" | "tarjeta" | "fila" | "inicio" | "fin" | "barra" | "nota";
 
 export interface TipoNodo {
   /** Valor de `Elemento.tipo` de la escena. */
@@ -93,15 +103,42 @@ export function tipoNodo(lenguaje: Lenguaje | undefined, tipo: string): TipoNodo
 export function describir(lenguaje: Lenguaje | undefined, el: ElementoEscena, hijos: readonly ElementoEscena[] = [], contexto?: ContextoDescripcion): Descripcion {
   const personalizada = tipoNodo(lenguaje, el.tipo).describir?.(el, hijos, contexto);
   if (personalizada) return personalizada;
+  if (el.forma === "tarjeta") return describirTarjeta(el, hijos, contexto);
   // Sin descripción propia, las líneas solo se ven con el detalle completo o superior.
   const detallado = !contexto || contexto.nivel === "completo" || contexto.nivel === "detallado";
   const lineas = detallado ? hijos.map((h) => h.etiqueta ?? h.id) : [];
   return lineas.length > 0 ? { titulo: el.etiqueta ?? el.id, lineas } : { titulo: el.etiqueta ?? el.id };
 }
 
+/** 009 RF-115b · Clase o entidad: la tarjeta de las tablas con una fila por miembro. */
+function describirTarjeta(el: ElementoEscena, hijos: readonly ElementoEscena[], contexto?: ContextoDescripcion): Descripcion {
+  const campos = hijos.flatMap((h): CampoNodo[] => {
+    if (!h.campo) return [];
+    const c = h.campo;
+    return [{
+      id: h.id, nombre: h.etiqueta ?? h.id, familia: c.familia, sinNulos: true,
+      ...(c.tipo ? { tipo: c.tipo } : {}),
+      ...(c.pk ? { pk: true } : {}), ...(c.fk ? { fk: true } : {}), ...(c.unico ? { unico: true } : {}),
+      ...(c.visibilidad ? { visibilidad: c.visibilidad } : {}),
+      ...(c.estatico ? { estatico: true } : {}), ...(c.abstracto ? { abstracto: true } : {}),
+      ...(c.extra ? { extra: c.extra } : {}),
+    }];
+  });
+  return {
+    titulo: el.etiqueta ?? el.id, tarjeta: true,
+    ...(el.estereotipo ? { subtitulo: el.estereotipo } : {}),
+    campos: contexto?.nivel === "esquematico" ? [] : campos,
+  };
+}
+
+/** Las zonas (009 RF-115a y c) son contenedores, como los que registre cada lenguaje. */
+export function esContenedor(lenguaje: Lenguaje | undefined, el: ElementoEscena): boolean {
+  return el.forma === "zona" || el.forma === "region" || Boolean(tipoNodo(lenguaje, el.tipo).contenedor);
+}
+
 /** Un elemento con padre se dibuja dentro de este salvo que el padre sea un contenedor. */
 export function seDibujaDentro(lenguaje: Lenguaje | undefined, padre: ElementoEscena | undefined): boolean {
-  return Boolean(padre) && !tipoNodo(lenguaje, padre!.tipo).contenedor;
+  return Boolean(padre) && !esContenedor(lenguaje, padre!);
 }
 
 // ---- Niveles de detalle ----
