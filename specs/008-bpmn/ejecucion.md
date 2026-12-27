@@ -65,3 +65,7 @@ Rama `d35-tipos`, base de4d6c8. Windows 11; build de servidor con el Go real (no
 **Límites.** No se leen los colores `bioc`/`color` del archivo (tampoco antes). La exportación no lleva el subtítulo con el tipo de cada nodo ni los recorridos ortogonales de la pantalla. Los nombres de participante y primer carril se solapan, como antes.
 
 **Límites de T019.** Los rótulos se parten en líneas solo al exportar BPMN. No se distingue el evento de borde no interruptor ni se leen `bioc`/`color`. Sin DI, los recorridos pueden cruzarse con formas, como antes.
+
+### Asas tapadas por el símbolo (27-12-2026)
+
+La primera verificación completa de la rama (722fb58) dio 213 de 217 en la e2e. RF-116 «un evento de BPMN…» era un defecto: el dibujo del símbolo (T019) tapaba las cuatro asas y el ratón no podía agarrarlas; en `main` la misma prueba pasaba con la misma carga. Las asas van ahora por encima del dibujo en todos los tipos. La prueba comprueba que ninguna queda tapada: rojo, 4 de 4 tapadas; verde, 0. `playwright redimensionar bpmn.spec`: 12 de 12. Los otros fallos fueron de carga del equipo: UI-TEST-013 y UI-TEST-096 pasaron repetidos junto a `main` con tiempos iguales, y «Escenario 10» era consecuencia de UI-TEST-013.

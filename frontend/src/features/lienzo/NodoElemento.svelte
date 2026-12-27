@@ -514,6 +514,8 @@
   :global(.svelte-flow__resize-control.handle.nodo__asa) {
     width: var(--space-3);
     height: var(--space-3);
+    /* Por encima del dibujo de la forma: tapada, no se puede agarrar. */
+    z-index: 1;
   }
   /* El objetivo del puntero mide 24×24 px (WCAG 2.5.8) y crece solo hacia fuera del
      nodo: por dentro, arrastrar junto a una esquina sigue moviendo. */

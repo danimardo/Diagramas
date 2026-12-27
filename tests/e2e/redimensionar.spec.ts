@@ -126,6 +126,13 @@ test("RF-116: un evento de BPMN conserva la proporción con las asas y con el te
   await expect.poll(medida).toEqual({ ancho: 116, alto: 116 });
   await page.keyboard.press("Alt+ArrowUp");
   await expect.poll(medida).toEqual({ ancho: 108, alto: 108 });
+  // El dibujo del símbolo no tapa ninguna asa, sea cual sea el zoom.
+  const tapadas = () => asas(page).evaluateAll((l) => l.filter((a) => {
+    const c = a.getBoundingClientRect();
+    return document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2) !== a;
+  }).length);
+  await expect(asas(page)).toHaveCount(4);
+  expect(await tapadas()).toBe(0);
   // Arrastrar solo el lado derecho también cambia el alto.
   const asa = (await page.locator(".svelte-flow__resize-control.handle.bottom.right").boundingBox())!;
   await page.mouse.move(asa.x + asa.width / 2, asa.y + asa.height / 2);
