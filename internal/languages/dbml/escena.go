@@ -43,6 +43,7 @@ type compositor struct {
 	claves  bool
 	// fk son las columnas origen de una relación física.
 	fk        map[diagrams.ID]bool
+	aspecto   aspecto
 	elementos []diagrams.Elemento
 	rels      []diagrams.Relacion
 	rects     map[diagrams.ID]diagrams.Rect
@@ -112,10 +113,14 @@ func (c *compositor) dibujarTabla(t *Tabla, padre diagrams.ID, fk map[diagrams.I
 	}
 	g := diagrams.Rect{X: x, Y: y, Ancho: anchoTabla, Alto: c.altoTabla(t)}
 	c.rects[t.ID] = g
-	c.elementos = append(c.elementos, diagrams.Elemento{ID: t.ID, Tipo: "tabla", Geometria: g, Estilo: "tabla", Etiqueta: etiqueta(nombre), Rango: new(t.Rango), Padre: padre})
+	area, color := c.aspecto.area[t.ID], c.aspecto.tablas[t.ID]
+	colorArea := c.aspecto.colorArea[area]
+	c.elementos = append(c.elementos, diagrams.Elemento{ID: t.ID, Tipo: "tabla", Geometria: g, Estilo: "tabla", Etiqueta: etiqueta(nombre), Rango: new(t.Rango), Padre: padre,
+		Color: color.claro, ColorOscuro: color.oscuro, Area: etiqueta(area), AreaColor: colorArea.claro, AreaColorOscuro: colorArea.oscuro})
 	if c.resumen {
 		return
 	}
+	unicas, indexadas := marcasDeIndice(t)
 	for i, k := range c.columnas(t, fk) {
 		estilo := "columna"
 		switch {
@@ -126,8 +131,41 @@ func (c *compositor) dibujarTabla(t *Tabla, padre diagrams.ID, fk map[diagrams.I
 		}
 		gc := diagrams.Rect{X: x, Y: y + altoCabecera + altoFila*float64(i), Ancho: anchoTabla, Alto: altoFila}
 		c.rects[k.ID] = gc
-		c.elementos = append(c.elementos, diagrams.Elemento{ID: k.ID, Tipo: "columna", Geometria: gc, Estilo: estilo, Etiqueta: etiqueta(k.Nombre), Rango: new(k.Rango), Padre: t.ID})
+		c.elementos = append(c.elementos, diagrams.Elemento{ID: k.ID, Tipo: "columna", Geometria: gc, Estilo: estilo, Etiqueta: etiqueta(k.Nombre), Rango: new(k.Rango), Padre: t.ID, Campo: c.campo(k, fk, unicas, indexadas)})
 	}
+}
+
+// marcasDeIndice separa las columnas con valor único propio de las que solo
+// participan en un índice (también las de uno compuesto).
+func marcasDeIndice(t *Tabla) (unicas, indexadas map[string]bool) {
+	unicas, indexadas = map[string]bool{}, map[string]bool{}
+	for _, i := range t.Indices {
+		if i.PK {
+			continue
+		}
+		for _, n := range i.Columnas {
+			if i.Unico && len(i.Columnas) == 1 {
+				unicas[n] = true
+			} else {
+				indexadas[n] = true
+			}
+		}
+	}
+	return unicas, indexadas
+}
+
+// campo describe la fila; el detalle «claves» no lleva tipo ni índices.
+func (c *compositor) campo(k Columna, fk map[diagrams.ID]bool, unicas, indexadas map[string]bool) *diagrams.Campo {
+	f := Familia(k.Tipo)
+	if k.Enumeracion != "" {
+		f = FamiliaEnum
+	}
+	out := &diagrams.Campo{Familia: f, PK: k.PK, FK: fk[k.ID]}
+	if !c.claves {
+		out.Tipo, out.Nulable = etiqueta(k.Tipo), k.Nulable
+		out.Unico, out.Indice = k.Unica || unicas[k.Nombre], indexadas[k.Nombre]
+	}
+	return out
 }
 
 // rejilla coloca n bloques de ancho fijo en columnas ⌈√n⌉ y devuelve sus
@@ -156,20 +194,31 @@ func (c *compositor) colocar() {
 	fk := c.clavesForaneas()
 	c.fk = fk
 	enGrupo := map[diagrams.ID]diagrams.ID{}
+	for gi := range c.m.Grupos {
+		for _, id := range c.m.Grupos[gi].Tablas {
+			if _, repetida := enGrupo[id]; !repetida {
+				if _, ok := c.m.Tabla(id); ok {
+					enGrupo[id] = c.m.Grupos[gi].ID
+				}
+			}
+		}
+	}
+	c.aspecto = deducirAspecto(c.m, enGrupo)
+	colocada := map[diagrams.ID]bool{}
 	var unidades []unidad
 	for gi := range c.m.Grupos {
 		g := &c.m.Grupos[gi]
 		var tablas []*Tabla
 		var altos []float64
 		for _, id := range g.Tablas {
-			if _, repetida := enGrupo[id]; repetida {
+			if colocada[id] {
 				continue
 			}
 			t, ok := c.m.Tabla(id)
 			if !ok {
 				continue
 			}
-			enGrupo[id] = g.ID
+			colocada[id] = true
 			tablas = append(tablas, t)
 			altos = append(altos, c.altoTabla(t))
 		}
@@ -178,7 +227,8 @@ func (c *compositor) colocar() {
 		unidades = append(unidades, unidad{ancho: ancho, alto: alto, dibujar: func(x, y float64) {
 			r := diagrams.Rect{X: x, Y: y, Ancho: ancho, Alto: alto}
 			c.rects[g.ID] = r
-			c.elementos = append(c.elementos, diagrams.Elemento{ID: g.ID, Tipo: "grupo", Geometria: r, Estilo: "grupo", Etiqueta: etiqueta(g.Nombre), Rango: new(g.Rango)})
+			c.elementos = append(c.elementos, diagrams.Elemento{ID: g.ID, Tipo: "grupo", Geometria: r, Estilo: "grupo", Etiqueta: etiqueta(g.Nombre), Rango: new(g.Rango),
+				Color: c.aspecto.grupos[g.ID].claro, ColorOscuro: c.aspecto.grupos[g.ID].oscuro})
 			for i, t := range tablas {
 				c.dibujarTabla(t, g.ID, fk, x+rellenoGrupo+pos[i][0], y+altoCabecera+rellenoGrupo+pos[i][1])
 			}

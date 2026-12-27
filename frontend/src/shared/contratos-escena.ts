@@ -6,6 +6,16 @@ const rango = z.object({ desde: z.number().int().nonnegative(), hasta: z.number(
 const rect = z.object({ x: z.number(), y: z.number(), ancho: z.number(), alto: z.number() });
 const lista = <T extends z.ZodType>(e: T) => z.array(e).nullish().transform((v) => v ?? []);
 
+/** 006 RF-054c · Familias de tipo que clasifica Go. */
+export const FAMILIAS_CAMPO = ["numero", "texto", "fecha", "logico", "enumeracion", "json", "binario", "identificador", "otro"] as const;
+export type FamiliaCampo = (typeof FAMILIAS_CAMPO)[number];
+
+const campo = z.object({
+  tipo: z.string().optional(), familia: z.enum(FAMILIAS_CAMPO),
+  nulable: z.boolean().optional(), pk: z.boolean().optional(), fk: z.boolean().optional(), unico: z.boolean().optional(), indice: z.boolean().optional(),
+});
+export type CampoEscena = z.infer<typeof campo>;
+
 export const diagnosticoDTO = z.object({
   codigo: z.string().min(1),
   gravedad: z.enum(["error", "advertencia", "recomendacion", "informacion"]),
@@ -24,6 +34,9 @@ export const escenaDTO = z.object({
   elementos: lista(z.object({
     id: z.string(), tipo: z.string(), geometria: rect,
     estilo: z.string().optional(), etiqueta: z.string().optional(), rango: rango.optional(), padre: z.string().optional(),
+    color: z.string().optional(), colorOscuro: z.string().optional(),
+    area: z.string().optional(), areaColor: z.string().optional(), areaColorOscuro: z.string().optional(),
+    campo: campo.nullish(),
   })),
   relaciones: lista(z.object({
     id: z.string(), tipo: z.string(), origen: z.string(), destino: z.string(),

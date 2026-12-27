@@ -516,6 +516,19 @@ export interface CambiosPropuestosDTO {
 }
 
 /**
+ * CampoDTO describe una columna de tabla (006 RF-054b).
+ */
+export interface CampoDTO {
+    "tipo"?: string;
+    "familia": string;
+    "nulable"?: boolean;
+    "pk"?: boolean;
+    "fk"?: boolean;
+    "unico"?: boolean;
+    "indice"?: boolean;
+}
+
+/**
  * CandidatoDTO es un diagrama de una carpeta sin manifiesto.
  */
 export interface CandidatoDTO {
@@ -1438,6 +1451,16 @@ export interface ElementoDTO {
     "etiqueta"?: string;
     "rango"?: RangoDTO | null;
     "padre"?: string;
+
+    /**
+     * 006 RF-054e · Color de tabla o grupo y área deducida.
+     */
+    "color"?: string;
+    "colorOscuro"?: string;
+    "area"?: string;
+    "areaColor"?: string;
+    "areaColorOscuro"?: string;
+    "campo"?: CampoDTO | null;
 }
 
 /**

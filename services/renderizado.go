@@ -91,6 +91,24 @@ type ElementoDTO struct {
 	Etiqueta  string    `json:"etiqueta,omitempty"`
 	Rango     *RangoDTO `json:"rango,omitempty"`
 	Padre     string    `json:"padre,omitempty"`
+	// 006 RF-054e · Color de tabla o grupo y área deducida.
+	Color           string    `json:"color,omitempty"`
+	ColorOscuro     string    `json:"colorOscuro,omitempty"`
+	Area            string    `json:"area,omitempty"`
+	AreaColor       string    `json:"areaColor,omitempty"`
+	AreaColorOscuro string    `json:"areaColorOscuro,omitempty"`
+	Campo           *CampoDTO `json:"campo,omitempty"`
+}
+
+// CampoDTO describe una columna de tabla (006 RF-054b).
+type CampoDTO struct {
+	Tipo    string `json:"tipo,omitempty"`
+	Familia string `json:"familia"`
+	Nulable bool   `json:"nulable,omitempty"`
+	PK      bool   `json:"pk,omitempty"`
+	FK      bool   `json:"fk,omitempty"`
+	Unico   bool   `json:"unico,omitempty"`
+	Indice  bool   `json:"indice,omitempty"`
 }
 
 // RelacionDTO de la escena.
@@ -152,8 +170,14 @@ func escenaDTO(e *diagrams.Escena) *EscenaDTO {
 		Motor: MotorDTO{Nombre: e.Motor.Nombre, Version: e.Motor.Version}, Limites: rectDTO(e.Limites),
 		Elementos: make([]ElementoDTO, 0, len(e.Elementos)), Relaciones: make([]RelacionDTO, 0, len(e.Relaciones))}
 	for _, el := range e.Elementos {
-		out.Elementos = append(out.Elementos, ElementoDTO{ID: string(el.ID), Tipo: el.Tipo, Geometria: rectDTO(el.Geometria),
-			Estilo: el.Estilo, Etiqueta: el.Etiqueta, Rango: rangoDTO(el.Rango), Padre: string(el.Padre)})
+		x := ElementoDTO{ID: string(el.ID), Tipo: el.Tipo, Geometria: rectDTO(el.Geometria),
+			Estilo: el.Estilo, Etiqueta: el.Etiqueta, Rango: rangoDTO(el.Rango), Padre: string(el.Padre),
+			Color: el.Color, ColorOscuro: el.ColorOscuro, Area: el.Area, AreaColor: el.AreaColor, AreaColorOscuro: el.AreaColorOscuro}
+		if el.Campo != nil {
+			c := CampoDTO(*el.Campo)
+			x.Campo = &c
+		}
+		out.Elementos = append(out.Elementos, x)
 	}
 	for _, r := range e.Relaciones {
 		x := RelacionDTO{ID: string(r.ID), Tipo: r.Tipo, Origen: string(r.Origen), Destino: string(r.Destino),

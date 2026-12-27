@@ -205,6 +205,29 @@ type Elemento struct {
 	Etiqueta  string
 	Rango     *Rango
 	Padre     ID
+	// 006 RF-054e · Color de una tabla o de un grupo: «cat-N», «neutro» o el
+	// color de la fuente adaptado al tema claro; ColorOscuro solo lo acompaña
+	// en este último caso.
+	Color       string
+	ColorOscuro string
+	// Area es el área deducida de una tabla sin grupo (vacía: «Otras») y
+	// AreaColor y AreaColorOscuro, los de su encabezado.
+	Area            string
+	AreaColor       string
+	AreaColorOscuro string
+	// Campo describe una columna de tabla.
+	Campo *Campo
+}
+
+// Campo es lo que una fila de tabla muestra además de su nombre (006 RF-054b).
+type Campo struct {
+	Tipo    string
+	Familia string
+	Nulable bool
+	PK      bool
+	FK      bool
+	Unico   bool
+	Indice  bool
 }
 
 // Relacion entre dos elementos de la escena.

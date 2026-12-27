@@ -116,6 +116,7 @@ export type {
     CambioVisualDTO,
     CambiosDTO,
     CambiosPropuestosDTO,
+    CampoDTO,
     CandidatoDTO,
     CapacidadDTO,
     CategoriaArbolDTO,
