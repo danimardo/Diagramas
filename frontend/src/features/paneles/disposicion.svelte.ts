@@ -108,6 +108,11 @@ export class Disposicion {
     this.enfocado = paneles(this.raiz)[0]?.id ?? "";
   }
 
+  /** El diagrama se ve en esta ventana: activo en un panel visible. */
+  get lienzoVisible(): boolean {
+    return this.paneles.some((p) => p.activa === "lienzo" && (!this.maximizado || p.id === this.maximizado));
+  }
+
   get paneles(): Panel[] {
     return paneles(this.raiz);
   }

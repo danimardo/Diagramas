@@ -28,7 +28,7 @@ const es = {
   "lienzo.previsualizacion": "Previsualización",
   "lienzo.previsualizacionNombre": "{nombre}, previsualización, no incorporada",
   "lienzo.nivelFijado": "Nivel fijado",
-  "lienzo.restablecerFormato": "Restablecer formato",
+  "lienzo.restablecerFormato": "Quitar formato",
   "lienzo.cuadricula": "Cuadrícula",
   "lienzo.minimapa": "Minimapa",
   "lienzo.minimapa.ayuda": "Flechas para desplazar el área visible",

@@ -15,6 +15,7 @@
   import { GestorDbml } from "../dbml/gestor.svelte";
   import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
   import { EstadoEdicion } from "../edicion/edicion.svelte";
+  import Cinta from "../cinta/Cinta.svelte";
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import Lienzo from "../escena/Lienzo.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
@@ -76,6 +77,9 @@
   <header class="ventana__barra">
     <Button variant="secondary" size="sm" onclick={() => void enlace.cerrar()}>{t("ventanaLienzo.volver")}</Button>
   </header>
+  {#if visible && lienzo}
+    <Cinta {controles} lienzo={{ estado: lienzo, escena: dbml?.escenaVista ?? visible, lenguaje, soloLectura: enlace.estado.soloLectura, dbml: dbml ?? undefined }} />
+  {/if}
   <div class="ventana__cuerpo">
     {#if visible && lienzo}
       {#key documentoId}

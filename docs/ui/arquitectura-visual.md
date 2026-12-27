@@ -46,6 +46,8 @@ La aplicación es un espacio de trabajo de documentos, no una colección de pant
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+**Cinta (UI-REG-005).** Aprobado por el promotor el 27-12-2026: la barra del documento es una sola cinta a todo el ancho del área de documento, por encima del código y del lienzo, sin pestañas. Agrupa las acciones en Navegar, Vista guardada, Mostrar, Organizar, Ventana y Convertir; se pliega a una fila de iconos, a petición o por falta de ancho, y lo que aun así no cabe pasa a «Más» ([005, UI-DEC-040](../../specs/005-lienzo/ui-spec.md)).
+
 **Material.** Según DS-004, los paneles y superposiciones usan vidrio. El área de documento, el editor de código, el lienzo, las tablas del diagrama, la banda de avisos y la barra de estado son siempre opacos, porque su contenido se lee con precisión. Con Efectos en Reducidos o Sin efectos, o si Windows pide reducir la transparencia, todo es opaco sin pérdida de función (RF-093).
 
 **Marco nativo.** La primera versión usa el marco y el menú nativos de Windows ([UI-DEC-002](decisiones.md#ui-dec-002--marco-y-menú-nativos)). El título muestra proyecto y documento activo. Las órdenes globales viven en el menú y en la paleta de órdenes, no en una cabecera propia.

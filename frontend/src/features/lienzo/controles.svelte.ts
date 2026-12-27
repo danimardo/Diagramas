@@ -17,6 +17,8 @@ function almacenLocal(): Almacen | undefined {
 }
 
 export class ControlesLienzo {
+  /** Formato copiado con Ctrl+Alt+C. */
+  formatoCopiado: Record<string, string> | null = null;
   readonly #almacen: Almacen | undefined;
   /** Mano inteligente, activada por omisión; dura entre sesiones. */
   mano = $state(true);

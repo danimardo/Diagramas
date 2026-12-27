@@ -42,7 +42,7 @@
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
-  import BarraPaneles from "../paneles/BarraPaneles.svelte";
+  import Cinta from "../cinta/Cinta.svelte";
   import type { EnlaceLienzo } from "../paneles/enlace.svelte";
   import { ANCHO_MINIMO, Disposicion, leerElegida, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
@@ -51,7 +51,6 @@
   import { usarPuertosConversion } from "../../shared/puertos-conversion";
   import { EstadoConversion } from "../conversion/conversion.svelte";
   import RevisionConversion from "../conversion/RevisionConversion.svelte";
-  import MenuBarra from "../lienzo/MenuBarra.svelte";
   import { EstadoEdicion } from "../edicion/edicion.svelte";
   import InspectorEdicion from "../edicion/InspectorEdicion.svelte";
   import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
@@ -1212,20 +1211,30 @@
       {#if estadoLienzo}
         <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño).
              Con el lienzo en esa esquina ocupa una fila, para no tapar sus controles. -->
-        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo}>
-          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
-            {#if conversion && destinosConversion.length > 0}
-              <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
-              {#if conversion.error && pestanaActiva !== "conversion"}
-                <span class="doc__aviso-conversion" role="alert" data-codigo={conversion.error.codigo}>{textoErrorConversion(t, conversion.error.codigo)}</span>
+        <div class="doc doc--paneles">
+          <Cinta
+            {controles}
+            {disposicion}
+            lienzo={estadoLienzo && vistaEscena?.escena && disposicion.lienzoVisible
+              ? { estado: estadoLienzo, escena: estadoDbml?.escenaVista ?? vistaEscena.escena, lenguaje: lenguajeActivo, soloLectura: docActivo!.soloLectura, dbml: estadoDbml }
+              : undefined}
+            onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined}
+            falloVentana={enlace?.fallo ?? false}
+            conversion={conversion && destinosConversion.length > 0
+              ? {
+                  opciones: opcionesConversion,
+                  onElegir: (d) => void convertir(d as (typeof destinosConversion)[number]),
+                  error: conversion.error && pestanaActiva !== "conversion" ? { codigo: conversion.error.codigo, texto: textoErrorConversion(t, conversion.error.codigo) } : undefined,
+                  aviso: avisoConversion,
+                }
+              : undefined}
+          >
+            {#snippet final()}
+              {#if lenguajeActivo === "mermaid"}
+                <EtiquetaFamilia documentoId={docActivo!.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
               {/if}
-              <span class="doc__aviso-conversion" role="status">{avisoConversion}</span>
-            {/if}
-            {#if lenguajeActivo === "mermaid"}
-              <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
-            {/if}
-            <BarraPaneles {disposicion} onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined} fallo={enlace?.fallo ?? false} />
-          </div>
+            {/snippet}
+          </Cinta>
           <div class="doc__area">
             {#if disposicion.maximizado}
               {@const maximo = disposicion.paneles.find((p) => p.id === disposicion.maximizado)}
@@ -1431,10 +1440,6 @@
   .doc__pantalla[hidden] {
     display: none;
   }
-  .doc__aviso-conversion {
-    color: var(--text-secondary);
-    font-size: var(--text-body-sm-size);
-  }
   .inferior__pestanas {
     display: flex;
     gap: var(--space-1);
@@ -1480,27 +1485,7 @@
   }
   .doc--paneles {
     position: relative;
-  }
-  .doc__barra {
-    display: flex;
-    align-items: center;
-    position: absolute;
-    top: var(--space-1);
-    right: var(--space-6);
-    z-index: 10;
-    background: var(--surface-raised);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-  .doc--barra-fija {
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .doc--barra-fija .doc__barra {
-    position: static;
-    justify-content: flex-end;
-  }
-  .doc__barra[hidden] {
-    display: none;
   }
   .doc__area {
     min-height: 0;

@@ -307,11 +307,15 @@ test("PAR-016: pasar el puntero destaca las relaciones y sus extremos, sin cambi
   expect(await contornos()).toEqual([]);
   await page.mouse.up();
 
-  // Con la mano, tampoco.
+  // Con la mano pura (Espacio mantenido), tampoco. La mano inteligente, que está
+  // activada en todo lo anterior, sí destaca (RF-138).
   await page.mouse.move(2, 2);
-  await page.getByRole("button", { name: "Mano" }).click();
-  await nodo(page, "clientes").hover({ force: true });
-  expect(await contornos()).toEqual([]);
+  await nodo(page, "clientes").hover();
+  await expect.poll(contornos).not.toEqual([]);
+  await page.keyboard.down("Space");
+  await nodo(page, "clientes").hover({ force: true, position: { x: 5, y: 5 } });
+  await expect.poll(contornos).toEqual([]);
+  await page.keyboard.up("Space");
 });
 
 test("PAR-016: en una secuencia, pasar el puntero por un participante destaca sus mensajes", async ({ page }) => {

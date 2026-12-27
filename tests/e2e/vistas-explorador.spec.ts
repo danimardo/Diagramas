@@ -17,7 +17,7 @@ test.afterEach(async ({ page }) => {
 const modelo = (page: Page, proyecto: string) => proyectoEnArbol(page, proyecto).getByRole("button", { name: /^ventas\.dbml/ });
 
 async function guardarVista(page: Page, nombre: string) {
-  await page.locator("[data-region='dbml-barra']").getByRole("button", { name: "Guardar como vista…" }).click();
+  await page.locator("[data-region='cinta']").getByRole("button", { name: "Guardar como vista…" }).click();
   const dialogo = page.getByRole("dialog", { name: "Guardar como vista" });
   await dialogo.getByLabel("Nombre de la vista").fill(nombre);
   await dialogo.getByRole("button", { name: "Guardar vista" }).click();
@@ -147,7 +147,7 @@ test("RF-061c: la ventana separada del lienzo refresca su selector al renombrar 
   await guardarVista(page, "Alfa");
   await guardarVista(page, "Beta");
 
-  await page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" }).click();
+  await page.getByRole("button", { name: "Distribución", exact: true }).click();
   await page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" }).click();
   await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();
   const otra = await context.newPage();
@@ -197,7 +197,7 @@ test("RF-061c: una vista guardada desde la ventana separada del lienzo aparece e
   await page.keyboard.press("ArrowRight");
   await expect(arbol.getByText("Sin vistas guardadas")).toBeVisible();
 
-  await page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" }).click();
+  await page.getByRole("button", { name: "Distribución", exact: true }).click();
   await page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" }).click();
   await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();
   const otra = await context.newPage();

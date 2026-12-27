@@ -36,12 +36,12 @@ test("los campos de ancho, alto y resolución caben en el diálogo Exportar", as
 });
 
 for (const ancho of [1366, 1600, 1920]) {
-  test(`con el lienzo a la derecha, «Distribución» no tapa la barra de la vista ER (${ancho}x900)`, async ({ page }) => {
+  test(`con el lienzo a la derecha, nada tapa los controles de la cinta (${ancho}x900)`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await abrirModelo(page, `Dividir${ancho}`);
-    await page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" }).click();
+    await page.getByRole("button", { name: "Distribución", exact: true }).click();
     await page.getByRole("menuitem", { name: "Dividir a la derecha" }).click();
-    const barra = page.locator("[data-region='dbml-barra']");
+    const barra = page.locator("[data-region='cinta']");
     await expect(barra).toBeVisible();
     // La disposición se guarda entre pruebas: se restablece al terminar.
     try {
@@ -57,7 +57,7 @@ for (const ancho of [1366, 1600, 1920]) {
         await expect.poll(tapado, (await boton.textContent()) ?? "selector").toBe(false);
       }
     } finally {
-      await page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" }).click();
+      await page.getByRole("button", { name: "Distribución", exact: true }).click();
       await page.getByRole("menuitem", { name: "Restablecer distribución inicial" }).click();
     }
   });
