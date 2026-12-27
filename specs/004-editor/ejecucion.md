@@ -53,3 +53,12 @@ UI-TEST-015 (Ctrl+Z, Ctrl+Y) era de la prueba: el espacio y el salto de línea a
 | Fecha | Tareas | Comando | Resultado | Notas |
 |---|---|---|---|---|
 | 26-12-2026 | T063 (RF-106, CA-106a; rojo y verde) | Rojo: PAR-009 como `test.fail` en `paridad.spec.ts`. Verde: `npx vitest run src/features/editor`; `svelte-check`; `eslint`; `wails3 task build:server` y Playwright `paridad`, `editor` y `bpmn` (puerto 34741) | Superado | Las pruebas de Vitest se escribieron antes del código, pero no se ejecutaron en rojo. El formato se decide como en Go (`bpmn.FormatoDe`), mirando los primeros 4096 caracteres. |
+
+## Resultados de búsqueda de documentos sin abrir (27-12-2026)
+
+Base 574fe37, Windows 11 Pro 26300, server build (no nativa).
+
+- **Assess.** La ventana solo sabía nombrar los documentos con pestaña: los demás salían con su UUID. Al pulsarlos se pedía el documento sin proyecto, que Go solo admite si ya está abierto (`DOC-NO-ENCONTRADO`). Afectaba a cualquier documento sin abrir, del mismo proyecto o de otro.
+- **Fix.** `GrupoBusquedaDTO` lleva `nombreProyecto` y `nombreDocumento`; el grupo se titula «documento — proyecto» y se abre con su proyecto.
+- **Test.** Rojo: e2e «un resultado de un documento sin abrir» (título con el UUID). Verde: la misma, `editor`, `seq` y `rendimiento` (28 de 28), `go test ./services ./internal/search`, Vitest de `buscar`. La aserción Go de los nombres y la apertura al pulsar no se vieron en rojo por separado.
+- **Sin aprobar.** El ámbito «Proyecto» sigue recorriendo todos los proyectos abiertos, como el esquema de UI-SCR-015 (dos proyectos en los resultados); RF-048 dice «proyecto», en singular. El proyecto se muestra siempre en el título del grupo, no como nodo de árbol aparte.

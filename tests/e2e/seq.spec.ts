@@ -116,7 +116,7 @@ test("la búsqueda en el proyecto encuentra texto de un .seq", async ({ page }) 
   await campo.fill("responder");
   await campo.press("Enter");
   await expect(page.getByText(/coincidencias? en \d+ documentos?/)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: /Ir a flujo\.seq/ }).last().click();
+  await page.getByRole("button", { name: /Ir a flujo\.seq — SeqBuscar:/ }).last().click();
   await expect(editor(page)).toBeFocused();
 });
 

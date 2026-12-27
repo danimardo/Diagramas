@@ -97,6 +97,10 @@ func TestBusquedaProyectoAgrupaPorProyectoYDocumento(t *testing.T) {
 	if g.Proyecto != p.ID || g.DocumentoID != idVentas || len(g.Coincidencias) != 2 {
 		t.Fatalf("grupo: %+v", g)
 	}
+	// El documento no está abierto: la vista no puede deducir sus nombres.
+	if g.NombreProyecto != p.Nombre || g.NombreDocumento != "ventas.dbml" {
+		t.Fatalf("nombres: %q, %q", g.NombreProyecto, g.NombreDocumento)
+	}
 	if c := g.Coincidencias[0]; c.Rango != (RangoDTO{Desde: 6, Hasta: 14}) || c.Contexto != "Table clientes {" {
 		t.Fatalf("coincidencia: %+v", c)
 	}

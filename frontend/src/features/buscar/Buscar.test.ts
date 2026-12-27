@@ -14,6 +14,8 @@ const t = CATALOGOS.es;
 const grupo = (n: number, doc = "d1") => ({
   proyecto: "p",
   documentoId: doc,
+  nombreProyecto: "Proyecto",
+  nombreDocumento: `${doc}.dbml`,
   coincidencias: Array.from({ length: n }, (_, i) => ({ rango: { desde: i * 10, hasta: i * 10 + 3 }, contexto: `linea ${i}` })),
 });
 const resultado = (grupos: ResultadoBusqueda["grupos"], estado: "completo" | "parcial" = "completo"): ResultadoBusqueda => ({ operacionId: "", terminada: true, estado, grupos });

@@ -387,8 +387,7 @@
   }
 
   function nombreDeGrupo(g: GrupoBusqueda): string {
-    const d = espacio.documento(g.documentoId);
-    return d ? espacio.etiqueta(d) : g.documentoId;
+    return g.nombreProyecto ? `${g.nombreDocumento} — ${g.nombreProyecto}` : g.nombreDocumento;
   }
 
   /** 017 · El lienzo muestra el elemento del resultado aunque no esté dibujado (UI-TEST-052). */
@@ -412,7 +411,7 @@
     else if (espacio.documento(g.documentoId)) {
       espacio.activo = g.documentoId;
       pestanaActiva = claveDoc(g.documentoId);
-    } else void espacio.abrirDocumento({ documentoId: g.documentoId });
+    } else void espacio.abrirDocumento({ proyectoId: g.proyecto, documentoId: g.documentoId });
   }
 
   async function abrirBusqueda() {
@@ -432,14 +431,19 @@
   }
   function quitarPantalla(p: Pantalla) {
     pantallas = pantallas.filter((x) => x !== p);
-    if (pestanaActiva === p) pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
+    if (pestanaActiva !== p) return;
+    pestanaActiva = espacio.activo ? claveDoc(espacio.activo) : (pantallas.at(-1) ?? "");
+    // Un documento que llegó tarde puede ser la única pestaña que queda.
+    const ultimo = espacio.documentos.at(-1);
+    if (!pestanaActiva && ultimo) espacio.activo = ultimo.id;
   }
   $effect(() => {
     // Un documento abierto o creado pasa a ser la pestaña activa, también si
     // ya era el activo y la ventana mostraba una pantalla.
     void espacio.activaciones;
     const id = espacio.activo;
-    if (id && espacio.documento(id)) pestanaActiva = claveDoc(id);
+    // Sin seguir la lista: un documento que se añade sin mostrarse no cambia la vista.
+    if (id && untrack(() => espacio.documento(id))) pestanaActiva = claveDoc(id);
   });
 
   // Diálogos de 002.

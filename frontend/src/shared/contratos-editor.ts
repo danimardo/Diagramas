@@ -47,7 +47,13 @@ export function validarConsulta(c: ConsultaBusquedaDTO): CodigoConsulta | null {
 }
 
 export const coincidenciaDTO = z.object({ rango, contexto: z.string(), elementoId: z.string().optional() });
-export const grupoBusquedaDTO = z.object({ proyecto: z.string(), documentoId: z.string(), coincidencias: lista(coincidenciaDTO) });
+export const grupoBusquedaDTO = z.object({
+  proyecto: z.string(),
+  documentoId: z.string(),
+  nombreProyecto: z.string(),
+  nombreDocumento: z.string(),
+  coincidencias: lista(coincidenciaDTO),
+});
 export const resultadoBusquedaDTO = z.object({
   operacionId: z.string(),
   terminada: z.boolean(),

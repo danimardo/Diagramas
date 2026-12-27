@@ -528,12 +528,14 @@ export function crearEspacio(p: PuertosEspacio) {
       return /\.diagramas$/i.test(r.ruta) ? this.abrirPaquete(r.ruta) : this.abrirCarpeta(r.ruta);
     },
     async abrirDocumento(ref: RefDocumento) {
+      // Si mientras se abre la persona elige otra cosa, el documento llega sin quitársela.
+      const turno = ++elecciones;
       const dto = await intentar(() => p.documentos.abrir(ref));
       if (dto && ref.rutaLocal && !dto.proyectoId) {
         rutasDocumento.set(dto.id, ref.rutaLocal);
         void this.cargarRecientes();
       }
-      if (dto) incorporar(dto);
+      if (dto) incorporar(dto, turno === elecciones);
       return dto;
     },
     /**

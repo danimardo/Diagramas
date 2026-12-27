@@ -61,6 +61,7 @@ test("PAR-026: con el intervalo mínimo no guarda antes de 5 s de inactividad", 
   await abrirCarpeta(page, carpeta);
   await conceder(page, "Minimo", { escritura: true });
   await abrirDocumento(page, "Minimo");
+  await expect(editor(page)).toBeVisible();
   await ajustarGuardado(page, { activado: true, intervalo: "5" });
   await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
   const original = readFileSync(documento, "utf8");
@@ -76,6 +77,7 @@ test("PAR-026: un cambio externo detiene el guardado automático, avisa y no sob
   await abrirCarpeta(page, carpeta);
   await conceder(page, "AutoConflicto", { escritura: true });
   await abrirDocumento(page, "AutoConflicto");
+  await expect(editor(page)).toBeVisible();
   await ajustarGuardado(page, { activado: true, intervalo: "5" });
   await page.getByRole("tab", { name: /^ventas\.dbml/ }).click();
   await editor(page).fill("Table local {}\n");
@@ -97,6 +99,38 @@ test("PAR-026: un cambio externo detiene el guardado automático, avisa y no sob
   await page.getByRole("button", { name: "Recargar" }).click();
   await expect(banda).toHaveCount(0);
   await expect(editor(page)).toContainText("Table externa {}");
+});
+
+// La apertura puede tardar: lo que la persona pide entretanto manda.
+test("un documento que termina de abrirse tarde no tapa las Preferencias pedidas después", async ({ page }) => {
+  const DOCUMENTOS_ABRIR = 4209662809; // frontend/bindings (generado)
+  const previo = copiaProyecto("Previo");
+  await abrirCarpeta(page, previo.carpeta);
+  await conceder(page, "Previo", { escritura: true });
+  await abrirDocumento(page, "Previo");
+  await expect(editor(page)).toBeVisible();
+  const { carpeta } = copiaProyecto("AperturaLenta");
+  await abrirCarpeta(page, carpeta);
+  await conceder(page, "AperturaLenta", { escritura: true });
+  let soltar = () => {};
+  const puerta = new Promise<void>((s) => (soltar = s));
+  await page.route("**/wails/runtime*", async (ruta) => {
+    const cuerpo = JSON.parse(ruta.request().postData() ?? "{}") as { args?: { methodID?: number } };
+    if (cuerpo.args?.methodID === DOCUMENTOS_ABRIR) await puerta;
+    await ruta.continue();
+  });
+  await abrirDocumento(page, "AperturaLenta");
+  await abrirPreferencias(page);
+  soltar();
+  // El documento llega como pestaña, sin quitar de la vista lo elegido después.
+  const pestanas = page.getByRole("tab", { name: /^ventas\.dbml/ });
+  await expect(pestanas).toHaveCount(2);
+  await expect(page.getByRole("tab", { name: "Preferencias" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  // Al cerrarlas se vuelve al documento.
+  await page.getByRole("button", { name: "Cerrar Preferencias" }).click();
+  await expect(pestanas.first()).toHaveAttribute("aria-selected", "true");
+  await expect(editor(page)).toBeVisible();
 });
 
 test("el intervalo se elige entre 5, 10, 30, 60 y 120 s y se conserva al recargar", async ({ page }) => {

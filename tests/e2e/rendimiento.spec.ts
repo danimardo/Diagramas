@@ -84,8 +84,8 @@ test("UI-TEST-052 · CA-072: con 5.000 tablas se busca una no dibujada, se muest
   await expect(campo).toBeFocused();
   await campo.fill("Table t4990");
   await campo.press("Enter");
-  // La búsqueda también ve copias de pruebas anteriores: se elige la del documento abierto.
-  await page.getByRole("button", { name: /Ir a ventas\.dbml: Table t4990/ }).click();
+  // La búsqueda también ve los proyectos de pruebas anteriores: se elige el de esta.
+  await page.getByRole("button", { name: /Ir a ventas\.dbml — Estres: Table t4990/ }).click();
   await expect(nodo(page, "t4990")).toBeVisible();
   await expect(nodo(page, "t4990")).toBeInViewport();
   // A su alrededor, la zona pendiente se ve con patrón y texto.
@@ -123,8 +123,8 @@ test("017 · desde la panorámica, ir a un resultado de la búsqueda acerca la v
   const campo = page.getByRole("searchbox", { name: "Texto a buscar" });
   await campo.fill("Table t0399");
   await campo.press("Enter");
-  // La búsqueda del proyecto también ve copias de pruebas anteriores: se elige la del documento abierto.
-  await page.getByRole("button", { name: /Ir a ventas\.dbml: Table t0399/ }).click();
+  // La búsqueda también ve los proyectos de pruebas anteriores: se elige el de esta.
+  await page.getByRole("button", { name: /Ir a ventas\.dbml — PanoramicaBuscar: Table t0399/ }).click();
   await expect(nodo(page, "t0399")).toBeVisible();
   await expect(nodo(page, "t0399")).toBeInViewport();
   await expect(page.locator("[data-panoramica]")).toHaveCount(0);

@@ -441,3 +441,30 @@ test("UI-TEST-096 a 098: una secuencia larga se abre entera, se desplaza con la 
   await secuenciaEntera(page);
   expect(readFileSync(p.documento).equals(fuente)).toBe(true);
 });
+
+test("RF-105: tras ir a un elemento de una secuencia, editar el texto no deshace la vista que dejó la persona", async ({ page }) => {
+  await abrirSecuencia(page, "SecuenciaRevelar");
+  await secuenciaEntera(page);
+  const encuadrada = await vistaKonva(page);
+  await page.keyboard.press("Control+Shift+F");
+  const campo = page.getByRole("searchbox", { name: "Texto a buscar" });
+  await campo.fill("participant B");
+  await campo.press("Enter");
+  await page.getByRole("button", { name: /Ir a larga\.mmd — SecuenciaRevelar:/ }).click();
+  await expect.poll(() => vistaKonva(page)).not.toBe(encuadrada);
+  const revelada = await vistaKonva(page);
+
+  const c = (await konva(page).boundingBox())!;
+  await mano(page).click();
+  await arrastrar(page, { x: c.x + c.width / 2, y: c.y + c.height / 2 }, 150, 100);
+  await expect.poll(() => vistaKonva(page)).not.toBe(revelada);
+  await mano(page).click();
+  const elegida = await vistaKonva(page);
+
+  const contenido = await konva(page).getAttribute("data-contenido");
+  await editor(page).click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("  A->>B: mensaje nuevo");
+  await expect.poll(() => konva(page).getAttribute("data-contenido")).not.toBe(contenido);
+  expect(await vistaKonva(page)).toBe(elegida);
+});
