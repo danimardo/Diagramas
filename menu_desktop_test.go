@@ -38,15 +38,18 @@ func TestMenuNativoSeConstruyeEnWails(t *testing.T) {
 		t.Fatal("la barra debe tener exactamente Archivo, Editar, Ver y Ayuda")
 	}
 	a := m.ItemAt(0).GetSubmenu()
-	if a == nil || !strings.HasPrefix(a.ItemAt(0).Label(), "x:menu.archivo.nuevo") || !strings.HasPrefix(a.ItemAt(5).Label(), "x:menu.archivo.guardarComo") || !a.ItemAt(9).IsSeparator() || !strings.HasPrefix(a.ItemAt(10).Label(), "x:menu.archivo.salir") {
+	if a == nil || !strings.HasPrefix(a.ItemAt(0).Label(), "x:menu.archivo.nuevo") || !strings.HasPrefix(a.ItemAt(5).Label(), "x:menu.archivo.guardarComo") || !a.ItemAt(9).IsSeparator() || !a.ItemAt(12).IsSeparator() || !strings.HasPrefix(a.ItemAt(13).Label(), "x:menu.archivo.salir") {
 		t.Fatal("estructura de Archivo inesperada")
+	}
+	if a.ItemAt(10).Label() != "x:menu.archivo.cerrar\tCtrl+W" || a.ItemAt(10).Enabled() || a.ItemAt(11).Label() != "x:menu.archivo.cerrarTodo" || a.ItemAt(11).Enabled() {
+		t.Fatal("Archivo › Cerrar debe mostrar Ctrl+W y, como Cerrar todo, estar deshabilitada sin nada abierto")
 	}
 	ed := m.ItemAt(1).GetSubmenu()
 	if ed == nil || ed.ItemAt(0).Label() != "x:menu.editar.renombrar\tF2" || ed.ItemAt(0).Enabled() {
 		t.Fatal("Editar › Renombrar debe mostrar F2 y estar deshabilitada sin elemento seleccionado")
 	}
 	ver := m.ItemAt(2).GetSubmenu()
-	if ver == nil || !strings.HasPrefix(ver.ItemAt(0).Label(), "x:menu.ver.historial") || !ver.ItemAt(0).Enabled() || !strings.HasPrefix(ver.ItemAt(1).Label(), "x:menu.ver.comparar") || ver.ItemAt(1).Enabled() {
+	if ver == nil || ver.ItemAt(0).Label() != "x:menu.ver.inicio" || !ver.ItemAt(0).Enabled() || !strings.HasPrefix(ver.ItemAt(1).Label(), "x:menu.ver.historial") || !ver.ItemAt(1).Enabled() || !strings.HasPrefix(ver.ItemAt(2).Label(), "x:menu.ver.comparar") || ver.ItemAt(2).Enabled() {
 		t.Fatal("estructura o estado de Ver inesperados")
 	}
 	h := m.ItemAt(3).GetSubmenu()
