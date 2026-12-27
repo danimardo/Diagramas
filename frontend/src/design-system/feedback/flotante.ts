@@ -91,10 +91,12 @@ export function flotar(nodo: HTMLElement, opciones: OpcionesFlotante | null = {}
   };
 
   function abrir() {
-    nodo.setAttribute("popover", "manual");
+    // Sin la capa superior (jsdom), el nodo se ve igual en su sitio.
+    const capaSuperior = typeof nodo.showPopover === "function";
+    if (capaSuperior) nodo.setAttribute("popover", "manual");
     Object.assign(nodo.style, { position: "fixed", inset: "auto", margin: "0", overflow: "auto" });
     nodo.dataset["abierto"] = "";
-    if (typeof nodo.showPopover === "function" && nodo.isConnected) {
+    if (capaSuperior && nodo.isConnected) {
       try {
         nodo.showPopover();
       } catch {

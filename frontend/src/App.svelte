@@ -2,6 +2,7 @@
   // Raíz de la ventana: fija los puertos, la i18n y el foco, carga el estado y
   // aplica tema, efectos e idioma a <html> (RF-069, RF-092, RF-093, RF-094).
   import { onMount } from "svelte";
+  import { fijarAyudasSistema } from "./design-system";
   import Ventana from "./features/ventana/Ventana.svelte";
   import { aplicarAtributos, conEfectosReducidos } from "./shared/apariencia";
   import { crearEstado } from "./shared/estado.svelte";
@@ -96,6 +97,7 @@
   const estado = crearEstado(p);
   const i18n = crearTraductor("es");
   fijarTraductor(i18n);
+  fijarAyudasSistema(() => ({ cerrarDialogo: i18n.t("tip.cerrarDialogo"), cerrarAviso: i18n.t("tip.cerrarAviso") }));
   const foco = crearGestorFoco(document);
   fijarGestorFoco(foco);
 
