@@ -7,17 +7,23 @@
   // flechas (Alt para la anchura), sin reordenar.
   import type Konva from "konva";
   import { onDestroy, onMount, untrack } from "svelte";
-  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
+  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, partesDeFragmento, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
   import { ajustarACuadricula, limitesDe, PASO_CUADRICULA } from "./geometria";
   import { claveDeSecuencia, destacar } from "./destacado";
+  import { enteros, type Punto } from "./recuadro";
   import { mismaVista, seVeBastante, vistaAjustada } from "./encuadre";
   import type { PropsMotor } from "./motor";
   import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import { colorCss } from "./campo";
+  import { ICONOS, type NombreIcono } from "../../design-system/icons/catalog";
+  import { trazosDeIcono } from "./icono-trazos";
 
-  let { escena, cajas, estilos, fijados, seleccion, cuadricula, mano, ajuste, editable, onMover, onRedimensionar }: PropsMotor = $props();
+  let { escena, cajas, estilos, fijados, seleccion, cuadricula, arrastre: modo, ajuste, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
+  /** Mano pura (Espacio): nada se arrastra ni se elige. */
+  const mano = $derived(modo === "mano");
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
   let visto = "";
@@ -92,6 +98,13 @@
   }
   function resolver(valor: string | undefined, porOmision: string): string {
     if (!valor) return porOmision;
+    if (valor.startsWith("light-dark(")) {
+      // El canvas no entiende light-dark(): lo resuelve el navegador.
+      contenedor.style.color = valor;
+      const c = getComputedStyle(contenedor).color;
+      contenedor.style.color = "";
+      return c;
+    }
     const m = /^var\((--[a-z0-9-]+)\)$/.exec(valor);
     return m?.[1] ? css(m[1], porOmision) : valor;
   }
@@ -142,6 +155,7 @@
     const colorRel = css("--border-strong", css("--border", "#6A6E76"));
     const foco = css("--focus", "#2B5FA8");
     const colorTexto = css("--text-primary", "#111");
+    const suave = css("--text-secondary", colorTexto);
     const colorBorde = css("--border", "#999");
     const fondo = css("--surface-raised", "#fff");
     const orden = escena.elementos.map((e, i) => ({ e, i, capa: capaDe(e.tipo) })).sort((a, b) => a.capa - b.capa || a.i - b.i);
@@ -158,11 +172,18 @@
       const elegido = sel.has(e.id);
       const forma = formaDe(e.tipo);
       const rotulo = rotuloDe(e.tipo, e.etiqueta);
-      const trazo = elegido ? foco : resolver(est?.borde, forma === "linea" ? colorRel : colorBorde);
-      const grosor = elegido ? 3 : (est?.grosor ?? 1);
+      // 007 RF-112a · Color de la escena; manda el que ponga la persona.
+      const tono = e.color ? resolver(est?.acento ?? colorCss(e.color, e.colorOscuro), colorBorde) : undefined;
+      // El tema también resuelve borde y texto: solo mandan los de la persona.
+      const bordePropio = est?.borde === est?.acento ? est?.borde : undefined;
+      const textoPropio = est?.texto === "var(--text-primary)" ? undefined : est?.texto;
+      const trazo = elegido ? foco : resolver(tono ? bordePropio : est?.borde, tono ?? (forma === "linea" ? colorRel : colorBorde));
+      const grosor = elegido ? 3 : (est?.grosor ?? (tono && forma === "bloque" ? 1.5 : 1));
+      const tinta = resolver(textoPropio ?? est?.tinta, colorTexto);
+      const participante = e.tipo.startsWith("participante-");
       const g = new K.Group({ x: c.x, y: c.y, id: e.id });
       if (forma === "linea") {
-        g.add(new K.Line({ points: [0, 0, c.ancho, c.alto], stroke: trazo, strokeWidth: grosor, dash: [6, 4], hitStrokeWidth: 10 }));
+        g.add(new K.Line({ points: [0, 0, c.ancho, c.alto], stroke: trazo, strokeWidth: grosor, dash: [6, 4], hitStrokeWidth: 10, opacity: tono && !elegido ? 0.6 : 1 }));
       } else if (forma === "texto") {
         // El fondo separa el texto de las líneas de vida que cruza.
         g.add(new K.Rect({ width: c.ancho, height: c.alto, fill: resolver(est?.relleno, css("--surface-sunken", "#fff")), strokeEnabled: elegido, stroke: foco, strokeWidth: 2 }));
@@ -170,15 +191,40 @@
         // Un contenedor solo se rellena si la persona le puso un color propio.
         const propio = est?.relleno && est.relleno !== "var(--surface-raised)";
         const relleno = forma === "contenedor" && !propio ? undefined : resolver(est?.relleno, fondo);
-        g.add(new K.Rect({ width: c.ancho, height: c.alto, ...(relleno ? { fill: relleno } : {}), stroke: trazo, strokeWidth: grosor, cornerRadius: 4 }));
+        g.add(new K.Rect({ width: c.ancho, height: c.alto, ...(relleno ? { fill: relleno } : {}), cornerRadius: 4 }));
+        // El tinte va encima del fondo y el borde, encima del tinte.
+        const fuerza = participante ? 0.13 : e.tipo === "activacion" ? 0.3 : forma === "contenedor" ? 0.07 : 0.16;
+        if (tono && !propio) g.add(new K.Rect({ width: c.ancho, height: c.alto, fill: tono, opacity: fuerza, cornerRadius: 4, listening: false }));
+        g.add(new K.Rect({ width: c.ancho, height: c.alto, stroke: trazo, strokeWidth: grosor, cornerRadius: 4, listening: false }));
       }
-      if (rotulo) {
+      if (rotulo && participante && e.icono && e.icono in ICONOS) {
+        // Icono y nombre, juntos y centrados: solo si la fuente declara la clase.
+        const nombre = new K.Text({ text: rotulo, fill: tinta, fontSize: 13, height: c.alto, verticalAlign: "middle" });
+        const inicio = Math.max(4, (c.ancho - nombre.width() - 20) / 2);
+        nombre.x(inicio + 20);
+        for (const data of trazosDeIcono(ICONOS[e.icono as NombreIcono])) {
+          g.add(new K.Path({ data, x: inicio, y: (c.alto - 14) / 2, scale: { x: 14 / 24, y: 14 / 24 }, stroke: (textoPropio ?? est?.tinta) ? tinta : trazo, strokeWidth: 2, lineCap: "round", lineJoin: "round", listening: false }));
+        }
+        g.add(nombre);
+      } else if (partesDeFragmento(e.tipo, e.etiqueta)) {
+        // 007 RF-112b · La palabra, en su pestaña de esquina; la condición, aparte.
+        const { operador, condicion } = partesDeFragmento(e.tipo, e.etiqueta)!;
+        const palabra = new K.Text({ text: operador, x: 8, y: 4, fill: tinta, fontSize: 13, fontStyle: "bold" });
+        const ancho = palabra.width() + 20;
+        const contorno = [0, 0, ancho, 0, ancho, 13, ancho - 7, 20, 0, 20];
+        g.add(new K.Line({ points: contorno, closed: true, fill: fondo }));
+        if (tono) g.add(new K.Line({ points: contorno, closed: true, fill: tono, opacity: 0.2, listening: false }));
+        g.add(new K.Line({ points: contorno, closed: true, stroke: trazo, strokeWidth: grosor, listening: false }));
+        g.add(palabra);
+        if (condicion) g.add(new K.Text({ text: condicion, x: ancho + 8, y: 4, fill: textoPropio ?? est?.tinta ? tinta : suave, fontSize: 13 }));
+      } else if (rotulo) {
         const centrado = forma === "bloque" || forma === "texto";
         g.add(
           new K.Text({
             text: rotulo,
             ...(centrado ? { width: c.ancho, height: c.alto, align: "center", verticalAlign: "middle" } : { x: 8, y: 5 }),
-            fill: resolver(est?.texto, colorTexto),
+            // 007 RF-112b · La condición de una rama, en tono suave.
+            fill: e.tipo === "rama" && !(textoPropio ?? est?.tinta) ? suave : tinta,
             fontSize: 13,
             // En un contenedor sin relleno, el rótulo es lo que se pulsa.
             listening: !centrado,
@@ -291,6 +337,42 @@
       const ys = pts.map((p) => p.y);
       dibujados.push({ grupo: g, ext: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } });
     }
+  }
+
+  // RF-136 · Mayús + arrastrar en el fondo selecciona con recuadro. Konva ya
+  // desplaza el escenario al arrastrar, así que el gesto se atiende antes de que llegue a él.
+  let recuadro = $state<{ x: number; y: number; ancho: number; alto: number } | null>(null);
+  let inicio: Punto | undefined;
+  const puntoDe = (e: PointerEvent): Punto => {
+    const r = contenedor.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  function empezarRecuadro(e: PointerEvent) {
+    if (!stage || mano || !e.shiftKey || e.button !== 0) return;
+    const p = puntoDe(e);
+    if (stage.getIntersection(p)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    contenedor.focus({ preventScroll: true });
+    quitarDestacado();
+    inicio = p;
+    const mover = (m: PointerEvent) => {
+      const q = puntoDe(m);
+      recuadro = { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), ancho: Math.abs(q.x - p.x), alto: Math.abs(q.y - p.y) };
+    };
+    const soltar = (m: PointerEvent) => {
+      window.removeEventListener("pointermove", mover, true);
+      window.removeEventListener("pointerup", soltar, true);
+      recuadro = null;
+      const desde = inicio;
+      inicio = undefined;
+      if (!desde || !stage) return;
+      const z = stage.scaleX();
+      const aEscena = (q: Punto) => ({ x: (q.x - stage!.x()) / z, y: (q.y - stage!.y()) / z });
+      seleccion.fijar(enteros(elementos(), aEscena(desde), aEscena(puntoDe(m))));
+    };
+    window.addEventListener("pointermove", mover, true);
+    window.addEventListener("pointerup", soltar, true);
   }
 
   function alElegir(id: string, suma: boolean) {
@@ -411,10 +493,24 @@
   });
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-<div class="secuencias" class:secuencias--mano={mano} bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
+<div class="secuencias__marco" role="presentation" onpointerdowncapture={empezarRecuadro}>
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
+  <div class="secuencias" class:secuencias--mano={modo !== "recuadro"} bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
+  {#if recuadro}<div class="secuencias__recuadro" data-testid="recuadro" style:left="{recuadro.x}px" style:top="{recuadro.y}px" style:width="{recuadro.ancho}px" style:height="{recuadro.alto}px"></div>{/if}
+</div>
 
 <style>
+  .secuencias__marco {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .secuencias__recuadro {
+    position: absolute;
+    border: 1px dashed var(--focus);
+    background: color-mix(in srgb, var(--focus) 12%, transparent);
+    pointer-events: none;
+  }
   .secuencias {
     width: 100%;
     height: 100%;

@@ -63,6 +63,7 @@ func (m *Motor) Renderizar(ctx context.Context, s diagrams.SolicitudEscena) (dia
 	e := diagrams.Escena{Limites: diagrams.Rect{}}
 	if !doc.Familia.SoloVisualizacion {
 		e = construirEscena(dib.escena, dib.pos)
+		aspecto(doc.Familia.ID, &e, dib.escena)
 	} else {
 		e.Limites = construirEscena(escenaJS{Limites: dib.escena.Limites}, dib.pos).Limites
 	}

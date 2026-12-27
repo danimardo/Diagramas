@@ -10,7 +10,7 @@ import Revision from "../importacion/Revision.svelte";
 import Arnes from "./ArnesIntercambio.svelte";
 import Exportar from "./Exportar.svelte";
 import Publicar from "./Publicar.svelte";
-import { fijarNivelVisto } from "../lienzo/nivel-visto";
+import { fijarNivelVisto, nivelExportacionVisto } from "../lienzo/nivel-visto";
 import { crearDoblesIntercambio, plan } from "./dobles";
 
 const t = CATALOGOS.es;
@@ -366,7 +366,7 @@ describe("Revisión de importación (UI-SCR-022)", () => {
   });
 });
 
-// 011 T040 · Nivel de detalle: completo por omisión; «como se ve» sigue al lienzo.
+// 011 T040 · Nivel de detalle: «como se ve» por omisión (RF-042a, 27-12-2026).
 describe("Exportar · nivel de detalle", () => {
   const exportar = async () => {
     await fireEvent.input(screen.getByLabelText(t["ix.exportar.destino"]), { target: { value: "C:/salida" } });
@@ -376,17 +376,25 @@ describe("Exportar · nivel de detalle", () => {
 
   it("completo no añade la opción; «claves» y «como se ve» viajan a Go", async () => {
     fijarNivelVisto("d1", "esquematico");
-    for (const [eleccion, esperado] of [["completo", undefined], ["claves", "claves"], ["como", "titulos"]] as const) {
+    for (const [eleccion, esperado] of [["completo", undefined], ["claves", "claves"], [undefined, "titulos"]] as const) {
       const d = crearDoblesIntercambio();
       montar(Exportar, { puertos: d.puertos, documento });
-      expect((screen.getByLabelText(t["ix.exportar.nivel"]) as HTMLSelectElement).value).toBe("completo");
-      await elegir(eleccion);
+      expect((screen.getByLabelText(t["ix.exportar.nivel"]) as HTMLSelectElement).value).toBe("como");
+      if (eleccion) await elegir(eleccion);
       await exportar();
       await waitFor(() => expect(d.planificar).toHaveBeenCalled());
       expect(d.planificar.mock.calls[0]![0].opciones.nivel).toBe(esperado);
       document.body.replaceChildren();
       localStorage.clear();
     }
+  });
+
+  it("«como se ve» distingue el nivel compacto, que no lleva tipos", () => {
+    for (const [visto, esperado] of [["esquematico", "titulos"], ["relaciones", "claves"], ["compacto", "compacto"], ["completo", "completo"], ["detallado", "completo"]] as const) {
+      fijarNivelVisto("d2", visto);
+      expect(nivelExportacionVisto("d2")).toBe(esperado);
+    }
+    expect(nivelExportacionVisto("sin-lienzo")).toBe("completo");
   });
 
   it("solo se ofrece en DBML con formato de dibujo", async () => {

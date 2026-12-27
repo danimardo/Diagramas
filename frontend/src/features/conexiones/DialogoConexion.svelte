@@ -4,6 +4,7 @@
   // progreso en línea y Cancelar. Un controlador ausente se nombra (RF-122).
   // Sacar una conexión de producción pide confirmación con los nombres de
   // ambas categorías (RF-124). La zona y el motor no admiten texto libre.
+  import Explica from "../ayuda/Explica.svelte";
   import { tick } from "svelte";
   import { Button, Checkbox, Dialog, FormField, Input, Select, TabPanel, Tabs } from "../../design-system";
   import { MOTORES, type Autorizacion, type Conexion } from "../../shared/contratos-conexiones";
@@ -455,7 +456,7 @@
               </Select>
             {/snippet}
           </FormField>
-          <div class="entorno"><Insignia {categoria} /></div>
+          <div class="entorno con-ayuda"><Insignia {categoria} /><Explica de="entornos" /></div>
           {#if categoria?.clase === "produccion"}
             <Checkbox bind:checked={() => avisos[b.categoriaId] ?? Boolean(categoria?.avisoAlConectar), cambiarAviso} label={t("cx.campo.avisoAlConectar", { categoria: categoria.nombre })} />
           {/if}

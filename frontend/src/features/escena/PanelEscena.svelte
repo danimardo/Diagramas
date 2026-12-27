@@ -7,7 +7,8 @@
   // 003 · Actividad y Problemas de la escena (UI-REG-009): línea «Cancelado»
   // sin modal (UI-EST-009) y errores del motor como diagnóstico con código
   // estable (UI-EST-003, RF-101). Un fallo de adaptador se muestra igual.
-  import { Button, Icon } from "../../design-system";
+  import Explica from "../ayuda/Explica.svelte";
+  import { Button, Icon, Tooltip } from "../../design-system";
   import { componerDiagnostico, type Diagnostico } from "../../shared/diagnosticos/diagnosticos";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { aDiagnostico } from "./diagnostico";
@@ -63,7 +64,7 @@
     {/if}
   </section>
   <section aria-labelledby="escena-problemas">
-    <h3 id="escena-problemas" class="escena-panel__titulo">{t("escena.panel.problemas")}</h3>
+    <div class="con-ayuda"><h3 id="escena-problemas" class="escena-panel__titulo">{t("escena.panel.problemas")}</h3><Explica de="problemas" /></div>
     {#if todos.length === 0}
       <p class="escena-panel__vacio">{t("escena.problemas.vacio")}</p>
     {:else}
@@ -76,9 +77,13 @@
             <span>{c.texto}</span>
             {#if d.rango}
               {@const rango = d.rango}
-              <button type="button" class="escena-panel__ir" aria-label={t("escena.problema.ir", { codigo: d.codigo })} onclick={() => onIrA(rango)}>
-                <Icon name="arrow-right" />
-              </button>
+              <Tooltip nombre={t("escena.problema.ir", { codigo: d.codigo })}>
+                {#snippet children(globo)}
+                  <button type="button" class="escena-panel__ir" aria-label={t("escena.problema.ir", { codigo: d.codigo })} {...globo} onclick={() => onIrA(rango)}>
+                    <Icon name="arrow-right" />
+                  </button>
+                {/snippet}
+              </Tooltip>
             {/if}
           </li>
         {/each}

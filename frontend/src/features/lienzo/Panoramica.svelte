@@ -23,11 +23,26 @@
   let alto = $state(0);
   let colores = $state<ColoresPanoramica>({ relleno: "", borde: "", relacion: "", seleccion: "" });
   let pendiente = 0;
+  /** El lienzo no entiende variables CSS ni `light-dark()`: se resuelven al leer el tema. */
+  let resolver = $state<(c: string) => string>((c) => c);
 
   /** Colores del tema vigente: los tokens son los únicos valores de color permitidos. */
   function leerColores() {
     const e = getComputedStyle(lienzo);
     const v = (n: string) => e.getPropertyValue(n).trim();
+    const oscuro = document.documentElement.dataset.theme === "dark";
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- caché de este tema, no se dibuja
+    const vistos = new Map<string, string>();
+    resolver = (c) => {
+      let r = vistos.get(c);
+      if (r === undefined) {
+        const variable = /^var\((--[\w-]+)\)$/.exec(c)?.[1];
+        const porTema = /^light-dark\((#\w+), (#\w+)\)$/.exec(c);
+        r = variable ? v(variable) : porTema ? porTema[oscuro ? 2 : 1]! : c;
+        vistos.set(c, r);
+      }
+      return r;
+    };
     colores = { relleno: v("--surface-raised"), borde: v("--border-strong"), relacion: v("--text-secondary"), seleccion: v("--focus") };
   }
 
@@ -51,7 +66,8 @@
   // Un dibujo por cuadro como máximo, aunque lleguen varios cambios.
   $effect(() => {
     const v = vp.current;
-    const [n, s, sel, c, w, h] = [nodos, segmentos, seleccionados, colores, ancho, alto];
+    const res = resolver;
+    const [n, s, sel, c, w, h] = [nodos.map((x) => (x.color ? { ...x, color: res(x.color) } : x)), segmentos, seleccionados, colores, ancho, alto];
     if (!w || !h) return;
     cancelAnimationFrame(pendiente);
     pendiente = requestAnimationFrame(() => {

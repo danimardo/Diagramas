@@ -15,10 +15,12 @@
   import { GestorDbml } from "../dbml/gestor.svelte";
   import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
   import { EstadoEdicion } from "../edicion/edicion.svelte";
+  import Cinta from "../cinta/Cinta.svelte";
   import LienzoDbml from "../dbml/LienzoDbml.svelte";
   import Lienzo from "../escena/Lienzo.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
+  import { ControlesLienzo } from "../lienzo/controles.svelte";
   import type { Lenguaje } from "../lienzo/extensiones";
   import type { GestorRendimiento } from "../rendimiento/rendimiento.svelte";
   import type { EnlaceLienzo } from "./enlace.svelte";
@@ -33,6 +35,7 @@
   }
   let { enlace, puertosEscena, puertosVentanaLienzo, rendimiento, puertosIngenieria }: Props = $props();
   const t = usarTraductor().t;
+  const controles = new ControlesLienzo();
   const lienzos = new GestorLienzo(usarPuertosLienzo()!);
   const puertosEdicion = usarPuertosEdicion();
   const edicion = puertosEdicion ? new EstadoEdicion(puertosEdicion) : null;
@@ -74,6 +77,9 @@
   <header class="ventana__barra">
     <Button variant="secondary" size="sm" onclick={() => void enlace.cerrar()}>{t("ventanaLienzo.volver")}</Button>
   </header>
+  {#if visible && lienzo}
+    <Cinta {controles} lienzo={{ estado: lienzo, escena: dbml?.escenaVista ?? visible, lenguaje, soloLectura: enlace.estado.soloLectura, dbml: dbml ?? undefined }} />
+  {/if}
   <div class="ventana__cuerpo">
     {#if visible && lienzo}
       {#key documentoId}
@@ -83,9 +89,9 @@
         >
           {#snippet escena(e)}
             {#if dbml}
-              <LienzoDbml {dbml} estado={lienzo} escena={e} soloLectura={enlace.estado.soloLectura} />
+              <LienzoDbml {dbml} estado={lienzo} escena={e} soloLectura={enlace.estado.soloLectura} {controles} />
             {:else}
-              <LienzoVisual estado={lienzo} escena={e} {lenguaje} soloLectura={enlace.estado.soloLectura} {edicion} />
+              <LienzoVisual estado={lienzo} escena={e} {lenguaje} soloLectura={enlace.estado.soloLectura} {edicion} {controles} />
             {/if}
           {/snippet}
         </Lienzo>

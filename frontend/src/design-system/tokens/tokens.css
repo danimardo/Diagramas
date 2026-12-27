@@ -166,6 +166,22 @@
 /* ---- Estructurales, invariantes por tema ---- */
 :root {
   --space-0: 0px;
+  /* Unidades de la escena del lienzo (006 RF-054f): la geometría de las tarjetas la
+     calcula Go, así que no crecen con la interfaz; para eso está el zoom. */
+  --scene-row: 24px;
+  --scene-header: 29px;
+  --scene-accent: 3px;
+  --scene-text: 13px;
+  --scene-text-sm: 12px;
+  --scene-leading: 18px;
+  /* 008 RF-113c y d · Símbolos y bandas BPMN, en unidades de la escena. */
+  --scene-bpmn-line: 14px;
+  --scene-bpmn-radius: 9px;
+  --scene-bpmn-inset: 6px;
+  --scene-bpmn-icon: 13px;
+  --scene-bpmn-bracket: 10px;
+  --scene-bpmn-band: 30px;
+  --scene-bpmn-stroke: 1.25px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;

@@ -5,6 +5,7 @@
   // el documento («Previsualización del historial»); Restaurar lo aplica y
   // Escape vuelve al actual. El estado abandonado queda como versión
   // recuperable (RF-012).
+  import Explica from "../ayuda/Explica.svelte";
   import { Button } from "../../design-system";
   import type { EntradaHistorialDTO } from "../../shared/contratos-edicion";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
@@ -80,6 +81,7 @@
   </div>
   <div class="historial__acciones">
     <Button variant="secondary" size="sm" onclick={() => void estado.crearPunto(documentoId, antesDeCrear)}>{t("historial.crearPunto")}</Button>
+    <Explica de="historial" />
   </div>
   {#if estado.previa}
     <section class="historial__previa" aria-label={t("historial.previa")} data-testid="historial-previa">

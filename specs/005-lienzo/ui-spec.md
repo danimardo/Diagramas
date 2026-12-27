@@ -50,14 +50,57 @@ La sección Estilo añade el desplegable «Estilo reutilizable», que aplica un 
 
 ## UI-DEC-012 · Vista, mano y ajuste (26-12-2026)
 
-Decisiones del promotor: RF-135 a RF-137. La barra del lienzo añade, tras «Minimapa», el conmutador «Mano» (`aria-pressed`; activado muestra una marca ✓ y borde doble, además del cursor de mano) y el botón «Ajustar a la ventana». Espacio mantenido equivale a la mano; no actúa con el foco en un campo, en el editor o en un diálogo, ni sobre un botón enfocado con el teclado. Con la mano, una pulsación sin arrastre tampoco selecciona. La forma del control, la marca y el atajo Ctrl+0 son **propuesta sin aprobar**.
+Decisiones del promotor: RF-135 a RF-137. **Modificada el 27-12-2026** (mano inteligente): la cinta (UI-DEC-040) ofrece en «Navegar» el conmutador «Mano», con icono de mano, activado por defecto (`aria-pressed`; activado muestra una marca ✓ y borde doble, además del fondo), y el botón «Ajustar a la ventana». La mano activada desplaza al arrastrar el fondo y sigue dejando seleccionar y mover (RF-136). Espacio mantenido es la mano pura temporal; no actúa con el foco en un campo, en el editor o en un diálogo, ni sobre un botón enfocado con el teclado. La marca y el atajo Ctrl+0 son **propuesta sin aprobar**.
 
 | ID | Requisito | Criterio |
 |---|---|---|
 | UI-TEST-096 | RF-135 | Un modelo de varias decenas de tablas se abre entero y centrado; reabierto con menos del 10 % de los elementos a la vista, o ninguno, se centra, y con el 10 % o más conserva la vista. |
-| UI-TEST-097 | RF-136 | Con la mano o con Espacio, arrastrar sobre una tabla desplaza la vista sin moverla ni seleccionar; sin ellas la mueve. Espacio en el editor escribe. |
+| UI-TEST-097 | RF-136 | Con la mano (por defecto), arrastrar el fondo desplaza, pulsar selecciona, arrastrar una tabla la mueve y Mayús + arrastrar selecciona con recuadro; sin ella, arrastrar el fondo selecciona. Con Espacio, arrastrar sobre una tabla desplaza sin moverla ni seleccionar. Espacio en el editor escribe. |
 | UI-TEST-098 | RF-137 | Alejado del contenido, «Ajustar a la ventana» y Ctrl+0 muestran todo sin cambiar fuente ni posiciones. |
-| UI-TEST-099 | RF-138 | Pasar el puntero por una tabla, una relación o un participante destaca con grosor y contorno sus relaciones y extremos, sin cambiar la selección; con la mano o arrastrando no destaca nada. |
+| UI-TEST-099 | RF-138 | Pasar el puntero por una tabla, una relación o un participante destaca con grosor y contorno sus relaciones y extremos, sin cambiar la selección; con Espacio o arrastrando no destaca nada; con la mano inteligente sí. |
+
+## UI-DEC-040 · Cinta del documento (promotor, 27-12-2026)
+
+Aprobada la opción «A · Grupos, sin pestañas» de la maqueta del 27-12-2026. Sustituye las dos filas de botones del lienzo y el botón flotante «Distribución». Requiere el cambio de UI-REG-005 del contrato visual.
+
+| Grupo | Contenido |
+|---|---|
+| Navegar | Mano y Ajustar, con icono grande. |
+| Vista guardada | Selector de vista, Guardar como vista y Volver al modelo (DBML). |
+| Mostrar | Detalle (grande, DBML), Cuadrícula, Minimapa, Indicadores, Sugeridas, Vistas de la base (si hay) y Leyenda (DBML). |
+| Organizar | Reorganizar (grande), Alinear, Fijar, Quitar formato y, mientras calcula, Cancelar. |
+| Ventana | Distribución (grande). |
+
+Detalles **sin aprobar**: la conversión de secuencias es un grupo «Convertir»; la etiqueta de familia de Mermaid va al final de la cinta; el plegado usa un botón con flecha; los grupos pasan enteros a «Más», empezando por la derecha; los avisos de estado siguen bajo la cinta, en el diagrama; con el lienzo en otra ventana, la principal muestra solo «Ventana»; en pestañas con el código a la vista, los grupos del diagrama no salen (sus acciones necesitan el diagrama delante); si la cinta se plegó sola por falta de anchura, «Desplegar» está apagado y dice por qué; los botones de texto corto («Ajustar», «Alinear», «Convertir») conservan su nombre completo accesible; «Restablecer formato» pasa a llamarse «Quitar formato».
+
+## UI-DEC-041 · División inicial (promotor, 27-12-2026)
+
+Código a la izquierda y diagrama a la derecha, al 50 % (RF-150). Por debajo de 1024 px de ancho de ventana, pestañas. **Sin aprobar**: la distribución que la persona elija se recuerda en este equipo entre sesiones; una sesión anterior a este cambio no guardaba ninguna, así que se trata como «nunca eligió».
+
+## UI-DEC-042 · Globos de ayuda e interrogación (promotor, 27-12-2026)
+
+Tooltip propio con nombre, atajo y una frase (y el motivo si el botón está apagado); Toggletip para explicaciones largas (RF-153, RF-154). Retardo de 500 ms con el puntero e inmediato al llegar con el teclado (**sin aprobar**). Los indicadores de la barra de estado que no son botones conservan su `title`.
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-150 | RF-150 | Un documento se abre dividido al 50 %; en pestañas por debajo de 1024 px; la distribución elegida se conserva al recargar y «Restablecer» vuelve a la división. |
+| UI-TEST-151 | RF-151 | A 1024 × 640 y 512 × 320, los menús de la cinta quedan dentro de la ventana. |
+| UI-TEST-152 | RF-152 | La cinta agrupa las acciones, se recorre con flechas con una sola parada de tabulación, se pliega y lo recuerda, y a 1024 px no desborda. |
+| UI-TEST-153 | RF-153 | El globo aparece al pasar el puntero y con el teclado, se alcanza con el puntero, se cierra con Escape y en un botón apagado dice el motivo sin actuar. |
+| UI-TEST-154 | RF-154 | La interrogación abre y cierra su explicación con teclado. |
+| UI-TEST-155 | RF-155 | La cinta tiene una interrogación por grupo que la necesita y una sola plegada, dentro de la única parada de tabulación; en los paneles se abren con teclado y en un diálogo Escape no lo cierra. |
+
+## UI-DEC-043 · Colocación de las interrogaciones (promotor, 27-12-2026, punto 4)
+
+Desplegada, la cinta pone la interrogación junto al rótulo del grupo (Vista guardada, Mostrar y Organizar); plegada o sola por falta de ancho, una junto al botón de plegar. En paneles y diálogos va junto al título o al control que explica. Una explicación con varios asuntos los separa con su nombre. **Sin aprobar**: los textos, qué grupos la llevan y las colocaciones concretas.
+
+## Estructura agrupada de DBML (RF-105a)
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-123 | RF-105a | Los encabezados de grupo y área muestran color y recuento; cada tabla, sus relaciones; al abrirla, campos y relaciones. Todo con teclado. |
+| UI-TEST-124 | RF-105a | Filtrar por tabla y por campo deja solo lo que coincide; borrar el filtro restaura el árbol. |
+
 
 ## Componentes
 

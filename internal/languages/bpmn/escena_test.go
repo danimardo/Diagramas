@@ -75,7 +75,7 @@ func TestEscenaCarrilesComoContenedores(t *testing.T) {
 		t.Errorf("compuerta: %+v", d)
 	}
 	r, ok := relacionDe(e, "flujo:F3")
-	if !ok || r.Origen != "nodo:Decision" || r.Destino != "nodo:Enviar" || r.Tipo != "flujo-secuencia" || len(r.Puntos) < 2 || r.Rango == nil {
+	if !ok || r.Origen != "nodo:Decision" || r.Destino != "nodo:Enviar" || r.Tipo != "flujo-secuencia" || len(r.Puntos) != 0 || r.Rango == nil {
 		t.Errorf("flujo: %+v", r)
 	}
 	// Las ramas van de izquierda a derecha.

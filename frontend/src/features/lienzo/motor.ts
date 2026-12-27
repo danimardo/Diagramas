@@ -18,6 +18,12 @@ export interface EstiloElemento {
   borde?: string;
   texto?: string;
   grosor?: number;
+  /** Color que un ajuste manual o una regla ponen a la tabla: manda sobre el automático (006 RF-054e). */
+  acento?: string;
+  /** Relleno puesto a mano o por una regla: también tiñe la cabecera. */
+  rellenoPropio?: string;
+  /** 005 RF-154a · Color que se lee sobre un fondo propio sin color de texto. */
+  tinta?: string;
 }
 
 /** Adornos de un nodo que añade una funcionalidad (006: nivel de detalle, previsualización, indicador). */
@@ -40,6 +46,13 @@ export interface Decoraciones {
   nodos: ReadonlyMap<string, DecoracionNodo>;
 }
 
+/**
+ * RF-136 · Qué hace arrastrar con el botón izquierdo: con la mano inteligente el
+ * fondo desplaza y los elementos se mueven; con «recuadro» el fondo selecciona;
+ * con la mano pura (Espacio) todo desplaza, sin mover ni seleccionar.
+ */
+export type Arrastre = "inteligente" | "recuadro" | "mano";
+
 export interface PropsMotor {
   lenguaje: Lenguaje | undefined;
   escena: EscenaDTO;
@@ -51,8 +64,7 @@ export interface PropsMotor {
   /** Paso de la cuadrícula magnética, o null si está desactivada. */
   cuadricula: number | null;
   minimapa: boolean;
-  /** RF-136 · Arrastrar con el botón izquierdo desplaza la vista: ni mueve ni selecciona. */
-  mano: boolean;
+  arrastre: Arrastre;
   /** RF-137 · Cada valor nuevo pide mostrar todo el diagrama. */
   ajuste: number;
   /** Sin animación de zoom, encuadre ni reorganización (PAR-018). */

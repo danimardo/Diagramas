@@ -2,7 +2,7 @@
   // Indicador de la barra de estado y panel flotante (UI-DEC-016 · B): solo
   // aparece con el paquete descargado y verificado. Antes de reiniciar, Go
   // comprueba los bloqueos; si los hay, se listan y la instalación espera.
-  import { Button, Dialog, Icon } from "../../design-system";
+  import { Button, Dialog, Icon, Tooltip } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { EstadoDistribucion } from "./distribucion.svelte";
 
@@ -21,9 +21,13 @@
 </script>
 
 {#if a?.estado === "lista" || a?.estado === "instalando"}
-  <button type="button" class="estado__indicador indicador" data-indicador="actualizacion" onclick={() => (abierto = true)}>
-    <Icon name="download" />{t("act.indicador.lista", { version: a.version ?? "" })}
-  </button>
+  <Tooltip nombre={t("act.panel.titulo", { version: a.version ?? "" })} frase={t("tip.actualizacion")}>
+    {#snippet children(globo)}
+      <button type="button" class="estado__indicador indicador" data-indicador="actualizacion" {...globo} onclick={() => (abierto = true)}>
+        <Icon name="download" />{t("act.indicador.lista", { version: a.version ?? "" })}
+      </button>
+    {/snippet}
+  </Tooltip>
   <Dialog bind:open={abierto} title={t("act.panel.titulo", { version: a.version ?? "" })} closeLabel={t("acerca.cerrar")} size="md">
     {#if a.notas}
       <h3 class="seccion">{t("act.notas")}</h3>

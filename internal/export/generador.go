@@ -38,6 +38,11 @@ type Documento struct {
 // error): se convierte en una sección de error (RF-033).
 type Contenido struct {
 	Escena *diagrams.Escena
+	// Visual es lo guardado en el complemento (RF-042c); se aplica a la
+	// escena de los diagramas de grafo.
+	Visual *Visual
+	// Aviso acompaña al gráfico (por ejemplo, un complemento ilegible).
+	Aviso string
 	// Dibujo ya compuesto; si es nil se deriva de la escena o del SVG.
 	Dibujo *svg.Dibujo
 	// SVG propio del motor (Mermaid): es la salida SVG tal cual y la fuente
@@ -131,6 +136,7 @@ type item struct {
 	fuente string
 	defs   []Definicion
 	avisos []string
+	aviso  string
 	// parcial: hay gráfico, pero el motor diagnosticó errores (RF-053).
 	parcial bool
 }
@@ -155,7 +161,14 @@ func (g *Generador) preparar(ctx context.Context, d Documento) (item, error) {
 	case c.Dibujo != nil:
 		it.dibujo = c.Dibujo
 	case c.Escena != nil:
-		it.dibujo = DibujoDeEscenaTema(*c.Escena, g.tema())
+		e, estilos := *c.Escena, map[diagrams.ID]EstiloNodo(nil)
+		if !esSecuencia(e) {
+			e, estilos = AplicarVisual(e, c.Visual)
+		}
+		// La paginación usa los mismos límites que el dibujo.
+		e = conLimites(e)
+		c.Escena = &e
+		it.dibujo = DibujoDeEscenaEstilos(e, g.tema(), estilos)
 	case c.SVG != "":
 		dib, err := svg.Leer(c.SVG, svg.TopesPorOmision)
 		if err != nil {
@@ -172,6 +185,7 @@ func (g *Generador) preparar(ctx context.Context, d Documento) (item, error) {
 		return it, nil
 	}
 	it.svg = c.SVG
+	it.aviso = c.Aviso
 	it.parcial = c.ConErrores != ""
 	if c.Escena != nil {
 		it.escena = *c.Escena
@@ -252,11 +266,24 @@ func (g *Generador) Generar(ctx context.Context, e exporting.Entrada, w io.Write
 		}
 		av, err := EscribirSVG(w, g.laminaImagen(it))
 		inf.Avisos = codigosAvisos(av)
+		if it.aviso != "" {
+			inf.Avisos = append(inf.Avisos, it.aviso)
+		}
 		return inf, err
 	case "png", "jpeg", "webp":
-		return sumar(g.imagen(it, e.Formato, w))
+		return sumar(conAviso(g.imagen(it, e.Formato, w))(it.aviso))
 	}
-	return sumar(g.pdfIndividual(it, w))
+	return sumar(conAviso(g.pdfIndividual(it, w))(it.aviso))
+}
+
+// conAviso añade al informe el aviso que acompaña al gráfico.
+func conAviso(inf exporting.Informe, err error) func(string) (exporting.Informe, error) {
+	return func(aviso string) (exporting.Informe, error) {
+		if aviso != "" {
+			inf.Avisos = append(inf.Avisos, aviso)
+		}
+		return inf, err
+	}
 }
 
 func autorPlantilla(p *Plantilla) string {

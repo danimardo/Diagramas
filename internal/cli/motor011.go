@@ -19,12 +19,13 @@ import (
 	"diagramas/internal/exporting"
 	"diagramas/internal/exporting/svg"
 	"diagramas/internal/identidad"
+	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/validation"
 )
 
 // VersionMotor011 forma parte de la huella incremental: súbala cuando cambie
 // la salida de internal/export para que --update regenere lo ya exportado.
-const VersionMotor011 = "export-1"
+const VersionMotor011 = "export-2"
 
 // Códigos del adaptador del motor de 011.
 const (
@@ -202,6 +203,7 @@ func (Motor011) Dependencias(_ context.Context, s Solicitud) (Dependencias, erro
 	if r := rutaLogotipo(s, op); r != "" {
 		rec = append(rec, r)
 	}
+	rec = append(rec, rutasVisuales(s)...)
 	return Dependencias{Recursos: rec, Estilos: est}, nil
 }
 
@@ -222,7 +224,7 @@ func (m Motor011) Generar(ctx context.Context, s Solicitud, w io.Writer) (export
 		op.Logotipo = b
 	}
 	op.Auxiliar = s.Auxiliar
-	prov := &proveedor011{m: m.Motores, docs: map[string]Documento{}, cache: map[string]export.Contenido{}}
+	prov := &proveedor011{m: m.Motores, leer: s.Leer, docs: map[string]Documento{}, cache: map[string]export.Contenido{}}
 	var docs []export.Documento
 	cons := map[string]export.Consolidado{}
 	var id string
@@ -257,6 +259,7 @@ func (m Motor011) Generar(ctx context.Context, s Solicitud, w io.Writer) (export
 // lenguaje: la escena (DBML, secuencias y BPMN) o el SVG (Mermaid).
 type proveedor011 struct {
 	m    Motores
+	leer func(ruta string, max int64) ([]byte, error)
 	mu   sync.Mutex
 	docs map[string]Documento
 	// cache por ID: un documento se calcula una sola vez por solicitud.
@@ -291,7 +294,7 @@ func (p *proveedor011) Contenido(ctx context.Context, d export.Documento) (expor
 		c.Codigo = CodigoMotorNoConectado
 		return c, nil
 	}
-	if doc.Tipo == "mermaid" {
+	if doc.Tipo == "mermaid" && !mermaid.ExportaDesdeEscena(c.Fuente) {
 		mm, ok := p.m.(MermaidSVG)
 		if !ok {
 			c.Codigo = CodigoMotorNoConectado
@@ -321,6 +324,7 @@ func (p *proveedor011) Contenido(ctx context.Context, d export.Documento) (expor
 			c.Codigo = primerCodigo(r.Diagnosticos)
 		} else {
 			c.Escena = r.Escena
+			c.Visual, c.Aviso = visualDe(p.leer, doc)
 		}
 	}
 	p.mu.Lock()

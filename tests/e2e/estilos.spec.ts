@@ -76,7 +76,7 @@ test("exportar DBML ofrece el nivel de detalle y «claves» genera el archivo", 
   const d = page.getByRole("dialog", { name: "Exportar" });
   await d.getByRole("radio", { name: "SVG" }).check({ force: true });
   const nivel = d.getByLabel("Nivel de detalle");
-  await expect(nivel).toHaveValue("completo");
+  await expect(nivel).toHaveValue("como"); // 011 RF-042c
   await nivel.selectOption("claves");
   const salida = join(p.carpeta, "salida");
   mkdirSync(salida);

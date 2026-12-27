@@ -230,7 +230,7 @@ for (const tema of ["claro", "oscuro"] as const) {
       await abrirDocumento(page, nombre);
       await expect(editor(page)).toBeVisible();
       await expect(page.locator(".svelte-flow__node").first()).toBeVisible({ timeout: 15_000 });
-      await page.locator("[data-region='dbml-barra']").getByRole("button", { name: "Guardar como vista…" }).click();
+      await page.locator("[data-region='cinta']").getByRole("button", { name: "Guardar como vista…" }).click();
       const dialogo = page.getByRole("dialog", { name: "Guardar como vista" });
       await dialogo.getByLabel("Nombre de la vista").fill("Resumen");
       await dialogo.getByRole("button", { name: "Guardar vista" }).click();

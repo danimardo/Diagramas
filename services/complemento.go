@@ -1048,6 +1048,14 @@ func (s *ComplementoService) ResolverEstilo(x ResolverEstiloDTO) ([]ValorResuelt
 		for i, v := range vs {
 			out[i] = ValorResueltoDTO{Propiedad: v.Propiedad, Valor: v.Valor, Origen: string(v.Origen), Referencia: v.Referencia}
 		}
+		// 005 RF-154a · Lo que se lee sobre el fondo elegido; «claro|oscuro» si
+		// cambia con el tema.
+		if claro, oscuro, ok := styles.Tinta(vs); ok {
+			if claro != oscuro {
+				claro += "|" + oscuro
+			}
+			out = append(out, ValorResueltoDTO{Propiedad: "tinta", Valor: claro, Origen: string(styles.OrigenTema)})
+		}
 	})
 	return out, err
 }

@@ -214,7 +214,7 @@
               </button>
               <!-- Para el ratón: con teclado es Alt+Intro y el árbol conserva una sola parada. -->
               {#snippet ajustes()}<Icon name="settings" />{/snippet}
-              <IconButton size="sm" tabindex={-1} icon={ajustes} label={t("explorador.documento.propiedades", { nombre: n })} onclick={() => (conPropiedades = { proyectoId: p.id, documentoId: d.id })} />
+              <IconButton size="sm" tabindex={-1} icon={ajustes} ayuda={t("tip.propiedades")} label={t("explorador.documento.propiedades", { nombre: n })} onclick={() => (conPropiedades = { proyectoId: p.id, documentoId: d.id })} />
               {#if d.pendiente || d.vinculado}
                 <Button size="sm" variant="ghost" aria-label={t("explorador.relocalizar", { nombre: n })} onclick={() => onRelocalizar(d)}>
                   {t("reciente.relocalizar")}
@@ -245,8 +245,8 @@
                         <!-- Para el ratón: con teclado son F2 y Supr, y el árbol conserva una sola parada. -->
                         {#snippet lapiz()}<Icon name="pencil" />{/snippet}
                         {#snippet papelera()}<Icon name="trash-2" />{/snippet}
-                        <IconButton size="sm" tabindex={-1} icon={lapiz} disabled={soloLecturaDe(d.id)} label={t("explorador.vista.renombrar", { nombre: v.nombre })} onclick={(e) => pedir("renombrar", d.id, v, e.currentTarget)} />
-                        <IconButton size="sm" tabindex={-1} icon={papelera} disabled={soloLecturaDe(d.id)} label={t("explorador.vista.borrar", { nombre: v.nombre })} onclick={(e) => pedir("borrar", d.id, v, e.currentTarget)} />
+                        <IconButton size="sm" tabindex={-1} icon={lapiz} ayuda={t("tip.renombrarVista")} motivo={t("lienzo.motivo.soloLectura")} disabled={soloLecturaDe(d.id)} label={t("explorador.vista.renombrar", { nombre: v.nombre })} onclick={(e) => pedir("renombrar", d.id, v, e.currentTarget)} />
+                        <IconButton size="sm" tabindex={-1} icon={papelera} ayuda={t("tip.borrarVista")} motivo={t("lienzo.motivo.soloLectura")} disabled={soloLecturaDe(d.id)} label={t("explorador.vista.borrar", { nombre: v.nombre })} onclick={(e) => pedir("borrar", d.id, v, e.currentTarget)} />
                       {/if}
                     </li>
                   {/each}

@@ -516,6 +516,23 @@ export interface CambiosPropuestosDTO {
 }
 
 /**
+ * CampoDTO describe una columna de tabla (006 RF-054b).
+ */
+export interface CampoDTO {
+    "tipo"?: string;
+    "familia": string;
+    "nulable"?: boolean;
+    "pk"?: boolean;
+    "fk"?: boolean;
+    "unico"?: boolean;
+    "indice"?: boolean;
+    "visibilidad"?: string;
+    "estatico"?: boolean;
+    "abstracto"?: boolean;
+    "extra"?: string;
+}
+
+/**
  * CandidatoDTO es un diagrama de una carpeta sin manifiesto.
  */
 export interface CandidatoDTO {
@@ -594,6 +611,15 @@ export interface CoincidenciaDTO {
     "rango": RangoDTO;
     "contexto": string;
     "elementoId"?: string;
+}
+
+/**
+ * ColoresDTO son los colores escritos en la fuente.
+ */
+export interface ColoresDTO {
+    "relleno"?: string;
+    "borde"?: string;
+    "texto"?: string;
 }
 
 /**
@@ -1438,6 +1464,32 @@ export interface ElementoDTO {
     "etiqueta"?: string;
     "rango"?: RangoDTO | null;
     "padre"?: string;
+
+    /**
+     * 006 RF-054e · Color de tabla o grupo y área deducida.
+     */
+    "color"?: string;
+    "colorOscuro"?: string;
+    "area"?: string;
+    "areaColor"?: string;
+    "areaColorOscuro"?: string;
+    "campo"?: CampoDTO | null;
+
+    /**
+     * 009 RF-115a a c y 007 RF-112a.
+     */
+    "forma"?: string;
+    "icono"?: string;
+    "estereotipo"?: string;
+    "declarado"?: ColoresDTO | null;
+
+    /**
+     * 008 RF-113b a d.
+     */
+    "marcador"?: string;
+    "lanza"?: boolean;
+    "rotulo"?: RectDTO | null;
+    "vertical"?: boolean;
 }
 
 /**
@@ -3105,6 +3157,13 @@ export interface RelacionDTO {
     "estilo"?: string;
     "cardinalidad"?: string;
     "rango"?: RangoDTO | null;
+    "etiqueta"?: string;
+    "trazo"?: string;
+    "grueso"?: boolean;
+    "puntaOrigen"?: string;
+    "puntaDestino"?: string;
+    "color"?: string;
+    "rotulo"?: RectDTO | null;
 }
 
 /**

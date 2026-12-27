@@ -105,6 +105,8 @@ func Escena(m *Modelo) diagrams.Escena {
 	for i := range c.elementos {
 		c.elementos[i].Geometria = c.rects[c.elementos[i].ID]
 	}
+	colorear(c.elementos)
+	c.aspecto()
 	return diagrams.Escena{Elementos: c.elementos, Relaciones: c.rels, Limites: c.limites()}
 }
 
@@ -177,6 +179,9 @@ func (c *compositor) contenedores() {
 				padre = idNodo(e.Padre)
 			case e.Carril != "":
 				padre = idCarril(e.Carril)
+			}
+			if e.Invisible {
+				continue
 			}
 			id := idNodo(e.ID)
 			c.nodo[e.ID] = id
@@ -302,7 +307,7 @@ func rejilla(ids []string, rango map[string]int, banda map[string]int, nb int, t
 func (c *compositor) interior(p *Proceso, padre string, rel map[string][2]float64, tam map[string]caja) caja {
 	var ids []string
 	for _, e := range p.Elementos {
-		if e.Padre == padre && !enBorde(e) {
+		if e.Padre == padre && !enBorde(e) && !e.Invisible {
 			ids = append(ids, e.ID)
 		}
 	}
@@ -336,7 +341,7 @@ func (c *compositor) colocarProceso(p *Proceso, cont diagrams.ID, x0, y0 float64
 	tam := map[string]caja{}
 	var ids []string
 	for _, e := range p.Elementos {
-		if e.Padre == "" && !enBorde(e) {
+		if e.Padre == "" && !enBorde(e) && !e.Invisible {
 			ids = append(ids, e.ID)
 		}
 	}
@@ -487,7 +492,7 @@ func (c *compositor) colocarDI() {
 			}
 		}
 		for _, e := range p.Elementos {
-			if _, ok := c.rects[idNodo(e.ID)]; !ok {
+			if _, ok := c.rects[idNodo(e.ID)]; !ok && !e.Invisible {
 				c.rects[idNodo(e.ID)] = fila(tamano(e.Tipo))
 			}
 		}
@@ -506,6 +511,9 @@ func (c *compositor) colocarDI() {
 		}
 		var todo []diagrams.Rect
 		for _, e := range p.Elementos {
+			if e.Invisible {
+				continue
+			}
 			todo = append(todo, c.rects[idNodo(e.ID)])
 		}
 		for _, ca := range p.Carriles {
@@ -555,6 +563,9 @@ func (c *compositor) limites() diagrams.Rect {
 	var rs []diagrams.Rect
 	for _, e := range c.elementos {
 		rs = append(rs, c.rects[e.ID])
+		if e.Rotulo != nil {
+			rs = append(rs, *e.Rotulo)
+		}
 	}
 	return union(rs, 0)
 }
@@ -570,13 +581,16 @@ func (c *compositor) relaciones() {
 		if !ok1 || !ok2 || f.Origen == "" || f.Destino == "" {
 			return
 		}
-		puntos := c.m.Aristas[f.ID]
-		if len(puntos) < 2 {
-			a, b := c.rects[o], c.rects[d]
-			puntos = []diagrams.Punto{{X: a.X + a.Ancho, Y: a.Y + a.Alto/2}, {X: b.X, Y: b.Y + b.Alto/2}}
+		// Solo los puntos del archivo: sin ellos, la pantalla y la exportación
+		// trazan el recorrido (RF-113e).
+		var puntos []diagrams.Punto
+		if p := c.m.Aristas[f.ID]; len(p) >= 2 {
+			puntos = p
 		}
 		t := tiposRelacion[f.Tipo]
-		c.rels = append(c.rels, diagrams.Relacion{ID: idEscena("flujo", f.ID), Tipo: t, Origen: o, Destino: d, Puntos: puntos, Estilo: t, Rango: new(f.Rango)})
+		r := diagrams.Relacion{ID: idEscena("flujo", f.ID), Tipo: t, Origen: o, Destino: d, Puntos: puntos, Estilo: t, Rango: new(f.Rango), Etiqueta: etiqueta(f.Nombre)}
+		c.puntas(&r, f)
+		c.rels = append(c.rels, r)
 	}
 	for _, p := range c.m.Procesos {
 		for _, f := range p.Flujos {

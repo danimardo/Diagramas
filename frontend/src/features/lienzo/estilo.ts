@@ -16,11 +16,19 @@ export function estiloDe(valores: readonly ValorResueltoDTO[]): EstiloElemento {
     if (v.propiedad === "relleno") e.relleno = aCss(v.valor);
     else if (v.propiedad === "borde") e.borde = aCss(v.valor);
     else if (v.propiedad === "texto") e.texto = aCss(v.valor);
-    else if (v.propiedad === "grosor") {
+    else if (v.propiedad === "tinta") {
+      const [claro, oscuro] = v.valor.split("|");
+      e.tinta = oscuro ? `light-dark(${claro}, ${oscuro})` : claro!;
+    } else if (v.propiedad === "grosor") {
       const n = Number(v.valor);
       if (Number.isFinite(n) && n > 0 && n <= 16) e.grosor = n;
     }
   }
+  const propio = (p: string) => valores.find((v) => v.propiedad === p && v.origen !== "tema" && v.origen !== "tipo")?.valor;
+  const [borde, relleno] = [propio("borde"), propio("relleno")];
+  const acento = borde ?? relleno;
+  if (acento !== undefined) e.acento = aCss(acento);
+  if (relleno !== undefined) e.rellenoPropio = aCss(relleno);
   return e;
 }
 

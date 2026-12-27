@@ -4,6 +4,7 @@
 // 008 (UI-SPEC) · Para BPMN la vista es un árbol anidado por `padre`:
 // procesos › carriles › elementos › flujos, en orden de recorrido.
 import type { EscenaDTO } from "../../shared/contratos-escena";
+import type { CampoNodo } from "../lienzo/extensiones";
 
 export type Cardinalidad = "N:1" | "1:1" | "N:M" | "1:N" | string;
 
@@ -54,7 +55,14 @@ export function construirEstructura(escena: EscenaDTO): ElementoEstructura[] {
 /** Nodo del árbol que pinta la vista: un elemento o una relación (flujo). */
 export interface NodoArbol {
   id: string;
-  clase: "elemento" | "relacion";
+  clase: "elemento" | "relacion" | "seccion";
+  /** Elemento que se selecciona con la fila, si no es su propio `id`. */
+  ref?: string;
+  /** 006 RF-105a · Fila de campo, color de tabla o encabezado, y lo que cuenta. */
+  campo?: CampoNodo;
+  color?: string | undefined;
+  colorOscuro?: string | undefined;
+  cuenta?: number;
   /** Tipo del elemento o de la relación, tal como lo da la escena. */
   tipo: string;
   nombre: string;
@@ -218,4 +226,126 @@ export function mapaDePadres(raices: readonly NodoArbol[]): Map<string, string |
     for (const h of n.hijos) pila.push([h, n.id]);
   }
   return m;
+}
+
+// ---- DBML agrupado (005 RF-105a) ----
+
+type Elemento = EscenaDTO["elementos"][number];
+
+const porNombre = (a: NodoArbol, b: NodoArbol) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id);
+
+/**
+ * Tablas agrupadas por TableGroup o área, con sus campos y las relaciones que las
+ * tocan; después, los demás elementos. Sin grupos ni áreas no hay encabezados.
+ * El color y el área los decide Go: aquí solo se leen.
+ */
+export function construirDbml(escena: EscenaDTO): NodoArbol[] {
+  const porId = new Map(escena.elementos.map((e) => [e.id, e]));
+  const columnas = new Map<string, NodoArbol[]>();
+  const columnasDe = (tabla: string) => columnas.get(tabla) ?? columnas.set(tabla, []).get(tabla)!;
+  for (const e of escena.elementos) {
+    if (e.tipo !== "columna" || !e.padre) continue;
+    const nombre = e.etiqueta ?? e.id;
+    const campo: CampoNodo = { id: e.id, nombre, familia: e.campo?.familia ?? "otro" };
+    if (e.campo?.tipo) campo.tipo = e.campo.tipo;
+    for (const m of ["nulable", "pk", "fk", "unico", "indice"] as const) if (e.campo?.[m]) campo[m] = true;
+    columnasDe(e.padre).push({ id: e.id, clase: "elemento", tipo: e.tipo, nombre, campo, hijos: [], nElementos: 0 });
+  }
+  const tablaDe = (id: string) => {
+    const e = porId.get(id);
+    return e?.tipo === "columna" && e.padre ? porId.get(e.padre) : e;
+  };
+  const nombre = (id: string, propia: string) => {
+    const e = porId.get(id);
+    const t = tablaDe(id);
+    if (!e || !t || e.id === t.id) return e?.etiqueta ?? id;
+    return t.id === propia ? (e.etiqueta ?? id) : `${t.etiqueta ?? t.id}.${e.etiqueta ?? id}`;
+  };
+  const relaciones = new Map<string, NodoArbol[]>();
+  const colgar = (tabla: string, r: EscenaDTO["relaciones"][number], id: string) => {
+    const l = relaciones.get(tabla) ?? relaciones.set(tabla, []).get(tabla)!;
+    // El destino se califica siempre; el origen, cuando es de otra tabla.
+    l.push({ id, ref: r.id, clase: "relacion", tipo: r.tipo, nombre: "", origen: nombre(r.origen, tabla), destino: nombre(r.destino, ""), cardinalidad: r.cardinalidad, hijos: [], nElementos: 0 });
+  };
+  for (const r of escena.relaciones) {
+    const [o, d] = [tablaDe(r.origen), tablaDe(r.destino)];
+    if (o) colgar(o.id, r, r.id);
+    if (d && d.id !== o?.id) colgar(d.id, r, `${r.id}@${d.id}`);
+  }
+  const nodo = (e: Elemento): NodoArbol => {
+    const propias = relaciones.get(e.id) ?? [];
+    return {
+      id: e.id,
+      clase: "elemento",
+      tipo: e.tipo,
+      nombre: e.etiqueta ?? e.id,
+      color: e.color,
+      colorOscuro: e.colorOscuro,
+      cuenta: propias.length,
+      nElementos: 0,
+      hijos: [...(columnas.get(e.id) ?? []), ...propias],
+    };
+  };
+  const seccion = (id: string, tipo: "grupo" | "area", titulo: string, color: string | undefined, oscuro: string | undefined, hijos: NodoArbol[]): NodoArbol => ({
+    id,
+    clase: "seccion",
+    tipo,
+    nombre: titulo,
+    color,
+    colorOscuro: oscuro,
+    cuenta: hijos.length,
+    nElementos: hijos.length,
+    hijos,
+  });
+
+  const grupos = new Map<string, NodoArbol[]>();
+  const areas = new Map<string, { color: string | undefined; oscuro: string | undefined; tablas: NodoArbol[] }>();
+  const sueltas: NodoArbol[] = [];
+  const otros: NodoArbol[] = [];
+  for (const e of escena.elementos) {
+    const padre = e.padre ? porId.get(e.padre) : undefined;
+    if (e.tipo === "tabla") {
+      if (padre?.tipo === "grupo") (grupos.get(padre.id) ?? grupos.set(padre.id, []).get(padre.id)!).push(nodo(e));
+      else if (e.area) (areas.get(e.area) ?? areas.set(e.area, { color: e.areaColor, oscuro: e.areaColorOscuro, tablas: [] }).get(e.area)!).tablas.push(nodo(e));
+      else sueltas.push(nodo(e));
+    } else if (e.tipo !== "grupo" && !padre) {
+      otros.push(nodo(e));
+    }
+  }
+  const deGrupo = [...grupos].map(([id, tablas]) => {
+    const g = porId.get(id)!;
+    return seccion(id, "grupo", g.etiqueta ?? id, g.color, g.colorOscuro, tablas.sort(porNombre));
+  });
+  const deArea = [...areas].map(([a, x]) => seccion(`area:${a}`, "area", a, x.color, x.oscuro, x.tablas.sort(porNombre)));
+  sueltas.sort(porNombre);
+  const secciones = [...deGrupo.sort(porNombre), ...deArea.sort(porNombre)];
+  // «Otras» cierra la lista; si no hay más secciones, sus tablas van sin encabezado.
+  const tablas = secciones.length === 0 ? sueltas : [...secciones, ...(sueltas.length > 0 ? [seccion("area:", "area", "", "neutro", undefined, sueltas)] : [])];
+  return [...tablas, ...otros.sort(porNombre)];
+}
+
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Deja las tablas cuyo nombre o alguno de cuyos campos contiene el texto. Las que
+ * coinciden solo por sus campos quedan marcadas para abrirse con ellos.
+ */
+export function filtrarDbml(raices: readonly NodoArbol[], texto: string): { nodos: NodoArbol[]; abrir: Set<string> } {
+  const buscado = normalizar(texto.trim());
+  const abrir = new Set<string>();
+  const coincide = (n: NodoArbol) => normalizar(n.nombre).includes(buscado);
+  const filtrar = (n: NodoArbol): NodoArbol | undefined => {
+    if (n.clase === "seccion") {
+      const hijos = n.hijos.map(filtrar).filter((x): x is NodoArbol => x !== undefined);
+      if (hijos.length === 0) return undefined;
+      abrir.add(n.id);
+      return { ...n, hijos, cuenta: hijos.length };
+    }
+    if (coincide(n)) return n;
+    const campos = n.hijos.filter((h) => h.campo && coincide(h));
+    if (campos.length === 0) return undefined;
+    abrir.add(n.id);
+    return { ...n, hijos: campos };
+  };
+  return { nodos: raices.map(filtrar).filter((x): x is NodoArbol => x !== undefined), abrir };
 }

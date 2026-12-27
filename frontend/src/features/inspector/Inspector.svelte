@@ -3,6 +3,7 @@
   // valor y el origen; un ajuste manual lleva un punto y «Quitar ajuste»; con
   // varios elementos, las propiedades distintas muestran «Varios». Los colores
   // libres se validan en Go (RF-043) y el rechazo se explica aquí.
+  import Explica from "../ayuda/Explica.svelte";
   import { Button } from "../../design-system";
   import type { EscenaDTO } from "../../shared/contratos-escena";
   import type { EstiloDTO, EstilosDTO, ValorResueltoDTO } from "../../shared/contratos-lienzo";
@@ -117,7 +118,7 @@
 </script>
 
 <section class="insp" aria-label={t("inspector.estilo")} data-seccion="estilo">
-  <h2 class="insp__titulo">{t("inspector.estilo")}</h2>
+  <div class="con-ayuda"><h2 class="insp__titulo">{t("inspector.estilo")}</h2><Explica de="estilo" /></div>
   {#if ids.length === 0}
     <p class="insp__vacio">{t("inspector.vacio")}</p>
   {:else if soloColumnas}

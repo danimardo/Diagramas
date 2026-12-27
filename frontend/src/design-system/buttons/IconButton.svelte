@@ -12,12 +12,18 @@
 	 */
 	import type { Snippet } from "svelte";
 	import type { HTMLButtonAttributes } from "svelte/elements";
+	import Tooltip from "../feedback/Tooltip.svelte";
 	import type { ButtonSize, ButtonVariant } from "./types.js";
 	import { sizeSpec, variantSpec } from "./types.js";
 
 	interface Props extends Omit<HTMLButtonAttributes, "type" | "disabled" | "class" | "style" | "onclick"> {
 		/** Nombre accesible del botón — obligatorio, no hay texto visible que lo sustituya. */
 		label: string;
+		/** Frase del globo: qué hace (RF-153). */
+		ayuda?: string | undefined;
+		atajo?: string | undefined;
+		/** Por qué está apagado; con él el botón usa `aria-disabled`, se puede enfocar y no actúa. */
+		motivo?: string | undefined;
 		variant?: ButtonVariant;
 		size?: ButtonSize;
 		type?: "button" | "submit" | "reset";
@@ -31,6 +37,9 @@
 
 	let {
 		label,
+		ayuda,
+		atajo,
+		motivo,
 		variant = "ghost",
 		size = "md",
 		type = "button",
@@ -44,6 +53,7 @@
 	}: Props = $props();
 
 	let isDisabled = $derived(disabled || loading);
+	let apagadoConMotivo = $derived(isDisabled && Boolean(motivo));
 
 	let inlineStyle = $derived(
 		(() => {
@@ -64,23 +74,30 @@
 	);
 </script>
 
-<button
-	{type}
-	class="gg-icon-btn ds-pressable {className}"
-	style={inlineStyle}
-	disabled={isDisabled}
-	aria-busy={loading}
-	aria-label={label}
-	title={label}
-	{onclick}
-	{...rest}
->
-	{#if loading}
-		<span class="gg-icon-btn__spinner" aria-hidden="true"></span>
-	{:else}
-		<span class="gg-icon-btn__icon" aria-hidden="true">{@render icon()}</span>
-	{/if}
-</button>
+<Tooltip nombre={label} frase={ayuda} {atajo} motivo={isDisabled ? motivo : undefined}>
+	{#snippet children(globo)}
+		<button
+			{type}
+			class="gg-icon-btn ds-pressable {className}"
+			style={inlineStyle}
+			disabled={isDisabled && !apagadoConMotivo}
+			aria-disabled={apagadoConMotivo ? "true" : undefined}
+			aria-busy={loading}
+			aria-label={label}
+			{...globo}
+			{...rest}
+			onclick={(e) => {
+				if (!isDisabled) onclick?.(e);
+			}}
+		>
+			{#if loading}
+				<span class="gg-icon-btn__spinner" aria-hidden="true"></span>
+			{:else}
+				<span class="gg-icon-btn__icon" aria-hidden="true">{@render icon()}</span>
+			{/if}
+		</button>
+	{/snippet}
+</Tooltip>
 
 <style>
 	.gg-icon-btn {
@@ -99,11 +116,11 @@
 			transform var(--duration-fast) var(--easing-standard);
 	}
 
-	.gg-icon-btn:hover:not(:disabled) {
+	.gg-icon-btn:hover:not(:disabled, [aria-disabled="true"]) {
 		background: var(--gg-btn-hover-bg);
 	}
 
-	.gg-icon-btn:active:not(:disabled) {
+	.gg-icon-btn:active:not(:disabled, [aria-disabled="true"]) {
 		background: var(--gg-btn-active-bg);
 	}
 
@@ -112,7 +129,8 @@
 		outline-offset: 3px;
 	}
 
-	.gg-icon-btn:disabled {
+	.gg-icon-btn:disabled,
+	.gg-icon-btn[aria-disabled="true"] {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}

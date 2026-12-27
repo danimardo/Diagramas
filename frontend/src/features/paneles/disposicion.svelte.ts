@@ -46,13 +46,17 @@ export interface DistribucionGuardada extends Instantanea {
 let contador = 0;
 const nuevoId = (p: string) => `${p}${++contador}`;
 
-/** Distribución inicial: código arriba y lienzo debajo, como en 003. */
-export function distribucionInicial(): Instantanea {
+/** Ancho mínimo de ventana del contrato visual: por debajo, sin elección propia, pestañas (RF-150). */
+export const ANCHO_MINIMO = 1024;
+
+/** RF-150 · Distribución inicial: código a la izquierda y lienzo a la derecha, al 50 %; en una ventana estrecha, pestañas. */
+export function distribucionInicial(estrecha = false): Instantanea {
+  if (estrecha) return { raiz: { tipo: "panel", id: nuevoId("p"), vistas: ["codigo", "lienzo"], activa: "codigo" }, externas: [] };
   return {
     raiz: {
       tipo: "division",
       id: nuevoId("d"),
-      direccion: "vertical",
+      direccion: "horizontal",
       ratio: 0.5,
       a: { tipo: "panel", id: nuevoId("p"), vistas: ["codigo"], activa: "codigo" },
       b: { tipo: "panel", id: nuevoId("p"), vistas: ["lienzo"], activa: "lienzo" },
@@ -91,22 +95,41 @@ export class Disposicion {
   guardadas = $state<DistribucionGuardada[]>([]);
   /** Panel con el foco para las operaciones por teclado. */
   enfocado = $state<string>("");
+  /** RF-150 · La persona ha elegido una distribución: ya no la cambia el ancho de la ventana. */
+  elegida = $state(false);
+  #estrecha = false;
 
-  constructor(guardadas: readonly DistribucionGuardada[] = []) {
+  constructor(guardadas: readonly DistribucionGuardada[] = [], actual: Nodo | null = null) {
     this.guardadas = copiar([...guardadas]);
+    if (actual) {
+      this.raiz = reid(copiar(actual));
+      this.elegida = true;
+    }
     this.enfocado = paneles(this.raiz)[0]?.id ?? "";
+  }
+
+  /** El diagrama se ve en esta ventana: activo en un panel visible. */
+  get lienzoVisible(): boolean {
+    return this.paneles.some((p) => p.activa === "lienzo" && (!this.maximizado || p.id === this.maximizado));
   }
 
   get paneles(): Panel[] {
     return paneles(this.raiz);
   }
 
-  /** Panel que ocupa la esquina superior derecha del área. */
-  get esquina(): Panel | undefined {
-    if (this.maximizado) return this.paneles.find((p) => p.id === this.maximizado);
-    let n: Nodo = this.raiz;
-    while (n.tipo === "division") n = n.direccion === "horizontal" ? n.b : n.a;
-    return n;
+  /** Cambia el ancho de la ventana: sin elección propia, división o pestañas (RF-150). */
+  fijarAncho(ancho: number): void {
+    const estrecha = ancho < ANCHO_MINIMO;
+    if (estrecha === this.#estrecha) return;
+    this.#estrecha = estrecha;
+    if (!this.elegida && this.externas.length === 0) this.#inicial();
+  }
+
+  #inicial(): void {
+    const i = distribucionInicial(this.#estrecha);
+    this.maximizado = null;
+    this.#fijar(i.raiz);
+    this.enfocado = paneles(i.raiz)[0]?.id ?? "";
   }
 
   panelDe(vista: VistaId): Panel | undefined {
@@ -132,6 +155,12 @@ export class Disposicion {
    * paneles distintos, se reorienta la división que las separa.
    */
   dividir(direccion: Direccion): boolean {
+    const hecho = this.#dividir(direccion);
+    if (hecho) this.elegida = true;
+    return hecho;
+  }
+
+  #dividir(direccion: Direccion): boolean {
     const ps = this.paneles;
     const p = ps.find((x) => x.id === this.enfocado) ?? ps[0];
     if (!p) return false;
@@ -164,6 +193,7 @@ export class Disposicion {
     let raiz = this.#reemplazar(this.raiz, origen.id, (p) => ({ ...p, vistas: p.vistas.filter((v) => v !== vista), activa: p.vistas.find((v) => v !== vista) ?? p.activa }));
     raiz = this.#reemplazar(raiz, destino.id, (p) => ({ ...p, vistas: [...p.vistas, vista], activa: vista }));
     this.#fijar(sinVacios(raiz));
+    this.elegida = true;
     return true;
   }
 
@@ -189,6 +219,7 @@ export class Disposicion {
       ),
     );
     this.enfocado = nuevo.id;
+    this.elegida = true;
     return true;
   }
 
@@ -208,6 +239,7 @@ export class Disposicion {
     const r = Math.min(0.9, Math.max(0.1, ratio));
     const rec = (n: Nodo): Nodo => (n.tipo === "panel" ? n : { ...n, ratio: n.id === divisionId ? r : n.ratio, a: rec(n.a), b: rec(n.b) });
     this.raiz = rec(this.raiz);
+    this.elegida = true;
   }
 
   alternarMaximizado(): void {
@@ -229,19 +261,18 @@ export class Disposicion {
   traerDeVentana(vista: VistaId): void {
     if (!this.externas.includes(vista)) return;
     this.externas = this.externas.filter((v) => v !== vista);
+    if (!this.elegida) return this.#inicial();
     const destino = this.paneles[0];
     if (destino) {
       this.#fijar(this.#reemplazar(this.raiz, destino.id, (p) => ({ ...p, vistas: [...p.vistas, vista] })));
-      this.dividir("horizontal");
+      this.#dividir("horizontal");
     }
   }
 
   restablecer(): void {
-    const i = distribucionInicial();
-    this.maximizado = null;
     this.externas = [];
-    this.#fijar(i.raiz);
-    this.enfocado = paneles(i.raiz)[0]?.id ?? "";
+    this.elegida = false;
+    this.#inicial();
   }
 
   /** Guarda la distribución actual con nombre; el mismo nombre la sustituye. */
@@ -262,6 +293,7 @@ export class Disposicion {
     this.maximizado = null;
     this.externas = c.externas;
     this.#fijar(reid(c.raiz));
+    this.elegida = true;
     return true;
   }
 
@@ -269,9 +301,10 @@ export class Disposicion {
     this.guardadas = this.guardadas.filter((g) => g.nombre !== nombre);
   }
 
-  /** Para persistir: solo las distribuciones guardadas. */
+  /** Para persistir: las distribuciones guardadas y, si la persona eligió una con las dos vistas aquí, la actual. */
   serializar(): string {
-    return JSON.stringify({ version: 1, guardadas: this.guardadas });
+    const completa = this.elegida && this.externas.length === 0;
+    return JSON.stringify({ version: 1, guardadas: this.guardadas, ...(completa ? { actual: this.raiz } : {}) });
   }
 }
 
@@ -284,6 +317,20 @@ export function leerGuardadas(texto: string | null): DistribucionGuardada[] {
     return d.guardadas.filter(valida).slice(0, MAX_DISTRIBUCIONES);
   } catch {
     return [];
+  }
+}
+
+/** La distribución que la persona dejó, o null si nunca eligió (o la sesión es anterior a RF-150). */
+export function leerElegida(texto: string | null): Nodo | null {
+  if (!texto || texto.length > 200_000) return null;
+  try {
+    const d = JSON.parse(texto) as { version?: number; actual?: unknown };
+    if (d.version !== 1 || !nodoValido(d.actual)) return null;
+    const nodo = d.actual as Nodo;
+    const vistas = paneles(nodo).flatMap((p) => p.vistas);
+    return vistas.includes("codigo") && vistas.includes("lienzo") ? nodo : null;
+  } catch {
+    return null;
   }
 }
 

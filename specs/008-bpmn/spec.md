@@ -36,6 +36,14 @@ El criterio de base y los resultados siguientes delimitan el comportamiento de e
 | VAL-002 y VAL-003 | Analizador XML con topes de tamaño, profundidad y número de elementos, y sin resolución de entidades externas. |
 | TST-002 | Prueba primero en el adaptador. |
 
+### Color en BPMN (promotor, 27-12-2026)
+
+- **RF-113a**. Los símbolos, grosores y marcadores del estándar no cambian. Se añade color a los eventos de inicio, fin e intermedios, a las compuertas y a las tareas, y un tono por carril que toman sus tareas, en pantalla y al exportar. La exportación dibuja las mismas formas que la pantalla. Los ajustes manuales y las reglas de RF-044 de 005 mandan. El color declarado en el archivo (`bioc`, `color`) no se lee hoy y esta regla no lo cambia.
+- **RF-113b** (promotor, 27-12-2026; maqueta `otros tipos`). El nombre de un evento, una compuerta, un objeto o un almacén de datos se escribe fuera del símbolo: en los límites de su `BPMNLabel` si el archivo los tiene y, si no, debajo o en otro lado sin flujos. Un elemento sin nombre no muestra ningún texto: su tipo queda como nombre accesible y globo.
+- **RF-113c**. Participantes y carriles llevan borde continuo y una banda lateral con el nombre girado; si el archivo declara la forma vertical (`isHorizontal="false"`), la banda es superior y el texto, horizontal. Los nombres de participante y carril no se solapan.
+- **RF-113d**. Se dibujan los símbolos del estándar: inicio con aro fino, intermedio y de borde con aro doble, fin con aro grueso, con el marcador de su definición (relleno si lo lanza); compuerta con X, +, O, asterisco o el signo de eventos según su tipo; tarea con el icono pequeño de su tipo arriba a la izquierda en lugar de subtítulo (el tipo pasa al nombre accesible y al globo); subproceso plegado con la marca «+»; flujo de secuencia continuo con punta rellena, flujo de mensaje discontinuo con círculo y punta hueca, asociación punteada; flujo condicional que sale de una actividad con rombo hueco y flujo por defecto con barra.
+- **RF-113e**. Cada flujo usa los `waypoint` del archivo mientras ninguno de sus extremos se haya movido o redimensionado; si no los hay o se movió, su recorrido es ortogonal y sale y llega al centro de un lado del símbolo. El nombre del flujo se escribe en su `BPMNLabel` si existe. La exportación usa los mismos recorridos, símbolos y rótulos, y parte los rótulos largos en líneas en lugar de abreviarlos cuando caben. Nada de esto cambia la fuente, la geometría guardada ni la edición.
+
 ## Criterios de éxito compartidos
 
 - **OUT-003**. Se crean, guardan y recuperan diagramas de todos los lenguajes admitidos. Se puede importar, editar, exportar y reabrir una secuencia PlantUML sin Java. Las conversiones entre las tres sintaxis conservan los participantes y el orden de los mensajes compatibles y advierten de pérdidas antes de confirmar.

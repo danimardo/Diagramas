@@ -43,14 +43,19 @@ let registrado = false;
 export function registrarBpmn(traductor?: (clave: string) => string): void {
   if (registrado && !traductor) return;
   registrado = true;
-  for (const tipo of CONTENEDORES) registrarTipoNodo("bpmn", { tipo, contenedor: true, ancho: 400, alto: 160 });
+  for (const tipo of [...CONTENEDORES, "grupo"])
+    registrarTipoNodo("bpmn", { tipo, contenedor: true, ancho: 400, alto: 160, describir: (el) => ({ titulo: el.etiqueta ?? "", ...(traductor ? { subtitulo: etiquetaTipo(tipo, traductor) } : {}) }) });
+  // Los artefactos no tienen forma propia en FORMAS, pero sí nombre y tipo.
+  for (const tipo of ["objeto-datos", "almacen-datos", "anotacion", "otro"])
+    registrarTipoNodo("bpmn", { tipo, describir: (el) => ({ titulo: el.etiqueta ?? "", ...(traductor ? { subtitulo: etiquetaTipo(tipo, traductor) } : {}) }) });
   for (const [tipo, forma] of Object.entries(FORMAS)) {
     registrarTipoNodo("bpmn", {
       tipo,
       forma,
       ancho: forma === "circulo" ? 36 : forma === "rombo" ? 50 : 100,
       alto: forma === "circulo" ? 36 : forma === "rombo" ? 50 : 80,
-      describir: (el) => ({ titulo: el.etiqueta ?? el.id, ...(traductor ? { subtitulo: etiquetaTipo(tipo, traductor) } : {}) }),
+      // RF-113b · Sin nombre no se escribe nada en el lienzo.
+      describir: (el) => ({ titulo: el.etiqueta ?? "", ...(traductor ? { subtitulo: etiquetaTipo(tipo, traductor) } : {}) }),
     });
   }
 }

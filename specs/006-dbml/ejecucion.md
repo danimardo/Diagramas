@@ -229,3 +229,30 @@ Aprobado por el promotor el 23-12-2026. Base `3f5d1c6`, rama `noche-records`, Wi
 - Las expresiones entre acentos graves dentro de las filas no se revisan.
 - Solo se actualiza el documento que se edita.
 - Sin recorrido en la interfaz ni con ventana nativa.
+
+## Aspecto de las tablas DBML (27-12-2026, rama `d33-tablas`, base 1987995)
+
+Windows 11, server build con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T040, T041 (rojo) | `go test ./internal/languages/dbml` | FAIL: no existían `Familia` ni las áreas | |
+| 27-12-2026 | T040, T041 (verde) | `go test ./...`; `golangci-lint run ./...`; `go test ./tests/tokens` | PASS; 0 avisos | El tinte de zona se bajó al 7 %: con el 9 % `cat-1` quedaba en 4,45:1. |
+| 27-12-2026 | T042 (rojo) | `npx vitest run src/features/dbml src/features/lienzo`; e2e `UI-TEST-120` | FAIL: 5 pruebas de niveles, `tarjeta.test.ts` sin módulo, franja de la panorámica y filas de 21 en vez de 24 | Las filas en `rem` no coincidían con la geometría de Go. |
+| 27-12-2026 | T042 (verde) | vitest; `svelte-check --fail-on-warnings`; `eslint`; e2e UI-TEST-120 a 122 | PASS | UI-TEST-121 y 122 se escribieron después: sin ejecución en rojo. |
+| 27-12-2026 | T043 | e2e temporal con 1.000 tablas de 8 campos, misma máquina, base 1987995 y rama | Base: apertura 3,9 y 5,0 s; rama: 4,1 y 3,9 s. Desplazar: 59,8 a 59,9 fps en ambas (panorámica, zoom 0,33 y 0,77), p95 17 ms. Elementos del DOM a zoom 0,77: 1.062 a 1.693 | Tope de fotogramas del navegador sin interfaz; no es el equipo de referencia ni WebView2. |
+| 27-12-2026 | T040 a T043 | e2e completa; `npx vitest run` | 202 de 203 y, tras corregir la aserción de UI-TEST-121 (pedía el tipo, que a ese zoom no se muestra), esa en verde. Vitest: 677 en verde y los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts` | |
+
+**Límites.** Sin ventana nativa ni lector de pantalla. La enumeración conserva su caja anterior. La tarjeta no sigue el tamaño de texto de la interfaz.
+
+## Relaciones legibles y tarjeta de enumeración (27-12-2026, rama `d34-exporta`, base a2059d9)
+
+Windows 11, server build con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T044 (rojo) | `go test ./internal/languages/dbml`; `npx vitest run src/features/lienzo/tarjeta.test.ts` | FAIL: no existía `DetalleCompacto`; la enumeración no daba tarjeta | |
+| 27-12-2026 | T045 (rojo parcial) | e2e `dbml-relaciones` antes de poner detrás las zonas | UI-TEST-141 (orden) falla: la zona tapa las líneas | Las pruebas de contraste y UI-TEST-140 se ejecutaron con el arreglo ya puesto: sin rojo. |
+| 27-12-2026 | T044, T045 (verde) | e2e `dbml-relaciones`; `npx vitest run`; `svelte-check`; `eslint` | PASS (Vitest: ver 011) | Contraste calculado sobre el color ya resuelto por el navegador, en claro y oscuro. |
+
+**Límites.** Sin ventana nativa ni lector de pantalla. La prueba de contraste mide la primera línea y la primera etiqueta.

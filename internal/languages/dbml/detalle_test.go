@@ -44,3 +44,38 @@ func TestEscenaPorNivelDeDetalle(t *testing.T) {
 		}
 	}
 }
+
+// 006 RF-054g y RF-054d: la enumeración lleva color y sus valores se ven en
+// todos los niveles salvo el esquemático; «compacto» no lleva tipos.
+func TestEnumeracionYCompacto(t *testing.T) {
+	m := &Modelo{
+		Tablas: []Tabla{{ID: IDTabla("public", "t"), Esquema: "public", Nombre: "t",
+			Columnas: []Columna{{ID: IDColumna("public", "t", "n"), Nombre: "n", Tipo: "int", Nulable: true, Unica: true}}}},
+		Enumeraciones: []Enumeracion{{ID: "enum:public.e", Nombre: "e", Valores: []ValorEnum{{ID: "valor:public.e.a", Nombre: "a"}}}},
+	}
+	for _, detalle := range []string{"", DetalleCompacto, DetalleClaves, diagrams.DetalleResumen} {
+		e := Escena(m, detalle)
+		valores, columnas := 0, 0
+		for _, x := range e.Elementos {
+			switch x.Tipo {
+			case "enumeracion":
+				if x.Color != "cat-6" {
+					t.Errorf("%q: color %q", detalle, x.Color)
+				}
+			case "valor-enumeracion":
+				valores++
+			case "columna":
+				columnas++
+				if detalle == DetalleCompacto && (x.Campo.Tipo != "" || x.Campo.Nulable || x.Campo.Unico) {
+					t.Errorf("compacto: %+v", x.Campo)
+				}
+			}
+		}
+		if (valores == 0) != (detalle == diagrams.DetalleResumen) {
+			t.Errorf("%q: %d valores", detalle, valores)
+		}
+		if detalle == DetalleCompacto && columnas != 1 {
+			t.Errorf("compacto: %d columnas", columnas)
+		}
+	}
+}

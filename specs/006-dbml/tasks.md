@@ -118,3 +118,15 @@ Numeración desde T030 para no chocar con las correcciones que se preparan en pa
 - [x] T037 [US1] RF-055j: renombrar una tabla actualiza las cabeceras de sus bloques `records` sin tocar los datos.
 - [x] T038 [US1] RF-055k: renombrar una columna actualiza las listas de columnas de sus bloques `records` sin tocar las filas.
 - [x] T039 [US1] RF-055l: rechazar con un mensaje claro los borrados que dejarían filas de `records` sin tabla o sin columna, con textos en es, en, pt y fr.
+
+## Aspecto de las tablas (promotor, 27-12-2026)
+
+- [x] T040 [US1] Prueba primero (TST-002). RF-054c: familias de tipo en `internal/languages/dbml`.
+- [x] T041 [US1] Prueba primero (TST-002). RF-054e: áreas y colores en Go y en la escena de 003.
+- [x] T042 [US1] RF-054b, RF-054d y RF-054f: tarjeta de tabla, zonas de grupo y panorámica (UI-TEST-120 a UI-TEST-122).
+- [x] T043 [US1] CA-054f: medida de fluidez con 1.000 tablas.
+
+## Relaciones y enumeración (promotor, 27-12-2026)
+
+- [x] T044 [US1] Prueba primero (TST-002). RF-054g: la enumeración es una tarjeta con sus valores (UI-TEST-140).
+- [x] T045 [US1] Prueba primero (TST-002). RF-054h: líneas y etiquetas de relación con los tokens y por delante de las zonas (UI-TEST-141).

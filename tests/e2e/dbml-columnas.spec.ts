@@ -52,7 +52,7 @@ async function abrirModelo(page: Page, nombre: string, fuente: string, escritura
 }
 
 const nodo = (page: Page, texto: string) => page.locator(".svelte-flow__node").filter({ has: page.locator(".nodo__titulo", { hasText: new RegExp(`^${texto}$`) }) });
-const fila = (page: Page, tabla: string, columna: string) => nodo(page, tabla).locator("[data-columna]").filter({ hasText: new RegExp(`^(PK |FK )?${columna}\\b`) });
+const fila = (page: Page, tabla: string, columna: string) => nodo(page, tabla).locator("[data-columna]").filter({ has: page.locator(".nodo__nombre", { hasText: new RegExp(`^${columna}$`) }) });
 const inspector = (page: Page) => page.locator("[data-region='UI-REG-008']");
 /** Con el ratón: la primera pulsación selecciona la tabla y la segunda, la columna. */
 async function pulsarColumna(page: Page, tabla: string, columna: string) {
@@ -71,7 +71,7 @@ async function elegirColumna(page: Page, tabla: string, columna: string) {
   const rama = arbol.getByRole("treeitem", { name: new RegExp(`^tabla ${tabla},`) });
   await rama.focus();
   if ((await rama.getAttribute("aria-expanded")) === "false") await page.keyboard.press("ArrowRight");
-  const item = arbol.getByRole("treeitem", { name: `columna ${columna}`, exact: true }).first();
+  const item = arbol.getByRole("treeitem", { name: new RegExp(`^columna ${columna}, `) }).first();
   await expect(item).toBeVisible();
   await item.focus();
   await page.keyboard.press("Enter");
@@ -237,4 +237,64 @@ test("UI-TEST-090: renombrar una columna usada en un check muestra la expresión
   await dialogo.getByRole("button", { name: "Aplicar 1 cambio", exact: true }).click();
   await expect(dialogo).toBeHidden();
   await expect(editor(page)).toContainText("anos integer [check: `edad > 0`]");
+});
+
+// 006 · UI-TEST-120 (RF-054f): la geometría de Go es la de la pantalla: cabecera de
+// 32 unidades, filas de 24 y ninguna fila fuera de la tarjeta.
+test("UI-TEST-120: la tarjeta mide lo que calcula Go y no corta ningún campo", async ({ page }) => {
+  await abrirModelo(page, "Geometria", VENTAS);
+  const medidas = () =>
+    nodo(page, "pedidos").locator(".nodo--tarjeta").evaluate((n) => {
+      const tarjeta = n as HTMLElement;
+      const filas = [...tarjeta.querySelectorAll<HTMLElement>("[data-columna]")];
+      const ultima = filas.at(-1);
+      return { alto: tarjeta.offsetHeight, filas: filas.map((f) => f.offsetHeight), inicio: (filas[0]?.offsetTop ?? 0) - tarjeta.offsetTop, final: (ultima?.offsetTop ?? 0) - tarjeta.offsetTop + (ultima?.offsetHeight ?? 0) };
+    });
+  await expect.poll(medidas).toEqual({ alto: 80, filas: [24, 24], inicio: 32, final: 80 });
+});
+
+const ASPECTO = `Table venta_pedidos {
+  id integer [pk]
+  una_columna_con_un_nombre_larguisimo_que_no_cabe_en_la_tarjeta varchar(120)
+}
+
+Table venta_lineas {
+  id integer [pk]
+}
+
+Table propia [headercolor: #FF8800] {
+  id integer [pk]
+}
+
+Table suelta {
+  id integer [pk]
+}
+
+Table stock_a {
+  id integer [pk]
+}
+
+TableGroup almacen {
+  stock_a
+}
+`;
+
+// 006 · UI-TEST-121 (RF-054e) y UI-TEST-122 (RF-054f) con el Go real.
+test("UI-TEST-121 y UI-TEST-122: colores por grupo, área y fuente, y nombres largos abreviados y completos al pasar el puntero", async ({ page }) => {
+  await abrirModelo(page, "Aspecto", ASPECTO);
+  const color = (t: string) => nodo(page, t).locator(".nodo--tarjeta");
+  await expect(color("venta_pedidos")).toHaveAttribute("data-color", /^cat-[0-7]$/);
+  const area = (await color("venta_pedidos").getAttribute("data-color"))!;
+  await expect(color("venta_lineas")).toHaveAttribute("data-color", area);
+  await expect(color("propia")).toHaveAttribute("data-color", /^#/);
+  await expect(color("suelta")).toHaveAttribute("data-color", "neutro");
+  const zona = nodo(page, "almacen").locator(".nodo--zona");
+  await expect(zona).toHaveAttribute("data-color", /^cat-[0-7]$/);
+  await expect(color("stock_a")).toHaveAttribute("data-color", (await zona.getAttribute("data-color"))!);
+
+  const larga = fila(page, "venta_pedidos", "una_columna_con_un_nombre_larguisimo_que_no_cabe_en_la_tarjeta");
+  // El tipo depende del nivel que toque según el zoom; el nombre completo, no.
+  await expect(larga).toHaveAttribute("title", /^una_columna_con_un_nombre_larguisimo_que_no_cabe_en_la_tarjeta, .*texto/);
+  expect(await larga.evaluate((f) => (f as HTMLElement).offsetHeight)).toBe(24);
+  expect(await larga.locator(".nodo__nombre").evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true);
 });

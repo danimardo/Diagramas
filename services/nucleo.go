@@ -465,8 +465,20 @@ func (n *Nucleo) preparar(ctx context.Context, inst documents.Instantanea) {
 
 func (n *Nucleo) registrarProyecto(p *proyectoAbierto) {
 	n.mu.Lock()
-	defer n.mu.Unlock()
+	previo := n.proyectos[p.id]
 	n.proyectos[p.id] = p
+	retirar := false
+	if previo != nil && previo.raiz != p.raiz {
+		// Relocalizado: lo que falló con la ruta anterior ya no vale.
+		_, retirar = n.fallosCopia[p.id]
+		delete(n.fallosCopia, p.id)
+		delete(n.proximaCopia, p.id)
+	}
+	nombre := p.m.Proyecto.Nombre
+	n.mu.Unlock()
+	if retirar {
+		n.emitir(EventoCopiaFallo, CopiaFalloEventoDTO{ProyectoID: p.id, Nombre: nombre})
+	}
 }
 
 // abrirCarpeta registra un proyecto en carpeta.

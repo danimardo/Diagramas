@@ -12,17 +12,19 @@ Fase 0 del [plan](plan.md) · 19-12-2026 · Fuentes: [especificación](spec.md),
 
 ## R-002 · Niveles de detalle (RF-054)
 
-- **Propuesta. Pendiente del promotor (D-006-1).** Umbrales de zoom:
+- **Aprobada por el promotor (D-006-1, 19-12-2026; «Completo» desde el 45 % en lugar del 60 %, 27-12-2026).** Umbrales de zoom:
 
 | Zoom | Nivel |
 |---|---|
 | Menos del 25 % | Esquemático |
 | 25 % a 40 % | Relaciones (PK y FK) |
-| 40 % a 60 % | Compacto |
-| 60 % o más | Completo |
+| 40 % a 45 % | Compacto |
+| 45 % o más | Completo |
 | — | Detallado: solo por tabla o global, nunca por zoom |
 
   Una tabla fijada en un nivel no cambia con el zoom. La exportación elige su nivel sin cambiar la vista.
+
+  Motivo del cambio del 27-12-2026: con código y diagrama al 50 % (RF-150 de 005), un modelo de 12 tablas se abre al 46 % y no mostraba los tipos.
 
 ## R-003 · Relaciones y sugerencias (RF-055)
 

@@ -78,7 +78,7 @@ Autor: Claude Code. Revisor: pendiente. Base: `main` sobre 0c0c731.
 
 | ID | Decisión | Recomendación |
 |---|---|---|
-| D-006-1 | Umbrales de zoom | Menos del 25 %, 25–40 %, 40–60 % y 60 % o más |
+| D-006-1 | Umbrales de zoom | Menos del 25 %, 25–40 %, 40–45 % y 45 % o más (el promotor cambió el 60 % el 27-12-2026) |
 | D-006-2 | Matriz de edición de DBML | Tabla de R-005 |
 
 ## Seguimiento de complejidad

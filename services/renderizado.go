@@ -91,6 +91,46 @@ type ElementoDTO struct {
 	Etiqueta  string    `json:"etiqueta,omitempty"`
 	Rango     *RangoDTO `json:"rango,omitempty"`
 	Padre     string    `json:"padre,omitempty"`
+	// 006 RF-054e · Color de tabla o grupo y área deducida.
+	Color           string    `json:"color,omitempty"`
+	ColorOscuro     string    `json:"colorOscuro,omitempty"`
+	Area            string    `json:"area,omitempty"`
+	AreaColor       string    `json:"areaColor,omitempty"`
+	AreaColorOscuro string    `json:"areaColorOscuro,omitempty"`
+	Campo           *CampoDTO `json:"campo,omitempty"`
+	// 009 RF-115a a c y 007 RF-112a.
+	Forma       string      `json:"forma,omitempty"`
+	Icono       string      `json:"icono,omitempty"`
+	Estereotipo string      `json:"estereotipo,omitempty"`
+	Declarado   *ColoresDTO `json:"declarado,omitempty"`
+	// 008 RF-113b a d.
+	Marcador string   `json:"marcador,omitempty"`
+	Lanza    bool     `json:"lanza,omitempty"`
+	Rotulo   *RectDTO `json:"rotulo,omitempty"`
+	Vertical bool     `json:"vertical,omitempty"`
+}
+
+// ColoresDTO son los colores escritos en la fuente.
+type ColoresDTO struct {
+	Relleno string `json:"relleno,omitempty"`
+	Borde   string `json:"borde,omitempty"`
+	Texto   string `json:"texto,omitempty"`
+}
+
+// CampoDTO describe una columna de tabla (006 RF-054b).
+type CampoDTO struct {
+	Tipo    string `json:"tipo,omitempty"`
+	Familia string `json:"familia"`
+	Nulable bool   `json:"nulable,omitempty"`
+	PK      bool   `json:"pk,omitempty"`
+	FK      bool   `json:"fk,omitempty"`
+	Unico   bool   `json:"unico,omitempty"`
+	Indice  bool   `json:"indice,omitempty"`
+
+	Visibilidad string `json:"visibilidad,omitempty"`
+	Estatico    bool   `json:"estatico,omitempty"`
+	Abstracto   bool   `json:"abstracto,omitempty"`
+	Extra       string `json:"extra,omitempty"`
 }
 
 // RelacionDTO de la escena.
@@ -103,6 +143,13 @@ type RelacionDTO struct {
 	Estilo       string           `json:"estilo,omitempty"`
 	Cardinalidad string           `json:"cardinalidad,omitempty"`
 	Rango        *RangoDTO        `json:"rango,omitempty"`
+	Etiqueta     string           `json:"etiqueta,omitempty"`
+	Trazo        string           `json:"trazo,omitempty"`
+	Grueso       bool             `json:"grueso,omitempty"`
+	PuntaOrigen  string           `json:"puntaOrigen,omitempty"`
+	PuntaDestino string           `json:"puntaDestino,omitempty"`
+	Color        string           `json:"color,omitempty"`
+	Rotulo       *RectDTO         `json:"rotulo,omitempty"`
 }
 
 // EscenaDTO es la escena vigente u obsoleta de una revisión.
@@ -144,6 +191,15 @@ func rangoDTO(r *diagrams.Rango) *RangoDTO {
 
 func rectDTO(r diagrams.Rect) RectDTO { return RectDTO{X: r.X, Y: r.Y, Ancho: r.Ancho, Alto: r.Alto} }
 
+// cajaDTO es la geometría opcional de un rótulo.
+func cajaDTO(r *diagrams.Rect) *RectDTO {
+	if r == nil {
+		return nil
+	}
+	x := rectDTO(*r)
+	return &x
+}
+
 func escenaDTO(e *diagrams.Escena) *EscenaDTO {
 	if e == nil {
 		return nil
@@ -152,12 +208,27 @@ func escenaDTO(e *diagrams.Escena) *EscenaDTO {
 		Motor: MotorDTO{Nombre: e.Motor.Nombre, Version: e.Motor.Version}, Limites: rectDTO(e.Limites),
 		Elementos: make([]ElementoDTO, 0, len(e.Elementos)), Relaciones: make([]RelacionDTO, 0, len(e.Relaciones))}
 	for _, el := range e.Elementos {
-		out.Elementos = append(out.Elementos, ElementoDTO{ID: string(el.ID), Tipo: el.Tipo, Geometria: rectDTO(el.Geometria),
-			Estilo: el.Estilo, Etiqueta: el.Etiqueta, Rango: rangoDTO(el.Rango), Padre: string(el.Padre)})
+		x := ElementoDTO{ID: string(el.ID), Tipo: el.Tipo, Geometria: rectDTO(el.Geometria),
+			Estilo: el.Estilo, Etiqueta: el.Etiqueta, Rango: rangoDTO(el.Rango), Padre: string(el.Padre),
+			Color: el.Color, ColorOscuro: el.ColorOscuro, Area: el.Area, AreaColor: el.AreaColor, AreaColorOscuro: el.AreaColorOscuro}
+		if el.Campo != nil {
+			c := CampoDTO(*el.Campo)
+			x.Campo = &c
+		}
+		x.Forma, x.Icono, x.Estereotipo = el.Forma, el.Icono, el.Estereotipo
+		if el.Declarado != nil {
+			c := ColoresDTO(*el.Declarado)
+			x.Declarado = &c
+		}
+		x.Marcador, x.Lanza, x.Vertical = el.Marcador, el.Lanza, el.Vertical
+		x.Rotulo = cajaDTO(el.Rotulo)
+		out.Elementos = append(out.Elementos, x)
 	}
 	for _, r := range e.Relaciones {
 		x := RelacionDTO{ID: string(r.ID), Tipo: r.Tipo, Origen: string(r.Origen), Destino: string(r.Destino),
-			Estilo: r.Estilo, Cardinalidad: r.Cardinalidad, Rango: rangoDTO(r.Rango), Puntos: make([]PuntoEscenaDTO, 0, len(r.Puntos))}
+			Estilo: r.Estilo, Cardinalidad: r.Cardinalidad, Rango: rangoDTO(r.Rango), Puntos: make([]PuntoEscenaDTO, 0, len(r.Puntos)),
+			Etiqueta: r.Etiqueta, Trazo: r.Trazo, Grueso: r.Grueso, PuntaOrigen: r.PuntaOrigen, PuntaDestino: r.PuntaDestino, Color: r.Color}
+		x.Rotulo = cajaDTO(r.Rotulo)
 		for _, p := range r.Puntos {
 			x.Puntos = append(x.Puntos, PuntoEscenaDTO{X: p.X, Y: p.Y})
 		}

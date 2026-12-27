@@ -2,6 +2,7 @@
   // UI-SCR-004 · Preferencias: categorías a la izquierda y búsqueda (UI-DEC-004).
   // Cada ajuste se aplica y se guarda al cambiarlo; un valor rechazado se
   // explica junto al control y se conserva el anterior.
+  import Explica from "../ayuda/Explica.svelte";
   import { onMount } from "svelte";
   import { Input, Radio, Select, Switch } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
@@ -91,9 +92,12 @@
   {/if}
 
   <section class="preferencias__contenido" aria-labelledby="pref-encabezado">
-    <h2 id="pref-encabezado" class="preferencias__titulo">
-      {consulta.trim() ? t("pref.titulo") : textoCategoria(categoria)}
-    </h2>
+    <div class="con-ayuda">
+      <h2 id="pref-encabezado" class="preferencias__titulo">
+        {consulta.trim() ? t("pref.titulo") : textoCategoria(categoria)}
+      </h2>
+      {#if !consulta.trim() && categoria === "guardado"}<Explica de="guardado" />{/if}
+    </div>
     <p class="preferencias__nota" aria-live="polite">
       {#if consulta.trim()}
         {visibles.length + reglasVisibles === 0

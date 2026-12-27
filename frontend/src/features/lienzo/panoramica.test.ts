@@ -89,3 +89,32 @@ describe("dibujo", () => {
     expect(trazos).toContain("s");
   });
 });
+
+// 006 RF-054f: la panorámica conserva la franja de color de cada tabla.
+describe("franja de color", () => {
+  it("pinta una franja del alto de la cabecera, solo en los nodos con color", () => {
+    const rects: string[] = [];
+    let relleno = "";
+    const ctx: ContextoPanoramica = {
+      set fillStyle(v: string) {
+        relleno = v;
+      },
+      get fillStyle() {
+        return relleno;
+      },
+      strokeStyle: "",
+      lineWidth: 1,
+      setTransform: () => {},
+      clearRect: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      fillRect: (x, y, w, h) => void rects.push(`${relleno} ${x},${y},${w},${h}`),
+    };
+    const colores = { relleno: "f", borde: "b", relacion: "r", seleccion: "s" };
+    dibujarPanoramica(ctx, { ancho: 800, alto: 600, dpr: 1 }, { x: 0, y: 0, zoom: 0.25 }, [{ ...nodo("a", 0, 0, 240, 200), color: "rojo" }, nodo("b", 400, 0, 240, 200)], [], new Set(), colores);
+    expect(rects).toEqual(["f 0,0,60,50", "f 100,0,60,50", "rojo 0,0,60,8"]);
+  });
+});

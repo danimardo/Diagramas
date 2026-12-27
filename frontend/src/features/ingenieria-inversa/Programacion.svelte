@@ -1,6 +1,7 @@
 <script lang="ts">
   // Comprobaciones programadas de una conexión (RF-059b, RF-ACL-061): las
   // próximas ejecuciones se muestran en hora local con fecha y zona.
+  import Explica from "../ayuda/Explica.svelte";
   import { Button } from "../../design-system";
   import type { ProgramacionEstado } from "../../shared/contratos-ingenieria";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
@@ -41,7 +42,7 @@
 </script>
 
 <section class="programacion" aria-label={t("ing.prog.titulo")}>
-  <h3>{t("ing.prog.titulo")}</h3>
+  <div class="con-ayuda"><h3>{t("ing.prog.titulo")}</h3><Explica de="programacion" /></div>
   <label>
     {t("ing.prog.intervalo")}
     <input type="number" min="15" max="10080" bind:value={intervalo} />

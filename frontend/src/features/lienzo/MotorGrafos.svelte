@@ -6,25 +6,36 @@
   import "@xyflow/svelte/dist/style.css";
   import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { dasharray, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import type { ClaveTexto } from "../../shared/i18n/index.svelte";
+  import { dasharray, describir as describirElemento, esContenedor, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
   import { destacar } from "./destacado";
   import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, redimensionar, type Caja, type Redimension } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
+  import type { FormaNodo } from "./extensiones";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
+  import NodoBpmn from "./NodoBpmn.svelte";
   import NodoElemento from "./NodoElemento.svelte";
+  import Recorrido from "./Recorrido.svelte";
+  import { puntoDeLado, separaciones } from "./recorridos";
+  import Puntas from "./Puntas.svelte";
+  import { idPunta, puntasDe } from "./puntas";
   import { usarMemoriaVistas } from "./vista";
   import Panoramica from "./Panoramica.svelte";
   import { conservarMedidas } from "./medidas";
+  import { colorCss } from "./campo";
   import { MIN_ELEMENTOS_PANORAMICA, segmentosDe, usarPanoramica, type NodoPanoramico } from "./panoramica";
   import AvisoCarga from "../rendimiento/AvisoCarga.svelte";
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
   import NodoZona from "../rendimiento/NodoZona.svelte";
   import { fijarNivelVisto } from "./nivel-visto";
 
-  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, mano, ajuste, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, arrastre, ajuste, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
 
   const t = usarTraductor().t;
-  const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
+  /** Mano pura (Espacio): nada se arrastra ni se elige. */
+  const mano = $derived(arrastre === "mano");
+  const nodeTypes = { elemento: NodoElemento, bpmn: NodoBpmn, zona: NodoZona };
+  const edgeTypes = { recorrido: Recorrido };
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
   const guardada = untrack(() => vistas?.vistaLienzo(escena.documentoId));
@@ -114,7 +125,7 @@
     const out: NodoPanoramico[] = [];
     for (const e of estructura.nodos) {
       const c = cajas.get(e.id);
-      if (c) out.push({ ...c, contenedor: Boolean(tipoNodo(lenguaje, e.tipo).contenedor) });
+      if (c) out.push({ ...c, contenedor: esContenedor(lenguaje, e), color: estilos.get(e.id)?.acento ?? colorCss(e.color, e.colorOscuro) });
     }
     return out;
   });
@@ -184,7 +195,7 @@
     for (const el of raiz?.querySelectorAll("[data-destacado]") ?? []) el.removeAttribute("data-destacado");
   }
   function alApuntar(e: PointerEvent) {
-    // Arrastrando, con la mano o al tacto no se destaca.
+    // Arrastrando, con la mano pura o al tacto no se destaca.
     if (e.buttons !== 0 || mano || e.pointerType === "touch") return quitarDestacado();
     const id = (e.target as Element).closest(PIEZAS)?.getAttribute("data-id") ?? undefined;
     if (id === apuntado) return;
@@ -213,18 +224,27 @@
     const nuevos = [...zona, ...cargadosAhora.map((e) => {
       const c = cajas.get(e.id);
       const tipo = tipoNodo(lenguaje, e.tipo);
+      const contenedor = esContenedor(lenguaje, e);
+      const forma = (e.forma as FormaNodo | undefined) ?? tipo.forma;
       const dec = decoraciones?.nodos.get(e.id);
+      // 008 RF-113d · El tipo de un símbolo BPMN va en su nombre accesible.
+      let nombre = e.etiqueta ?? e.id;
+      if (lenguaje === "bpmn") {
+        const d = describirElemento(lenguaje, e);
+        const clase = e.marcador && e.marcador !== "plegado" ? `${d.subtitulo ?? e.tipo} ${t(`bpmn.marcador.${e.marcador}` as ClaveTexto)}` : (d.subtitulo ?? e.tipo);
+        nombre = contenedor && e.etiqueta ? e.etiqueta : [e.etiqueta, clase].filter(Boolean).join(", ");
+      }
       const n: Node = {
         id: e.id,
-        type: "elemento",
+        type: lenguaje === "bpmn" ? "bpmn" : "elemento",
         position: { x: c?.x ?? e.geometria.x, y: c?.y ?? e.geometria.y },
         width: c?.ancho ?? e.geometria.ancho,
         height: c?.alto ?? e.geometria.alto,
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
-        zIndex: tipo.contenedor ? 0 : 1,
-        ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
+        zIndex: contenedor ? -1 : 1,
+        ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre }) : nombre,
+        data: { nombre, marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor, forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
       };
       return n;
     })];
@@ -237,6 +257,25 @@
     }
     const sel = new Set(seleccion.ids);
     const dibujados = carga.completa ? null : new Set(cargadosAhora.map((e) => e.id));
+    const porId = new Map(escena.elementos.map((e) => [e.id, e]));
+    // 008 RF-113e · Los puntos del archivo valen si ningún extremo se ha movido.
+    const quieto = (id: string) => {
+      const [c, g] = [cajas.get(id), porId.get(id)?.geometria];
+      return Boolean(c && g && Math.abs(c.x - g.x) < 0.5 && Math.abs(c.y - g.y) < 0.5 && Math.abs(c.ancho - g.ancho) < 0.5 && Math.abs(c.alto - g.alto) < 0.5);
+    };
+    const conPuntos = (r: (typeof escena.relaciones)[number], o: string, d: string) => lenguaje === "bpmn" && r.puntos.length >= 2 && quieto(o) && quieto(d);
+    // 005 RF-154b · Las que comparten nodos se apartan entre sí.
+    const separadas = separaciones(
+      escena.relaciones.flatMap((r) => {
+        const [o, d] = [estructura.nodo.get(r.origen), estructura.nodo.get(r.destino)];
+        return o && d && !conPuntos(r, o, d) ? [{ id: r.id, origen: o, destino: d }] : [];
+      }),
+      cajas,
+      (id) => {
+        const e = porId.get(id);
+        return e ? ((e.forma as FormaNodo | undefined) ?? tipoNodo(lenguaje, e.tipo).forma) : undefined;
+      },
+    );
     edges = escena.relaciones
       .map((r) => ({ r, o: estructura.nodo.get(r.origen), d: estructura.nodo.get(r.destino) }))
       .filter((x): x is { r: typeof x.r; o: string; d: string } => Boolean(x.o && x.d && (!dibujados || (dibujados.has(x.o) && dibujados.has(x.d)))))
@@ -244,20 +283,30 @@
         const [a, b] = [cajas.get(o), cajas.get(d)];
         return { r, o, d, lados: a && b ? ladosDeRelacion(a, b) : (["derecha", "izquierda"] as const) };
       })
-      .map(({ r, o, d, lados }) => ({
+      .map(({ r, o, d, lados }) => {
+        const trazo = r.trazo ?? trazoDe(lenguaje, r.tipo);
+        const texto = [r.etiqueta, r.cardinalidad].filter(Boolean).join("  ");
+        const puntos = conPuntos(r, o, d) ? r.puntos : undefined;
+        const separacion = separadas.get(r.id);
+        const anclas = puntos ? [puntoDeLado(cajas.get(o)!, lados[0]), puntoDeLado(cajas.get(d)!, lados[1])] : undefined;
+        const estilo = [dasharray(trazo) && `stroke-dasharray: ${dasharray(trazo)}`, r.grueso && "stroke-width: 3", r.color && `stroke: ${r.color}`].filter(Boolean).join("; ");
+        return {
         id: r.id,
         source: o,
         target: d,
         sourceHandle: lados[0],
         targetHandle: lados[1],
-        type: "smoothstep",
+        type: puntos || separacion ? "recorrido" : "smoothstep",
         selected: sel.has(r.id),
-        ...(dasharray(trazoDe(lenguaje, r.tipo)) ? { style: `stroke-dasharray: ${dasharray(trazoDe(lenguaje, r.tipo))}` } : {}),
-        data: { trazo: trazoDe(lenguaje, r.tipo) },
-        ...(r.cardinalidad ? { label: r.cardinalidad } : {}),
-        ariaLabel: r.cardinalidad ? `${r.tipo} ${r.cardinalidad}` : r.tipo,
+        ...(estilo ? { style: estilo } : {}),
+        ...(r.puntaOrigen ? { markerStart: idPunta(r.puntaOrigen, r.color) } : {}),
+        ...(r.puntaDestino ? { markerEnd: idPunta(r.puntaDestino, r.color) } : {}),
+        data: { trazo, puntos, anclas, separacion, rotulo: r.rotulo ?? undefined },
+        ...(texto ? { label: texto } : {}),
+        ariaLabel: texto ? `${r.tipo} ${texto}` : r.tipo,
         animated: false,
-      }));
+        };
+      });
   });
 
   // RF-135 · Sin vista guardada se ve entero: lo encuadra InteriorGrafos con las
@@ -294,7 +343,7 @@
   /** Un contenedor movido a mano lleva a su contenido (008 T007). */
   function conContenido(movs: ReturnType<typeof desplazar>) {
     const padres = new Map(escena.elementos.map((e) => [e.id, e.padre]));  
-    const contenedores = new Set(escena.elementos.filter((e) => tipoNodo(lenguaje, e.tipo).contenedor).map((e) => e.id));  
+    const contenedores = new Set(escena.elementos.filter((e) => esContenedor(lenguaje, e)).map((e) => e.id));  
     return acompanarContenedores(movs, cajas, padres, contenedores, fijados);
   }
 
@@ -335,11 +384,12 @@
   }
 </script>
 
-<div bind:this={raiz} bind:clientWidth={ancho} bind:clientHeight={alto} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
+<div bind:this={raiz} bind:clientWidth={ancho} bind:clientHeight={alto} class="grafos" class:grafos--mano={mano} class:grafos--inteligente={arrastre === "inteligente"} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
   <SvelteFlow
     bind:nodes
     bind:edges
     {nodeTypes}
+    {edgeTypes}
     {...snap ? { snapGrid: snap } : {}}
     minZoom={ZOOM_MINIMO}
     maxZoom={ZOOM_MAXIMO}
@@ -355,9 +405,9 @@
       panoramica = usarPanoramica(v.zoom, total, panoramica);
     }}
     deleteKey={null}
-    selectionOnDrag={!mano}
+    selectionOnDrag={arrastre === "recuadro"}
     selectionKey={mano ? null : "Shift"}
-    panOnDrag={mano ? [0, 1, 2] : [1, 2]}
+    panOnDrag={arrastre === "recuadro" ? [1, 2] : [0, 1, 2]}
     panActivationKey={null}
     multiSelectionKey={["Control", "Shift"]}
     onselectionchange={alCambiarSeleccion}
@@ -386,6 +436,7 @@
       <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
     {/if}
   </SvelteFlow>
+  <Puntas puntas={puntasDe(escena.relaciones)} />
   <AvisoCarga {carga} />
 </div>
 
@@ -394,6 +445,15 @@
     width: 100%;
     height: 100%;
     position: relative;
+  }
+  /* 006 RF-054h · La biblioteca pinta las líneas en un gris casi invisible: se
+     usan los tokens de relación y del lienzo (DS-002). */
+  .grafos :global(.svelte-flow) {
+    --xy-edge-stroke: var(--canvas-relation);
+    --xy-edge-stroke-width: 1.25;
+    --xy-edge-stroke-selected: var(--focus);
+    --xy-edge-label-background-color: var(--canvas);
+    --xy-edge-label-color: var(--text-primary);
   }
   /* RF-138 · Grosor y contorno discontinuo: no depende solo del color. */
   .grafos :global(.svelte-flow__edge[data-destacado] .svelte-flow__edge-path) {
@@ -408,10 +468,12 @@
   .grafos--mano :global(:is(.svelte-flow__node, .svelte-flow__node *, .svelte-flow__edge, .svelte-flow__edge *, .svelte-flow__selection, .svelte-flow__selection-wrapper, .svelte-flow__resize-control)) {
     pointer-events: none !important;
   }
-  .grafos--mano :global(.svelte-flow__pane) {
+  .grafos--mano :global(.svelte-flow__pane),
+  .grafos--inteligente :global(.svelte-flow__pane) {
     cursor: grab;
   }
-  .grafos--mano :global(.svelte-flow__pane:active) {
+  .grafos--mano :global(.svelte-flow__pane:active),
+  .grafos--inteligente :global(.svelte-flow__pane:active) {
     cursor: grabbing;
   }
 </style>

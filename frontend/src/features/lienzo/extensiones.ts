@@ -7,6 +7,8 @@
 //  - Niveles de detalle por zoom (RF-054 de 006, RNF-072 de 017).
 //  - Selección: ver `seleccion.svelte.ts` (`Seleccion.suscribir`), que 009 y
 //    010 usan para convertir la selección en operaciones de edición.
+import type { FamiliaCampo } from "../../shared/contratos-escena";
+import type { NombreIcono } from "../../design-system/icons/catalog";
 import type { ElementoEscena } from "./motor";
 
 export type Lenguaje = "dbml" | "mermaid" | "secuencias" | "bpmn";
@@ -19,9 +21,43 @@ export interface Descripcion {
   lineas?: readonly string[];
   /** Elemento de cada línea, en el mismo orden, si la línea se puede seleccionar (006 RF-055h). */
   ids?: readonly string[];
+  /** Se dibuja como tarjeta de tabla: cabecera de color y una fila por campo (006 RF-054b). */
+  tarjeta?: boolean;
+  /** Icono de la cabecera de una tarjeta (006 RF-054g). */
+  icono?: NombreIcono;
+  campos?: readonly CampoNodo[];
 }
 
-export type FormaNodo = "rectangulo" | "redondeada" | "circulo" | "rombo";
+/** Fila de una tarjeta. Sin `tipo` no se habla de nulos. */
+export interface CampoNodo {
+  id: string;
+  nombre: string;
+  familia: FamiliaCampo;
+  /** La fila no lleva icono de familia (un valor de enumeración: lo lleva la cabecera). */
+  sinIcono?: boolean;
+  /** `false`: la fila no se puede seleccionar. */
+  elegible?: boolean;
+  tipo?: string;
+  nulable?: boolean;
+  pk?: boolean;
+  fk?: boolean;
+  unico?: boolean;
+  indice?: boolean;
+  /** Valor predeterminado, autoincremento y comentario (nivel detallado). */
+  extra?: string;
+  /** 009 RF-115b · Visibilidad UML y modificadores de un miembro. */
+  visibilidad?: string;
+  estatico?: boolean;
+  abstracto?: boolean;
+  /** El lenguaje no habla de nulos (Mermaid). */
+  sinNulos?: boolean;
+}
+
+export type FormaNodo =
+  | "rectangulo" | "redondeada" | "circulo" | "rombo"
+  // 009 RF-115a a c · Las que Go pone en el elemento.
+  | "estadio" | "cilindro" | "doble-circulo" | "hexagono" | "paralelogramo" | "paralelogramo-inv" | "trapecio" | "trapecio-inv" | "bandera" | "subrutina"
+  | "zona" | "region" | "tarjeta" | "fila" | "inicio" | "fin" | "barra" | "nota";
 
 export interface TipoNodo {
   /** Valor de `Elemento.tipo` de la escena. */
@@ -67,15 +103,44 @@ export function tipoNodo(lenguaje: Lenguaje | undefined, tipo: string): TipoNodo
 export function describir(lenguaje: Lenguaje | undefined, el: ElementoEscena, hijos: readonly ElementoEscena[] = [], contexto?: ContextoDescripcion): Descripcion {
   const personalizada = tipoNodo(lenguaje, el.tipo).describir?.(el, hijos, contexto);
   if (personalizada) return personalizada;
+  if (el.forma === "tarjeta") return describirTarjeta(el, hijos, contexto);
   // Sin descripción propia, las líneas solo se ven con el detalle completo o superior.
   const detallado = !contexto || contexto.nivel === "completo" || contexto.nivel === "detallado";
   const lineas = detallado ? hijos.map((h) => h.etiqueta ?? h.id) : [];
   return lineas.length > 0 ? { titulo: el.etiqueta ?? el.id, lineas } : { titulo: el.etiqueta ?? el.id };
 }
 
+/** 009 RF-115b · Clase o entidad: la tarjeta de las tablas con una fila por miembro. */
+function describirTarjeta(el: ElementoEscena, hijos: readonly ElementoEscena[], contexto?: ContextoDescripcion): Descripcion {
+  const campos = hijos.flatMap((h): CampoNodo[] => {
+    if (!h.campo) return [];
+    const c = h.campo;
+    return [{
+      id: h.id, nombre: h.etiqueta ?? h.id, familia: c.familia, sinNulos: true,
+      ...(c.tipo ? { tipo: c.tipo } : {}),
+      ...(c.pk ? { pk: true } : {}), ...(c.fk ? { fk: true } : {}), ...(c.unico ? { unico: true } : {}),
+      ...(c.visibilidad ? { visibilidad: c.visibilidad } : {}),
+      ...(c.estatico ? { estatico: true } : {}), ...(c.abstracto ? { abstracto: true } : {}),
+      ...(c.extra ? { extra: c.extra } : {}),
+    }];
+  });
+  return {
+    titulo: el.etiqueta ?? el.id, tarjeta: true,
+    ...(el.estereotipo ? { subtitulo: el.estereotipo } : {}),
+    campos: contexto?.nivel === "esquematico" ? [] : campos,
+  };
+}
+
+/** Las zonas (009 RF-115a y c) son contenedores, como los que registre cada lenguaje. */
+export function esContenedor(lenguaje: Lenguaje | undefined, el: ElementoEscena): boolean {
+  // 008 RF-113d · Un subproceso plegado es una actividad más.
+  if (el.marcador === "plegado") return false;
+  return el.forma === "zona" || el.forma === "region" || Boolean(tipoNodo(lenguaje, el.tipo).contenedor);
+}
+
 /** Un elemento con padre se dibuja dentro de este salvo que el padre sea un contenedor. */
 export function seDibujaDentro(lenguaje: Lenguaje | undefined, padre: ElementoEscena | undefined): boolean {
-  return Boolean(padre) && !tipoNodo(lenguaje, padre!.tipo).contenedor;
+  return Boolean(padre) && !esContenedor(lenguaje, padre!);
 }
 
 // ---- Niveles de detalle ----

@@ -2,7 +2,7 @@
   // Ventana base (T038): regiones del contrato visual (docs/ui/arquitectura-visual.md),
   // estado vacío UI-EST-002, banda de avisos e indicador de depuración (LOG-002).
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import { Alert, Button, Dialog, Icon, type NombreIcono } from "../../design-system";
+  import { Alert, Button, Dialog, Icon, type NombreIcono, Tooltip } from "../../design-system";
   import { usarGestorFoco } from "../../shared/focus";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import type { EstadoVentana } from "../../shared/estado.svelte";
@@ -36,21 +36,21 @@
   import Recuperacion from "../recuperacion/Recuperacion.svelte";
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
+  import { ControlesLienzo } from "../lienzo/controles.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
   import { destinosConversionDeTipo, textoErrorConversion } from "../conversion/textos";
   import Inspector from "../inspector/Inspector.svelte";
   import Estructura from "../estructura/Estructura.svelte";
   import AreaDividida from "../paneles/AreaDividida.svelte";
-  import BarraPaneles from "../paneles/BarraPaneles.svelte";
+  import Cinta from "../cinta/Cinta.svelte";
   import type { EnlaceLienzo } from "../paneles/enlace.svelte";
-  import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
+  import { ANCHO_MINIMO, Disposicion, leerElegida, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
   import { usarPuertosEdicion } from "../../shared/puertos-edicion";
   import { usarPuertosConversion } from "../../shared/puertos-conversion";
   import { EstadoConversion } from "../conversion/conversion.svelte";
   import RevisionConversion from "../conversion/RevisionConversion.svelte";
-  import MenuBarra from "../lienzo/MenuBarra.svelte";
   import { EstadoEdicion } from "../edicion/edicion.svelte";
   import InspectorEdicion from "../edicion/InspectorEdicion.svelte";
   import DialogoDiferencias from "../edicion/DialogoDiferencias.svelte";
@@ -311,8 +311,11 @@
     }
     return id;
   }
+  // RF-152 · Mano, cuadrícula, minimapa, ajuste y plegado: de la ventana, no del documento.
+  const controles = new ControlesLienzo();
   const CLAVE_PANELES = "diagramas.paneles.v1";
-  const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
+  const panelesGuardados = (() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })();
+  const disposicion = new Disposicion(leerGuardadas(panelesGuardados), leerElegida(panelesGuardados));
   // El lienzo en otra ventana (RF-017): la distribución pide abrirla o cerrarla
   // y Go avisa cuando la persona la cierra con su propio botón.
   const enlazado = $derived(enlace?.estado);
@@ -353,13 +356,23 @@
     if (lienzoFuera && e && l) untrack(() => void l.cargar(e));
   });
 
-  function guardarPaneles() {
+  // Las distribuciones con nombre y la elegida (RF-150) duran entre sesiones.
+  $effect(() => {
+    const texto = disposicion.serializar();
     try {
-      localStorage.setItem(CLAVE_PANELES, disposicion.serializar());
+      localStorage.setItem(CLAVE_PANELES, texto);
     } catch {
       /* sin almacenamiento local: las distribuciones duran la sesión */
     }
-  }
+  });
+  // RF-150 · Sin elección propia, una ventana más estrecha que la mínima usa pestañas.
+  onMount(() => {
+    const mq = window.matchMedia(`(max-width: ${ANCHO_MINIMO - 0.02}px)`);
+    const actualizar = () => disposicion.fijarAncho(mq.matches ? 0 : ANCHO_MINIMO);
+    actualizar();
+    mq.addEventListener("change", actualizar);
+    return () => mq.removeEventListener("change", actualizar);
+  });
 
   // 004 · Editor del documento activo, reglas desactivadas y revisión de la que
   // salen los diagnósticos que se muestran (para trasladarlos al texto actual).
@@ -533,12 +546,12 @@
   const NOMBRES_VISTAS = $derived({ codigo: t("paneles.vista.codigo"), lienzo: t("paneles.vista.lienzo") });
 
   type Actividad = "explorador" | "buscar" | "estructura" | "conexiones" | "cambios";
-  const ACTIVIDADES: ReadonlyArray<{ id: Actividad; icono: NombreIcono; texto: ClaveTexto }> = [
-    { id: "explorador", icono: "files", texto: "actividad.explorador" },
-    { id: "buscar", icono: "search", texto: "actividad.buscar" },
-    { id: "estructura", icono: "list-tree", texto: "actividad.estructura" },
-    { id: "conexiones", icono: "database", texto: "actividad.conexiones" },
-    { id: "cambios", icono: "git-compare", texto: "actividad.cambios" },
+  const ACTIVIDADES: ReadonlyArray<{ id: Actividad; icono: NombreIcono; texto: ClaveTexto; ayuda: ClaveTexto }> = [
+    { id: "explorador", icono: "files", texto: "actividad.explorador", ayuda: "tip.explorador" },
+    { id: "buscar", icono: "search", texto: "actividad.buscar", ayuda: "tip.buscar" },
+    { id: "estructura", icono: "list-tree", texto: "actividad.estructura", ayuda: "tip.estructura" },
+    { id: "conexiones", icono: "database", texto: "actividad.conexiones", ayuda: "tip.conexiones" },
+    { id: "cambios", icono: "git-compare", texto: "actividad.cambios", ayuda: "tip.cambios" },
   ];
 
   // Por debajo de 1280 px el inspector y el panel lateral se pliegan (UI-DEC-003).
@@ -841,48 +854,53 @@
   <nav class="ds-workbench__actividades ds-glass-inline" aria-label={t("region.actividades")} use:region={{ id: "actividades", orden: 1 }} data-region="UI-REG-002">
     <div class="ds-activitybar">
       {#each ACTIVIDADES as a (a.id)}
-        <button
-          type="button"
-          class="ds-activitybar__boton"
-          aria-pressed={lateralVisible && actividad === a.id}
-          aria-label={t(a.texto)}
-          title={t(a.texto)}
-          onclick={() => elegirActividad(a.id)}
-        >
-          <Icon name={a.icono} />
-          {#if a.id === "cambios" && avisosPendientes > 0}<span class="ds-activitybar__insignia" data-indicador="avisos">{avisosPendientes}</span>{/if}
-        </button>
+        <Tooltip nombre={t(a.texto)} frase={t(a.ayuda)} lado="derecha">
+          {#snippet children(globo)}
+            <button
+              type="button"
+              class="ds-activitybar__boton"
+              aria-pressed={lateralVisible && actividad === a.id}
+              aria-label={t(a.texto)}
+              {...globo}
+              onclick={() => elegirActividad(a.id)}
+            >
+              <Icon name={a.icono} />
+              {#if a.id === "cambios" && avisosPendientes > 0}<span class="ds-activitybar__insignia" data-indicador="avisos">{avisosPendientes}</span>{/if}
+            </button>
+          {/snippet}
+        </Tooltip>
       {/each}
       <div class="ds-activitybar__fin">
         {#if puertosIntercambio}
-          <button type="button" class="ds-activitybar__boton" aria-pressed={pedirExportar} aria-label={t("ix.exportar.titulo")} title={`${t("ix.exportar.titulo")} (Ctrl+E)`} aria-keyshortcuts="Control+E" onclick={() => (pedirExportar = true)}>
-            <Icon name="upload" />
-          </button>
-          <button type="button" class="ds-activitybar__boton" aria-pressed={pedirImportar} aria-label={t("ix.importar.titulo")} title={t("ix.importar.titulo")} onclick={() => (pedirImportar = true)}>
-            <Icon name="download" />
-          </button>
+          <Tooltip nombre={t("ix.exportar.titulo")} atajo="Ctrl+E" frase={t("tip.exportar")} lado="derecha">
+            {#snippet children(globo)}
+              <button type="button" class="ds-activitybar__boton" aria-pressed={pedirExportar} aria-label={t("ix.exportar.titulo")} {...globo} aria-keyshortcuts="Control+E" onclick={() => (pedirExportar = true)}>
+                <Icon name="upload" />
+              </button>
+            {/snippet}
+          </Tooltip>
+          <Tooltip nombre={t("ix.importar.titulo")} frase={t("tip.importar")} lado="derecha">
+            {#snippet children(globo)}
+              <button type="button" class="ds-activitybar__boton" aria-pressed={pedirImportar} aria-label={t("ix.importar.titulo")} {...globo} onclick={() => (pedirImportar = true)}>
+                <Icon name="download" />
+              </button>
+            {/snippet}
+          </Tooltip>
         {/if}
-        <button
-          type="button"
-          class="ds-activitybar__boton"
-          aria-pressed={pedirAcerca}
-          aria-label={t("actividad.ayuda")}
-          title={t("menu.ayuda.acercaDe")}
-          onclick={accionesMenu.acercaDe}
-        >
-          <Icon name="circle-help" />
-        </button>
-        <button
-          type="button"
-          class="ds-activitybar__boton"
-          aria-pressed={preferenciasAbierta}
-          aria-label={t("actividad.preferencias")}
-          title={`${t("actividad.preferencias")} (Ctrl+,)`}
-          aria-keyshortcuts="Control+Comma"
-          onclick={abrirPreferencias}
-        >
-          <Icon name="settings" />
-        </button>
+        <Tooltip nombre={t("menu.ayuda.acercaDe")} frase={t("tip.ayuda")} lado="derecha">
+          {#snippet children(globo)}
+            <button type="button" class="ds-activitybar__boton" aria-pressed={pedirAcerca} aria-label={t("actividad.ayuda")} {...globo} onclick={accionesMenu.acercaDe}>
+              <Icon name="circle-help" />
+            </button>
+          {/snippet}
+        </Tooltip>
+        <Tooltip nombre={t("actividad.preferencias")} atajo="Ctrl+," frase={t("tip.preferencias")} lado="derecha">
+          {#snippet children(globo)}
+            <button type="button" class="ds-activitybar__boton" aria-pressed={preferenciasAbierta} aria-label={t("actividad.preferencias")} {...globo} aria-keyshortcuts="Control+Comma" onclick={abrirPreferencias}>
+              <Icon name="settings" />
+            </button>
+          {/snippet}
+        </Tooltip>
       </div>
     </div>
   </nav>
@@ -918,7 +936,7 @@
       {:else if actividad === "buscar"}
         <Buscar bind:this={buscar} {busqueda} documentoId={docActivo?.id} nombreDe={nombreDeGrupo} onIr={irAResultado} />
       {:else if actividad === "estructura" && estadoLienzo}
-        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} lenguaje={lenguajeActivo} />
+        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} lenguaje={lenguajeActivo} estilos={estadoLienzo.estilos} />
       {:else if actividad === "conexiones" && conexiones && puertosConexiones}
         <PanelConexiones
           estado={conexiones}
@@ -970,6 +988,7 @@
     {#each espacio.fallosCopia as f (f.proyectoId)}
       <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
         {#if f.codigo === "COP-DESTINO-NO-VALIDO"}{t("copia.fallo.destino")}
+        {:else if f.codigo === "COP-ORIGEN-NO-DISPONIBLE"}{t("copia.fallo.origen")}
         {:else if f.codigo === "COP-CLAVE-NO-DISPONIBLE"}{t("copia.fallo.clave")}
         {:else}{t("copia.fallo.otro", { codigo: f.codigo })}{/if}
       </Alert>
@@ -1060,9 +1079,13 @@
           <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => mostrar(p)}>
             {nombre}
           </button>
-          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
-            <Icon name="x" />
-          </button>
+          <Tooltip nombre={t("pestana.cerrar", { nombre })}>
+            {#snippet children(globo)}
+              <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} {...globo} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
+                <Icon name="x" />
+              </button>
+            {/snippet}
+          </Tooltip>
         </div>
       {/each}
       {#each espacio.documentos as d (d.id)}
@@ -1086,9 +1109,13 @@
             {#if marca.icono}<Icon name={marca.icono} />{/if}
             {nombre}{#if marca.punto}<span class="pestana__punto" aria-hidden="true"> ●</span>{/if}
           </button>
-          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => cerrarDocumentos([d.id])}>
-            <Icon name="x" />
-          </button>
+          <Tooltip nombre={t("pestana.cerrar", { nombre })} frase={t("tip.pestanaCerrar")}>
+            {#snippet children(globo)}
+              <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} {...globo} onclick={() => cerrarDocumentos([d.id])}>
+                <Icon name="x" />
+              </button>
+            {/snippet}
+          </Tooltip>
         </div>
       {/each}
     </div>
@@ -1178,9 +1205,9 @@
           <Lienzo vista={vistaEscena} onIrAlError={irARango}>
             {#snippet escena(e)}
               {#if estadoLienzo && estadoDbml}
-                <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} />
+                <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} {controles} />
               {:else if estadoLienzo}
-                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} {edicion} />
+                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} {edicion} {controles} />
               {/if}
             {/snippet}
           </Lienzo>
@@ -1189,20 +1216,30 @@
       {#if estadoLienzo}
         <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño).
              Con el lienzo en esa esquina ocupa una fila, para no tapar sus controles. -->
-        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo && disposicion.esquina?.activa === "lienzo"}>
-          <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
-            {#if conversion && destinosConversion.length > 0}
-              <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
-              {#if conversion.error && pestanaActiva !== "conversion"}
-                <span class="doc__aviso-conversion" role="alert" data-codigo={conversion.error.codigo}>{textoErrorConversion(t, conversion.error.codigo)}</span>
+        <div class="doc doc--paneles">
+          <Cinta
+            {controles}
+            {disposicion}
+            lienzo={estadoLienzo && vistaEscena?.escena && disposicion.lienzoVisible
+              ? { estado: estadoLienzo, escena: estadoDbml?.escenaVista ?? vistaEscena.escena, lenguaje: lenguajeActivo, soloLectura: docActivo!.soloLectura, dbml: estadoDbml }
+              : undefined}
+            onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined}
+            falloVentana={enlace?.fallo ?? false}
+            conversion={conversion && destinosConversion.length > 0
+              ? {
+                  opciones: opcionesConversion,
+                  onElegir: (d) => void convertir(d as (typeof destinosConversion)[number]),
+                  error: conversion.error && pestanaActiva !== "conversion" ? { codigo: conversion.error.codigo, texto: textoErrorConversion(t, conversion.error.codigo) } : undefined,
+                  aviso: avisoConversion,
+                }
+              : undefined}
+          >
+            {#snippet final()}
+              {#if lenguajeActivo === "mermaid"}
+                <EtiquetaFamilia documentoId={docActivo!.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
               {/if}
-              <span class="doc__aviso-conversion" role="status">{avisoConversion}</span>
-            {/if}
-            {#if lenguajeActivo === "mermaid"}
-              <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
-            {/if}
-            <BarraPaneles {disposicion} onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined} fallo={enlace?.fallo ?? false} onGuardado={guardarPaneles} />
-          </div>
+            {/snippet}
+          </Cinta>
           <div class="doc__area">
             {#if disposicion.maximizado}
               {@const maximo = disposicion.paneles.find((p) => p.id === disposicion.maximizado)}
@@ -1280,7 +1317,11 @@
   <footer class="ds-workbench__estado" aria-label={t("region.estado")} use:region={{ id: "estado", orden: 5 }} data-region="UI-REG-010">
     <div class="ds-workbench__estado-fin" role="status">
       {#if historial && docActivo}
-        <button type="button" class="estado__historial" aria-pressed={historialAbierto} title={t("historial.region")} onclick={alternarHistorial}>{t("historial.abrir")}</button>
+        <Tooltip nombre={t("historial.region")} frase={t("tip.historial")}>
+          {#snippet children(globo)}
+            <button type="button" class="estado__historial" aria-pressed={historialAbierto} {...globo} onclick={alternarHistorial}>{t("historial.abrir")}</button>
+          {/snippet}
+        </Tooltip>
       {/if}
       {#if distribucion?.restringido}
         <span class="estado__indicador" data-indicador="restringido" title={t("politica.motivo")}><Icon name="lock" />{t("politica.restringido.titulo")}</span>
@@ -1404,10 +1445,6 @@
   .doc__pantalla[hidden] {
     display: none;
   }
-  .doc__aviso-conversion {
-    color: var(--text-secondary);
-    font-size: var(--text-body-sm-size);
-  }
   .inferior__pestanas {
     display: flex;
     gap: var(--space-1);
@@ -1453,27 +1490,7 @@
   }
   .doc--paneles {
     position: relative;
-  }
-  .doc__barra {
-    display: flex;
-    align-items: center;
-    position: absolute;
-    top: var(--space-1);
-    right: var(--space-6);
-    z-index: 10;
-    background: var(--surface-raised);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-  .doc--barra-fija {
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .doc--barra-fija .doc__barra {
-    position: static;
-    justify-content: flex-end;
-  }
-  .doc__barra[hidden] {
-    display: none;
   }
   .doc__area {
     min-height: 0;

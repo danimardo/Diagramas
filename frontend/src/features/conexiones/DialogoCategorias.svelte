@@ -2,6 +2,7 @@
   // 013 T036 (RF-CONEX-02a, UI-DEC-026) · Categorías de entorno: crear,
   // personalizar y borrar las que no estén en uso. La clase solo se elige al
   // crear (RF-124); Go decide si una categoría se puede borrar.
+  import Explica from "../ayuda/Explica.svelte";
   import { Button, Checkbox, Dialog, FormField, Input, Select } from "../../design-system";
   import type { Categoria } from "../../shared/contratos-conexiones";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
@@ -74,6 +75,7 @@
 
 <Dialog bind:open title={t("cx.cat.titulo")} closeLabel={t("comun.cancelar")} size="md">
   <div class="cat">
+    <div class="con-ayuda"><span class="texto">{t("ayuda.entornos.titulo")}</span><Explica de="entornos" /></div>
     {#if error}<p role="alert" class="error">{textoDeError(t, error)}</p>{/if}
     {#if edicion}
       <FormField label={t("cx.cat.nombre")}>

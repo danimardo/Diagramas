@@ -165,7 +165,7 @@ func (c *Copias) Automatica(ctx context.Context, p Automatico) (bool, error) {
 	}
 	huella, err := huellaContenido(p.Origen)
 	if err != nil {
-		return false, destinoNoValido("origen")
+		return false, validation.Nuevo(CodigoOrigenNoDisponible, nil)
 	}
 	anterior, hay, err := c.preferencia(ctx, p.ID, claveContenido)
 	if err != nil {

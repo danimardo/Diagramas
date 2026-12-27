@@ -2,7 +2,7 @@
   // 017 · Indicador del modo de rendimiento en UI-REG-010: texto, motivo en la
   // información emergente y, al pulsarlo, qué se reduce (UI-TEST-051). Vive en
   // la región viva de la barra de estado, que lo anuncia una vez al aparecer.
-  import { Button, Dialog, Icon } from "../../design-system";
+  import { Button, Dialog, Icon, Tooltip } from "../../design-system";
   import type { ModoRendimiento } from "../../shared/contratos-rendimiento";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
@@ -16,9 +16,13 @@
 </script>
 
 {#if modo.activo}
-  <button type="button" class="indicador" data-indicador="rendimiento" title={motivo} aria-haspopup="dialog" onclick={() => (abierto = true)}>
-    <Icon name="info" />{t("rendimiento.titulo")}
-  </button>
+  <Tooltip nombre={t("rendimiento.titulo")} frase={motivo}>
+    {#snippet children(globo)}
+      <button type="button" class="indicador" data-indicador="rendimiento" aria-haspopup="dialog" {...globo} onclick={() => (abierto = true)}>
+        <Icon name="info" />{t("rendimiento.titulo")}
+      </button>
+    {/snippet}
+  </Tooltip>
   <Dialog bind:open={abierto} title={t("rendimiento.titulo")} closeLabel={t("acerca.cerrar")} size="md">
     <p>{motivo} {t("rendimiento.explicacion")}</p>
     <ul>

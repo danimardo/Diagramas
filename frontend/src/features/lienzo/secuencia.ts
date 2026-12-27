@@ -56,6 +56,12 @@ export function rotuloDe(tipo: string, etiqueta: string | undefined): string {
   return operador === "resaltado" ? texto : `${operador}${texto && ` [${texto}]`}`;
 }
 
+/** 007 RF-112b · Palabra de la pestaña y condición de un bloque. */
+export function partesDeFragmento(tipo: string, etiqueta: string | undefined): { operador: string; condicion: string } | undefined {
+  if (!tipo.startsWith("fragmento-") || tipo === "fragmento-resaltado" || tipo === "fragmento-ref") return undefined;
+  return { operador: tipo.slice("fragmento-".length), condicion: etiqueta ? `[${etiqueta}]` : "" };
+}
+
 export interface TrazoPunta {
   puntos: number[];
   /** Triángulo relleno; si no, solo líneas. */

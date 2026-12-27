@@ -273,15 +273,91 @@ describe("Estructura de BPMN (árbol jerárquico, 008)", () => {
 });
 
 describe("Estructura · columnas DBML (RF-055h)", () => {
-  it("cada tabla contiene sus relaciones y después sus columnas, seleccionables con teclado", async () => {
+  // RF-105a cambió el orden (columnas y después relaciones) y cuenta también las que llegan.
+  it("cada tabla contiene sus columnas y después sus relaciones, seleccionables con teclado", async () => {
     const sel = new Seleccion();
     render(Proveedor, { props: { componente: Estructura, props: { escena, seleccion: sel, lenguaje: "dbml" } } });
-    const pedidos = screen.getByRole("treeitem", { name: "tabla pedidos, 1 relaciones" });
+    const pedidos = screen.getByRole("treeitem", { name: "tabla pedidos, 2 relaciones" });
     await fireEvent.keyDown(pedidos, { key: "ArrowRight" });
-    const col = await screen.findByRole("treeitem", { name: "columna cliente_id" });
+    const col = await screen.findByRole("treeitem", { name: "columna cliente_id, otro tipo" });
     expect(col).toHaveAttribute("aria-level", "2");
-    expect(col).toHaveAttribute("aria-posinset", "2");
+    expect(col).toHaveAttribute("aria-posinset", "1");
+    expect(col).toHaveAttribute("aria-setsize", "3");
     await fireEvent.keyDown(col, { key: "Enter" });
     expect(sel.ids).toEqual(["columna:pedidos.cliente_id"]);
+  });
+});
+
+// 005 RF-105a · DBML: tablas agrupadas por TableGroup o área, campos con tipo y filtro.
+describe("Estructura de DBML agrupada", () => {
+  const col = (tabla: string, nombre: string, campo: Record<string, unknown>) => ({
+    id: `columna:${tabla}.${nombre}`, tipo: "columna", geometria: g, etiqueta: nombre, padre: `tabla:${tabla}`,
+    campo: { familia: "numero" as const, tipo: "int", ...campo },
+  });
+  const tabla = (nombre: string, extra: Record<string, unknown> = {}) => ({ id: `tabla:${nombre}`, tipo: "tabla", geometria: g, etiqueta: nombre, color: "neutro", ...extra });
+  const dbml: EscenaDTO = {
+    ...escena,
+    elementos: [
+      { id: "grupo:ventas", tipo: "grupo", geometria: g, etiqueta: "ventas", color: "cat-2" },
+      tabla("pedidos", { padre: "grupo:ventas", color: "cat-2" }),
+      col("pedidos", "id", { pk: true }),
+      col("pedidos", "cliente_id", { fk: true, nulable: true }),
+      tabla("stock_alta", { area: "stock", areaColor: "cat-1", color: "cat-1" }),
+      tabla("stock_baja", { area: "stock", areaColor: "cat-1", color: "cat-1" }),
+      col("stock_baja", "fecha", { familia: "fecha", tipo: "date" }),
+      tabla("clientes"),
+      col("clientes", "id", { pk: true }),
+      { id: "enum:estado", tipo: "enumeracion", geometria: g, etiqueta: "estado" },
+    ],
+    relaciones: [{ id: "rel:1", tipo: "fisica", origen: "columna:pedidos.cliente_id", destino: "columna:clientes.id", puntos: [], cardinalidad: "N:1" }],
+  };
+  const pintar = (sel = new Seleccion()) => {
+    render(Proveedor, { props: { componente: Estructura, props: { escena: dbml, seleccion: sel, lenguaje: "dbml" } } });
+    return sel;
+  };
+  const nombres = () => screen.getAllByRole("treeitem").map((e) => e.getAttribute("aria-label"));
+
+  it("encabeza grupos, áreas y «Otras» con su recuento, y cuenta las relaciones de cada tabla", () => {
+    pintar();
+    expect(nombres()).toEqual([
+      "grupo ventas, 1 tablas", "tabla pedidos, 1 relaciones",
+      "área stock, 2 tablas", "tabla stock_alta, 0 relaciones", "tabla stock_baja, 0 relaciones",
+      "área Otras, 1 tablas", "tabla clientes, 1 relaciones",
+      "enumeración estado, 0 relaciones",
+    ]);
+    expect(screen.getByRole("treeitem", { name: "tabla pedidos, 1 relaciones" })).toHaveAttribute("aria-level", "2");
+  });
+
+  it("al abrir una tabla muestra campos con nombre accesible completo y relaciones como texto", async () => {
+    const sel = pintar();
+    const pedidos = screen.getByRole("treeitem", { name: "tabla pedidos, 1 relaciones" });
+    await fireEvent.keyDown(pedidos, { key: "ArrowRight" });
+    const fila = await screen.findByRole("treeitem", { name: "columna cliente_id, int, número, admite nulos, clave foránea" });
+    screen.getByRole("treeitem", { name: "cliente_id → clientes.id, muchos a uno" });
+    await fireEvent.keyDown(fila, { key: "Enter" });
+    expect(sel.ids).toEqual(["columna:pedidos.cliente_id"]);
+    // La tabla referida lista la relación que le llega, con el origen calificado.
+    await fireEvent.keyDown(screen.getByRole("treeitem", { name: "tabla clientes, 1 relaciones" }), { key: "ArrowRight" });
+    const entrante = await screen.findByRole("treeitem", { name: "pedidos.cliente_id → clientes.id, muchos a uno" });
+    await fireEvent.keyDown(entrante, { key: "Enter" });
+    expect(sel.ids).toEqual(["rel:1"]);
+  });
+
+  it("filtra por tabla y por campo, y al borrar el filtro vuelve el árbol", async () => {
+    pintar();
+    const filtro = screen.getByRole("searchbox", { name: "Filtrar tablas y campos" });
+    await fireEvent.input(filtro, { target: { value: "FECH" } });
+    await waitFor(() => expect(nombres()).toEqual(["área stock, 1 tablas", "tabla stock_baja, 0 relaciones", "columna fecha, date, fecha y hora, no admite nulos"]));
+    await fireEvent.input(filtro, { target: { value: "pedi" } });
+    await waitFor(() => expect(nombres()).toEqual(["grupo ventas, 1 tablas", "tabla pedidos, 1 relaciones"]));
+    await fireEvent.input(filtro, { target: { value: "nada" } });
+    await waitFor(() => expect(screen.getByText("No hay coincidencias.")).toBeInTheDocument());
+    await fireEvent.input(filtro, { target: { value: "" } });
+    await waitFor(() => expect(nombres()).toHaveLength(8));
+  });
+
+  it("sin grupos ni áreas no pone encabezados", () => {
+    render(Proveedor, { props: { componente: Estructura, props: { escena: { ...dbml, elementos: [tabla("a"), tabla("b")], relaciones: [] }, seleccion: new Seleccion(), lenguaje: "dbml" } } });
+    expect(nombres()).toEqual(["tabla a, 0 relaciones", "tabla b, 0 relaciones"]);
   });
 });

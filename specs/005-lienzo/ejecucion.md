@@ -54,3 +54,62 @@ Base 574fe37, server build (no nativa).
 - **Assess.** En `MotorSecuencias`, el efecto de `seleccion.revelar` dependía de `cajas`: cada escena nueva volvía a centrar el último elemento mostrado.
 - **Fix.** El efecto solo depende de la petición, como en `MotorGrafos`.
 - **Test.** Rojo: e2e «RF-105: tras ir a un elemento de una secuencia…» en `vista-lienzo.spec.ts` (la vista volvía al elemento). Verde: `vista-lienzo` y `secuencias` (17 de 17), `svelte-check` y `eslint`. Vitest: 666 en verde y los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`.
+
+## División inicial, mano inteligente, menús, globos y cinta (27-12-2026)
+
+Base 1987995. Windows 11, server build en Edge (no es prueba nativa). Sin `wails3 task verify`.
+
+| Tarea | Visto en rojo | Verde |
+|---|---|---|
+| T040 (RF-150) | `vitest run src/features/paneles`: 7 fallos. UI-TEST-150 contra el binario de la base. | Vitest 20/20; UI-TEST-150. |
+| T041 (RF-136) | `controles.test.ts` (módulo inexistente). | Vitest; UI-TEST-097 reescrita, secuencia de UI-TEST-096 a 098 y PAR-016. Las e2e de la mano no se vieron en rojo: se adaptaron con el código ya escrito. |
+| T042 (RF-151) | `flotante.test.ts`; UI-TEST-151 contra la base. | Vitest; UI-TEST-151 (1366 × 800, 1024 × 640 y 512 × 320). |
+| T043 (RF-153, RF-154) | `ayuda.test.ts` (5 fallos; el caso del menú abierto, 1); UI-TEST-153 contra la base. | `vitest run src/design-system` 19/19; UI-TEST-153. UI-TEST-154 queda cubierta con Vitest, no con e2e. |
+| T044 (RF-152) | Las dos UI-TEST-152 contra la base. | UI-TEST-152 (las dos). |
+
+Comprobaciones finales:
+
+- `svelte-check --fail-on-warnings` y `eslint .`: sin errores ni avisos.
+- `vitest run`: en verde salvo `tests/watchers/exclusiones.test.ts`, que falla bajo `.local` (conocido). En una pasada con el equipo cargado fallaron además `categorias`, `intercambio` y `almacenamiento`; repetidos, 37/37.
+- e2e completa: 203 de 206; los 3 fallos (PAR-020 postgres y dos UI-TEST-096) pasaron al repetirlos, ya con el último cambio del globo, junto con `cinta.spec.ts` (12/12). Línea base antes de los cambios: 201/201.
+- Accesibilidad: 23 de 24; el fallo (el globo tapaba el menú «Convertir a…») se corrigió y sus casos pasaron (4/4). No se repitió la suite entera.
+- Aislado: 30/30.
+
+e2e adaptadas por el cambio de comportamiento, sin relajar lo que comprueban salvo lo indicado: distribución inicial al lado y no debajo; leyenda desde su botón; detalle «Completo» en PAR-033 (a media anchura el automático no escribe los tipos); encuadre antes de ensanchar en T022 de 010 y comparación redondeada; en UI-TEST-097 el recuadro comprueba que la tabla queda seleccionada, no que la selección sea de una sola ni que la vista no se reencuadre al abrirse el inspector.
+
+## Estructura agrupada de DBML (27-12-2026, rama `d33-tablas`, base 1987995)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T045 (rojo) | `npx vitest run src/features/estructura` | FAIL: 4 pruebas nuevas | |
+| 27-12-2026 | T045 (verde) | el mismo; `svelte-check --fail-on-warnings`; `eslint`; e2e UI-TEST-033 | PASS | El orden pasa a columnas y después relaciones (RF-105a): se adaptaron la prueba de RF-055h y UI-TEST-033. Sin lector de pantalla. |
+
+## Aspecto por tipo de diagrama (27-12-2026)
+
+Rama `d35-tipos`, base de4d6c8. Windows 11; build de servidor con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T046 (rojo) | `go test ./internal/styles`; `go test ./services -run Tinta` | No compilaba (`Legible`, `Repartir`) | La prueba del servicio y las de Vitest (`aspecto.test.ts`) se vieron solo en verde. |
+| 27-12-2026 | T046 (verde) | `go test ./...`; `golangci-lint run ./internal/... ./services/...`; `npx vitest run`; `svelte-check`; `eslint`; `wails3 task build:server` y la e2e completa | Go y lint sin fallos; `svelte-check` y `eslint` limpios; Vitest 705 de 710 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); e2e 210 de 213: `estilos.spec.ts:69` falla porque espera el nivel «completo» y el diálogo abre en «como se ve» (cambio de 2f3a80a, anterior a esta rama); `redimensionar` T023 y UI-TEST-096 pasaron al repetirlos | Fallo visto en captura y corregido: el texto del tema anulaba la tinta. |
+| 27-12-2026 | T047 (rojo) | `go test ./internal/export -run Paralelas`; `npx vitest run recorridos` | FAIL: recorridos superpuestos; módulo `recorridos` inexistente | La prueba de poco hueco se vio solo en verde. |
+| 27-12-2026 | T047 (verde) | `go test ./...`; `golangci-lint run ./internal/... ./services/...`; `npx vitest run`; `svelte-check`; `eslint src`; `wails3 task build:server` y la e2e completa | Go y lint sin fallos; `svelte-check` y `eslint` limpios; Vitest 712 de 717 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); e2e 212 de 213: falló UI-TEST-096 y pasó al repetirlo (12 de 12) | Base 4c62995, Windows 11. Capturas en claro y oscuro, en pantalla y exportadas, miradas. Sin ventana nativa, lector de pantalla ni axe-core en esta pasada. |
+
+**Límites.** La tinta es negro o blanco y sustituye a los colores de iconos y marcas. Con un color de texto fijado por la persona no se aplica.
+
+**Límites de T047.** Con poco hueco entre nodos la separación se reduce. Los rótulos de grupos muy numerosos pueden tocarse.
+
+## Interrogaciones explicativas y revisión de la unión (27-12-2026, rama `d34-ayuda`, base 793b852, Windows 11)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | Umbral «Completo» (006 R-002), rojo | `npx vitest run src/features/dbml` | FAIL: 1 de 39 | Verde: 39/39. |
+| 27-12-2026 | T048 (rojo) | e2e `ayudas.spec.ts` contra la base | FAIL: 3 de 3 | La tercera falló además por un nombre de diálogo mal escrito en la prueba: su parte de exportar, preferencias y conexiones no se vio en rojo por la causa correcta. La de `tests/aislado/migraciones.spec.ts` no se vio en rojo. |
+| 27-12-2026 | T048 (verde) | e2e completa (server build, Edge) | PASS: 211/211 | Antes: 209/211; `vista-lienzo` UI-TEST-096 detectó que la cinta había crecido 5 px (corregido) y UI-TEST-052 pasó al repetirla. |
+| 27-12-2026 | T048 | `svelte-check --fail-on-warnings`; `eslint .`; `vitest run` | Sin errores; 697/702 | Los 5 fallos son de `tests/watchers/exclusiones.test.ts` bajo `.local` (conocido). |
+| 27-12-2026 | T048 | `tests/aislado`; `tests/accesibilidad` | 31/31; 24/24 | |
+
+- Defectos del `Toggletip` hallados al usarlo: un panel ancho se salía de la ventana (`flotante` anulaba su ancho máximo) y cada interrogación añadía una región `status`.
+- Capturas con un DBML inventado de 12 tablas a 1440 y 1024, claro y oscuro: esas capturas se hicieron con «Completo» desde el 45 %; el promotor aprobó ese valor el mismo día (cambia D-006-1). La cinta plegada crecía y la interrogación quedaba descolocada; corregido, sin prueba automática propia.
+- No probado: escritorio nativo, lector de pantalla, ni los textos en inglés, portugués y francés por un hablante.
+- Revisión del coordinador (27-12-2026, Windows 11, server build). El lienzo dejaba un marco de hasta 45 px y la cinta se desplazaba 3 px al abrir una ayuda: los avisos van ahora encima del dibujo, que llena su panel. Estructura traduce el tipo («enumeración», no «enumeracion»). `ayudas.spec.ts` «el dibujo llena su panel…» visto en rojo (14 px) y en verde. `playwright ayudas cinta lienzo encuadre estructura redimensionar` antes del último ajuste de los avisos: 37 de 38, con esa prueba como único fallo; después solo se repitió `ayudas`, 4 de 4.

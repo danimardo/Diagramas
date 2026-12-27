@@ -197,7 +197,10 @@ globalThis.renderizarMermaid = async (entrada) => {
     svg: r.svg,
     avisos: avisos(fuente, r.warnings),
     error: null,
-    escena: escena(r.svg, rangosAst(preparado.parse && preparado.parse.ast)),
+    escena: {
+      ...escena(r.svg, rangosAst(preparado.parse && preparado.parse.ast), formasAst(preparado.parse && preparado.parse.ast)),
+      estilos: estilosAst(preparado.parse && preparado.parse.ast, fuente),
+    },
     simbolos: simbolos(preparado.parse && preparado.parse.symbols),
   };
 };
@@ -242,6 +245,48 @@ function rangosAst(ast) {
     }
     if (Array.isArray(x.children)) for (let i = x.children.length - 1; i >= 0; i--) pila.push(x.children[i]);
   }
+  return out;
+}
+
+// recorrerAst visita cada nodo del AST en el orden de la fuente.
+function recorrerAst(ast, f) {
+  const pila = ast ? [ast] : [];
+  let n = 0;
+  while (pila.length > 0 && n++ < 1000000) {
+    const x = pila.pop();
+    if (!x || typeof x !== "object") continue;
+    f(x);
+    if (Array.isArray(x.children)) for (let i = x.children.length - 1; i >= 0; i--) pila.push(x.children[i]);
+  }
+}
+
+// formasAst da la forma escrita de cada nodo (009 RF-115a): la de un nodo de
+// flujo (`shape`) y la de un pseudoestado (`pseudo`).
+function formasAst(ast) {
+  const out = new Map();
+  recorrerAst(ast, (x) => {
+    const forma = typeof x.shape === "string" ? x.shape : typeof x.pseudo === "string" ? x.pseudo : "";
+    if (!forma || typeof x.id !== "string") return;
+    out.set(x.id.replace(/@\d+$/, ""), forma.slice(0, 64));
+  });
+  return out;
+}
+
+// estilosAst extrae los colores escritos en `style` y `classDef` (RF-044): solo
+// fill, stroke y color, tal como están en la fuente.
+function estilosAst(ast, fuente) {
+  const out = [];
+  recorrerAst(ast, (x) => {
+    if (out.length >= 1000 || (x.type !== "Style" && x.type !== "ClassDef") || !Array.isArray(x.refs)) return;
+    const r = rango(x.range);
+    if (!r) return;
+    const css = { relleno: "", borde: "", texto: "" };
+    const clave = { fill: "relleno", stroke: "borde", color: "texto" };
+    for (const m of fuente.slice(r[0], r[1]).matchAll(/(?:^|[\s,:;])(fill|stroke|color)\s*:\s*(#[0-9a-fA-F]+|rgba?\([^)]*\)|[a-zA-Z]+)/g)) {
+      css[clave[m[1]]] = m[2].slice(0, 64);
+    }
+    out.push({ clase: x.type === "ClassDef", refs: x.refs.slice(0, 1000).map((v) => String(v).slice(0, 200)), ...css });
+  });
   return out;
 }
 
@@ -397,22 +442,62 @@ function extremos(resto) {
   return null;
 }
 
-function escena(svg, rangos) {
+// extremoDe dice si el punto está más cerca del principio o del final del trazo.
+const extremoDe = (puntos, p) => {
+  const d = (q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2;
+  return puntos.length > 0 && d(puntos[0]) < d(puntos[puntos.length - 1]) ? 0 : 1;
+};
+
+const CLASES_PUNTA = { extension: "triangulo", composition: "rombo", aggregation: "rombo-hueco", dependency: "flecha", lollipop: "circulo" };
+const CARDINALIDADES = { onlyOne: "1", zeroOrOne: "0..1", oneOrMore: "1..N", zeroOrMore: "0..N" };
+
+// adornos resume las puntas, el trazo y la cardinalidad de una relación.
+function adornos(it) {
+  const out = { trazo: "", grueso: it.clases.includes("edge-thickness-thick"), puntaOrigen: "", puntaDestino: "", cardinalOrigen: "", cardinalDestino: "", color: it.color };
+  if (it.clases.includes("edge-pattern-dotted")) out.trazo = "punteado";
+  else if (it.clases.includes("edge-pattern-dashed")) out.trazo = "discontinuo";
+  let n = 0;
+  for (const m of it.marcas) {
+    // Sin coordenadas (nunca en mermaid 13), el orden del SVG: origen y destino.
+    const extremo = m.punto ? extremoDe(it.puntos, m.punto) : Math.min(n, 1);
+    n++;
+    const nombre = m.clases.find((c) => c !== "marker") || "";
+    if (CARDINALIDADES[nombre]) {
+      out[extremo === 0 ? "cardinalOrigen" : "cardinalDestino"] = CARDINALIDADES[nombre];
+      continue;
+    }
+    const punta = CLASES_PUNTA[nombre] || (m.etiqueta === "circle" ? "circulo" : m.relleno ? "flecha" : "cruz");
+    out[extremo === 0 ? "puntaOrigen" : "puntaDestino"] = punta;
+  }
+  return out;
+}
+
+function escena(svg, rangos, formas) {
   const vista = /viewBox="([-0-9.eE]+)[ ,]+([-0-9.eE]+)[ ,]+([-0-9.eE]+)[ ,]+([-0-9.eE]+)"/.exec(svg);
   const limites = vista ? [numero(vista[1]), numero(vista[2]), numero(vista[3]), numero(vista[4])] : [0, 0, 0, 0];
   const items = [];
   const porId = new Map();
-  const pila = [{ tx: 0, ty: 0, item: null, etiqueta: "" }];
+  const pila = [{ tx: 0, ty: 0, item: null, etiqueta: "", clases: [], marca: null, rotulo: "" }];
+  // Etiquetas y multiplicidades de las relaciones, por su data-id.
+  const rotulos = new Map();
   const re = /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g;
   for (let m = re.exec(svg); m; m = re.exec(svg)) {
     if (m[5] !== undefined) {
       const tope = pila[pila.length - 1];
       if (tope.etiqueta === "text" || tope.etiqueta === "tspan" || tope.etiqueta === "title") {
         const texto = desescapar(m[5]).trim();
+        if (tope.rotulo && texto) {
+          const [tipo, id] = tope.rotulo.split("\u0001");
+          const r = rotulos.get(id) || { etiqueta: "", terminales: [] };
+          if (tipo === "edgeTerminals") r.terminales.push(texto.slice(0, 64));
+          else r.etiqueta += (r.etiqueta ? " " : "") + texto.slice(0, 200);
+          rotulos.set(id, r);
+        }
         for (let k = pila.length - 1; k >= 0; k--) {
           const it = pila[k].item;
           if (it && tope.etiqueta !== "title") {
             if (it.etiqueta.length < 256) it.etiqueta += (it.etiqueta ? " " : "") + texto;
+            if (it.partes.length < 64 && texto) it.partes.push({ clase: tope.clases[0] || "", texto: texto.slice(0, 256), subrayado: tope.subrayado, cursiva: tope.cursiva });
             break;
           }
         }
@@ -427,14 +512,31 @@ function escena(svg, rangos) {
     const a = atributos(m[3]);
     const padre = pila[pila.length - 1];
     const [dx, dy] = traslacion(a.transform);
-    const marco = { tx: padre.tx + dx, ty: padre.ty + dy, item: null, etiqueta };
+    // Dos entidades pueden tener un atributo del mismo nombre: el segundo usa
+    // la clave del AST (`PEDIDO.id`) para no perderse.
+    if (a["data-ast"]?.startsWith("a:") && porId.has(a["data-id"])) a["data-id"] = a["data-ast"].slice(2);
+    const clases = (a.class || "").trim().split(/\s+/).filter(Boolean).slice(0, 16);
+    const enTexto = etiqueta === "tspan";
+    const marco = {
+      tx: padre.tx + dx, ty: padre.ty + dy, item: null, etiqueta, marca: padre.marca,
+      // Un tspan hereda la clase y el adorno de su texto.
+      clases: enTexto && clases.length === 0 ? padre.clases : clases,
+      subrayado: a["text-decoration"] === "underline" || (enTexto && Boolean(padre.subrayado)),
+      cursiva: a["font-style"] === "italic" || (enTexto && Boolean(padre.cursiva)),
+      rotulo: (clases[0] === "edgeLabel" || clases[0] === "edgeTerminals") && a["data-id"] ? `${clases[0]}\u0001${a["data-id"].slice(0, 200)}` : padre.rotulo,
+    };
     if (etiqueta !== "svg" && typeof a["data-ast"] === "string" && typeof a["data-id"] === "string" && !porId.has(a["data-id"]) && items.length < MAX_ELEMENTOS) {
       let contenedor = null;
       for (let k = pila.length - 1; k >= 0 && !contenedor; k--) contenedor = pila[k].item;
       const it = {
         id: a["data-id"].slice(0, 200),
         ast: a["data-ast"].slice(0, 200),
-        clase: (a.class || "").trim().split(/\s+/)[0].slice(0, 64),
+        clase: (clases[0] || "").slice(0, 64),
+        clases: clases.map((c) => c.slice(0, 64)),
+        forma: formas.get(a["data-ast"]) || "",
+        partes: [],
+        marcas: [],
+        color: "",
         padre: contenedor ? contenedor.id : "",
         caja: { x0: null, y0: null, x1: null, y1: null },
         puntos: [],
@@ -445,6 +547,15 @@ function escena(svg, rangos) {
       marco.item = it;
     }
     const pts = puntosForma(etiqueta, a);
+    // Puntas de relación (`class="marker …"`) y color escrito del trazo.
+    const duenio = marco.item || [...pila].reverse().find((p) => p.item)?.item;
+    if (duenio && clases.includes("marker") && duenio.marcas.length < 4) {
+      const marca = { clases, etiqueta, relleno: Boolean(a.fill) && a.fill !== "none", punto: null };
+      duenio.marcas.push(marca);
+      marco.marca = marca;
+    }
+    if (marco.marca && !marco.marca.punto && pts.length > 0) marco.marca.punto = [marco.tx + pts[0][0], marco.ty + pts[0][1]];
+    if (duenio && etiqueta === "path" && !marco.marca && /^#|^rgb/.test(a.stroke || "") && a["data-ast"] === undefined) duenio.color = a.stroke.slice(0, 64);
     if (pts.length > 0) {
       for (let k = pila.length; k >= 0; k--) {
         const it = k === pila.length ? marco.item : pila[k].item;
@@ -460,7 +571,7 @@ function escena(svg, rangos) {
   // Los grupos (`class="cluster"`) se dibujan aparte de sus nodos: el padre
   // de un elemento sin contenedor en el SVG es el grupo más pequeño cuya
   // caja contiene la suya.
-  const grupos = items.filter((it) => it.clase === "cluster" && it.caja.x0 !== null);
+  const grupos = items.filter((it) => (it.clase === "cluster" || it.clases.includes("statediagram-cluster")) && it.caja.x0 !== null);
   if (grupos.length > 0) {
     const area = (c) => (c.x1 - c.x0) * (c.y1 - c.y0);
     const contiene = (g, c) => g.x0 <= c.x0 && g.y0 <= c.y0 && g.x1 >= c.x1 && g.y1 >= c.y1;
@@ -490,7 +601,11 @@ function escena(svg, rangos) {
     const d = ext && porClave.get(ext[1]);
     const r = rangos.get(it.ast) || null;
     if (o && d && o !== it && d !== it) {
-      relaciones.push({ id: it.id, ast: it.ast, clase: it.clase, origen: o.id, destino: d.id, puntos: it.puntos, rango: r });
+      const rotulo = rotulos.get(it.id);
+      relaciones.push({
+        id: it.id, ast: it.ast, clase: it.clase, origen: o.id, destino: d.id, puntos: it.puntos, rango: r,
+        etiqueta: rotulo ? rotulo.etiqueta : "", terminales: rotulo ? rotulo.terminales.slice(0, 2) : [], ...adornos(it),
+      });
       continue;
     }
     const c = it.caja;
@@ -500,6 +615,9 @@ function escena(svg, rangos) {
       clase: it.clase,
       padre: it.padre,
       etiqueta: it.etiqueta,
+      clases: it.clases,
+      forma: it.forma,
+      partes: it.partes,
       caja: c.x0 === null ? [0, 0, 0, 0] : [c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0],
       rango: r,
     });

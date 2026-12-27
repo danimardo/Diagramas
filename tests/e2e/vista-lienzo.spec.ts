@@ -139,7 +139,8 @@ async function dejarVisibles(page: Page, tope: number) {
   const c = await esquina(page);
   let visibles = (await medir(page)).visibles;
   for (let i = 0; i < 200 && visibles > tope; i++) {
-    const [dx, dy] = visibles > 9 ? [0, c.alto * 0.02] : [c.ancho * 0.02, 0];
+    // Cada paso es menor que una fila o una columna: nunca salen dos a la vez.
+    const [dx, dy] = visibles > 9 ? [0, c.alto * (visibles > 18 ? 0.08 : 0.04)] : [c.ancho * 0.04, 0];
     await arrastrar(page, c, dx, dy, "middle");
     visibles = (await medir(page)).visibles;
   }
@@ -147,6 +148,7 @@ async function dejarVisibles(page: Page, tope: number) {
 }
 
 test("UI-TEST-096: una vista que deja ver el 10 % o más se conserva al reponerla", async ({ page }) => {
+  test.slow(); // decenas de arrastres reales, uno a uno
   await abrirModelo(page, "VistaParcial", modelo(54));
   await enteroYCentrado(page, 54);
   // El 10 % de 54 tablas son 5,4: con 6 o más la vista no cambia.
@@ -158,6 +160,7 @@ test("UI-TEST-096: una vista que deja ver el 10 % o más se conserva al reponerl
 });
 
 test("UI-TEST-096: una vista que deja ver menos del 10 % se centra al reponerla", async ({ page }) => {
+  test.slow(); // decenas de arrastres reales, uno a uno
   await abrirModelo(page, "VistaCasiNada", modelo(54));
   await enteroYCentrado(page, 54);
   const quedan = await dejarVisibles(page, 5);
@@ -269,12 +272,10 @@ test("UI-TEST-098: moverse mientras «Ajustar» se anima cancela el ajuste, que 
   }
 });
 
-test("UI-TEST-097: con la mano o con Espacio, arrastrar sobre una tabla desplaza la vista sin moverla ni seleccionar", async ({ page }) => {
+test("UI-TEST-097: la mano inteligente desplaza por el fondo y deja seleccionar y mover; apagada y con Espacio, lo de siempre", async ({ page }) => {
   const p = await abrirModelo(page, "Mano");
   const fuente = readFileSync(p.documento);
-  await expect(mano(page)).toHaveAttribute("aria-pressed", "false");
-  await mano(page).focus();
-  await page.keyboard.press("Enter");
+  // Activada de inicio, con marca además del color.
   await expect(mano(page)).toHaveAttribute("aria-pressed", "true");
   await expect(mano(page)).toContainText("✓");
 
@@ -282,20 +283,59 @@ test("UI-TEST-097: con la mano o con Espacio, arrastrar sobre una tabla desplaza
     const b = (await nodo(page, "clientes").boundingBox())!;
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  const tabla = await posicion(page, "clientes");
+  const seleccion = page.locator(".svelte-flow__node.selected");
+  const recuadro = async (mayusculas: boolean) => {
+    const b = (await nodo(page, "clientes").boundingBox())!;
+    if (mayusculas) await page.keyboard.down("Shift");
+    await page.mouse.move(b.x - 12, b.y - 12);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width + 12, b.y + b.height + 12, { steps: 6 });
+    await page.mouse.up();
+    if (mayusculas) await page.keyboard.up("Shift");
+  };
+
+  // Un clic selecciona; arrastrar el fondo desplaza y no pierde la selección.
+  await nodo(page, "clientes").click();
+  await expect(seleccion).toHaveCount(1);
   let vista = await transformacion(page);
-  await arrastrar(page, await centro(), 60, 20);
+  let tabla = await posicion(page, "clientes");
+  await arrastrar(page, await esquina(page), 60, 20);
   await expect.poll(() => transformacion(page)).not.toBe(vista);
   expect(await posicion(page, "clientes")).toBe(tabla);
-  await expect(page.locator(".svelte-flow__node.selected")).toHaveCount(0);
+  await expect(seleccion).toHaveCount(1);
+  // Arrastrar la tabla la mueve.
+  await arrastrar(page, await centro(), 40, 20);
+  await expect.poll(() => posicion(page, "clientes")).not.toBe(tabla);
+  // Mayús + arrastrar en el fondo selecciona con recuadro, sin desplazar.
+  await page.mouse.click((await esquina(page)).x, (await esquina(page)).y);
+  await expect(seleccion).toHaveCount(0);
+  // Sin selección se cierra el inspector y cambia el tamaño: se encuadra con el lienzo ya quieto.
+  const ajustar = async () => {
+    await page.waitForTimeout(500);
+    await fit(page).click();
+    await page.waitForTimeout(800);
+  };
+  await ajustar();
+  await recuadro(true);
+  await expect(nodo(page, "clientes")).toHaveClass(/selected/);
   // Los botones central y derecho siguen desplazando.
   for (const boton of ["middle", "right"] as const) {
     vista = await transformacion(page);
-    await arrastrar(page, await centro(), -30, 0, boton);
+    await arrastrar(page, await esquina(page), 30, 0, boton);
     await expect.poll(() => transformacion(page)).not.toBe(vista);
   }
-  await mano(page).click();
+
+  // Apagada: arrastrar el fondo selecciona con recuadro y no desplaza.
+  await mano(page).focus();
+  await page.keyboard.press("Enter");
   await expect(mano(page)).toHaveAttribute("aria-pressed", "false");
+  await page.mouse.click((await esquina(page)).x, (await esquina(page)).y);
+  await expect(seleccion).toHaveCount(0);
+  await ajustar();
+  await recuadro(false);
+  await expect(nodo(page, "clientes")).toHaveClass(/selected/);
+  await page.mouse.click((await esquina(page)).x, (await esquina(page)).y);
+  await expect(seleccion).toHaveCount(0);
 
   // Escribir en el editor: el espacio se inserta y no activa la mano.
   await editor(page).click();
@@ -408,14 +448,13 @@ test("UI-TEST-096 a 098: una secuencia larga se abre entera, se desplaza con la 
 
   const c = (await konva(page).boundingBox())!;
   const centro = { x: c.x + c.width / 2, y: c.y + c.height / 2 };
-  await mano(page).click();
+  await expect(mano(page)).toHaveAttribute("aria-pressed", "true");
   let vista = await vistaKonva(page);
   await arrastrar(page, centro, c.width * 0.7, 0);
   await expect.poll(() => vistaKonva(page)).not.toBe(vista);
   await arrastrar(page, centro, c.width * 0.7, 0);
   // Todo el contenido queda más allá del borde derecho.
   await expect.poll(async () => (await margenes(page)).izq).toBeGreaterThan(c.width);
-  await mano(page).click();
 
   await fit(page).click();
   await secuenciaEntera(page);

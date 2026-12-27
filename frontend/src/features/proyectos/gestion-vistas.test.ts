@@ -117,7 +117,12 @@ describe("borrar una vista", () => {
 
   it("con el documento en solo lectura no se puede confirmar", async () => {
     const { gestion } = await montar({ soloLectura: true });
-    expect(screen.getByRole("button", { name: "Borrar la vista Alfa" })).toBeDisabled();
+    // Apagado con motivo (RF-153): se puede enfocar y leer por qué, y no actúa.
+    const papelera = screen.getByRole("button", { name: "Borrar la vista Alfa" });
+    expect(papelera).toHaveAttribute("aria-disabled", "true");
+    expect(papelera).toHaveAccessibleDescription(/no tienes permiso de escritura|solo lectura/i);
+    await fireEvent.click(papelera);
+    expect(screen.queryByRole("dialog")).toBeNull();
     await pulsar("Alfa", "Delete");
     expect(screen.getByRole("button", { name: "Borrar la vista" })).toBeDisabled();
     expect(gestion.borrar).not.toHaveBeenCalled();

@@ -38,6 +38,16 @@ El criterio de base y los resultados siguientes delimitan el comportamiento de e
 | VAL-003 | Topes de tamaño de fuente y de nodos antes de invocar la biblioteca. |
 | TST-002 | Prueba primero en el adaptador y en la frontera con el motor web. |
 
+### Aspecto de los diagramas Mermaid (promotor, 27-12-2026)
+
+El color dice qué es cada elemento; la forma y los iconos lo siguen diciendo sin color. En todos, los colores escritos en la fuente (`style`, `classDef`, `linkStyle`) mandan sobre estos, y los de la persona (RF-044 de 005) sobre los de la fuente. Los colores se deciden en Go en un único sitio y salen de los tokens.
+
+- **RF-115a** (flujo). Cada nodo se dibuja con su forma (rectángulo, redondeada, estadio, rombo, cilindro, círculo, doble círculo, hexágono, paralelogramos, trapecios, bandera y subrutina; las demás, como rectángulo) y un color según ella. Los subgrafos son zonas. Un nodo de forma terminal (estadio, círculo o doble círculo) sin entradas y con salidas es inicio, en verde y con icono; sin salidas y con entradas es fin, en rojo y con icono. No se deduce del texto. Las relaciones muestran su punta, su trazo y su etiqueta.
+- **RF-115b** (clases y entidad-relación). Cada clase o entidad es la tarjeta de RF-054b de 006: estereotipo sobre el nombre, icono por familia de tipo, tipo a la derecha, visibilidad de cada miembro con su símbolo UML, icono propio de los métodos, subrayado de los miembros estáticos y cursiva de los abstractos, y marcas PK, FK y UK en entidad-relación. Los espacios de nombres son zonas. Las relaciones de clases conservan su punta UML; las de entidad-relación dicen sus cardinalidades en la etiqueta. La tarjeta se ciñe a sus filas y, si sus textos no caben, se ensancha desde su centro (hasta 80 unidades); las posiciones guardadas no se mueven.
+- **RF-115c** (estados). Cada estado recibe un color estable, solo para diferenciarlo: añadir estados al final no cambia los anteriores. Los estados compuestos son zonas. Inicio y fin conservan su símbolo; bifurcación y unión son barras y la decisión, un rombo. Las notas tienen fondo suave.
+- **RF-115d**. Las demás familias no cambian.
+- **RF-115e**. Flujo, clases, entidad-relación, estados y secuencia se exportan desde la misma escena que la pantalla (011 RF-042e).
+
 ## Criterios de éxito compartidos
 
 - **OUT-003**. Se crean, guardan y recuperan diagramas de todos los lenguajes admitidos. Se puede importar, editar, exportar y reabrir una secuencia PlantUML sin Java. Las conversiones entre las tres sintaxis conservan los participantes y el orden de los mensajes compatibles y advierten de pérdidas antes de confirmar.

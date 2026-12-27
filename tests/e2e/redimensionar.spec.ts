@@ -126,6 +126,13 @@ test("RF-116: un evento de BPMN conserva la proporción con las asas y con el te
   await expect.poll(medida).toEqual({ ancho: 116, alto: 116 });
   await page.keyboard.press("Alt+ArrowUp");
   await expect.poll(medida).toEqual({ ancho: 108, alto: 108 });
+  // El dibujo del símbolo no tapa ninguna asa, sea cual sea el zoom.
+  const tapadas = () => asas(page).evaluateAll((l) => l.filter((a) => {
+    const c = a.getBoundingClientRect();
+    return document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2) !== a;
+  }).length);
+  await expect(asas(page)).toHaveCount(4);
+  expect(await tapadas()).toBe(0);
   // Arrastrar solo el lado derecho también cambia el alto.
   const asa = (await page.locator(".svelte-flow__resize-control.handle.bottom.right").boundingBox())!;
   await page.mouse.move(asa.x + asa.width / 2, asa.y + asa.height / 2);
@@ -196,8 +203,12 @@ test("T022: en una secuencia se separan y ensanchan participantes con arrastre y
   await page.keyboard.press("Alt+Shift+ArrowRight");
   await expect.poll(() => ajustes(documento).b).toEqual({ x: 260, ancho: 210 });
   // El asa del borde derecho (260 + 210) ensancha sin mover el centro (365).
-  await arrastrar(page, await punto(lienzo, 470, 34), 20);
-  await expect.poll(() => ajustes(documento).b).toEqual({ x: 240, ancho: 250 });
+  // Con el lienzo a media anchura (RF-150), se encuadra para tener el asa a la vista.
+  await page.getByRole("button", { name: "Ajustar a la ventana" }).click();
+  const asa = await punto(lienzo, 470, 34);
+  await arrastrar(page, asa, (await punto(lienzo, 490, 34)).x - asa.x);
+  // Con zoom no entero, el arrastre en píxeles deja décimas.
+  await expect.poll(() => { const b = ajustes(documento).b; return { x: Math.round(b.x!), ancho: Math.round(b.ancho!) }; }).toEqual({ x: 240, ancho: 250 });
   expect(readFileSync(documento).equals(fuente)).toBe(true);
 });
 

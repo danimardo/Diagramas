@@ -154,17 +154,17 @@ test("UI-TEST-032: solo con teclado se divide el área, se restablece la distrib
   await abrirLienzo(page, "Paneles");
   const codigo = page.locator("[data-panel][data-vistas='codigo']");
   const lienzo = page.locator("[data-panel][data-vistas='lienzo']");
-  // Inicial: el lienzo debajo del código.
+  // Inicial: el código a la izquierda y el lienzo a la derecha (RF-150).
   const c0 = (await codigo.boundingBox())!;
   const l0 = (await lienzo.boundingBox())!;
-  expect(l0.y).toBeGreaterThan(c0.y + c0.height - 2);
+  expect(l0.x).toBeGreaterThan(c0.x + c0.width - 2);
 
-  const menu = page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" });
+  const menu = page.getByRole("button", { name: "Distribución", exact: true });
   await menu.focus();
-  await elegirConTeclado(page, "Dividir a la derecha");
+  await elegirConTeclado(page, "Dividir abajo");
   const c1 = (await codigo.boundingBox())!;
   const l1 = (await lienzo.boundingBox())!;
-  expect(l1.x).toBeGreaterThan(c1.x + c1.width - 2);
+  expect(l1.y).toBeGreaterThan(c1.y + c1.height - 2);
 
   await menu.focus();
   await elegirConTeclado(page, "Mover el lienzo a una ventana nueva");
@@ -200,7 +200,7 @@ test("UI-TEST-032: solo con teclado se divide el área, se restablece la distrib
   await elegirConTeclado(page, "Restablecer distribución inicial");
   const c2 = (await codigo.boundingBox())!;
   const l2 = (await lienzo.boundingBox())!;
-  expect(l2.y).toBeGreaterThan(c2.y + c2.height - 2);
+  expect(l2.x).toBeGreaterThan(c2.x + c2.width - 2);
 });
 
 function dbml50(): string {
@@ -211,7 +211,7 @@ function dbml50(): string {
 
 test("RF-017: el código y el lienzo se unen en pestañas y arrastrar una a un borde divide el área", async ({ page }) => {
   await abrirLienzo(page, "Arrastre");
-  const menu = page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" });
+  const menu = page.getByRole("button", { name: "Distribución", exact: true });
   await menu.click();
   await page.getByRole("menuitem", { name: "Unir código y lienzo en pestañas" }).click();
   const junto = page.locator("[data-panel][data-vistas='codigo,lienzo']");
@@ -259,7 +259,9 @@ test("UI-TEST-033: en Estructura, solo con teclado, se recorren 50 tablas, se ll
   // En la última (t49): abrir y bajar a su relación.
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  // La relación va antes que las columnas de la tabla (006 RF-055h).
+  // Primero las columnas y después las relaciones (005 RF-105a): Fin llega a la última.
+  await expect(enfocada).toHaveAccessibleName(/^columna /);
+  await page.keyboard.press("End");
   const relacion = arbol.getByRole("treeitem", { level: 2, name: /→/ });
   await expect(relacion).toBeFocused();
   await expect(relacion).toHaveAccessibleName(/padre_id → .*id, muchos a uno$/);
@@ -328,7 +330,7 @@ test("RF-107: mover deprisa con Mayús+flechas no pierde pasos; arrastrar, desha
   await expect.poll(() => Math.abs(guardada().x - vx) + Math.abs(guardada().y - vy)).toBeLessThan(0.01);
 
   // Ráfaga en otra ventana: la principal recibe el cambio y muestra lo mismo al volver.
-  const menu = page.getByRole("toolbar", { name: "Distribución" }).getByRole("button", { name: "Distribución" });
+  const menu = page.getByRole("button", { name: "Distribución", exact: true });
   await menu.click();
   await page.getByRole("menuitem", { name: "Mover el lienzo a una ventana nueva" }).click();
   await expect(page.getByText("El lienzo está en otra ventana.")).toBeVisible();

@@ -124,7 +124,7 @@ describe("estilo", () => {
         { propiedad: "borde", valor: "#336699", origen: "manual" },
         { propiedad: "grosor", valor: "3", origen: "tema" },
       ]),
-    ).toEqual({ relleno: "var(--surface-raised)", borde: "#336699", grosor: 3 });
+    ).toEqual({ relleno: "var(--surface-raised)", borde: "#336699", grosor: 3, acento: "#336699" });
     expect(estiloDe([{ propiedad: "grosor", valor: "-1", origen: "tema" }])).toEqual({});
     expect(estiloDe([{ propiedad: "grosor", valor: "999", origen: "tema" }])).toEqual({});
   });
