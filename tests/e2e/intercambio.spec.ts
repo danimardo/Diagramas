@@ -227,8 +227,8 @@ test("UI-TEST-058: con el editor en oscuro la exportación sale en claro salvo q
   await d.getByRole("button", { name: "Exportar", exact: true }).click();
   await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
   const claro = readFileSync(join(salida, "modelos", "ventas.svg"), "utf8");
-  expect(claro).toContain("#f8fafc");
-  expect(claro).not.toContain("#1e293b");
+  expect(claro).toContain("#1d1e22");
+  expect(claro).not.toContain("#1a1d21");
   await d.getByLabel("Tema de exportación").selectOption("oscuro");
   await d.getByRole("button", { name: "Exportar", exact: true }).click();
   const sobrescribir = d.getByLabel("Sustituir los archivos que ya existen");
@@ -236,7 +236,7 @@ test("UI-TEST-058: con el editor en oscuro la exportación sale en claro salvo q
   await sobrescribir.check({ force: true });
   await d.getByRole("button", { name: "Exportar", exact: true }).click();
   await expect(d.getByText(/^Exportado en /)).toBeVisible({ timeout: 40_000 });
-  expect(readFileSync(join(salida, "modelos", "ventas.svg"), "utf8")).toContain("#1e293b");
+  expect(readFileSync(join(salida, "modelos", "ventas.svg"), "utf8")).toContain("#1a1d21");
 });
 
 test("014 T029: publicar no lleva las definiciones SQL completas si no se marca", async ({ page }) => {

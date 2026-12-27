@@ -22,6 +22,13 @@ const (
 // Es un nivel de la exportación: el planificador de 003 no lo admite.
 const DetalleClaves = "claves"
 
+// DetalleCompacto deja todas las columnas sin tipo ni restricciones que no
+// sean PK y FK (006 RF-054d). Tampoco lo admite el planificador de 003.
+const DetalleCompacto = "compacto"
+
+// colorEnumeracion es el de la familia «enumeración» (006 RF-054g).
+const colorEnumeracion = "cat-6"
+
 // Escena convierte el modelo en la escena de 003. La colocación es una
 // cuadrícula determinista por estantes: primero cada grupo de tablas, con sus
 // tablas dentro, después las tablas sin grupo, las enumeraciones y las notas.
@@ -31,7 +38,7 @@ const DetalleClaves = "claves"
 // unen tablas.
 func Escena(m *Modelo, detalle string) diagrams.Escena {
 	resumen := detalle == diagrams.DetalleResumen
-	c := &compositor{m: m, resumen: resumen, claves: detalle == DetalleClaves, rects: map[diagrams.ID]diagrams.Rect{}}
+	c := &compositor{m: m, resumen: resumen, claves: detalle == DetalleClaves, compacto: detalle == DetalleCompacto, rects: map[diagrams.ID]diagrams.Rect{}}
 	c.colocar()
 	c.relaciones()
 	return diagrams.Escena{Elementos: c.elementos, Relaciones: c.rels, Limites: c.limites}
@@ -41,6 +48,8 @@ type compositor struct {
 	m       *Modelo
 	resumen bool
 	claves  bool
+	// compacto omite el tipo de las filas.
+	compacto bool
 	// fk son las columnas origen de una relación física.
 	fk        map[diagrams.ID]bool
 	aspecto   aspecto
@@ -161,7 +170,7 @@ func (c *compositor) campo(k Columna, fk map[diagrams.ID]bool, unicas, indexadas
 		f = FamiliaEnum
 	}
 	out := &diagrams.Campo{Familia: f, PK: k.PK, FK: fk[k.ID]}
-	if !c.claves {
+	if !c.claves && !c.compacto {
 		out.Tipo, out.Nulable = etiqueta(k.Tipo), k.Nulable
 		out.Unico, out.Indice = k.Unica || unicas[k.Nombre], indexadas[k.Nombre]
 	}
@@ -244,14 +253,14 @@ func (c *compositor) colocar() {
 	for ei := range c.m.Enumeraciones {
 		e := &c.m.Enumeraciones[ei]
 		alto := altoCabecera
-		if !c.resumen && !c.claves {
+		if !c.resumen {
 			alto += altoFila * float64(len(e.Valores))
 		}
 		unidades = append(unidades, unidad{ancho: anchoTabla, alto: alto, dibujar: func(x, y float64) {
 			r := diagrams.Rect{X: x, Y: y, Ancho: anchoTabla, Alto: alto}
 			c.rects[e.ID] = r
-			c.elementos = append(c.elementos, diagrams.Elemento{ID: e.ID, Tipo: "enumeracion", Geometria: r, Estilo: "enumeracion", Etiqueta: etiqueta(e.Nombre), Rango: new(e.Rango)})
-			if c.resumen || c.claves {
+			c.elementos = append(c.elementos, diagrams.Elemento{ID: e.ID, Tipo: "enumeracion", Geometria: r, Estilo: "enumeracion", Etiqueta: etiqueta(e.Nombre), Rango: new(e.Rango), Color: colorEnumeracion})
+			if c.resumen {
 				return
 			}
 			for i, v := range e.Valores {

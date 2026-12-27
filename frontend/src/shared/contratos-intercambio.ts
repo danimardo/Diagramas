@@ -132,7 +132,7 @@ export interface OpcionesExportacion {
   fondo?: string;
   identidad?: IdentidadPlantillaDTO;
   /** RF-042a: vacío es el completo. */
-  nivel?: "titulos" | "claves";
+  nivel?: "titulos" | "claves" | "compacto";
 }
 
 export interface SolicitudExportacion {

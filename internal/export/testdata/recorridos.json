@@ -1,0 +1,682 @@
+[
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 0L300 0",
+  "etiqueta": [
+   150,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 0L-20 0L320 0L300 0",
+  "etiqueta": [
+   150,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 0L 0,15Q 0,20 5,20L 145,20Q 150,20 150,15L 150,-15Q 150,-20 155,-20L 295,-20Q 300,-20 300,-15L300 0",
+  "etiqueta": [
+   150,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 0L 0,-15Q 0,-20 5,-20L 145,-20Q 150,-20 150,-15L 150,15Q 150,20 155,20L 295,20Q 300,20 300,15L300 0",
+  "etiqueta": [
+   150,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   200
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 0L 145,0Q 150,0 150,5L 150,195Q 150,200 155,200L300 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   200
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 0L -15,0Q -20,0 -20,5L -20,95Q -20,100 -15,100L 315,100Q 320,100 320,105L 320,195Q 320,200 315,200L300 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   200
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 0L 0,95Q 0,100 5,100L 295,100Q 300,100 300,105L300 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   300,
+   200
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 0L 0,-15Q 0,-20 5,-20L 145,-20Q 150,-20 150,-15L 150,215Q 150,220 155,220L 295,220Q 300,220 300,215L300 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   200
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 200L 145,200Q 150,200 150,195L 150,5Q 150,0 155,0L300 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   200
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 200L -15,200Q -20,200 -20,195L -20,105Q -20,100 -15,100L 315,100Q 320,100 320,95L 320,5Q 320,0 315,0L300 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   200
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 200L 0,215Q 0,220 5,220L 145,220Q 150,220 150,215L 150,-15Q 150,-20 155,-20L 295,-20Q 300,-20 300,-15L300 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   200
+  ],
+  "destino": [
+   300,
+   0
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 200L 0,105Q 0,100 5,100L 295,100Q 300,100 300,95L300 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   0
+  ],
+  "destino": [
+   0,
+   200
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M300 0L 315,0Q 320,0 320,5L 320,95Q 320,100 315,100L -15,100Q -20,100 -20,105L -20,195Q -20,200 -15,200L0 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   0
+  ],
+  "destino": [
+   0,
+   200
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M300 0L 155,0Q 150,0 150,5L 150,195Q 150,200 145,200L0 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   0
+  ],
+  "destino": [
+   0,
+   200
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M300 0L 300,95Q 300,100 295,100L 5,100Q 0,100 0,105L0 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   0
+  ],
+  "destino": [
+   0,
+   200
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M300 0L 300,-15Q 300,-20 295,-20L 155,-20Q 150,-20 150,-15L 150,215Q 150,220 145,220L 5,220Q 0,220 0,215L0 200",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   200
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M300 200L 315,200Q 320,200 320,195L 320,105Q 320,100 315,100L -15,100Q -20,100 -20,95L -20,5Q -20,0 -15,0L0 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   200
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M300 200L 155,200Q 150,200 150,195L 150,5Q 150,0 145,0L0 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   200
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M300 200L 300,215Q 300,220 295,220L 155,220Q 150,220 150,215L 150,-15Q 150,-20 145,-20L 5,-20Q 0,-20 0,-15L0 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   300,
+   200
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M300 200L 300,105Q 300,100 295,100L 5,100Q 0,100 0,95L0 0",
+  "etiqueta": [
+   150,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   30,
+   100
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 0L 15,0Q 20,0 20,5L 20,45Q 20,50 15,50L 15,50Q 10,50 10,55L 10,95Q 10,100 15,100L30 100",
+  "etiqueta": [
+   15,
+   50
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   30,
+   100
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 0L -15,0Q -20,0 -20,5L -20,45Q -20,50 -15,50L 45,50Q 50,50 50,55L 50,95Q 50,100 45,100L30 100",
+  "etiqueta": [
+   15,
+   50
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   30,
+   100
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 0L 0,45Q 0,50 5,50L 25,50Q 30,50 30,55L30 100",
+  "etiqueta": [
+   15,
+   50
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   30,
+   100
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 0L 0,-15Q 0,-20 5,-20L 10,-20Q 15,-20 15,-15L 15,115Q 15,120 20,120L 25,120Q 30,120 30,115L30 100",
+  "etiqueta": [
+   15,
+   50
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   10,
+   3
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 0L 19.25,0Q 20,0 20,0.75L 20,0.75Q 20,1.5 19.25,1.5L -9.25,1.5Q -10,1.5 -10,2.25L -10,2.25Q -10,3 -9.25,3L10 3",
+  "etiqueta": [
+   5,
+   1.5
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   10,
+   3
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 0L -19.25,0Q -20,0 -20,0.75L -20,0.75Q -20,1.5 -19.25,1.5L 29.25,1.5Q 30,1.5 30,2.25L 30,2.25Q 30,3 29.25,3L10 3",
+  "etiqueta": [
+   5,
+   1.5
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   10,
+   3
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 0L 0,17.5Q 0,20 2.5,20L 2.5,20Q 5,20 5,17.5L 5,-14.5Q 5,-17 7.5,-17L 7.5,-17Q 10,-17 10,-14.5L10 3",
+  "etiqueta": [
+   5,
+   1.5
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   10,
+   3
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 0L 0,-17.5Q 0,-20 2.5,-20L 2.5,-20Q 5,-20 5,-17.5L 5,20.5Q 5,23 7.5,23L 7.5,23Q 10,23 10,20.5L10 3",
+  "etiqueta": [
+   5,
+   1.5
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 0L20 0L-20 0L0 0",
+  "etiqueta": [
+   0,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 0L-20 0L20 0L0 0",
+  "etiqueta": [
+   0,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 0L0 20L0 -20L0 0",
+  "etiqueta": [
+   0,
+   0
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   0,
+   0
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 0L0 -20L0 20L0 0",
+  "etiqueta": [
+   0,
+   0
+  ]
+ },
+ {
+  "origen": [
+   100,
+   100
+  ],
+  "destino": [
+   130,
+   100
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M100 100L120 100L110 100L130 100",
+  "etiqueta": [
+   115,
+   100
+  ]
+ },
+ {
+  "origen": [
+   100,
+   100
+  ],
+  "destino": [
+   130,
+   100
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M100 100L80 100L150 100L130 100",
+  "etiqueta": [
+   115,
+   100
+  ]
+ },
+ {
+  "origen": [
+   100,
+   100
+  ],
+  "destino": [
+   130,
+   100
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M100 100L 100,115Q 100,120 105,120L 110,120Q 115,120 115,115L 115,85Q 115,80 120,80L 125,80Q 130,80 130,85L130 100",
+  "etiqueta": [
+   115,
+   100
+  ]
+ },
+ {
+  "origen": [
+   100,
+   100
+  ],
+  "destino": [
+   130,
+   100
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M100 100L 100,85Q 100,80 105,80L 110,80Q 115,80 115,85L 115,115Q 115,120 120,120L 125,120Q 130,120 130,115L130 100",
+  "etiqueta": [
+   115,
+   100
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   20,
+   400
+  ],
+  "ladoOrigen": "derecha",
+  "ladoDestino": "izquierda",
+  "ruta": "M0 0L 15,0Q 20,0 20,5L 20,195Q 20,200 15,200L 5,200Q 0,200 0,205L 0,395Q 0,400 5,400L20 400",
+  "etiqueta": [
+   10,
+   200
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   20,
+   400
+  ],
+  "ladoOrigen": "izquierda",
+  "ladoDestino": "derecha",
+  "ruta": "M0 0L -15,0Q -20,0 -20,5L -20,195Q -20,200 -15,200L 35,200Q 40,200 40,205L 40,395Q 40,400 35,400L20 400",
+  "etiqueta": [
+   10,
+   200
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   20,
+   400
+  ],
+  "ladoOrigen": "abajo",
+  "ladoDestino": "arriba",
+  "ruta": "M0 0L 0,195Q 0,200 5,200L 15,200Q 20,200 20,205L20 400",
+  "etiqueta": [
+   10,
+   200
+  ]
+ },
+ {
+  "origen": [
+   0,
+   0
+  ],
+  "destino": [
+   20,
+   400
+  ],
+  "ladoOrigen": "arriba",
+  "ladoDestino": "abajo",
+  "ruta": "M0 0L 0,-15Q 0,-20 5,-20L 5,-20Q 10,-20 10,-15L 10,415Q 10,420 15,420L 15,420Q 20,420 20,415L20 400",
+  "etiqueta": [
+   10,
+   200
+  ]
+ }
+]

@@ -1,6 +1,7 @@
 // 006 · UI-TEST-120 y UI-TEST-121: la fila de un campo dice con texto lo que
 // sus iconos enseñan, y el color de la tabla sigue la precedencia de RF-054e.
 import { describe, expect, it } from "vitest";
+import { describirEnumeracion } from "../dbml/descripcion";
 import { crearTraductor } from "../../shared/i18n/index.svelte";
 import { colorCss, describirCampo } from "./campo";
 import { estiloDe } from "./estilo";
@@ -42,5 +43,23 @@ describe("color de una tabla (RF-054e)", () => {
         { propiedad: "borde", valor: "token:cat-4", origen: "regla" as const, referencia: "r" },
       ]).acento,
     ).toBe("var(--cat-4)");
+  });
+});
+
+// 006 · UI-TEST-140 (RF-054g): la enumeración es una tarjeta de valores.
+describe("tarjeta de enumeración (RF-054g)", () => {
+  const el = { id: "enum:public.estado", tipo: "enumeracion", etiqueta: "estado", color: "cat-6", geometria: { x: 0, y: 0, ancho: 240, alto: 80 } };
+  const hijos = ["nuevo", "pagado"].map((v, i) => ({ id: `valor:${v}`, tipo: "valor-enumeracion", etiqueta: v, padre: el.id, geometria: { x: 0, y: 32 + 24 * i, ancho: 240, alto: 24 } }));
+
+  it("lleva el icono de lista en la cabecera y una fila por valor, sin selección", () => {
+    const d = describirEnumeracion(el, hijos);
+    expect(d).toMatchObject({ tarjeta: true, icono: "list", titulo: "estado" });
+    expect(d.campos).toEqual([
+      { id: "valor:nuevo", nombre: "nuevo", familia: "enumeracion", sinIcono: true, elegible: false },
+      { id: "valor:pagado", nombre: "pagado", familia: "enumeracion", sinIcono: true, elegible: false },
+    ]);
+  });
+  it("en el nivel esquemático solo tiene cabecera", () => {
+    expect(describirEnumeracion(el, hijos, { nivel: "esquematico" }).campos).toBeUndefined();
   });
 });

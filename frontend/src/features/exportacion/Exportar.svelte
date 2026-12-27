@@ -65,9 +65,9 @@
   let elegido = $state<Formato>(guardado("ix.formato", "png") as Formato);
   let escala = $state("2");
   let tema = $state("claro");
-  // RF-042a: completo por omisión (propuesta sin aprobar).
+  // RF-042a: «como se ve» por omisión, para que la salida coincida con la pantalla.
   const NIVELES = ["como", "titulos", "claves", "completo"] as const;
-  let nivel = $state<(typeof NIVELES)[number]>("completo");
+  let nivel = $state<(typeof NIVELES)[number]>("como");
   let dialecto = $state("postgres");
   // Desmarcada cada vez que se abre el diálogo (014 RF-058).
   let incluirDefiniciones = $state(false);

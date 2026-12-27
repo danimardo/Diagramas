@@ -51,8 +51,9 @@ export function describirTabla(el: ElementoEscena, hijos: readonly ElementoEscen
 export function describirEnumeracion(el: ElementoEscena, hijos: readonly ElementoEscena[], ctx?: ContextoDescripcion): Descripcion {
   const titulo = el.etiqueta ?? el.id;
   const nivel = ctx?.nivel ?? "completo";
-  if (nivel === "esquematico") return { titulo, subtitulo: "enum" };
-  return { titulo, subtitulo: "enum", lineas: hijos.map((h) => h.etiqueta ?? h.id) };
+  const base: Descripcion = { titulo, tarjeta: true, icono: "list", subtitulo: "enum" };
+  if (nivel === "esquematico") return base;
+  return { ...base, campos: hijos.map((h) => ({ id: h.id, nombre: h.etiqueta ?? h.id, familia: "enumeracion" as const, sinIcono: true, elegible: false })) };
 }
 
 export function describirNota(el: ElementoEscena): Descripcion {

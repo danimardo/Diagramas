@@ -117,6 +117,8 @@ Aprobado por el promotor el 27-12-2026 (estilo B de la maqueta de tablas). Cabec
 | UI-TEST-120 | RF-054b, RF-054d | Las filas muestran icono de familia, marcas, tipo y «?» según el nivel, con nombre accesible completo. |
 | UI-TEST-121 | RF-054e | Las tablas toman el color de la fuente, del grupo o del área; un ajuste manual manda; la zona de un grupo lleva su nombre y color. |
 | UI-TEST-122 | RF-054f | Nombres largos se abrevian sin cortar filas y se leen completos al pasar el puntero. |
+| UI-TEST-140 | RF-054g | La enumeración es una tarjeta con cabecera de color, icono de lista y una fila por valor. |
+| UI-TEST-141 | RF-054h | En claro y oscuro, la línea de relación calculada cumple 3:1 sobre el lienzo y su etiqueta 4,5:1. |
 
 
 ## Aprobaciones

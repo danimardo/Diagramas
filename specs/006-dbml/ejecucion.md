@@ -244,3 +244,15 @@ Windows 11, server build con el Go real (no nativa).
 | 27-12-2026 | T040 a T043 | e2e completa; `npx vitest run` | 202 de 203 y, tras corregir la aserción de UI-TEST-121 (pedía el tipo, que a ese zoom no se muestra), esa en verde. Vitest: 677 en verde y los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts` | |
 
 **Límites.** Sin ventana nativa ni lector de pantalla. La enumeración conserva su caja anterior. La tarjeta no sigue el tamaño de texto de la interfaz.
+
+## Relaciones legibles y tarjeta de enumeración (27-12-2026, rama `d34-exporta`, base a2059d9)
+
+Windows 11, server build con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T044 (rojo) | `go test ./internal/languages/dbml`; `npx vitest run src/features/lienzo/tarjeta.test.ts` | FAIL: no existía `DetalleCompacto`; la enumeración no daba tarjeta | |
+| 27-12-2026 | T045 (rojo parcial) | e2e `dbml-relaciones` antes de poner detrás las zonas | UI-TEST-141 (orden) falla: la zona tapa las líneas | Las pruebas de contraste y UI-TEST-140 se ejecutaron con el arreglo ya puesto: sin rojo. |
+| 27-12-2026 | T044, T045 (verde) | e2e `dbml-relaciones`; `npx vitest run`; `svelte-check`; `eslint` | PASS (Vitest: ver 011) | Contraste calculado sobre el color ya resuelto por el navegador, en claro y oscuro. |
+
+**Límites.** Sin ventana nativa ni lector de pantalla. La prueba de contraste mide la primera línea y la primera etiqueta.

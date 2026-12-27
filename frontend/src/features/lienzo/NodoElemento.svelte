@@ -97,6 +97,7 @@
   {/if}
   <div class="nodo__cab">
     {#if zona}<span class="nodo__capas"><Mascara name="layers" /></span>{/if}
+    {#if tarjeta && descripcion.icono}<span class="nodo__simbolo"><Mascara name={descripcion.icono} /></span><span class="nodo__solo-texto">{descripcion.subtitulo}</span>{/if}
     <span class="nodo__titulo" title={tarjeta || zona ? descripcion.titulo : undefined}>{descripcion.titulo}</span>
     {#if d.fijado}<span class="nodo__alfiler" title={t("lienzo.fijado")}><Icon name="lock" /></span>{/if}
     {#if d.decoracion?.nivelFijado}<span class="nodo__candado" data-candado="nivel" title={t("lienzo.nivelFijado")}><Icon name="lock" /><span class="nodo__solo-texto">{t("lienzo.nivelFijado")}</span></span>{/if}
@@ -107,8 +108,9 @@
     <div role="list">
       {#each campos as c (c.id)}
         {@const texto = describirCampo(c, t)}
-        <div role="listitem" class="nodo__campo nodo__linea--elegible" class:nodo__campo--pk={c.pk} data-columna={c.id} data-familia={c.familia} aria-label={texto} title={texto} aria-current={d.marcadas?.includes(c.id) ? "true" : undefined}>
-          <span class="nodo__icono" data-familia={c.familia} aria-hidden="true"><Mascara name={ICONO_FAMILIA[c.familia]} /></span>
+        {@const elegible = c.elegible !== false}
+        <div role="listitem" class="nodo__campo" class:nodo__linea--elegible={elegible} class:nodo__campo--pk={c.pk} data-columna={elegible ? c.id : undefined} data-familia={c.familia} aria-label={texto} title={texto} aria-current={d.marcadas?.includes(c.id) ? "true" : undefined}>
+          {#if !c.sinIcono}<span class="nodo__icono" data-familia={c.familia} aria-hidden="true"><Mascara name={ICONO_FAMILIA[c.familia]} /></span>{/if}
           <span class="nodo__nombre" aria-hidden="true">{c.nombre}</span>
           {#if c.extra}<span class="nodo__extra" aria-hidden="true">{c.extra}</span>{/if}
           {#each MARCAS as m (m.marca)}
@@ -119,7 +121,7 @@
       {/each}
     </div>
     {#each descripcion.lineas ?? [] as l, i (i)}<div class="nodo__linea">{l}</div>{/each}
-    {#if nivel === "detallado" && descripcion.subtitulo}<div class="nodo__sub">{descripcion.subtitulo}</div>{/if}
+    {#if nivel === "detallado" && descripcion.subtitulo && !descripcion.icono}<div class="nodo__sub">{descripcion.subtitulo}</div>{/if}
   {:else}
     {#if nivel !== "esquematico" && descripcion.subtitulo}<div class="nodo__sub">{descripcion.subtitulo}</div>{/if}
     {#each lineas as l, i (i)}
@@ -373,6 +375,11 @@
   }
   .nodo__capas {
     display: inline-flex;
+  }
+  .nodo__simbolo {
+    display: inline-flex;
+    flex: none;
+    color: var(--acento, var(--text-secondary));
   }
   .nodo__aviso {
     position: absolute;

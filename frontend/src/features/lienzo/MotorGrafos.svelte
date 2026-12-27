@@ -223,7 +223,7 @@
         height: c?.alto ?? e.geometria.alto,
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
-        zIndex: tipo.contenedor ? 0 : 1,
+        zIndex: tipo.contenedor ? -1 : 1,
         ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
         data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor: Boolean(tipo.contenedor), forma: tipo.forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
       };
@@ -395,6 +395,15 @@
     width: 100%;
     height: 100%;
     position: relative;
+  }
+  /* 006 RF-054h · La biblioteca pinta las líneas en un gris casi invisible: se
+     usan los tokens de relación y del lienzo (DS-002). */
+  .grafos :global(.svelte-flow) {
+    --xy-edge-stroke: var(--canvas-relation);
+    --xy-edge-stroke-width: 1.25;
+    --xy-edge-stroke-selected: var(--focus);
+    --xy-edge-label-background-color: var(--canvas);
+    --xy-edge-label-color: var(--text-primary);
   }
   /* RF-138 · Grosor y contorno discontinuo: no depende solo del color. */
   .grafos :global(.svelte-flow__edge[data-destacado] .svelte-flow__edge-path) {

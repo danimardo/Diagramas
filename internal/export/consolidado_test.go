@@ -172,7 +172,7 @@ func TestTemaClaroPorDefectoYEscenaIntacta(t *testing.T) {
 	antes := escenaPrueba()
 	p := &proveedorPrueba{escena: e}
 	_, html, _ := generar(t, p, documentos(1), "html", export.Opciones{})
-	if !bytes.Contains(html, []byte("#f8fafc")) || bytes.Contains(html, []byte("#1e293b")) {
+	if !bytes.Contains(html, []byte("#1d1e22")) || bytes.Contains(html, []byte("#1a1d21")) {
 		t.Error("el consolidado usa el tema claro")
 	}
 	oscuro, err := export.TemaPorNombre("oscuro")
@@ -180,7 +180,7 @@ func TestTemaClaroPorDefectoYEscenaIntacta(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, html, _ = generar(t, p, documentos(1), "html", export.Opciones{Tema: &oscuro})
-	if !bytes.Contains(html, []byte("#1e293b")) {
+	if !bytes.Contains(html, []byte("#1a1d21")) {
 		t.Error("tema oscuro")
 	}
 	if !reflect.DeepEqual(e, antes) {

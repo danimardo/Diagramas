@@ -7,7 +7,7 @@ export function fijarNivelVisto(documentoId: string, nivel: string): void {
 }
 
 /** Nivel de exportación que corresponde a lo que enseña el lienzo. */
-export function nivelExportacionVisto(documentoId: string): "titulos" | "claves" | "completo" {
+export function nivelExportacionVisto(documentoId: string): "titulos" | "claves" | "compacto" | "completo" {
   const n = niveles.get(documentoId);
-  return n === "esquematico" ? "titulos" : n === "relaciones" ? "claves" : "completo";
+  return n === "esquematico" ? "titulos" : n === "relaciones" ? "claves" : n === "compacto" ? "compacto" : "completo";
 }

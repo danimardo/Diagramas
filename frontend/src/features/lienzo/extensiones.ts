@@ -8,6 +8,7 @@
 //  - Selección: ver `seleccion.svelte.ts` (`Seleccion.suscribir`), que 009 y
 //    010 usan para convertir la selección en operaciones de edición.
 import type { FamiliaCampo } from "../../shared/contratos-escena";
+import type { NombreIcono } from "../../design-system/icons/catalog";
 import type { ElementoEscena } from "./motor";
 
 export type Lenguaje = "dbml" | "mermaid" | "secuencias" | "bpmn";
@@ -22,6 +23,8 @@ export interface Descripcion {
   ids?: readonly string[];
   /** Se dibuja como tarjeta de tabla: cabecera de color y una fila por campo (006 RF-054b). */
   tarjeta?: boolean;
+  /** Icono de la cabecera de una tarjeta (006 RF-054g). */
+  icono?: NombreIcono;
   campos?: readonly CampoNodo[];
 }
 
@@ -30,6 +33,10 @@ export interface CampoNodo {
   id: string;
   nombre: string;
   familia: FamiliaCampo;
+  /** La fila no lleva icono de familia (un valor de enumeración: lo lleva la cabecera). */
+  sinIcono?: boolean;
+  /** `false`: la fila no se puede seleccionar. */
+  elegible?: boolean;
   tipo?: string;
   nulable?: boolean;
   pk?: boolean;
