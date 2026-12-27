@@ -126,6 +126,7 @@ export type {
     CitaDTO,
     ClaveDTO,
     CoincidenciaDTO,
+    ColoresDTO,
     ColumnaBaseDTO,
     ColumnaDetalleDTO,
     ComparacionDTO,

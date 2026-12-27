@@ -215,9 +215,53 @@ type Elemento struct {
 	Area            string
 	AreaColor       string
 	AreaColorOscuro string
-	// Campo describe una columna de tabla.
+	// Campo describe una columna de tabla, un miembro de clase o un atributo.
 	Campo *Campo
+	// Forma es cómo se dibuja el elemento (009 RF-115a a c); vacía, la propia
+	// de su tipo.
+	Forma string
+	// Icono acompaña al nombre y dice lo mismo que el color (007 RF-112a, 009
+	// RF-115a).
+	Icono string
+	// Estereotipo va sobre el nombre de una clase.
+	Estereotipo string
+	// Declarado son los colores escritos en la fuente para este elemento; los
+	// de la persona mandan sobre ellos.
+	Declarado *Colores
 }
+
+// Colores escritos en la fuente, como #RRGGBB; vacío, el del tema.
+type Colores struct {
+	Relleno string
+	Borde   string
+	Texto   string
+}
+
+// Formas de la escena que no dependen del tipo (009 RF-115a a c).
+const (
+	FormaRectangulo     = "rectangulo"
+	FormaRedondeada     = "redondeada"
+	FormaEstadio        = "estadio"
+	FormaRombo          = "rombo"
+	FormaCilindro       = "cilindro"
+	FormaCirculo        = "circulo"
+	FormaDobleCirculo   = "doble-circulo"
+	FormaHexagono       = "hexagono"
+	FormaParalelogramo  = "paralelogramo"
+	FormaParalelogramoI = "paralelogramo-inv"
+	FormaTrapecio       = "trapecio"
+	FormaTrapecioI      = "trapecio-inv"
+	FormaBandera        = "bandera"
+	FormaSubrutina      = "subrutina"
+	FormaZona           = "zona"
+	FormaRegion         = "region"
+	FormaTarjeta        = "tarjeta"
+	FormaFila           = "fila"
+	FormaInicio         = "inicio"
+	FormaFin            = "fin"
+	FormaBarra          = "barra"
+	FormaNota           = "nota"
+)
 
 // Campo es lo que una fila de tabla muestra además de su nombre (006 RF-054b).
 type Campo struct {
@@ -228,6 +272,12 @@ type Campo struct {
 	FK      bool
 	Unico   bool
 	Indice  bool
+	// Visibilidad es el símbolo UML de un miembro: +, -, # o ~.
+	Visibilidad string
+	Estatico    bool
+	Abstracto   bool
+	// Extra es el comentario de un atributo.
+	Extra string
 }
 
 // Relacion entre dos elementos de la escena.
@@ -240,6 +290,17 @@ type Relacion struct {
 	Estilo       string // token
 	Cardinalidad string
 	Rango        *Rango
+	// Etiqueta es el texto de la relación y Trazo, «discontinuo» o «punteado»
+	// (vacío: el propio de su tipo).
+	Etiqueta string
+	Trazo    string
+	Grueso   bool
+	// PuntaOrigen y PuntaDestino: «flecha», «triangulo», «rombo», «rombo-hueco»,
+	// «circulo» o «cruz».
+	PuntaOrigen  string
+	PuntaDestino string
+	// Color escrito en la fuente para el trazo (`linkStyle`).
+	Color string
 }
 
 // Escena producida por un motor (RF-100).
@@ -411,4 +472,11 @@ type Capacidades struct {
 type Motor interface {
 	Capacidades() Capacidades
 	Renderizar(ctx context.Context, s SolicitudEscena) (ResultadoEscena, error)
+}
+
+// FondoSuave indica los elementos de una secuencia que llevan un fondo suave:
+// bloques (alt, loop, opt, par…) y notas (007 RF-112a). El resaltado conserva
+// el color de la fuente.
+func FondoSuave(tipo string) bool {
+	return strings.HasPrefix(tipo, "nota-") || (strings.HasPrefix(tipo, "fragmento-") && tipo != "fragmento-resaltado")
 }

@@ -526,6 +526,10 @@ export interface CampoDTO {
     "fk"?: boolean;
     "unico"?: boolean;
     "indice"?: boolean;
+    "visibilidad"?: string;
+    "estatico"?: boolean;
+    "abstracto"?: boolean;
+    "extra"?: string;
 }
 
 /**
@@ -607,6 +611,15 @@ export interface CoincidenciaDTO {
     "rango": RangoDTO;
     "contexto": string;
     "elementoId"?: string;
+}
+
+/**
+ * ColoresDTO son los colores escritos en la fuente.
+ */
+export interface ColoresDTO {
+    "relleno"?: string;
+    "borde"?: string;
+    "texto"?: string;
 }
 
 /**
@@ -1461,6 +1474,14 @@ export interface ElementoDTO {
     "areaColor"?: string;
     "areaColorOscuro"?: string;
     "campo"?: CampoDTO | null;
+
+    /**
+     * 009 RF-115a a c y 007 RF-112a.
+     */
+    "forma"?: string;
+    "icono"?: string;
+    "estereotipo"?: string;
+    "declarado"?: ColoresDTO | null;
 }
 
 /**
@@ -3128,6 +3149,12 @@ export interface RelacionDTO {
     "estilo"?: string;
     "cardinalidad"?: string;
     "rango"?: RangoDTO | null;
+    "etiqueta"?: string;
+    "trazo"?: string;
+    "grueso"?: boolean;
+    "puntaOrigen"?: string;
+    "puntaDestino"?: string;
+    "color"?: string;
 }
 
 /**

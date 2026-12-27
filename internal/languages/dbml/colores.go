@@ -2,7 +2,6 @@ package dbml
 
 import (
 	"cmp"
-	"hash/fnv"
 	"slices"
 	"strconv"
 	"strings"
@@ -103,20 +102,12 @@ func deducirAspecto(m *Modelo, enGrupo map[diagrams.ID]diagrams.ID) aspecto {
 		}
 	}
 	slices.SortFunc(pedidos, func(x, y pedido) int { return cmp.Or(cmp.Compare(x.aparece, y.aparece), cmp.Compare(x.clave, y.clave)) })
-	const paleta = 8
-	var cogido [paleta]bool
-	for _, p := range pedidos {
-		h := fnv.New32a()
-		_, _ = h.Write([]byte(p.clave))
-		i := int(h.Sum32() % paleta)
-		for n := range paleta {
-			if j := (i + n) % paleta; !cogido[j] {
-				i = j
-				break
-			}
-		}
-		cogido[i] = true
-		p.poner(colores{claro: "cat-" + strconv.Itoa(i)})
+	claves := make([]string, len(pedidos))
+	for i, p := range pedidos {
+		claves[i] = p.clave
+	}
+	for i, tono := range styles.Repartir(claves) {
+		pedidos[i].poner(colores{claro: "cat-" + strconv.Itoa(tono)})
 	}
 
 	for _, t := range tablas {
