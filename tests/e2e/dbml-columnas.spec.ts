@@ -52,7 +52,7 @@ async function abrirModelo(page: Page, nombre: string, fuente: string, escritura
 }
 
 const nodo = (page: Page, texto: string) => page.locator(".svelte-flow__node").filter({ has: page.locator(".nodo__titulo", { hasText: new RegExp(`^${texto}$`) }) });
-const fila = (page: Page, tabla: string, columna: string) => nodo(page, tabla).locator("[data-columna]").filter({ hasText: new RegExp(`^(PK |FK )?${columna}\\b`) });
+const fila = (page: Page, tabla: string, columna: string) => nodo(page, tabla).locator("[data-columna]").filter({ has: page.locator(".nodo__nombre", { hasText: new RegExp(`^${columna}$`) }) });
 const inspector = (page: Page) => page.locator("[data-region='UI-REG-008']");
 /** Con el ratón: la primera pulsación selecciona la tabla y la segunda, la columna. */
 async function pulsarColumna(page: Page, tabla: string, columna: string) {
@@ -71,7 +71,7 @@ async function elegirColumna(page: Page, tabla: string, columna: string) {
   const rama = arbol.getByRole("treeitem", { name: new RegExp(`^tabla ${tabla},`) });
   await rama.focus();
   if ((await rama.getAttribute("aria-expanded")) === "false") await page.keyboard.press("ArrowRight");
-  const item = arbol.getByRole("treeitem", { name: `columna ${columna}`, exact: true }).first();
+  const item = arbol.getByRole("treeitem", { name: new RegExp(`^columna ${columna}, `) }).first();
   await expect(item).toBeVisible();
   await item.focus();
   await page.keyboard.press("Enter");

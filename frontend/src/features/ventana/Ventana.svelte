@@ -918,7 +918,7 @@
       {:else if actividad === "buscar"}
         <Buscar bind:this={buscar} {busqueda} documentoId={docActivo?.id} nombreDe={nombreDeGrupo} onIr={irAResultado} />
       {:else if actividad === "estructura" && estadoLienzo}
-        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} lenguaje={lenguajeActivo} />
+        <Estructura escena={vistaEscena?.escena ?? null} seleccion={estadoLienzo.seleccion} lenguaje={lenguajeActivo} estilos={estadoLienzo.estilos} />
       {:else if actividad === "conexiones" && conexiones && puertosConexiones}
         <PanelConexiones
           estado={conexiones}
