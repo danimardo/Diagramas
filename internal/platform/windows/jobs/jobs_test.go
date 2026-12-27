@@ -13,10 +13,13 @@ import (
 const variableAyudante = "DIAGRAMAS_JOBS_AYUDANTE"
 
 // TestMain hace de proceso hijo cuando la variable lo pide: «memoria»
-// reserva 256 MiB y «espera» bloquea leyendo la entrada estándar.
+// reserva 256 MiB cuando se cierra la entrada estándar y «espera» bloquea
+// leyéndola.
 func TestMain(m *testing.M) {
 	switch os.Getenv(variableAyudante) {
 	case "memoria":
+		// Sin esperar, con el equipo cargado terminaba antes de estar en el Job.
+		_, _ = io.ReadAll(os.Stdin)
 		b := make([]byte, 256<<20)
 		for i := range b {
 			b[i] = 1
@@ -47,6 +50,10 @@ func TestLimiteDeMemoriaTerminaElProceso(t *testing.T) {
 	}
 	defer func() { _ = j.Cerrar() }()
 	cmd := hijo(t, "memoria")
+	entrada, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err = cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -54,6 +61,7 @@ func TestLimiteDeMemoriaTerminaElProceso(t *testing.T) {
 		_ = cmd.Process.Kill()
 		t.Fatal(err)
 	}
+	_ = entrada.Close()
 	if err = cmd.Wait(); err == nil {
 		t.Fatal("el hijo superó el límite de memoria y terminó bien")
 	}
