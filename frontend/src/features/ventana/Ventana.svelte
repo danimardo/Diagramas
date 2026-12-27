@@ -43,7 +43,7 @@
   import AreaDividida from "../paneles/AreaDividida.svelte";
   import BarraPaneles from "../paneles/BarraPaneles.svelte";
   import type { EnlaceLienzo } from "../paneles/enlace.svelte";
-  import { Disposicion, leerGuardadas } from "../paneles/disposicion.svelte";
+  import { ANCHO_MINIMO, Disposicion, leerElegida, leerGuardadas } from "../paneles/disposicion.svelte";
   import { usarPuertosLienzo } from "../../shared/puertos-lienzo";
   import { usarPuertosModelo } from "../../shared/puertos-modelo";
   import { usarPuertosEdicion } from "../../shared/puertos-edicion";
@@ -312,7 +312,8 @@
     return id;
   }
   const CLAVE_PANELES = "diagramas.paneles.v1";
-  const disposicion = new Disposicion(leerGuardadas((() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })()));
+  const panelesGuardados = (() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })();
+  const disposicion = new Disposicion(leerGuardadas(panelesGuardados), leerElegida(panelesGuardados));
   // El lienzo en otra ventana (RF-017): la distribución pide abrirla o cerrarla
   // y Go avisa cuando la persona la cierra con su propio botón.
   const enlazado = $derived(enlace?.estado);
@@ -353,13 +354,23 @@
     if (lienzoFuera && e && l) untrack(() => void l.cargar(e));
   });
 
-  function guardarPaneles() {
+  // Las distribuciones con nombre y la elegida (RF-150) duran entre sesiones.
+  $effect(() => {
+    const texto = disposicion.serializar();
     try {
-      localStorage.setItem(CLAVE_PANELES, disposicion.serializar());
+      localStorage.setItem(CLAVE_PANELES, texto);
     } catch {
       /* sin almacenamiento local: las distribuciones duran la sesión */
     }
-  }
+  });
+  // RF-150 · Sin elección propia, una ventana más estrecha que la mínima usa pestañas.
+  onMount(() => {
+    const mq = window.matchMedia(`(max-width: ${ANCHO_MINIMO - 0.02}px)`);
+    const actualizar = () => disposicion.fijarAncho(mq.matches ? 0 : ANCHO_MINIMO);
+    actualizar();
+    mq.addEventListener("change", actualizar);
+    return () => mq.removeEventListener("change", actualizar);
+  });
 
   // 004 · Editor del documento activo, reglas desactivadas y revisión de la que
   // salen los diagnósticos que se muestran (para trasladarlos al texto actual).
@@ -1189,7 +1200,7 @@
       {#if estadoLienzo}
         <!-- Flotante sobre el área: añadir una fila desplazaría el editor (004 conserva su tamaño).
              Con el lienzo en esa esquina ocupa una fila, para no tapar sus controles. -->
-        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo && disposicion.esquina?.activa === "lienzo"}>
+        <div class="doc doc--paneles" class:doc--barra-fija={hayLienzo}>
           <div class="doc__barra" hidden={!hayLienzo && lenguajeActivo !== "mermaid" && destinosConversion.length === 0}>
             {#if conversion && destinosConversion.length > 0}
               <MenuBarra id="conversion-menu" etiqueta={t("conversion.menu")} opciones={opcionesConversion} onElegir={(d) => void convertir(d)} />
@@ -1201,7 +1212,7 @@
             {#if lenguajeActivo === "mermaid"}
               <EtiquetaFamilia documentoId={docActivo.id} revision={vistaEscena?.escena?.revision ?? null} diagnosticos={vistaEscena?.diagnosticos ?? []} />
             {/if}
-            <BarraPaneles {disposicion} onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined} fallo={enlace?.fallo ?? false} onGuardado={guardarPaneles} />
+            <BarraPaneles {disposicion} onVentanaNueva={hayVentanas ? () => disposicion.sacarAVentana("lienzo") : undefined} fallo={enlace?.fallo ?? false} />
           </div>
           <div class="doc__area">
             {#if disposicion.maximizado}
