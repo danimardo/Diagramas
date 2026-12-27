@@ -36,6 +36,10 @@ El criterio de base y los resultados siguientes delimitan el comportamiento de e
 | VAL-002 y VAL-003 | Analizador XML con topes de tamaño, profundidad y número de elementos, y sin resolución de entidades externas. |
 | TST-002 | Prueba primero en el adaptador. |
 
+### Color en BPMN (promotor, 27-12-2026)
+
+- **RF-113a**. Los símbolos, grosores y marcadores del estándar no cambian. Se añade color a los eventos de inicio, fin e intermedios, a las compuertas y a las tareas, y un tono por carril que toman sus tareas, en pantalla y al exportar. La exportación dibuja las mismas formas que la pantalla. Los ajustes manuales y las reglas de RF-044 de 005 mandan. El color declarado en el archivo (`bioc`, `color`) no se lee hoy y esta regla no lo cambia.
+
 ## Criterios de éxito compartidos
 
 - **OUT-003**. Se crean, guardan y recuperan diagramas de todos los lenguajes admitidos. Se puede importar, editar, exportar y reabrir una secuencia PlantUML sin Java. Las conversiones entre las tres sintaxis conservan los participantes y el orden de los mensajes compatibles y advierten de pérdidas antes de confirmar.

@@ -105,6 +105,7 @@ func Escena(m *Modelo) diagrams.Escena {
 	for i := range c.elementos {
 		c.elementos[i].Geometria = c.rects[c.elementos[i].ID]
 	}
+	colorear(c.elementos)
 	return diagrams.Escena{Elementos: c.elementos, Relaciones: c.rels, Limites: c.limites()}
 }
 
