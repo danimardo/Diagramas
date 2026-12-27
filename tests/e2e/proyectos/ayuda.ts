@@ -105,19 +105,17 @@ export async function renombrar(origen: string, destino: string): Promise<void> 
 export async function cerrarTodo(page: Page): Promise<void> {
   const cerrar = page.locator(".ds-doctab__cerrar");
   for (let n = await cerrar.count(); n > 0; n = await cerrar.count()) {
-    const nombre = (await cerrar.first().getAttribute("aria-label"))!;
-    // Puede haber dos documentos con el mismo nombre: solo se cierra uno.
-    const iguales = cerrar.and(page.getByRole("button", { name: nombre, exact: true }));
-    const antes = await iguales.count();
-    await cerrar.first().click();
+    const boton = (await cerrar.first().elementHandle())!;
+    await boton.click();
     const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
     if (await dialogo.isVisible().catch(() => false)) {
       await dialogo.getByRole("button", { name: "Descartar…" }).click();
       await dialogo.getByRole("button", { name: "Descartar cambios" }).click();
       await expect(dialogo).toBeHidden();
     }
-    // Al cerrar el último documento vuelve Inicio: el número de pestañas puede no bajar.
-    await expect(iguales).toHaveCount(antes - 1);
+    // Se espera a esa pestaña, no al recuento ni al nombre: al cerrar el último
+    // documento vuelve Inicio y, al cerrar un homónimo, el otro cambia de nombre.
+    await expect.poll(() => boton.evaluate((e) => e.isConnected)).toBe(false);
   }
   await page.waitForTimeout(700);
 }
