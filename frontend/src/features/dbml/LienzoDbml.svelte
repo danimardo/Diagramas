@@ -6,6 +6,7 @@
   import { untrack } from "svelte";
   import type { EscenaDTO } from "../../shared/contratos-escena";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
+  import type { ControlesLienzo } from "../lienzo/controles.svelte";
   import type { EstadoLienzo } from "../lienzo/estado.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
   import BarraDbml from "./BarraDbml.svelte";
@@ -18,8 +19,9 @@
     estado: EstadoLienzo;
     escena: EscenaDTO;
     soloLectura?: boolean;
+    controles?: ControlesLienzo | undefined;
   }
-  let { dbml, estado, escena, soloLectura = false }: Props = $props();
+  let { dbml, estado, escena, soloLectura = false, controles }: Props = $props();
   const t = usarTraductor().t;
   registrarDbml();
 
@@ -55,7 +57,7 @@
 <div class="dbml-lienzo" onkeydown={alTeclear}>
   <BarraDbml {dbml} {soloLectura} />
   <div class="dbml-lienzo__visual">
-    <LienzoVisual {estado} escena={mostrada} lenguaje="dbml" {soloLectura} decoraciones={dbml.decoraciones} />
+    <LienzoVisual {estado} escena={mostrada} lenguaje="dbml" {soloLectura} decoraciones={dbml.decoraciones} {controles} />
   </div>
 </div>
 <DialogoVista bind:open={dbml.dialogoVista} onGuardar={guardar} />

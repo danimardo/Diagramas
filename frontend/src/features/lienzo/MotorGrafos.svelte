@@ -21,9 +21,11 @@
   import NodoZona from "../rendimiento/NodoZona.svelte";
   import { fijarNivelVisto } from "./nivel-visto";
 
-  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, mano, ajuste, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, arrastre, ajuste, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
 
   const t = usarTraductor().t;
+  /** Mano pura (Espacio): nada se arrastra ni se elige. */
+  const mano = $derived(arrastre === "mano");
   const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
@@ -184,7 +186,7 @@
     for (const el of raiz?.querySelectorAll("[data-destacado]") ?? []) el.removeAttribute("data-destacado");
   }
   function alApuntar(e: PointerEvent) {
-    // Arrastrando, con la mano o al tacto no se destaca.
+    // Arrastrando, con la mano pura o al tacto no se destaca.
     if (e.buttons !== 0 || mano || e.pointerType === "touch") return quitarDestacado();
     const id = (e.target as Element).closest(PIEZAS)?.getAttribute("data-id") ?? undefined;
     if (id === apuntado) return;
@@ -335,7 +337,7 @@
   }
 </script>
 
-<div bind:this={raiz} bind:clientWidth={ancho} bind:clientHeight={alto} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
+<div bind:this={raiz} bind:clientWidth={ancho} bind:clientHeight={alto} class="grafos" class:grafos--mano={mano} class:grafos--inteligente={arrastre === "inteligente"} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
   <SvelteFlow
     bind:nodes
     bind:edges
@@ -355,9 +357,9 @@
       panoramica = usarPanoramica(v.zoom, total, panoramica);
     }}
     deleteKey={null}
-    selectionOnDrag={!mano}
+    selectionOnDrag={arrastre === "recuadro"}
     selectionKey={mano ? null : "Shift"}
-    panOnDrag={mano ? [0, 1, 2] : [1, 2]}
+    panOnDrag={arrastre === "recuadro" ? [1, 2] : [0, 1, 2]}
     panActivationKey={null}
     multiSelectionKey={["Control", "Shift"]}
     onselectionchange={alCambiarSeleccion}
@@ -408,10 +410,12 @@
   .grafos--mano :global(:is(.svelte-flow__node, .svelte-flow__node *, .svelte-flow__edge, .svelte-flow__edge *, .svelte-flow__selection, .svelte-flow__selection-wrapper, .svelte-flow__resize-control)) {
     pointer-events: none !important;
   }
-  .grafos--mano :global(.svelte-flow__pane) {
+  .grafos--mano :global(.svelte-flow__pane),
+  .grafos--inteligente :global(.svelte-flow__pane) {
     cursor: grab;
   }
-  .grafos--mano :global(.svelte-flow__pane:active) {
+  .grafos--mano :global(.svelte-flow__pane:active),
+  .grafos--inteligente :global(.svelte-flow__pane:active) {
     cursor: grabbing;
   }
 </style>

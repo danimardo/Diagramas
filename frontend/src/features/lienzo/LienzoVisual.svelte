@@ -6,6 +6,7 @@
   import { Button } from "../../design-system";
   import type { EscenaDTO } from "../../shared/contratos-escena";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
+  import { ControlesLienzo } from "./controles.svelte";
   import type { EstadoLienzo } from "./estado.svelte";
   import type { EscritorGeometria } from "./geometria-fuente";
   import { alinear, distribuirUniforme, PASO_CUADRICULA, type EjeDistribucion, type ModoAlineacion } from "./geometria";
@@ -28,8 +29,10 @@
     decoraciones?: Decoraciones | undefined;
     /** 010 T023 · Con ella, en BPMN la geometría con DI se escribe en el archivo. */
     edicion?: { escritorDe(documentoId: string, titulo: string): EscritorGeometria } | null | undefined;
+    /** RF-152 · Mano, cuadrícula, minimapa y ajuste, compartidos con la cinta. */
+    controles?: ControlesLienzo | undefined;
   }
-  let { estado, escena, lenguaje, soloLectura = false, decoraciones, edicion }: Props = $props();
+  let { estado, escena, lenguaje, soloLectura = false, decoraciones, edicion, controles = new ControlesLienzo() }: Props = $props();
   const i18n = usarTraductor();
   const t = i18n.t;
 
@@ -48,13 +51,7 @@
     estado.escritor = lenguaje === "bpmn" && edicion ? edicion.escritorDe(estado.documentoId, t("edicion.geometria.titulo")) : undefined;
   });
 
-  let cuadriculaActiva = $state(false);
-  let minimapa = $state(false);
   let movimientoReducido = $state(false);
-  // RF-136 · La mano del conmutador y la temporal de Espacio; RF-137 · órdenes de ajustar.
-  let mano = $state(false);
-  let espacio = $state(false);
-  let ajuste = $state(0);
   let zona = $state<HTMLDivElement>();
   let punteroEncima = false;
   let focoPorPuntero = false;
@@ -145,14 +142,14 @@
   function alPulsarEspacio(e: KeyboardEvent) {
     if (e.key === "Tab") focoPorPuntero = false;
     if (e.code !== "Space" || e.ctrlKey || e.altKey || e.metaKey || !zona) return;
-    if (!espacio && !espacioEsMano(e.target, { lienzo: zona, punteroEncima, focoPorPuntero })) return;
+    if (!controles.espacio && !espacioEsMano(e.target, { lienzo: zona, punteroEncima, focoPorPuntero })) return;
     e.preventDefault(); // ni desplaza la página ni activa el botón que quedara enfocado
-    espacio = true;
+    controles.espacio = true;
   }
   function alSoltarEspacio(e: KeyboardEvent) {
-    if (e.code !== "Space" || !espacio) return;
+    if (e.code !== "Space" || !controles.espacio) return;
     e.preventDefault();
-    espacio = false;
+    controles.espacio = false;
   }
   /**
    * Arrastrar no mueve el foco: tras el gesto, si sigue fuera del lienzo (el
@@ -175,7 +172,7 @@
       void estado.rehacer(escena);
     } else if (e.ctrlKey && !e.altKey && !e.shiftKey && k === "0") {
       e.preventDefault();
-      ajuste++;
+      controles.ajuste++;
     } else if (e.ctrlKey && e.altKey && k === "c") {
       e.preventDefault();
       copiarFormato();
@@ -217,7 +214,7 @@
   const calculando = $derived(estado.reorganizacion === "calculando");
 </script>
 
-<svelte:window onkeydowncapture={alPulsarEspacio} onkeyup={alSoltarEspacio} onblur={() => (espacio = false)} onpointerdowncapture={() => (focoPorPuntero = true)} />
+<svelte:window onkeydowncapture={alPulsarEspacio} onkeyup={alSoltarEspacio} onblur={() => (controles.espacio = false)} onpointerdowncapture={() => (focoPorPuntero = true)} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="visual" role="group" aria-label={t("lienzo.region")} onkeydown={alTeclear} data-motor-id={motor.id}>
@@ -228,13 +225,13 @@
       {todosFijados ? t("lienzo.soltar") : t("lienzo.fijar")}
     </Button>
     <Button variant="secondary" size="sm" disabled={!editable || nSel === 0} onclick={() => void restablecerFormato()}>{t("lienzo.restablecerFormato")}</Button>
-    <Button variant="secondary" size="sm" aria-pressed={cuadriculaActiva} onclick={() => (cuadriculaActiva = !cuadriculaActiva)}>{t("lienzo.cuadricula")}</Button>
-    <Button variant="secondary" size="sm" aria-pressed={minimapa} onclick={() => (minimapa = !minimapa)}>{t("lienzo.minimapa")}</Button>
+    <Button variant="secondary" size="sm" aria-pressed={controles.cuadricula} onclick={() => (controles.cuadricula = !controles.cuadricula)}>{t("lienzo.cuadricula")}</Button>
+    <Button variant="secondary" size="sm" aria-pressed={controles.minimapa} onclick={() => (controles.minimapa = !controles.minimapa)}>{t("lienzo.minimapa")}</Button>
     <!-- La marca y el borde doble muestran el estado sin depender del color. -->
-    <Button variant="secondary" size="sm" aria-pressed={mano} title={t("lienzo.mano.ayuda")} style={mano ? "border-style:double;border-width:3px" : ""} onclick={() => (mano = !mano)}>
-      {#if mano}<span aria-hidden="true">✓ </span>{/if}{t("lienzo.mano")}
+    <Button variant="secondary" size="sm" aria-pressed={controles.mano} title={t("lienzo.mano.ayuda")} style={controles.mano ? "border-style:double;border-width:3px" : ""} onclick={() => controles.alternarMano()}>
+      {#if controles.mano}<span aria-hidden="true">✓ </span>{/if}{t("lienzo.mano")}
     </Button>
-    <Button variant="secondary" size="sm" title={`${t("lienzo.ajustarVentana")} (Ctrl+0)`} aria-keyshortcuts="Control+0" onclick={() => ajuste++}>{t("lienzo.ajustarVentana")}</Button>
+    <Button variant="secondary" size="sm" title={`${t("lienzo.ajustarVentana")} (Ctrl+0)`} aria-keyshortcuts="Control+0" onclick={() => controles.ajuste++}>{t("lienzo.ajustarVentana")}</Button>
     {#if calculando}
       <Button variant="secondary" size="sm" onclick={() => void estado.cancelarReorganizacion()}>{t("lienzo.cancelarReorganizacion")}</Button>
     {/if}
@@ -258,7 +255,8 @@
     onpointerenter={() => (punteroEncima = true)}
     onpointerleave={() => (punteroEncima = false)}
     data-movimiento-reducido={movimientoReducido ? "1" : "0"}
-    data-mano={mano || espacio ? "1" : "0"}
+    data-mano={controles.espacio ? "1" : "0"}
+    data-arrastre={controles.arrastre}
   >
     <!-- El motor encuadra una sola vez, al montarse: con las posiciones guardadas, no con las de la escena. -->
     {#if estado.leido}
@@ -269,10 +267,10 @@
         fijados={estado.fijados}
         estilos={estado.estilos}
         seleccion={estado.seleccion}
-        cuadricula={cuadriculaActiva ? PASO_CUADRICULA : null}
-        {minimapa}
-        mano={mano || espacio}
-        {ajuste}
+        cuadricula={controles.cuadricula ? PASO_CUADRICULA : null}
+        minimapa={controles.minimapa}
+        arrastre={controles.arrastre}
+        ajuste={controles.ajuste}
         {movimientoReducido}
         {editable}
         {decoraciones}

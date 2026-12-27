@@ -40,6 +40,13 @@ export interface Decoraciones {
   nodos: ReadonlyMap<string, DecoracionNodo>;
 }
 
+/**
+ * RF-136 · Qué hace arrastrar con el botón izquierdo: con la mano inteligente el
+ * fondo desplaza y los elementos se mueven; con «recuadro» el fondo selecciona;
+ * con la mano pura (Espacio) todo desplaza, sin mover ni seleccionar.
+ */
+export type Arrastre = "inteligente" | "recuadro" | "mano";
+
 export interface PropsMotor {
   lenguaje: Lenguaje | undefined;
   escena: EscenaDTO;
@@ -51,8 +58,7 @@ export interface PropsMotor {
   /** Paso de la cuadrícula magnética, o null si está desactivada. */
   cuadricula: number | null;
   minimapa: boolean;
-  /** RF-136 · Arrastrar con el botón izquierdo desplaza la vista: ni mueve ni selecciona. */
-  mano: boolean;
+  arrastre: Arrastre;
   /** RF-137 · Cada valor nuevo pide mostrar todo el diagrama. */
   ajuste: number;
   /** Sin animación de zoom, encuadre ni reorganización (PAR-018). */

@@ -36,6 +36,7 @@
   import Recuperacion from "../recuperacion/Recuperacion.svelte";
   import Lienzo from "../escena/Lienzo.svelte";
   import LienzoVisual from "../lienzo/LienzoVisual.svelte";
+  import { ControlesLienzo } from "../lienzo/controles.svelte";
   import { GestorLienzo } from "../lienzo/gestor.svelte";
   import { destinosConversionDeTipo, textoErrorConversion } from "../conversion/textos";
   import Inspector from "../inspector/Inspector.svelte";
@@ -311,6 +312,8 @@
     }
     return id;
   }
+  // RF-152 · Mano, cuadrícula, minimapa, ajuste y plegado: de la ventana, no del documento.
+  const controles = new ControlesLienzo();
   const CLAVE_PANELES = "diagramas.paneles.v1";
   const panelesGuardados = (() => { try { return localStorage.getItem(CLAVE_PANELES); } catch { return null; } })();
   const disposicion = new Disposicion(leerGuardadas(panelesGuardados), leerElegida(panelesGuardados));
@@ -1189,9 +1192,9 @@
           <Lienzo vista={vistaEscena} onIrAlError={irARango}>
             {#snippet escena(e)}
               {#if estadoLienzo && estadoDbml}
-                <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} />
+                <LienzoDbml dbml={estadoDbml} estado={estadoLienzo} escena={e} soloLectura={docActivo!.soloLectura} {controles} />
               {:else if estadoLienzo}
-                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} {edicion} />
+                <LienzoVisual estado={estadoLienzo} escena={e} lenguaje={lenguajeActivo} soloLectura={docActivo!.soloLectura} {edicion} {controles} />
               {/if}
             {/snippet}
           </Lienzo>
