@@ -48,7 +48,7 @@ Cachés en memoria (T093): `Caches()` devuelve `{dibujos, indices}` (análisis d
 
 ## CopiasService
 
-`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente. `Ajustes(proyectoId)` devuelve `{activas, carpeta, carpetaEfectiva, cifrar, claveGuardada}` y `Configurar({proyectoId, activas, carpeta, cifrar, contrasena, guardarEnLlavero})` los guarda: cifrar exige `guardarEnLlavero`; `contrasena` vacía conserva la guardada; una `carpeta` elegida ha de ser absoluta, existir y estar fuera del proyecto (`COP-DESTINO-NO-VALIDO`).
+`Crear(proyectoId)`, `Listar(proyectoId)`, `Verificar(copiaId)` y `Restaurar(copiaId, destino)`. Restaurar crea un proyecto independiente. `Ajustes(proyectoId)` devuelve `{activas, carpeta, carpetaEfectiva, cifrar, claveGuardada}` y `Configurar({proyectoId, activas, carpeta, cifrar, contrasena, guardarEnLlavero})` los guarda: cifrar exige `guardarEnLlavero`; `contrasena` vacía conserva la guardada; una `carpeta` elegida ha de ser absoluta, existir y estar fuera del proyecto (`COP-DESTINO-NO-VALIDO`). El evento `copia:fallo` usa `COP-ORIGEN-NO-DISPONIBLE` cuando falta la carpeta del proyecto.
 
 ## Eventos
 

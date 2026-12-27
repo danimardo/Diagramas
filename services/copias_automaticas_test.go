@@ -100,6 +100,37 @@ func TestCopiaAutomaticaAvisaDelFalloYLoRetira(t *testing.T) {
 	}
 }
 
+// La carpeta del proyecto se mueve con la aplicación abierta: el aviso dice lo
+// que falta y desaparece al abrirlo desde su sitio nuevo, sin esperar al reintento.
+func TestCopiaAutomaticaDeUnProyectoMovido(t *testing.T) {
+	e := nuevo002(t)
+	e.n.op.CarpetaDocumentos = t.TempDir()
+	p := e.abrirVentas(t, true)
+	e.pasoCopias(t, time.Second)
+	nueva := e.carpeta + "-nueva"
+	if err := os.Rename(e.carpeta, nueva); err != nil {
+		t.Fatal(err)
+	}
+	e.pasoCopias(t, time.Minute)
+	f := e.fallosCopia()
+	if len(f) != 1 || f[0].Codigo != backups.CodigoOrigenNoDisponible {
+		t.Fatalf("aviso: %+v", f)
+	}
+	if _, err := e.n.abrirCarpeta(t.Context(), nueva, abrirAvisando); err != nil {
+		t.Fatal(err)
+	}
+	f = e.fallosCopia()
+	if len(f) != 2 || f[1] != (CopiaFalloEventoDTO{ProyectoID: p.ID, Nombre: "Ventas"}) {
+		t.Fatalf("retirado al relocalizar: %+v", f)
+	}
+	// Una tanda que empezó con la ruta anterior no vuelve a avisar.
+	e.n.anotarCopia(t.Context(), backups.Automatico{ID: p.ID, Nombre: "Ventas", Origen: e.carpeta}, os.ErrNotExist)
+	e.pasoCopias(t, 6*time.Second)
+	if f = e.fallosCopia(); len(f) != 2 {
+		t.Fatalf("vuelve a avisar: %+v", f)
+	}
+}
+
 func TestConfigurarCopiasCifradasExigeConsentimiento(t *testing.T) {
 	e := nuevo002(t)
 	p := e.abrirVentas(t, true)

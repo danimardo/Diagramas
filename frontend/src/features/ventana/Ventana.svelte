@@ -988,6 +988,7 @@
     {#each espacio.fallosCopia as f (f.proyectoId)}
       <Alert tone="warning" title={t("copia.fallo.titulo", { nombre: f.nombre })}>
         {#if f.codigo === "COP-DESTINO-NO-VALIDO"}{t("copia.fallo.destino")}
+        {:else if f.codigo === "COP-ORIGEN-NO-DISPONIBLE"}{t("copia.fallo.origen")}
         {:else if f.codigo === "COP-CLAVE-NO-DISPONIBLE"}{t("copia.fallo.clave")}
         {:else}{t("copia.fallo.otro", { codigo: f.codigo })}{/if}
       </Alert>

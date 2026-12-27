@@ -34,11 +34,12 @@ import (
 
 // Códigos de error estables.
 const (
-	CodigoCopiaDanada       = "COP-COPIA-DANADA"
-	CodigoDestinoNoValido   = "COP-DESTINO-NO-VALIDO"
-	CodigoClaveNoDisponible = "COP-CLAVE-NO-DISPONIBLE"
-	CodigoNoDisponible      = "COP-NO-DISPONIBLE"
-	CodigoCopiaDesconocida  = "COP-COPIA-DESCONOCIDA"
+	CodigoCopiaDanada        = "COP-COPIA-DANADA"
+	CodigoDestinoNoValido    = "COP-DESTINO-NO-VALIDO"
+	CodigoOrigenNoDisponible = "COP-ORIGEN-NO-DISPONIBLE"
+	CodigoClaveNoDisponible  = "COP-CLAVE-NO-DISPONIBLE"
+	CodigoNoDisponible       = "COP-NO-DISPONIBLE"
+	CodigoCopiaDesconocida   = "COP-COPIA-DESCONOCIDA"
 )
 
 // Constantes de RF-081 y del formato de la copia.
