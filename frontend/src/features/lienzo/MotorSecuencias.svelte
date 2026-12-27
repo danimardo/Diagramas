@@ -16,7 +16,7 @@
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
-  let { escena, cajas, estilos, fijados, seleccion, cuadricula, mano, ajuste, movimientoReducido, editable, onMover, onRedimensionar }: PropsMotor = $props();
+  let { escena, cajas, estilos, fijados, seleccion, cuadricula, mano, ajuste, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
@@ -396,14 +396,18 @@
     });
   });
 
+  // RF-105 · Solo responde a una petición nueva: si dependiera de las cajas,
+  // editar el texto volvería a centrar lo último mostrado.
   $effect(() => {
     const r = seleccion.revelar;
-    const c = r && cajas.get(r.id);
-    if (!c || !stage) return;
-    const z = stage.scaleX();
-    stage.position({ x: stage.width() / 2 - (c.x + c.ancho / 2) * z, y: stage.height() / 2 - (c.y + c.alto / 2) * z });
-    recortar();
-    void movimientoReducido;
+    if (!r) return;
+    untrack(() => {
+      const c = cajas.get(r.id);
+      if (!c || !stage) return;
+      const z = stage.scaleX();
+      stage.position({ x: stage.width() / 2 - (c.x + c.ancho / 2) * z, y: stage.height() / 2 - (c.y + c.alto / 2) * z });
+      recortar();
+    });
   });
 </script>
 
