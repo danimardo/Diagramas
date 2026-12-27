@@ -1,9 +1,10 @@
 <script lang="ts">
   // 005 · Menú desplegable mínimo de la barra del documento (Reorganizar,
   // Alinear y distribuir): botón con aria-haspopup, elementos de menú con
-  // flechas, Escape para cerrar y devolver el foco.
-  import { tick } from "svelte";
-  import { Button } from "../../design-system";
+  // flechas, Escape para cerrar y devolver el foco. La lista va en la capa
+  // superior y siempre dentro de la ventana (RF-151).
+  import { tick, type Snippet } from "svelte";
+  import { Button, flotar } from "../../design-system";
 
   interface Opcion {
     id: string;
@@ -17,8 +18,17 @@
     deshabilitado?: boolean;
     onElegir: (id: string) => void;
     id: string;
+    /** Botón propio (la cinta): recibe las propiedades que lo convierten en disparador. */
+    disparador?: Snippet<[Disparador]> | undefined;
   }
-  let { etiqueta, opciones, deshabilitado = false, onElegir, id }: Props = $props();
+  interface Disparador {
+    "aria-haspopup": "menu";
+    "aria-expanded": boolean;
+    "aria-controls": string;
+    onclick: () => void;
+    onkeydown: (e: KeyboardEvent) => void;
+  }
+  let { etiqueta, opciones, deshabilitado = false, onElegir, id, disparador }: Props = $props();
   let abierto = $state(false);
   let lista = $state<HTMLElement>();
   let boton = $state<HTMLElement>();
@@ -32,12 +42,35 @@
     abierto = false;
     if (devolver) boton?.querySelector("button")?.focus();
   }
+  const alternar = () => (abierto ? cerrar() : void abrir());
+  const propios = $derived<Disparador>({
+    "aria-haspopup": "menu",
+    "aria-expanded": abierto,
+    "aria-controls": `${id}-lista`,
+    onclick: () => {
+      if (!deshabilitado) alternar();
+    },
+    onkeydown: (e) => {
+      if (deshabilitado || e.key !== "ArrowDown") return;
+      e.preventDefault();
+      e.stopPropagation();
+      void abrir();
+    },
+  });
+  /** Pulsar fuera lo cierra sin mover el foco. */
+  function fuera(e: PointerEvent) {
+    if (abierto && !boton?.contains(e.target as Node)) cerrar(false);
+  }
   function alTeclear(e: KeyboardEvent) {
     const items = [...(lista?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])];
     const i = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key !== "Tab") e.stopPropagation(); // las teclas son del menú, no de la barra que lo contiene
     if (e.key === "Escape") {
       e.preventDefault();
       cerrar();
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      items.at(e.key === "Home" ? 0 : -1)?.focus();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       items[(i + 1) % items.length]?.focus();
@@ -48,12 +81,18 @@
   }
 </script>
 
+<svelte:window onpointerdowncapture={fuera} />
+
 <div class="menu" bind:this={boton}>
-  <Button variant="secondary" size="sm" disabled={deshabilitado} aria-haspopup="menu" aria-expanded={abierto} aria-controls={`${id}-lista`} onclick={() => (abierto ? cerrar() : void abrir())}>
-    {etiqueta}
-  </Button>
+  {#if disparador}
+    {@render disparador(propios)}
+  {:else}
+    <Button variant="secondary" size="sm" disabled={deshabilitado} aria-haspopup="menu" aria-expanded={abierto} aria-controls={`${id}-lista`} onclick={alternar}>
+      {etiqueta}
+    </Button>
+  {/if}
   {#if abierto}
-    <div class="menu__lista" id={`${id}-lista`} role="menu" aria-label={etiqueta} tabindex="-1" bind:this={lista} onkeydown={alTeclear}>
+    <div class="menu__lista" id={`${id}-lista`} role="menu" aria-label={etiqueta} tabindex="-1" bind:this={lista} onkeydown={alTeclear} use:flotar={{ ancla: () => boton }}>
       {#each opciones as o (o.id)}
         <button
           type="button"
@@ -77,10 +116,8 @@
     display: inline-block;
   }
   .menu__lista {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 20;
+    box-sizing: border-box;
+    color: var(--text-primary);
     min-width: calc(var(--space-4) * 14);
     display: flex;
     flex-direction: column;
@@ -91,6 +128,7 @@
     box-shadow: var(--shadow-floating);
   }
   .menu__item {
+    flex-shrink: 0;
     text-align: left;
     padding: var(--space-1) var(--space-3);
     border: 0;

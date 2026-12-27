@@ -15,6 +15,7 @@ export { default as SegmentedControl } from "./navigation/SegmentedControl.svelt
 export { default as Alert } from "./feedback/Alert.svelte";
 export { default as Dialog } from "./feedback/Dialog.svelte";
 export { default as EmptyState } from "./feedback/EmptyState.svelte";
+export { colocar, flotar } from "./feedback/flotante.js";
 export { default as GlassPanel } from "./glass/GlassPanel.svelte";
 export { default as GlassSurface } from "./glass/GlassSurface.svelte";
 export { default as Surface } from "./primitives/Surface.svelte";

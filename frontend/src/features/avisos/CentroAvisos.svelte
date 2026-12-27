@@ -4,7 +4,7 @@
   // ofrece plazo, «mientras no cambie» y «siempre (regla)». Las exclusiones
   // son personales y nunca ocultan la comparación manual (RF-059k, RF-059l).
   import { onMount } from "svelte";
-  import { Button } from "../../design-system";
+  import { Button, flotar } from "../../design-system";
   import type { Aviso, Exclusion, Importancia, ModoDescarte, Recordatorio, Regla } from "../../shared/contratos-ingenieria";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { FalloDominio } from "../../shared/puertos";
@@ -127,7 +127,7 @@
             <div class="menu">
               <Button variant="secondary" aria-haspopup="menu" aria-expanded={menu === a.id} onclick={() => (menu = menu === a.id ? null : a.id)}>{t("av.descartar")}</Button>
               {#if menu === a.id}
-                <div role="menu" class="opciones">
+                <div role="menu" class="opciones" use:flotar>
                   <button type="button" role="menuitem" onclick={() => elegirModo(a.id, "plazo")}>{t("av.descartar.plazo")}</button>
                   <button type="button" role="menuitem" onclick={() => elegirModo(a.id, "identica")}>{t("av.descartar.identica")}</button>
                   <button type="button" role="menuitem" onclick={() => elegirModo(a.id, "permanente")}>{t("av.descartar.permanente")}</button>
@@ -265,17 +265,12 @@
     align-items: end;
     gap: var(--space-2);
   }
-  .menu {
-    position: relative;
-  }
   .opciones {
-    position: absolute;
-    z-index: 2;
     display: grid;
+    color: var(--text-primary);
     background: var(--surface-raised, canvas);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    min-inline-size: 100%;
   }
   .opciones button {
     text-align: left;
