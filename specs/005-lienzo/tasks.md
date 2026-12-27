@@ -120,8 +120,8 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 ## Cinta, división y ayuda (promotor, 27-12-2026)
 
-- [ ] T040 Prueba primero (TST-002). RF-150: división inicial al 50 %, pestañas en ventana estrecha y distribución elegida recordada (UI-TEST-150).
-- [ ] T041 Prueba primero (TST-002). RF-136 modificado: mano inteligente por defecto en ambos motores, recordada, y RF-138 con ella (UI-TEST-097 y UI-TEST-099).
-- [ ] T042 Prueba primero (TST-002). RF-151: menús y globos siempre dentro de la ventana (UI-TEST-151).
-- [ ] T043 Prueba primero (TST-002). RF-153 y RF-154: Tooltip y Toggletip del sistema de diseño, con escenario aislado, y Tooltip en los botones de icono (UI-TEST-153 y UI-TEST-154).
-- [ ] T044 Prueba primero (TST-002). RF-152: cinta del documento, también en la ventana aparte del lienzo, y UI-REG-005 del contrato visual (UI-TEST-152).
+- [x] T040 Prueba primero (TST-002). RF-150: división inicial al 50 %, pestañas en ventana estrecha y distribución elegida recordada (UI-TEST-150).
+- [x] T041 Prueba primero (TST-002). RF-136 modificado: mano inteligente por defecto en ambos motores, recordada, y RF-138 con ella (UI-TEST-097 y UI-TEST-099).
+- [x] T042 Prueba primero (TST-002). RF-151: menús y globos siempre dentro de la ventana (UI-TEST-151).
+- [x] T043 Prueba primero (TST-002). RF-153 y RF-154: Tooltip y Toggletip del sistema de diseño, con escenario aislado, y Tooltip en los botones de icono (UI-TEST-153 y UI-TEST-154).
+- [x] T044 Prueba primero (TST-002). RF-152: cinta del documento, también en la ventana aparte del lienzo, y UI-REG-005 del contrato visual (UI-TEST-152).
