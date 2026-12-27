@@ -8,7 +8,16 @@ import { join } from "node:path";
 import { abrir } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./proyectos/ayuda";
 
+/** Última vista de lienzo que la aplicación ha terminado de guardar en la sesión. */
+let guardada: { x: number; y: number; zoom: number } | undefined;
+
 test.beforeEach(async ({ page }) => {
+  guardada = undefined;
+  page.on("requestfinished", (r) => {
+    const pestanas = (r.postDataJSON() as { args?: { args?: { pestanas?: { activa?: boolean; vista: string }[] }[] } } | null)?.args?.args?.[0]?.pestanas;
+    const activa = pestanas?.find((p) => p.activa);
+    if (activa) guardada = (JSON.parse(activa.vista) as { lienzo?: typeof guardada }).lienzo;
+  });
   await page.setViewportSize({ width: 1600, height: 900 });
   await abrir(page);
 });
@@ -46,7 +55,9 @@ const transformacion = (page: Page) => page.locator(".svelte-flow__viewport").ev
 /** Cuántos nodos se ven, cuántos caben enteros y cuánto se aparta el conjunto del centro. */
 function medir(page: Page) {
   return page.evaluate(() => {
-    const c = document.querySelector(".svelte-flow")!.getBoundingClientRect();
+    // Sin lienzo todavía (montándose), nada se ve: quien sondea vuelve a mirar.
+    const c = document.querySelector(".svelte-flow")?.getBoundingClientRect();
+    if (!c) return { nodos: 0, visibles: 0, enteros: 0, desvio: Number.POSITIVE_INFINITY, margen: Number.NEGATIVE_INFINITY, alto: 0 };
     const ns = [...document.querySelectorAll(".svelte-flow__node")].map((n) => n.getBoundingClientRect());
     const dentro = (r: DOMRect) => r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
     const x = (Math.min(...ns.map((r) => r.left)) + Math.max(...ns.map((r) => r.right))) / 2;
@@ -56,6 +67,8 @@ function medir(page: Page) {
       visibles: ns.filter((r) => r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom).length,
       enteros: ns.filter(dentro).length,
       desvio: Math.max(Math.abs(x - (c.left + c.right) / 2), Math.abs(y - (c.top + c.bottom) / 2)),
+      margen: Math.min(Math.min(...ns.map((r) => r.left)) - c.left, c.right - Math.max(...ns.map((r) => r.right)), Math.min(...ns.map((r) => r.top)) - c.top, c.bottom - Math.max(...ns.map((r) => r.bottom))),
+      alto: c.height,
     };
   });
 }
@@ -88,8 +101,18 @@ async function alejar(page: Page) {
   }
 }
 
+/** La sesión se guarda con retardo: hasta que no lo está la vista actual, recargar repondría una anterior. */
+async function vistaGuardada(page: Page, actual: () => Promise<number[]>) {
+  await expect
+    .poll(async () => {
+      const [x, y, zoom] = await actual();
+      return guardada !== undefined && Math.abs(guardada.x - x!) < 0.5 && Math.abs(guardada.y - y!) < 0.5 && Math.abs(guardada.zoom - zoom!) <= zoom! * 0.001;
+    }, { timeout: 15_000 })
+    .toBe(true);
+}
+
 async function recargar(page: Page) {
-  await page.waitForTimeout(1500); // la sesión se guarda con retardo
+  await vistaGuardada(page, async () => /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([\d.]+)\)/.exec(await transformacion(page))!.slice(1).map(Number));
   await page.reload();
   await expect(page.locator(".svelte-flow__node").first()).toBeAttached({ timeout: 30_000 });
 }
@@ -143,6 +166,31 @@ test("UI-TEST-096: una vista que deja ver menos del 10 % se centra al reponerla"
   await enteroYCentrado(page, 54);
 });
 
+test("UI-TEST-096: el diagrama encuadrado sigue entero, centrado y con margen si cambia el tamaño del lienzo", async ({ page }) => {
+  await abrirModelo(page, "Redimensionado", modelo(54));
+  await enteroYCentrado(page, 54);
+  const margen = async () => (await medir(page)).margen;
+  // Lo mismo que puede hacer una fila o un panel que llegan tarde: el lienzo encoge o crece.
+  for (const alto of [760, 1000]) {
+    const antes = (await medir(page)).alto;
+    await page.setViewportSize({ width: 1600, height: alto });
+    await expect.poll(async () => (await medir(page)).alto).not.toBe(antes);
+    await enteroYCentrado(page, 54);
+    await expect.poll(margen).toBeGreaterThanOrEqual(4);
+  }
+  // «Ajustar» deja el mismo margen que la apertura.
+  await alejar(page);
+  await fit(page).click();
+  await enteroYCentrado(page, 54);
+  await expect.poll(margen).toBeGreaterThanOrEqual(4);
+  // Movida a mano, la vista es de la persona: el cambio de tamaño no la toca.
+  await arrastrar(page, await esquina(page), 120, 0, "middle");
+  const movida = await transformacion(page);
+  await page.setViewportSize({ width: 1600, height: 760 });
+  await page.waitForTimeout(800); // no hay nada que esperar: se comprueba que no cambia
+  expect(await transformacion(page)).toBe(movida);
+});
+
 test("UI-TEST-096: por encima del límite de carga por zonas también se abre entero", async ({ page }) => {
   test.setTimeout(120_000);
   await abrirModelo(page, "VistaGrande", modelo(1001));
@@ -155,6 +203,14 @@ test("UI-TEST-096: por encima del límite de carga por zonas también se abre en
   await expect.poll(() => transformacion(page)).not.toBe(abierta);
   await fit(page).click();
   await expect.poll(() => transformacion(page)).toBe(abierta);
+  // Con el lienzo más bajo sigue entero: se vuelve a encuadrar solo y «Ajustar» no cambia nada.
+  await page.setViewportSize({ width: 1600, height: 760 });
+  await expect.poll(() => transformacion(page)).not.toBe(abierta);
+  const reducida = await transformacion(page);
+  await alejar(page);
+  await expect.poll(() => transformacion(page)).not.toBe(reducida);
+  await fit(page).click();
+  await expect.poll(() => transformacion(page)).toBe(reducida);
 });
 
 test("UI-TEST-097: con la mano o con Espacio, arrastrar sobre una tabla desplaza la vista sin moverla ni seleccionar", async ({ page }) => {
@@ -307,6 +363,11 @@ test("UI-TEST-096 a 098: una secuencia larga se abre entera, se desplaza con la 
 
   await fit(page).click();
   await secuenciaEntera(page);
+  // Encuadrada, sigue entera si cambia el tamaño del lienzo.
+  await page.setViewportSize({ width: 1600, height: 760 });
+  await secuenciaEntera(page);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await secuenciaEntera(page);
 
   await page.mouse.move(centro.x, centro.y);
   await page.keyboard.down("Space");
@@ -318,7 +379,7 @@ test("UI-TEST-096 a 098: una secuencia larga se abre entera, se desplaza con la 
   await expect.poll(() => vistaKonva(page)).not.toBe(vista);
   await expect.poll(async () => (await margenes(page)).izq).toBeGreaterThan(c.width);
 
-  await page.waitForTimeout(1500);
+  await vistaGuardada(page, async () => (await vistaKonva(page))!.split(",").map(Number));
   await page.reload();
   await expect(page.locator("[data-motor='konva'][data-listo='1']")).toBeVisible({ timeout: 30_000 });
   await secuenciaEntera(page);

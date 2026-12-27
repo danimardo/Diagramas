@@ -10,7 +10,7 @@
   import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
   import { ajustarACuadricula, limitesDe, PASO_CUADRICULA } from "./geometria";
   import { claveDeSecuencia, destacar } from "./destacado";
-  import { seVeBastante, vistaAjustada } from "./encuadre";
+  import { mismaVista, seVeBastante, vistaAjustada } from "./encuadre";
   import type { PropsMotor } from "./motor";
   import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
@@ -21,6 +21,8 @@
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
   let visto = "";
+  // RF-135 · La vista encuadrada lo sigue estando mientras la persona no la mueva.
+  let encuadrada: ReturnType<typeof vistaAjustada> | undefined;
 
   function recordar() {
     if (stage) vistas?.recordarLienzo(escena.documentoId, { x: stage.x(), y: stage.y(), zoom: stage.scaleX() });
@@ -28,6 +30,7 @@
   /** Repone la vista guardada del documento; false si no tiene. */
   function reponer(): boolean {
     visto = escena.documentoId;
+    encuadrada = undefined;
     const v = vistas?.vistaLienzo(visto);
     if (!v || !stage) return false;
     stage.scale({ x: v.zoom, y: v.zoom });
@@ -297,9 +300,13 @@
 
   function ajustar() {
     if (!stage) return;
+    const sigue = encuadrada && mismaVista({ x: stage.x(), y: stage.y(), zoom: stage.scaleX() }, encuadrada);
     stage.width(contenedor.clientWidth || 600);
     stage.height(contenedor.clientHeight || 400);
-    recortar();
+    if (sigue && contenedor.clientWidth) {
+      encuadrar();
+      recordar();
+    } else recortar();
     stage.batchDraw();
   }
 
@@ -309,6 +316,7 @@
     const v = vistaAjustada(limitesDe(extension()), { ancho: stage.width(), alto: stage.height() });
     stage.scale({ x: v.zoom, y: v.zoom });
     stage.position({ x: v.x, y: v.y });
+    encuadrada = v;
     recortar();
   }
 

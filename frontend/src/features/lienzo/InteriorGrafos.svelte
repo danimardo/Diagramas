@@ -1,10 +1,10 @@
 <script lang="ts">
   // 005 · Parte del motor de grafos que necesita el contexto de @xyflow/svelte:
   // minimapa operable con flechas (PAR-015) y centrado en el elemento pedido.
-  import { MiniMap, useSvelteFlow } from "@xyflow/svelte";
+  import { getViewportForBounds, MiniMap, useSvelteFlow } from "@xyflow/svelte";
   import { onMount, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { seVeBastante, type Tamano } from "./encuadre";
+  import { mismaVista, seVeBastante, type Tamano } from "./encuadre";
   import type { Caja, Limites } from "./geometria";
   import type { Seleccion } from "./seleccion.svelte";
   import { usarMemoriaVistas, type VistaLienzo } from "./vista";
@@ -16,6 +16,10 @@
     cajaDe: (id: string) => Caja | undefined;
     minimapa: boolean;
     movimientoReducido: boolean;
+    /** Tamaño actual del lienzo: cambia cuando llega tarde una barra o un panel, o al redimensionar. */
+    medida: Tamano;
+    zoomMinimo: number;
+    zoomMaximo: number;
     /** Cada valor nuevo (> 0) pide encuadrar `limitesTodo()`: sin nodos montados @xyflow no puede hacerlo por su cuenta. */
     encuadre: number;
     /** Cada valor nuevo es la orden «Ajustar a la ventana» (RF-137). */
@@ -26,7 +30,7 @@
     cajasNodos: () => Caja[];
     tamano: () => Tamano;
   }
-  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, encuadre, ajuste, guardada, limitesTodo, cajasNodos, tamano }: Props = $props();
+  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, medida, zoomMinimo, zoomMaximo, encuadre, ajuste, guardada, limitesTodo, cajasNodos, tamano }: Props = $props();
   const t = usarTraductor().t;
   const flujo = useSvelteFlow();
   const duracion = $derived(movimientoReducido ? 0 : 200);
@@ -60,14 +64,31 @@
     };
   }
 
+  // RF-135 · La vista encuadrada lo sigue estando mientras la persona no la mueva.
+  let encuadrada: VistaLienzo | undefined;
+  let animando = false;
+
   /** Todo el diagrama a la vista y centrado, también lo que no está montado (017). */
   function encajar(duration: number): () => void {
-    return cuandoSePueda(() => {
+    return cuandoSePueda(async () => {
       const l = limitesTodo();
-      if (l.ancho <= 0 || l.alto <= 0) return false;
-      return flujo.fitBounds({ x: l.x, y: l.y, width: l.ancho, height: l.alto }, { padding: 0.05, duration });
+      const tam = tamano();
+      if (l.ancho <= 0 || l.alto <= 0 || tam.ancho <= 0 || tam.alto <= 0) return false;
+      // El margen es un porcentaje: un número, en @xyflow 2.1, son píxeles.
+      const v = getViewportForBounds({ x: l.x, y: l.y, width: l.ancho, height: l.alto }, tam.ancho, tam.alto, zoomMinimo, zoomMaximo, "5%");
+      encuadrada = v;
+      animando = duration > 0;
+      const puesta = await flujo.setViewport(v, { duration });
+      if (encuadrada === v) animando = false;
+      return puesta;
     });
   }
+
+  // El lienzo puede tomar su tamaño definitivo después de encuadrar.
+  $effect(() => {
+    void [medida.ancho, medida.alto];
+    return untrack(() => (encuadrada && (animando || mismaVista(flujo.getViewport(), encuadrada)) ? encajar(0) : undefined));
+  });
 
   /** RF-135 · Una vista repuesta que muestra menos del 10 % de los elementos se cambia por el diagrama entero. */
   function revisar(v: VistaLienzo): () => void {
@@ -83,7 +104,7 @@
       parar();
     };
   }
-  onMount(() => (guardada ? revisar(guardada) : undefined));
+  onMount(() => (guardada ? revisar(guardada) : encajar(0)));
 
   // Al cambiar de documento, el mismo lienzo vuelve a la vista que tenía el nuevo (002 RF-006).
   const vistas = usarMemoriaVistas();
@@ -94,6 +115,7 @@
     visto = id;
     return untrack(() => {
       const v = vistas?.vistaLienzo(id);
+      encuadrada = undefined;
       if (!v) return encajar(0);
       void flujo.setViewport(v, { duration: 0 });
       return revisar(v);

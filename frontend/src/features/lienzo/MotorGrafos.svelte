@@ -164,6 +164,11 @@
   const alRedimensionar = (r: Redimension) => onRedimensionar([r]);
 
   let raiz: HTMLDivElement;
+  // RF-135 · Con menos zoom no cabría entero un modelo grande en un lienzo bajo.
+  const ZOOM_MINIMO = 0.001;
+  const ZOOM_MAXIMO = 4;
+  let ancho = $state(0);
+  let alto = $state(0);
   const tamano = () => ({ ancho: raiz.clientWidth, alto: raiz.clientHeight });
   const cajasNodos = () => estructura.nodos.map((e) => cajas.get(e.id)).filter((c): c is Caja => Boolean(c));
 
@@ -255,8 +260,8 @@
       }));
   });
 
-  // RF-135 · Sin vista guardada se ve entero: hasta 150 nodos con `fitView` y, por
-  // encima, con el encuadre de la panorámica, que no los monta.
+  // RF-135 · Sin vista guardada se ve entero: lo encuadra InteriorGrafos con las
+  // cajas de todo el modelo, sin depender de qué nodos estén montados o medidos.
   const inicial = untrack(() => guardada ?? { x: 0, y: 0, zoom: 1 });
   untrack(() => {
     zoomVista = inicial.zoom;
@@ -330,17 +335,15 @@
   }
 </script>
 
-<div bind:this={raiz} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
+<div bind:this={raiz} bind:clientWidth={ancho} bind:clientHeight={alto} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
   <SvelteFlow
     bind:nodes
     bind:edges
     {nodeTypes}
     {...snap ? { snapGrid: snap } : {}}
-    minZoom={0.02}
-    maxZoom={4}
-    fitView={!hayPanoramica && !guardada}
+    minZoom={ZOOM_MINIMO}
+    maxZoom={ZOOM_MAXIMO}
     initialViewport={inicial}
-    fitViewOptions={{ duration: movimientoReducido ? 0 : 200 }}
     nodesConnectable={false}
     connectionMode={ConnectionMode.Loose}
     nodesDraggable={editable}
@@ -378,7 +381,7 @@
     proOptions={{ hideAttribution: true }}
   >
     {#if cuadricula}<Background gap={cuadricula} />{/if}
-    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} {encuadre} {ajuste} {guardada} {limitesTodo} {cajasNodos} {tamano} />
+    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} medida={{ ancho, alto }} zoomMinimo={ZOOM_MINIMO} zoomMaximo={ZOOM_MAXIMO} {encuadre} {ajuste} {guardada} {limitesTodo} {cajasNodos} {tamano} />
     {#if panoramica}
       <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
     {/if}

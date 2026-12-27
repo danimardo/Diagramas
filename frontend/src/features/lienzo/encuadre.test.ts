@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { seVeBastante, vistaAjustada } from "./encuadre";
+import { mismaVista, seVeBastante, vistaAjustada } from "./encuadre";
 
 const tam = { ancho: 800, alto: 600 };
 const caja = (x: number, y: number) => ({ id: "c", x, y, ancho: 100, alto: 50 });
+
+describe("RF-135 · vista sin mover", () => {
+  const v = { x: 530, y: 11, zoom: 0.02 };
+  it("tolera el redondeo del motor", () => {
+    expect(mismaVista({ x: 530.2, y: 10.8, zoom: 0.020001 }, v)).toBe(true);
+  });
+  it("distingue un desplazamiento o un zoom de la persona", () => {
+    expect(mismaVista({ ...v, x: 531 }, v)).toBe(false);
+    expect(mismaVista({ ...v, y: 10 }, v)).toBe(false);
+    expect(mismaVista({ ...v, zoom: 0.022 }, v)).toBe(false);
+  });
+});
 
 describe("RF-135 · vista repuesta", () => {
   it("ve un elemento aunque solo asome", () => {

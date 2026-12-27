@@ -11,6 +11,11 @@ export interface Tamano {
 /** Parte mínima de los elementos que una vista repuesta debe mostrar (RF-135). */
 const PARTE_VISIBLE = 0.1;
 
+/** La vista no se ha movido: difieren menos de lo que se puede ver. */
+export function mismaVista(a: VistaLienzo, b: VistaLienzo): boolean {
+  return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.zoom - b.zoom) <= b.zoom * 0.001;
+}
+
 /** Asoman al menos una décima parte de los elementos, y alguno. */
 export function seVeBastante(cajas: readonly Caja[], v: VistaLienzo, tam: Tamano): boolean {
   let vistos = 0;
