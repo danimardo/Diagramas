@@ -121,6 +121,35 @@ describe("espacio de trabajo", () => {
     expect(e.documentos).toHaveLength(1);
   });
 
+  it("un documento que termina de abrirse después de otra elección no la sustituye", async () => {
+    const { p } = puertos();
+    const e = crearEspacio(p);
+    await e.abrirDocumento({ proyectoId: "p1", documentoId: "previo" });
+    const lenta = e.abrirDocumento({ proyectoId: "p1", documentoId: "lento" });
+    const activaciones = e.activaciones;
+    e.intervenir();
+    await lenta;
+    expect(e.documentos.map((d) => d.id)).toEqual(["previo", "lento"]);
+    expect(e.activo).toBe("previo");
+    expect(e.activaciones).toBe(activaciones);
+  });
+
+  it("de dos aperturas a la vez se muestra la última pedida, llegue antes o después", async () => {
+    const { p } = puertos();
+    const soltar: Record<string, () => void> = {};
+    vi.mocked(p.documentos.abrir).mockImplementation(
+      (ref) => new Promise((r) => (soltar[ref.documentoId!] = () => r(doc({ id: ref.documentoId! })))),
+    );
+    const e = crearEspacio(p);
+    const a = e.abrirDocumento({ proyectoId: "p1", documentoId: "a" });
+    const b = e.abrirDocumento({ proyectoId: "p1", documentoId: "b" });
+    soltar.b!();
+    await b;
+    soltar.a!();
+    await a;
+    expect(e.activo).toBe("b");
+  });
+
   it("escribe con la revisión base y marca cambios; obsoleta vuelve a pedir el texto", async () => {
     const { p } = puertos();
     const e = crearEspacio(p);
