@@ -183,16 +183,27 @@
 
 <style>
   .visual {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
     min-height: 0;
   }
+  /* Encima del dibujo: ni le quita alto ni lo mueve al aparecer. */
   .visual__estado {
-    min-height: var(--space-6);
-    padding: 0 var(--space-3);
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 5;
+    pointer-events: none;
     color: var(--text-secondary);
     font-size: var(--text-body-sm-size);
+  }
+  .visual__estado > span {
+    display: block;
+    margin: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
   }
   .visual__motor {
     flex: 1;

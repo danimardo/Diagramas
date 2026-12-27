@@ -109,3 +109,16 @@ test("UI-TEST-155: en exportar, preferencias y conexiones; Escape cierra la expl
   await page.keyboard.press("Escape");
   await expect(dialogo).toBeHidden();
 });
+
+test("el dibujo llena su panel sin marco y la cinta no se desplaza al abrir una ayuda", async ({ page }) => {
+  await abrirModelo(page, "LienzoSinMarco");
+  const panel = (await page.locator(".lienzo").boundingBox())!;
+  const dibujo = (await page.locator(".svelte-flow").boundingBox())!;
+  const margen = (["x", "y", "width", "height"] as const).map((k) => Math.abs(Math.round(dibujo[k] - panel[k])));
+  expect(margen).toEqual([0, 0, 0, 0]);
+  await ayuda(page, "Mostrar").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".ds-toggletip__panel")).toBeVisible();
+  expect(await page.locator(".cinta__fila").evaluate((e) => [e.scrollTop, e.scrollLeft])).toEqual([0, 0]);
+  await page.screenshot({ path: process.env.CAPTURA ?? "test-results/ayuda.png" });
+});

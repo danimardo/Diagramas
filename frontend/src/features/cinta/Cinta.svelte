@@ -431,7 +431,8 @@
     align-items: stretch;
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    /* clip y no hidden: una fila recortada no se desplaza al enfocar o abrir una ayuda. */
+    overflow: clip;
   }
   .cinta__grupo {
     display: flex;

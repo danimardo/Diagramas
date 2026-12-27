@@ -274,7 +274,7 @@
     }
     if (n.clase === "relacion") return textoRelacion(n);
     if (n.tipo === "columna") return t("estructura.columna", { nombre: n.nombre });
-    return t("estructura.elemento", { tipo: n.tipo, nombre: n.nombre, n: n.cuenta ?? n.hijos.filter((h) => h.clase === "relacion").length });
+    return t("estructura.elemento", { tipo: textoSegun("estructura.tipo", n.tipo), nombre: n.nombre, n: n.cuenta ?? n.hijos.filter((h) => h.clase === "relacion").length });
   }
 
   const colorDe = (n: NodoArbol) => estilos?.get(n.id)?.acento ?? colorCss(n.color, n.colorOscuro);
