@@ -469,10 +469,11 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
+    height: calc(var(--text-caption-size) * var(--text-caption-leading));
   }
   /* El objetivo de 24 px invade los huecos de arriba y abajo: la cinta no crece. */
   .cinta__pie :global(.ds-toggletip__boton) {
-    margin-block: calc((var(--text-caption-leading) - var(--space-6)) / 2);
+    margin-block: calc((var(--text-caption-size) * var(--text-caption-leading) - var(--space-6)) / 2);
   }
   .cinta__columna {
     display: flex;
