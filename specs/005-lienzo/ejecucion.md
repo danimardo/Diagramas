@@ -83,3 +83,17 @@ e2e adaptadas por el cambio de comportamiento, sin relajar lo que comprueban sal
 |---|---|---|---|---|
 | 27-12-2026 | T045 (rojo) | `npx vitest run src/features/estructura` | FAIL: 4 pruebas nuevas | |
 | 27-12-2026 | T045 (verde) | el mismo; `svelte-check --fail-on-warnings`; `eslint`; e2e UI-TEST-033 | PASS | El orden pasa a columnas y después relaciones (RF-105a): se adaptaron la prueba de RF-055h y UI-TEST-033. Sin lector de pantalla. |
+
+## Interrogaciones explicativas y revisión de la unión (27-12-2026, rama `d34-ayuda`, base 793b852, Windows 11)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | Umbral «Completo» (006 R-002), rojo | `npx vitest run src/features/dbml` | FAIL: 1 de 39 | Verde: 39/39. |
+| 27-12-2026 | T046 (rojo) | e2e `ayudas.spec.ts` contra la base | FAIL: 3 de 3 | La tercera falló además por un nombre de diálogo mal escrito en la prueba: su parte de exportar, preferencias y conexiones no se vio en rojo por la causa correcta. La de `tests/aislado/migraciones.spec.ts` no se vio en rojo. |
+| 27-12-2026 | T046 (verde) | e2e completa (server build, Edge) | PASS: 211/211 | Antes: 209/211; `vista-lienzo` UI-TEST-096 detectó que la cinta había crecido 5 px (corregido) y UI-TEST-052 pasó al repetirla. |
+| 27-12-2026 | T046 | `svelte-check --fail-on-warnings`; `eslint .`; `vitest run` | Sin errores; 697/702 | Los 5 fallos son de `tests/watchers/exclusiones.test.ts` bajo `.local` (conocido). |
+| 27-12-2026 | T046 | `tests/aislado`; `tests/accesibilidad` | 31/31; 24/24 | |
+
+- Defectos del `Toggletip` hallados al usarlo: un panel ancho se salía de la ventana (`flotante` anulaba su ancho máximo) y cada interrogación añadía una región `status`.
+- Capturas con un DBML inventado de 12 tablas a 1440 y 1024, claro y oscuro: a 1440 ya se ven los tipos (zoom 0,456; el texto queda en unos 6 px); a 1024 (0,376) se ven las claves. La cinta plegada crecía y la interrogación quedaba descolocada; corregido, sin prueba automática propia.
+- No probado: escritorio nativo, lector de pantalla, ni los textos en inglés, portugués y francés por un hablante.
