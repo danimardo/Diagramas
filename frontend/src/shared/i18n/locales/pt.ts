@@ -10,6 +10,7 @@ import { conversion } from "./conversion";
 import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { cinta } from "./cinta";
+import { ayuda } from "./ayuda";
 import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
 import { migraciones } from "./migraciones";
@@ -24,6 +25,7 @@ export const pt = {
   ...escena.pt,
   ...lienzo.pt,
   ...cinta.pt,
+  ...ayuda.pt,
   ...ingenieria.pt,
   ...conexiones.pt,
   ...migraciones.pt,

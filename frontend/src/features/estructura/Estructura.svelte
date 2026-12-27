@@ -7,6 +7,7 @@
   // estado. Solo se pintan las filas de una ventana alrededor de lo visible,
   // para que siga siendo usable con miles de elementos. Seleccionar aquí
   // selecciona en el lienzo y a la inversa.
+  import Explica from "../ayuda/Explica.svelte";
   import { tick, untrack } from "svelte";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { es } from "../../shared/i18n/locales/es";
@@ -35,6 +36,7 @@
   /** Filas extra pintadas arriba y abajo de la vista. */
   const SOBRANTE = 10;
   const SALTO_PAGINA = 10;
+  const FAMILIAS = Object.entries(ICONO_FAMILIA) as [keyof typeof ICONO_FAMILIA, (typeof ICONO_FAMILIA)[keyof typeof ICONO_FAMILIA]][];
 
   const modo = $derived(modoDe(lenguaje));
   const agrupado = $derived(lenguaje === "dbml");
@@ -292,9 +294,23 @@
 
 <div class="est-panel">
 {#if agrupado && todas.length > 0}
-  <div class="est__filtro">
-    <Mascara name="search" />
-    <input type="search" bind:value={filtro} aria-label={t("estructura.filtrar")} placeholder={t("estructura.filtrar")} onkeydown={alTeclearFiltro} />
+  <div class="con-ayuda">
+    <div class="est__filtro">
+      <Mascara name="search" />
+      <input type="search" bind:value={filtro} aria-label={t("estructura.filtrar")} placeholder={t("estructura.filtrar")} onkeydown={alTeclearFiltro} />
+    </div>
+    <Explica de="estructura">
+      <span class="est__leyenda">
+        <span><span class="est__color" aria-hidden="true"></span>{t("estructura.leyenda.color")}</span>
+        {#each FAMILIAS as [familia, icono] (familia)}
+          <span><span class="est__icono" data-familia={familia} aria-hidden="true"><Mascara name={icono} /></span>{t(`campo.familia.${familia}`)}</span>
+        {/each}
+        {#each MARCAS as m (m.marca)}
+          <span><span class="est__marca" data-marca={m.marca} aria-hidden="true"><Mascara name={m.icono} /></span>{t(`campo.${m.marca}`)}</span>
+        {/each}
+        <span><span class="est__icono" aria-hidden="true">?</span>{t("campo.nulable")}</span>
+      </span>
+    </Explica>
   </div>
 {/if}
 <div class="est" data-testid="estructura" bind:this={contenedor} onscroll={alDesplazar}>
@@ -380,7 +396,20 @@
     min-height: 0;
     overflow: auto;
   }
+  .est__leyenda {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .est__leyenda > span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
   .est__filtro {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--space-2);

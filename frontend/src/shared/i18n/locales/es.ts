@@ -10,6 +10,7 @@ import { conversion } from "./conversion";
 import { dbml } from "./dbml";
 import { lienzo } from "./lienzo";
 import { cinta } from "./cinta";
+import { ayuda } from "./ayuda";
 import { conexiones } from "./conexiones";
 import { ingenieria } from "./ingenieria";
 import { migraciones } from "./migraciones";
@@ -23,6 +24,7 @@ export const es = {
   ...escena.es,
   ...lienzo.es,
   ...cinta.es,
+  ...ayuda.es,
   ...ingenieria.es,
   ...conexiones.es,
   ...migraciones.es,

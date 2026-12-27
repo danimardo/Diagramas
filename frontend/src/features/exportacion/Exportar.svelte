@@ -4,6 +4,7 @@
   // fallido, los formatos gráficos quedan deshabilitados con su motivo. El
   // tema de exportación es claro por omisión, aunque el editor esté en oscuro.
   // «Exportar de todos modos (incompleto)» pide confirmación (RF-053).
+  import Explica from "../ayuda/Explica.svelte";
   import { onMount } from "svelte";
   import { Alert, Button, Checkbox, Dialog, FormField, Input, Select } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
@@ -319,6 +320,7 @@
       {/if}
       <fieldset class="formatos">
         <legend>{t("ix.exportar.formato")}</legend>
+        <Explica de="formatos" />
         {#each FORMATOS as f (f)}
           <label class="opcion" class:opcion--bloqueada={bloqueado(f)}>
             <input type="radio" name="ix-formato" value={f} checked={formato === f} disabled={bloqueado(f)} onchange={() => (elegido = f)} />
@@ -327,13 +329,16 @@
         {/each}
       </fieldset>
       {#if imagen}
-        <FormField label={t("ix.exportar.escala")}>
-          {#snippet children(campo)}
-            <Select id={campo.id} bind:value={escala} disabled={tamanoExplicito}>
-              {#each ["1", "2", "3", "4"] as e (e)}<option value={e}>{e}x</option>{/each}
-            </Select>
-          {/snippet}
-        </FormField>
+        <div class="con-ayuda">
+          <FormField label={t("ix.exportar.escala")}>
+            {#snippet children(campo)}
+              <Select id={campo.id} bind:value={escala} disabled={tamanoExplicito}>
+                {#each ["1", "2", "3", "4"] as e (e)}<option value={e}>{e}x</option>{/each}
+              </Select>
+            {/snippet}
+          </FormField>
+          <Explica de="opciones" />
+        </div>
         <div class="tamano">
           <FormField label={t("ix.exportar.ancho")}>
             {#snippet children(c)}
@@ -376,13 +381,16 @@
         {/if}
       {/if}
       {#if esGrafico && formato !== "drawio"}
-        <FormField label={t("ix.exportar.tema")}>
-          {#snippet children(campo)}
-            <Select id={campo.id} bind:value={tema}>
-              {#each TEMAS as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
-            </Select>
-          {/snippet}
-        </FormField>
+        <div class="con-ayuda">
+          <FormField label={t("ix.exportar.tema")}>
+            {#snippet children(campo)}
+              <Select id={campo.id} bind:value={tema}>
+                {#each TEMAS as m (m)}<option value={m}>{t(`ix.tema.${m}` as ClaveTexto)}</option>{/each}
+              </Select>
+            {/snippet}
+          </FormField>
+          <Explica de="tema" />
+        </div>
       {/if}
       {#if conNivel}
         <FormField label={t("ix.exportar.nivel")}>

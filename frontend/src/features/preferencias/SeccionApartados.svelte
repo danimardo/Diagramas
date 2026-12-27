@@ -2,6 +2,7 @@
   // Preferencias › Almacenamiento › Cambios apartados (002 T099, RF-014): las
   // carpetas de <datos>/pendientes. Go valida qué se puede abrir o borrar; aquí
   // solo se pide confirmación. Nada se borra solo.
+  import Explica from "../ayuda/Explica.svelte";
   import { onMount, tick } from "svelte";
   import { Alert, Button } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
@@ -74,7 +75,7 @@
 </script>
 
 <section aria-labelledby="alm-apartados">
-  <h3 id="alm-apartados" tabindex="-1" bind:this={titulo}>{t("alm.apartados.titulo")}</h3>
+  <div class="con-ayuda"><h3 id="alm-apartados" tabindex="-1" bind:this={titulo}>{t("alm.apartados.titulo")}</h3><Explica de="apartados" /></div>
   <p class="nota">{t("alm.apartados.nota")}</p>
   <div role="status">
     {#if mensaje}<Alert tone="success">{mensaje}</Alert>{/if}

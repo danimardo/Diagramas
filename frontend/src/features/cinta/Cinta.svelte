@@ -3,6 +3,8 @@
   // código y el diagrama, con grupos y sin pestañas. Se pliega a una fila de
   // iconos a petición o por falta de ancho, y lo que aun así no cabe pasa a
   // «Más». Es una barra de herramientas: una parada de tabulación y flechas.
+  import Explica from "../ayuda/Explica.svelte";
+  import type { IdAyuda } from "../ayuda/ids";
   import { onMount, tick, untrack, type Snippet } from "svelte";
   import { Button, flotar, Tooltip } from "../../design-system";
   import { NIVELES_DETALLE } from "../../shared/contratos-modelo";
@@ -136,6 +138,14 @@
       conversion && { id: "convertir", nombre: t("cinta.convertir"), contenido: convertir },
     ].filter((g): g is { id: string; nombre: string; contenido: Snippet } => Boolean(g)),
   );
+  // RF-155: qué grupo necesita explicación; plegada, una sola para todos.
+  const explicaciones = $derived<Record<string, IdAyuda[]>>({
+    vista: ["vista"],
+    mostrar: dbml ? ["detalle", "indicadores", "sugeridas", "leyenda"] : [],
+    organizar: lienzo && acciones.motor.admiteMover ? ["reorganizar"] : [],
+  });
+  const explicadas = $derived(grupos.flatMap((g) => explicaciones[g.id] ?? []));
+
   const visibles = $derived(grupos.slice(0, Math.max(0, grupos.length - fuera)));
   const ocultos = $derived(grupos.slice(Math.max(0, grupos.length - fuera)));
   // Todo lo que cambia la anchura natural de la fila.
@@ -334,13 +344,22 @@
   {/if}
 {/snippet}
 
+{#snippet pie(g: { id: string; nombre: string }, conAyuda: boolean)}
+  <div class="cinta__pie">
+    <span class="cinta__rotulo" aria-hidden="true">{g.nombre}</span>
+    {#if conAyuda && explicaciones[g.id]?.length}
+      <Explica de={explicaciones[g.id]!} grupo={g.nombre} />
+    {/if}
+  </div>
+{/snippet}
+
 <div class="cinta" data-region="cinta">
   <div class="cinta__barra" role="toolbar" tabindex="-1" aria-label={t("lienzo.barra")} bind:this={barra} data-plegada={compacta ? "1" : "0"} onkeydown={alTeclear} onfocusin={alEnfocar}>
     <div class="cinta__fila" bind:this={fila} data-compacta={compacta ? "1" : "0"}>
       {#each visibles as g (g.id)}
         <div class="cinta__grupo" role="group" aria-label={g.nombre} data-grupo={g.id}>
           <div class="cinta__cuerpo">{@render g.contenido()}</div>
-          <span class="cinta__rotulo" aria-hidden="true">{g.nombre}</span>
+          {@render pie(g, !compacta)}
         </div>
       {/each}
     </div>
@@ -352,7 +371,7 @@
             {#each ocultos as g (g.id)}
               <div class="cinta__grupo" role="group" aria-label={g.nombre} data-grupo={g.id}>
                 <div class="cinta__cuerpo">{@render g.contenido()}</div>
-                <span class="cinta__rotulo" aria-hidden="true">{g.nombre}</span>
+                {@render pie(g, true)}
               </div>
             {/each}
           </div>
@@ -361,6 +380,9 @@
     {/if}
     <div class="cinta__final" bind:this={finalEl}>{@render final?.()}</div>
     <span class="cinta__plegar" data-compacta="1">
+      {#if compacta && explicadas.length > 0}
+        <Explica de={explicadas} grupo={t("ayuda.cinta")} />
+      {/if}
       <BotonCinta
         icono={compacta ? "chevron-down" : "chevron-up"}
         nombre={compacta ? t("cinta.desplegar") : t("cinta.plegar")}
@@ -441,6 +463,16 @@
     line-height: var(--text-caption-leading);
     text-align: center;
     white-space: nowrap;
+  }
+  .cinta__pie {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+  }
+  /* El objetivo de 24 px invade los huecos de arriba y abajo: la cinta no crece. */
+  .cinta__pie :global(.ds-toggletip__boton) {
+    margin-block: calc((var(--text-caption-leading) - var(--space-6)) / 2);
   }
   .cinta__columna {
     display: flex;

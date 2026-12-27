@@ -1078,9 +1078,13 @@
           <button type="button" class="ds-doctab__nombre" role="tab" id={`pestana-${p.replace(":", "-")}`} aria-selected={pestanaActiva === p} aria-controls="documento" onclick={() => mostrar(p)}>
             {nombre}
           </button>
-          <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
-            <Icon name="x" />
-          </button>
+          <Tooltip nombre={t("pestana.cerrar", { nombre })}>
+            {#snippet children(globo)}
+              <button type="button" class="ds-doctab__cerrar" aria-label={t("pestana.cerrar", { nombre })} {...globo} onclick={() => (p === "preferencias" ? cerrarPreferencias() : p === "conversion" ? cerrarConversion() : quitarPantalla(p))}>
+                <Icon name="x" />
+              </button>
+            {/snippet}
+          </Tooltip>
         </div>
       {/each}
       {#each espacio.documentos as d (d.id)}

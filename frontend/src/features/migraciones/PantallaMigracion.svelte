@@ -2,6 +2,7 @@
   // 015 T015 · Pestaña «Comparar y migrar»: elige los dos lados, compara
   // (UI-SCR-003), gestiona las correspondencias (UI-SCR-031) y prepara la
   // migración (UI-SCR-030). La aplicación nunca ejecuta el SQL.
+  import Explica from "../ayuda/Explica.svelte";
   import { untrack } from "svelte";
   import { Button, Select } from "../../design-system";
   import type { OrigenRef, ResumenGuardada } from "../../shared/contratos-migraciones";
@@ -146,7 +147,7 @@
       </ul>
     </section>
   {/if}
-  <p class="nota">{t("cmpr.sinEjecucion")}</p>
+  <div class="con-ayuda"><p class="nota">{t("cmpr.sinEjecucion")}</p><Explica de="comparacion" /></div>
 
   {#if lados}
     <nav class="fila" aria-label={t("cmpr.pasos")} hidden={Boolean(lados.vistas || lados.guardada)}>
