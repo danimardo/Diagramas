@@ -2,6 +2,7 @@
   // UI-DEC-007 · Actividad Buscar: consulta, modo, ámbito, opciones y resultados
   // agrupados por documento con recuento. Entrar busca; con una expresión no
   // válida el motivo se muestra bajo el campo y no se lanza nada (UI-TEST-018).
+  import Explica from "../ayuda/Explica.svelte";
   import { Button, Checkbox, Icon, Input, Radio } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
   import { AMBITOS_BUSQUEDA, MODOS_BUSQUEDA, type Coincidencia, type GrupoBusqueda } from "../../shared/contratos-editor";
@@ -102,6 +103,7 @@
 
     <div class="buscar__acciones">
       <Button type="submit" variant="primary" disabled={busqueda.texto === "" || Boolean(busqueda.validacion) || sinDocumento}>{t("buscar.buscar")}</Button>
+      <Explica de="busqueda" />
       {#if busqueda.estado === "buscando"}
         <Button variant="secondary" onclick={() => void busqueda.cancelar()}>{t("buscar.cancelar")}</Button>
       {/if}

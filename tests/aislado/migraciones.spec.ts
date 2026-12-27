@@ -189,3 +189,19 @@ test("RF-063q y RF-018a: la duración previa solo ofrece pasar a manual, y la in
   await expect(page.getByText("Excepción de este proyecto")).toHaveCount(0);
   await expect(page.getByText("Valor predeterminado")).toHaveCount(2);
 });
+
+test("UI-TEST-155: comparación, destino, estrategia, simulación y archivos SQL tienen su explicación", async ({ page }) => {
+  const explica = async (tema: string, texto: RegExp) => {
+    await page.getByRole("button", { name: `Ayuda sobre ${tema}`, exact: true }).click();
+    await expect(page.locator(".ds-toggletip__panel")).toContainText(texto);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".ds-toggletip__panel")).toHaveCount(0);
+  };
+  await abrir(page, "pantalla");
+  await explica("Comparación", /comparar no modifica nada/);
+  await abrir(page, "migracion");
+  await explica("Destino", /no cambia tu modelo ni conecta/);
+  await explica("Estrategia", /no recupera datos borrados/);
+  await explica("Simulación", /No se conecta a la base ni ejecuta nada/);
+  await explica("Archivos SQL", /nunca los ejecuta/);
+});

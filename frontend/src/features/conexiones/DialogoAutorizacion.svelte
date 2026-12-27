@@ -3,6 +3,7 @@
   // Muestra a qué se compromete la persona: conexión, entorno con icono y texto,
   // servidor y base, franjas, zona y las tres próximas ejecuciones en hora local
   // con fecha y zona. «Autorizar» queda deshabilitado hasta marcar la casilla.
+  import Explica from "../ayuda/Explica.svelte";
   import { Button, Checkbox, Dialog } from "../../design-system";
   import type { Categoria, Conexion } from "../../shared/contratos-conexiones";
   import type { Proxima } from "../../shared/contratos-ingenieria";
@@ -63,6 +64,7 @@
       void autorizar();
     }}
   >
+    <div class="con-ayuda"><span class="texto">{t("ayuda.autorizacion.titulo")}</span><Explica de="autorizacion" /></div>
     <dl class="datos">
       <dt>{t("cx.aut.conexion")}</dt>
       <dd>{conexion?.nombre}</dd>

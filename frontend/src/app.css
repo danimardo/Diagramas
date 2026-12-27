@@ -20,3 +20,22 @@ body {
 #app {
   height: 100%;
 }
+
+/* 005 RF-155: un título o control con su interrogación al lado. */
+.con-ayuda {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Junto a un campo con etiqueta: a la altura del control, que conserva su ancho. */
+.con-ayuda--campo {
+  align-items: flex-end;
+}
+.con-ayuda--campo > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.con-ayuda--campo > .ds-toggletip {
+  margin-bottom: var(--space-2);
+}

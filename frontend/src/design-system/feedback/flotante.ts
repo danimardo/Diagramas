@@ -83,7 +83,8 @@ export function flotar(nodo: HTMLElement, opciones: OpcionesFlotante | null = {}
     );
     s.left = `${p.x}px`;
     s.top = `${p.y}px`;
-    s.maxWidth = `${p.anchoMaximo}px`;
+    // Solo para recortar: fijarlo siempre anularía el ancho propio del panel.
+    if (nodo.offsetWidth > p.anchoMaximo) s.maxWidth = `${p.anchoMaximo}px`;
     s.maxHeight = `${p.altoMaximo}px`;
   }
   const alDesplazar = (e: Event) => {

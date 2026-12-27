@@ -5,6 +5,7 @@
   // una exige marcarla. «Generar» queda deshabilitado con su motivo hasta que
   // hay una simulación vigente. La aplicación no ejecuta SQL: solo escribe
   // archivos para revisar.
+  import Explica from "../ayuda/Explica.svelte";
   import { onMount, untrack } from "svelte";
   import { Button } from "../../design-system";
   import type { ConjuntoGenerado, Migracion, OperacionMig, RamaMig } from "../../shared/contratos-migraciones";
@@ -119,7 +120,7 @@
     </ol>
     {#if mig.instantaneaAnterior}<p role="note">{t("mig.instantaneaAnterior")}</p>{/if}
 
-    <h3>{t("mig.seccion.destino")}</h3>
+    <div class="con-ayuda"><h3>{t("mig.seccion.destino")}</h3><Explica de="destino" /></div>
     <label>{t("mig.motor")}
       <select value={mig.motor} onchange={(e) => configurar({ motor: e.currentTarget.value, version: VERSIONES[e.currentTarget.value] ?? "1" })}>
         {#each ["postgres", "mysql", "mariadb", "mssql", "sqlite"] as m (m)}<option value={m}>{legible(t, "motor", m)}</option>{/each}
@@ -156,7 +157,7 @@
       {/each}
     </ul>
 
-    <h3>{t("mig.seccion.estrategia")}</h3>
+    <div class="con-ayuda"><h3>{t("mig.seccion.estrategia")}</h3><Explica de="estrategia" /></div>
     <p>{t("mig.estrategia.recomendada", { estrategia: estrategia(mig.recomendacion.estrategia), motivo: legible(t, "motivo", mig.recomendacion.motivo) })}</p>
     <label>{t("mig.estrategia")}
       <select value={mig.estrategia} onchange={(e) => configurar({ estrategia: e.currentTarget.value })}>
@@ -170,7 +171,7 @@
     </label>
     {#each mig.avisos as a (a.codigo)}<p role="note">{t("mig.aviso", { codigo: legible(t, "motivo", a.codigo) })}</p>{/each}
 
-    <h3>{t("mig.seccion.simulacion")}</h3>
+    <div class="con-ayuda"><h3>{t("mig.seccion.simulacion")}</h3><Explica de="simulacion" /></div>
     {#if mig.simulacion}
       <p role="status">{mig.simulacion.vigente ? t("mig.simulacion.vigente") : t("mig.simulacion.obsoleta")}</p>
       <p>{t("mig.simulacion.resumen", { correctas: String(mig.simulacion.correctas.length), errores: String(mig.simulacion.errores.length), bloqueadas: String(mig.simulacion.bloqueadas.length) })}</p>
@@ -219,7 +220,7 @@
       {#if tarea}<Button variant="secondary" onclick={() => envolver(async () => { if (tarea) await puertos.migraciones.cancelarSimulacion(tarea); })}>{t("mig.cancelar")}</Button>{/if}
     </div>
 
-    <h3>{t("mig.seccion.generacion")}</h3>
+    <div class="con-ayuda"><h3>{t("mig.seccion.generacion")}</h3><Explica de="sql" /></div>
     <label>{t("mig.carpeta")}
       <input class="ruta" bind:value={destino} />
     </label>

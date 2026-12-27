@@ -98,3 +98,18 @@ Rama `d35-tipos`, base de4d6c8. Windows 11; build de servidor con el Go real (no
 **Límites.** La tinta es negro o blanco y sustituye a los colores de iconos y marcas. Con un color de texto fijado por la persona no se aplica.
 
 **Límites de T047.** Con poco hueco entre nodos la separación se reduce. Los rótulos de grupos muy numerosos pueden tocarse.
+
+## Interrogaciones explicativas y revisión de la unión (27-12-2026, rama `d34-ayuda`, base 793b852, Windows 11)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | Umbral «Completo» (006 R-002), rojo | `npx vitest run src/features/dbml` | FAIL: 1 de 39 | Verde: 39/39. |
+| 27-12-2026 | T048 (rojo) | e2e `ayudas.spec.ts` contra la base | FAIL: 3 de 3 | La tercera falló además por un nombre de diálogo mal escrito en la prueba: su parte de exportar, preferencias y conexiones no se vio en rojo por la causa correcta. La de `tests/aislado/migraciones.spec.ts` no se vio en rojo. |
+| 27-12-2026 | T048 (verde) | e2e completa (server build, Edge) | PASS: 211/211 | Antes: 209/211; `vista-lienzo` UI-TEST-096 detectó que la cinta había crecido 5 px (corregido) y UI-TEST-052 pasó al repetirla. |
+| 27-12-2026 | T048 | `svelte-check --fail-on-warnings`; `eslint .`; `vitest run` | Sin errores; 697/702 | Los 5 fallos son de `tests/watchers/exclusiones.test.ts` bajo `.local` (conocido). |
+| 27-12-2026 | T048 | `tests/aislado`; `tests/accesibilidad` | 31/31; 24/24 | |
+
+- Defectos del `Toggletip` hallados al usarlo: un panel ancho se salía de la ventana (`flotante` anulaba su ancho máximo) y cada interrogación añadía una región `status`.
+- Capturas con un DBML inventado de 12 tablas a 1440 y 1024, claro y oscuro: esas capturas se hicieron con «Completo» desde el 45 %; ese cambio se retiró el mismo día porque D-006-1 está aprobada con el 60 %. La cinta plegada crecía y la interrogación quedaba descolocada; corregido, sin prueba automática propia.
+- No probado: escritorio nativo, lector de pantalla, ni los textos en inglés, portugués y francés por un hablante.
+- Revisión del coordinador (27-12-2026, Windows 11, server build). El lienzo dejaba un marco de hasta 45 px y la cinta se desplazaba 3 px al abrir una ayuda: los avisos van ahora encima del dibujo, que llena su panel. Estructura traduce el tipo («enumeración», no «enumeracion»). `ayudas.spec.ts` «el dibujo llena su panel…» visto en rojo (14 px) y en verde. `playwright ayudas cinta lienzo encuadre estructura redimensionar` antes del último ajuste de los avisos: 37 de 38, con esa prueba como único fallo; después solo se repitió `ayudas`, 4 de 4.

@@ -2,6 +2,7 @@
   // Preferencias › Almacenamiento (002 T086, RF-088): consumo del historial por
   // proyecto y tipo, liberación con vista previa y límites editables. Qué se
   // puede quitar lo decide Go: solo puntos automáticos.
+  import Explica from "../ayuda/Explica.svelte";
   import { onMount } from "svelte";
   import { Alert, Button, Checkbox, FormField, Input } from "../../design-system";
   import { usarTraductor, type ClaveTexto } from "../../shared/i18n/index.svelte";
@@ -158,7 +159,7 @@
   </section>
 
   <section aria-labelledby="alm-caches">
-    <h3 id="alm-caches">{t("alm.caches.titulo")}</h3>
+    <div class="con-ayuda"><h3 id="alm-caches">{t("alm.caches.titulo")}</h3><Explica de="caches" /></div>
     <p class="nota">{t("alm.caches.sinDisco")}</p>
     {#if caches}
       <ul class="cuentas">
@@ -179,7 +180,7 @@
     }}
     oninput={() => (previaLimites = null)}
   >
-    <h3 id="alm-limites">{t("alm.limites.titulo")}</h3>
+    <div class="con-ayuda"><h3 id="alm-limites">{t("alm.limites.titulo")}</h3><Explica de="limites" /></div>
     <FormField label={t("alm.limites.dias")}>
       {#snippet children(c)}<Input id={c.id} bind:value={dias} inputmode="numeric" autocomplete="off" />{/snippet}
     </FormField>

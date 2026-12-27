@@ -37,15 +37,27 @@
 
 <style>
   .dbml {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     padding: 0 var(--space-2);
   }
+  /* Encima del dibujo, a la derecha: sin avisos no deja hueco y al aparecer no lo mueve. */
   .dbml__avisos {
-    min-height: var(--space-4);
+    position: absolute;
+    inset: 100% 0 auto auto;
+    z-index: 5;
+    pointer-events: none;
     color: var(--text-secondary);
     font-size: var(--text-body-sm-size);
+  }
+  .dbml__avisos > span {
+    display: block;
+    margin: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
   }
   .dbml__dif {
     display: flex;

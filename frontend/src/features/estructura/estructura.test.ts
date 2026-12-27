@@ -323,7 +323,7 @@ describe("Estructura de DBML agrupada", () => {
       "grupo ventas, 1 tablas", "tabla pedidos, 1 relaciones",
       "área stock, 2 tablas", "tabla stock_alta, 0 relaciones", "tabla stock_baja, 0 relaciones",
       "área Otras, 1 tablas", "tabla clientes, 1 relaciones",
-      "enumeracion estado, 0 relaciones",
+      "enumeración estado, 0 relaciones",
     ]);
     expect(screen.getByRole("treeitem", { name: "tabla pedidos, 1 relaciones" })).toHaveAttribute("aria-level", "2");
   });

@@ -39,7 +39,7 @@
   <button bind:this={boton} type="button" class="ds-toggletip__boton" aria-label={nombre} aria-expanded={abierto} aria-controls={id} onclick={() => (abierto = !abierto)}>
     <Icon name="circle-help" />
   </button>
-  <span {id} role="status">
+  <span {id} aria-live="polite" aria-atomic="true">
     {#if abierto}
       <span class="ds-toggletip__panel" use:flotar={{ ancla: () => boton }}>{@render children()}</span>
     {/if}
@@ -82,5 +82,10 @@
     line-height: var(--text-body-sm-leading);
     text-align: left;
     white-space: normal;
+    /* No hereda el formato del título o rótulo junto al que se ponga. */
+    font-weight: 400;
+    font-style: normal;
+    text-transform: none;
+    letter-spacing: normal;
   }
 </style>

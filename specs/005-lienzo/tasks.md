@@ -134,3 +134,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T046 Prueba primero (TST-002). RF-154a: texto, iconos y marcas legibles sobre un fondo propio, en pantalla y exportado.
 - [x] T047 Prueba primero (TST-002). RF-154b: las relaciones paralelas entre dos nodos se separan, con sus etiquetas, en pantalla y exportadas.
+
+## Interrogaciones explicativas (promotor, 27-12-2026)
+
+- [x] T048 Prueba primero (TST-002). RF-155: interrogaciones en la cinta, los paneles, conexiones y migraciones, preferencias y exportación, en es, en, pt y fr, y globos en los botones de icono que faltaban (UI-TEST-155).

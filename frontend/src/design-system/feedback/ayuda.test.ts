@@ -84,7 +84,8 @@ describe("RF-154 · Toggletip", () => {
     const b = boton("Ayuda sobre las relaciones sugeridas");
     expect(b).toHaveAttribute("aria-expanded", "false");
     const region = document.getElementById(b.getAttribute("aria-controls")!)!;
-    expect(region).toHaveAttribute("role", "status");
+    // Región viva sin rol: con uno por interrogación, las pantallas se llenaban de «status».
+    expect(region).toHaveAttribute("aria-live", "polite");
     expect(region).toHaveTextContent("");
     b.focus();
     await fireEvent.click(b);

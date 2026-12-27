@@ -1,5 +1,6 @@
 <script lang="ts">
   // UI-SCR-014 · Propiedades del proyecto: formato (RF-096) y copias (RF-081 a RF-083).
+  import Explica from "../ayuda/Explica.svelte";
   import { onMount } from "svelte";
   import { Alert, Button, Checkbox } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
@@ -114,7 +115,7 @@
       {t(proyecto.paquete ? "propiedades.aCarpeta" : "propiedades.aPaquete")}
     </Button>
   </div>
-  <h2 class="subtitulo">{t("propiedades.copias")}</h2>
+  <div class="con-ayuda"><h2 class="subtitulo">{t("propiedades.copias")}</h2><Explica de="copias" /></div>
   <Checkbox label={t("propiedades.definicionesCopias")} bind:checked={enCopias} onchange={fijarEnCopias} disabled={proyecto.copia || !leidaEnCopias} />
   <p class="nota">{t("propiedades.definicionesCopiasNota")}</p>
   <div><Button variant="secondary" onclick={() => (pedirDestino = true)}>{t("propiedades.crearCopia")}</Button></div>
@@ -149,7 +150,7 @@
       {/each}
     </ul>
   {/if}
-  <h2 class="subtitulo">{t("propiedades.automaticas")}</h2>
+  <div class="con-ayuda"><h2 class="subtitulo">{t("propiedades.automaticas")}</h2><Explica de="automaticas" /></div>
   {#key proyecto.id}
     <CopiasAutomaticas proyectoId={proyecto.id} bloqueado={proyecto.copia} />
   {/key}

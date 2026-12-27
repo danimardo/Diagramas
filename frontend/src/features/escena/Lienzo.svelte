@@ -67,7 +67,7 @@
 
   {#if vista.escena}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="lienzo__escena" role="region" tabindex="0" aria-label={t("escena.contenido", { elementos: vista.escena.elementos.length, relaciones: vista.escena.relaciones.length })}>
+    <div class="lienzo__escena" class:lienzo__escena--dibujo={escena} role="region" tabindex="0" aria-label={t("escena.contenido", { elementos: vista.escena.elementos.length, relaciones: vista.escena.relaciones.length })}>
       {#if escena}
         {@render escena(vista.escena)}
       {:else if vista.escena.elementos.length === 0}
@@ -163,6 +163,14 @@
     min-height: 0;
     overflow: auto;
     padding: var(--space-3) var(--space-4);
+  }
+  /* El dibujo llena su panel: sin margen ni marco alrededor. */
+  .lienzo__escena--dibujo {
+    padding: 0;
+    overflow: hidden;
+  }
+  .lienzo__escena--dibujo:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .lienzo__lista {
     margin: 0;
