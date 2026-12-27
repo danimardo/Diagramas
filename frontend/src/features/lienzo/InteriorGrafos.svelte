@@ -29,8 +29,10 @@
     limitesTodo: () => Limites;
     cajasNodos: () => Caja[];
     tamano: () => Tamano;
+    /** Contenedor del motor, para saber cuándo actúa la persona. */
+    raiz: () => HTMLElement;
   }
-  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, medida, zoomMinimo, zoomMaximo, encuadre, ajuste, guardada, limitesTodo, cajasNodos, tamano }: Props = $props();
+  let { documentoId, seleccion, cajaDe, minimapa, movimientoReducido, medida, zoomMinimo, zoomMaximo, encuadre, ajuste, guardada, limitesTodo, cajasNodos, tamano, raiz }: Props = $props();
   const t = usarTraductor().t;
   const flujo = useSvelteFlow();
   const duracion = $derived(movimientoReducido ? 0 : 200);
@@ -67,10 +69,25 @@
   // RF-135 · La vista encuadrada lo sigue estando mientras la persona no la mueva.
   let encuadrada: VistaLienzo | undefined;
   let animando = false;
+  /** Cada acción de la persona caduca los encuadres ya pedidos y no aplicados. */
+  let turno = 0;
+  function soltar() {
+    turno++;
+    animando = false;
+  }
+  const TECLAS_DE_VISTA = /^(Arrow|Page|Home$|End$|[+=-]$)/;
+  function alActuar(e: Event) {
+    const destino = e.target as Element;
+    if (!raiz()?.contains(destino) || !destino.closest(".svelte-flow")) return;
+    if (e instanceof KeyboardEvent && !TECLAS_DE_VISTA.test(e.key)) return;
+    soltar();
+  }
 
   /** Todo el diagrama a la vista y centrado, también lo que no está montado (017). */
   function encajar(duration: number): () => void {
+    const pedido = turno;
     return cuandoSePueda(async () => {
+      if (pedido !== turno) return true;
       const l = limitesTodo();
       const tam = tamano();
       if (l.ancho <= 0 || l.alto <= 0 || tam.ancho <= 0 || tam.alto <= 0) return false;
@@ -80,7 +97,8 @@
       animando = duration > 0;
       const puesta = await flujo.setViewport(v, { duration });
       if (encuadrada === v) animando = false;
-      return puesta;
+      // Con animación, false es que otro movimiento la interrumpió: repetirla lo desharía.
+      return puesta || duration > 0;
     });
   }
 
@@ -93,7 +111,9 @@
   /** RF-135 · Una vista repuesta que muestra menos del 10 % de los elementos se cambia por el diagrama entero. */
   function revisar(v: VistaLienzo): () => void {
     let parar = () => {};
+    const pedido = turno;
     const dejar = cuandoSePueda(() => {
+      if (pedido !== turno) return true;
       const tam = tamano();
       if (tam.ancho <= 0 || tam.alto <= 0) return false;
       if (!seVeBastante(cajasNodos(), v, tam)) parar = encajar(0);
@@ -146,11 +166,13 @@
       // Ir a un elemento es mover la vista: deja de estar encuadrada (RF-135),
       // o el cambio de tamaño del lienzo desharía el acercamiento.
       encuadrada = undefined;
-      animando = false;
+      soltar();
       void flujo.setCenter(c.x + c.ancho / 2, c.y + c.alto / 2, { duration: duracion, zoom: Math.max(flujo.getViewport().zoom, 0.5) });
     });
   });
 </script>
+
+<svelte:window onwheelcapture={alActuar} onpointerdowncapture={alActuar} onkeydowncapture={alActuar} />
 
 {#if minimapa}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

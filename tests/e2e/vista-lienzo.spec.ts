@@ -213,6 +213,62 @@ test("UI-TEST-096: por encima del límite de carga por zonas también se abre en
   await expect.poll(() => transformacion(page)).toBe(reducida);
 });
 
+/**
+ * Pulsa «Ajustar» y actúa como la persona: en el primer cuadro de su animación
+ * o, con «rueda antes», cuando el encuadre está pedido y todavía no aplicado.
+ * Devuelve si llegó a actuar.
+ */
+function actuarDuranteElAjuste(page: Page, accion: "minimapa" | "rueda" | "rueda antes") {
+  return fit(page).evaluate(
+    (boton, accion) =>
+      new Promise<boolean>((resolver) => {
+        const vista = document.querySelector<HTMLElement>(".svelte-flow__viewport")!;
+        const actuar = () => {
+          if (accion === "minimapa") document.querySelector("[data-testid='minimapa']")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true }));
+          else document.querySelector(".svelte-flow__pane")!.dispatchEvent(new WheelEvent("wheel", { deltaY: -200, clientX: 500, clientY: 300, bubbles: true, cancelable: true }));
+          resolver(true);
+        };
+        setTimeout(() => resolver(false), 5_000);
+        if (accion === "rueda antes") {
+          (boton as HTMLButtonElement).click();
+          // Tras los efectos de Svelte (microtareas) y antes del cuadro siguiente.
+          void Promise.resolve().then(() => {}).then(actuar);
+          return;
+        }
+        const obs = new MutationObserver(() => {
+          obs.disconnect();
+          actuar();
+        });
+        obs.observe(vista, { attributes: true, attributeFilter: ["style"] });
+        (boton as HTMLButtonElement).click();
+      }),
+    accion,
+  );
+}
+
+test("UI-TEST-098: moverse mientras «Ajustar» se anima cancela el ajuste, que no vuelve a imponerse", async ({ page }) => {
+  await abrirModelo(page, "AjusteInterrumpido", modelo(54));
+  await enteroYCentrado(page, 54);
+  const ajustada = await transformacion(page);
+  const minimapa = page.getByRole("button", { name: "Minimapa" });
+  if ((await minimapa.getAttribute("aria-pressed")) !== "true") await minimapa.click();
+  await expect(page.getByTestId("minimapa")).toBeVisible();
+  // El minimapa puede cambiar lo que se ve: se parte de una vista alejada.
+  for (const accion of ["minimapa", "rueda", "rueda antes"] as const) {
+    await alejar(page);
+    await expect.poll(async () => (await medir(page)).visibles).toBe(0);
+    expect(await actuarDuranteElAjuste(page, accion)).toBe(true);
+    await page.waitForTimeout(800); // no hay nada que esperar: se comprueba que el ajuste no vuelve
+    const despues = await transformacion(page);
+    expect(despues, accion).not.toBe(ajustada);
+    // La vista es ya de la persona: el cambio de tamaño del lienzo tampoco la encuadra.
+    await page.setViewportSize({ width: 1600, height: 760 });
+    await page.waitForTimeout(800);
+    expect(await transformacion(page), accion).toBe(despues);
+    await page.setViewportSize({ width: 1600, height: 900 });
+  }
+});
+
 test("UI-TEST-097: con la mano o con Espacio, arrastrar sobre una tabla desplaza la vista sin moverla ni seleccionar", async ({ page }) => {
   const p = await abrirModelo(page, "Mano");
   const fuente = readFileSync(p.documento);

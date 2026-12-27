@@ -381,7 +381,7 @@
     proOptions={{ hideAttribution: true }}
   >
     {#if cuadricula}<Background gap={cuadricula} />{/if}
-    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} medida={{ ancho, alto }} zoomMinimo={ZOOM_MINIMO} zoomMaximo={ZOOM_MAXIMO} {encuadre} {ajuste} {guardada} {limitesTodo} {cajasNodos} {tamano} />
+    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} medida={{ ancho, alto }} zoomMinimo={ZOOM_MINIMO} zoomMaximo={ZOOM_MAXIMO} {encuadre} {ajuste} {guardada} {limitesTodo} {cajasNodos} {tamano} raiz={() => raiz} />
     {#if panoramica}
       <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
     {/if}
