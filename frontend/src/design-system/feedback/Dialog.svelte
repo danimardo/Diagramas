@@ -16,6 +16,7 @@
 	 * resolvió una vez para `BottomNavigation` en Fase 3, esta vez de
 	 * raíz.
 	 */
+	import { usarAyudasSistema } from "./ayudas.js";
 	import type { Snippet } from "svelte";
 	import { IconButton } from "../buttons/index.js";
 	import { Icon } from "../icons/index.js";
@@ -49,6 +50,7 @@
 	}: Props = $props();
 
 	const uid = $props.id();
+	const ayudas = usarAyudasSistema();
 	const titleId = `${uid}-dialog-title`;
 
 	let dialogEl: HTMLDivElement | undefined = $state();
@@ -95,7 +97,7 @@
 		>
 			<div class="gg-dialog__header">
 				<h2 id={titleId} class="gg-dialog__title">{title}</h2>
-				<IconButton label={closeLabel} icon={closeIcon} variant="ghost" size="sm" onclick={requestClose} />
+				<IconButton label={closeLabel} ayuda={ayudas().cerrarDialogo} atajo={closeOnEscape ? "Esc" : undefined} icon={closeIcon} variant="ghost" size="sm" onclick={requestClose} />
 			</div>
 			<div class="gg-dialog__body">
 				{@render children?.()}

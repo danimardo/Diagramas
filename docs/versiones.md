@@ -133,7 +133,7 @@ El promotor autorizó instalar y delegó en el coordinador fijar las versiones p
 | golang.org/x/crypto | v0.62.0 | BSD-3-Clause | 002, cifrado de copias (R1-19). |
 | Inter y JetBrains Mono | @fontsource/inter 5.3.2 y @fontsource/jetbrains-mono 5.3.1 | OFL-1.1 | Archivos WOFF2 incluidos en el paquete; sin descarga en ejecución. |
 | @types/node | 24.19.5 | MIT | Decidido por delegación el 19-12-2026: tipos para las pruebas de Vitest que leen archivos y para `vite.config.ts`. Línea 24, la del Node instalado (v24.22.2). Solo desarrollo. |
-| Lucide (trazos de iconos) | Los del sistema de diseño de origen | ISC | 91 iconos lineales copiados en `frontend/src/design-system/icons/catalog.ts`; sin paquete npm. |
+| Lucide (trazos de iconos) | Los del sistema de diseño de origen | ISC | 106 iconos lineales copiados en `frontend/src/design-system/icons/catalog.ts` (70 del origen, 7 de @lucide/svelte 1.49.0 y 29 de lucide-static 1.49.0, 27-12-2026); sin paquete npm. |
 | Node.js empaquetado (003, D-003-2) | 24.24.0 (LTS «Krypton», publicada el 07-12-2026) | MIT | Decidido por delegación (19-12-2026). Fuente: [índice oficial de versiones](https://nodejs.org/dist/index.json). Motor JS como proceso auxiliar de `internal/engines/js` (003 T011). En desarrollo y pruebas se usa el Node 24.22.2 del PATH. La preparación del binario empaquetado junto al ejecutable queda pendiente. |
 
 ## Instalado y fijado el 20-12-2026 (009 T001 y T014)

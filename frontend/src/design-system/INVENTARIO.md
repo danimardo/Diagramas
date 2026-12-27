@@ -50,13 +50,14 @@ Leyenda: **copiado** sin cambios; **modificado** a partir del archivo de origen;
 | `tokens/appearance.css` | modificado | Material de vidrio y movimiento sin fondo ambiental ni degradado de marca; `data-motion="off"`. |
 | `index.ts` | nuevo | Punto de entrada, nombre y versión. |
 | `workbench/workbench.css` | nuevo | Extensión justificada (carencias previstas del ui-spec de 001): rejilla de regiones, barra de actividades, pestañas de documento, barra de estado y estado vacío. Sin división redimensionable todavía. |
+| `feedback/Tooltip.svelte`, `feedback/Toggletip.svelte`, `feedback/flotante.ts`, `feedback/ayudas.ts` | nuevo | RF-151, RF-153 y RF-154 de 005: globos de ayuda, interrogación desplegable y colocación dentro de la ventana. `IconButton` usa `Tooltip` en lugar de `title`. |
 | `tests/*.test.ts` | nuevo | T030: marca, contraste (UI-TEST-006) y literales. |
 
 ## Terceros incluidos
 
 | Componente | Versión | Licencia | Uso |
 |---|---|---|---|
-| Lucide (trazos de 77 iconos) | 70 del catálogo de origen y 7 de @lucide/svelte 1.49.0 | ISC | `icons/catalog.ts` |
+| Lucide (trazos de 93 iconos) | 70 del catálogo de origen, 7 de @lucide/svelte 1.49.0 y 16 de lucide-static 1.49.0 | ISC | `icons/catalog.ts` |
 | Inter | `@fontsource/inter` 5.3.2 | SIL OFL 1.1 | Interfaz |
 | JetBrains Mono | `@fontsource/jetbrains-mono` 5.3.1 | SIL OFL 1.1 | Código y nombres técnicos |
 

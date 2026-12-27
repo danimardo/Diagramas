@@ -196,8 +196,12 @@ test("T022: en una secuencia se separan y ensanchan participantes con arrastre y
   await page.keyboard.press("Alt+Shift+ArrowRight");
   await expect.poll(() => ajustes(documento).b).toEqual({ x: 260, ancho: 210 });
   // El asa del borde derecho (260 + 210) ensancha sin mover el centro (365).
-  await arrastrar(page, await punto(lienzo, 470, 34), 20);
-  await expect.poll(() => ajustes(documento).b).toEqual({ x: 240, ancho: 250 });
+  // Con el lienzo a media anchura (RF-150), se encuadra para tener el asa a la vista.
+  await page.getByRole("button", { name: "Ajustar a la ventana" }).click();
+  const asa = await punto(lienzo, 470, 34);
+  await arrastrar(page, asa, (await punto(lienzo, 490, 34)).x - asa.x);
+  // Con zoom no entero, el arrastre en píxeles deja décimas.
+  await expect.poll(() => { const b = ajustes(documento).b; return { x: Math.round(b.x!), ancho: Math.round(b.ancho!) }; }).toEqual({ x: 240, ancho: 250 });
   expect(readFileSync(documento).equals(fuente)).toBe(true);
 });
 

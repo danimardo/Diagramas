@@ -105,6 +105,8 @@ async function clicEnElTrazo(page: Page, trazo: Locator) {
 test("UI-TEST-025: los tres trazos se distinguen y aceptar una sugerencia la deja discontinua sin tocar la fuente", async ({ page }) => {
   const p = await abrirModelo(page, "Trazos", readFileSync(resolve(__dirname, "..", "corpus", "dbml", "sugerencias.dbml"), "utf8"));
   const antes = readFileSync(p.documento);
+  // La leyenda se abre desde su botón de la cinta (RF-152).
+  await page.getByRole("button", { name: "Leyenda", exact: true }).click();
   const leyenda = page.getByRole("list", { name: "Leyenda de relaciones" });
   await expect(leyenda).toContainText("Física · trazo continuo");
   await expect(leyenda).toContainText("Lógica · trazo discontinuo");
@@ -192,7 +194,7 @@ test("UI-TEST-028: una vista dinámica con el modelo cambiado muestra la marca y
   await inspector(page).getByRole("button", { name: "Explorar relaciones" }).click();
   await inspector(page).getByRole("button", { name: "Incorporar", exact: true }).click();
   await expect(tablas(page)).toHaveCount(2);
-  await page.locator("[data-region='dbml-barra']").getByRole("button", { name: "Guardar como vista…" }).click();
+  await page.locator("[data-region='cinta']").getByRole("button", { name: "Guardar como vista…" }).click();
   const dialogo = page.getByRole("dialog", { name: "Guardar como vista" });
   await dialogo.getByLabel("Nombre de la vista").fill("Pedidos dinámica");
   await dialogo.getByText(/Dinámica/).click();

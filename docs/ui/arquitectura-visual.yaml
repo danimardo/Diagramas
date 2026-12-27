@@ -59,7 +59,7 @@ regions:
     name: barra-del-documento
     origin: observado
     responsibility: acciones-y-modo-de-la-vista-activa
-    allowed_content: [identificacion-del-documento, selector-codigo-dividido-lienzo, deshacer, rehacer, guardar, exportar, reorganizar, alinear-y-distribuir]
+    allowed_content: [identificacion-del-documento, selector-codigo-dividido-lienzo, deshacer, rehacer, guardar, exportar, reorganizar, alinear-y-distribuir, mano-y-ajustar-a-la-ventana, vista-guardada, nivel-de-detalle-cuadricula-minimapa-indicadores-sugeridas-y-leyenda, fijar-y-quitar-formato, distribucion-de-paneles, convertir-a, familia-mermaid]
     forbidden_content: [preferencias-globales, notificaciones]
     material: vidrio
   - id: UI-REG-006

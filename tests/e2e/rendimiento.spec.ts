@@ -39,7 +39,7 @@ test("UI-TEST-051: un modelo por encima del límite activa el modo con su motivo
   await expect(page.locator("html")).not.toHaveAttribute("data-effects", /.+/);
   await abrirModelo(page, "Grande", modelo(1001, 1));
   await expect(indicador(page)).toHaveText("Modo de rendimiento");
-  await expect(indicador(page)).toHaveAttribute("title", /supera el tamaño/);
+  await expect(indicador(page)).toHaveAccessibleDescription(/supera el tamaño/);
   await expect(page.locator("[role='status']").filter({ has: page.locator("[data-indicador='rendimiento']") })).toHaveCount(1);
   await expect(page.locator("html")).toHaveAttribute("data-effects", "lite");
   await indicador(page).click();

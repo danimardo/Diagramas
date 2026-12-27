@@ -18,6 +18,7 @@
 	 * lateral SÓLIDA — ambos son información NO textual (WCAG 1.4.11,
 	 * ≥3:1), verificados con holgura contra el propio fondo teñido.
 	 */
+	import { usarAyudasSistema } from "./ayudas.js";
 	import type { Snippet } from "svelte";
 	import { IconButton } from "../buttons/index.js";
 	import { Icon } from "../icons/index.js";
@@ -45,6 +46,7 @@
 	// atención inmediata; el resto usa role="status" (educado) — mismo
 	// criterio que separaba MenuItem "danger" del resto en Fase 3: no
 	// todo aviso merece la misma urgencia para un lector de pantalla.
+	const ayudas = usarAyudasSistema();
 	let alertRole = $derived(tone === "danger" || tone === "warning" ? "alert" : "status");
 
 	let inlineStyle = $derived(
@@ -80,7 +82,7 @@
 		{/if}
 	</div>
 	{#if dismissible}
-		<IconButton label={closeLabel} icon={closeIcon} size="sm" variant="ghost" class="gg-alert__dismiss" onclick={onDismiss} />
+		<IconButton label={closeLabel} ayuda={ayudas().cerrarAviso} icon={closeIcon} size="sm" variant="ghost" class="gg-alert__dismiss" onclick={onDismiss} />
 	{/if}
 </div>
 

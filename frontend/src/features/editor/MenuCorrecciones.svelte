@@ -4,6 +4,7 @@
   // tipo» abre la vista previa con diferencias (UI-SCR-016). Teclado: flechas,
   // Entrar y Escape, que devuelve el foco al texto.
   import { onMount } from "svelte";
+  import { flotar } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import type { Correccion } from "../../shared/contratos-editor";
   import { resumenCorreccion } from "./resumenCorreccion";
@@ -72,8 +73,7 @@
   role="menu"
   tabindex="-1"
   aria-label={t("correccion.menu")}
-  style:left="{x}px"
-  style:top="{y}px"
+  use:flotar={{ ancla: () => ({ getBoundingClientRect: () => new DOMRect(x, y, 0, 0) }) }}
   onkeydown={teclear}
 >
   {#if items.length === 0}
@@ -94,8 +94,6 @@
 
 <style>
   .menu-correcciones {
-    position: fixed;
-    z-index: var(--z-overlay-local);
     display: grid;
     min-width: calc(var(--space-8) * 4);
     max-width: calc(var(--space-8) * 7);

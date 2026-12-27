@@ -10,14 +10,17 @@
   import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
   import { ajustarACuadricula, limitesDe, PASO_CUADRICULA } from "./geometria";
   import { claveDeSecuencia, destacar } from "./destacado";
+  import { enteros, type Punto } from "./recuadro";
   import { mismaVista, seVeBastante, vistaAjustada } from "./encuadre";
   import type { PropsMotor } from "./motor";
   import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
-  let { escena, cajas, estilos, fijados, seleccion, cuadricula, mano, ajuste, editable, onMover, onRedimensionar }: PropsMotor = $props();
+  let { escena, cajas, estilos, fijados, seleccion, cuadricula, arrastre: modo, ajuste, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
+  /** Mano pura (Espacio): nada se arrastra ni se elige. */
+  const mano = $derived(modo === "mano");
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
   let visto = "";
@@ -293,6 +296,42 @@
     }
   }
 
+  // RF-136 · Mayús + arrastrar en el fondo selecciona con recuadro. Konva ya
+  // desplaza el escenario al arrastrar, así que el gesto se atiende antes de que llegue a él.
+  let recuadro = $state<{ x: number; y: number; ancho: number; alto: number } | null>(null);
+  let inicio: Punto | undefined;
+  const puntoDe = (e: PointerEvent): Punto => {
+    const r = contenedor.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  function empezarRecuadro(e: PointerEvent) {
+    if (!stage || mano || !e.shiftKey || e.button !== 0) return;
+    const p = puntoDe(e);
+    if (stage.getIntersection(p)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    contenedor.focus({ preventScroll: true });
+    quitarDestacado();
+    inicio = p;
+    const mover = (m: PointerEvent) => {
+      const q = puntoDe(m);
+      recuadro = { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), ancho: Math.abs(q.x - p.x), alto: Math.abs(q.y - p.y) };
+    };
+    const soltar = (m: PointerEvent) => {
+      window.removeEventListener("pointermove", mover, true);
+      window.removeEventListener("pointerup", soltar, true);
+      recuadro = null;
+      const desde = inicio;
+      inicio = undefined;
+      if (!desde || !stage) return;
+      const z = stage.scaleX();
+      const aEscena = (q: Punto) => ({ x: (q.x - stage!.x()) / z, y: (q.y - stage!.y()) / z });
+      seleccion.fijar(enteros(elementos(), aEscena(desde), aEscena(puntoDe(m))));
+    };
+    window.addEventListener("pointermove", mover, true);
+    window.addEventListener("pointerup", soltar, true);
+  }
+
   function alElegir(id: string, suma: boolean) {
     if (suma) seleccion.alternar(id);
     else seleccion.fijar([id]);
@@ -411,10 +450,24 @@
   });
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-<div class="secuencias" class:secuencias--mano={mano} bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
+<div class="secuencias__marco" role="presentation" onpointerdowncapture={empezarRecuadro}>
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
+  <div class="secuencias" class:secuencias--mano={modo !== "recuadro"} bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
+  {#if recuadro}<div class="secuencias__recuadro" data-testid="recuadro" style:left="{recuadro.x}px" style:top="{recuadro.y}px" style:width="{recuadro.ancho}px" style:height="{recuadro.alto}px"></div>{/if}
+</div>
 
 <style>
+  .secuencias__marco {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .secuencias__recuadro {
+    position: absolute;
+    border: 1px dashed var(--focus);
+    background: color-mix(in srgb, var(--focus) 12%, transparent);
+    pointer-events: none;
+  }
   .secuencias {
     width: 100%;
     height: 100%;

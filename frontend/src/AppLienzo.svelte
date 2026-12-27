@@ -2,6 +2,7 @@
   // 005 T012 · Raíz de la segunda ventana (/?ventana=lienzo): solo el lienzo del
   // documento activo de la principal (RF-017). No edita texto ni pide escenas.
   import { onMount } from "svelte";
+  import { fijarAyudasSistema } from "./design-system";
   import VentanaLienzo from "./features/paneles/VentanaLienzo.svelte";
   import { EnlaceLienzo } from "./features/paneles/enlace.svelte";
   import { fijarRendimiento, GestorRendimiento } from "./features/rendimiento/rendimiento.svelte";
@@ -39,6 +40,7 @@
   const estado = crearEstado(puertos);
   const i18n = crearTraductor("es");
   fijarTraductor(i18n);
+  fijarAyudasSistema(() => ({ cerrarDialogo: i18n.t("tip.cerrarDialogo"), cerrarAviso: i18n.t("tip.cerrarAviso") }));
   const foco = crearGestorFoco(document);
   fijarGestorFoco(foco);
 
