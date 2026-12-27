@@ -7,6 +7,7 @@
   import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
   import { dasharray, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import { destacar } from "./destacado";
   import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, redimensionar, type Caja, type Redimension } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
@@ -20,7 +21,7 @@
   import NodoZona from "../rendimiento/NodoZona.svelte";
   import { fijarNivelVisto } from "./nivel-visto";
 
-  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
+  let { lenguaje, escena, cajas, fijados, estilos, seleccion, cuadricula, minimapa, mano, ajuste, movimientoReducido, editable, decoraciones, redimensionable, onRedimensionar, onMover }: PropsMotor = $props();
 
   const t = usarTraductor().t;
   const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
@@ -91,18 +92,18 @@
   // elementos del DOM a la vez: por debajo de ZOOM_PANORAMICO se dibuja en un solo
   // lienzo y los nodos reales vuelven al acercar.
   const hayPanoramica = $derived(total > MIN_ELEMENTOS_PANORAMICA);
-  let panoramica = $state(untrack(() => !grande && total > MIN_ELEMENTOS_PANORAMICA));
+  let panoramica = $state(untrack(() => total > MIN_ELEMENTOS_PANORAMICA));
   /** Cada cambio pide encuadrar el modelo entero (InteriorGrafos). */
   let encuadre = $state(0);
   let clave = "";
   $effect.pre(() => {
-    const k = `${escena.documentoId}|${hayPanoramica && !grande}`;
+    const k = `${escena.documentoId}|${hayPanoramica}`;
     untrack(() => {
       if (k === clave) return;
       clave = k;
       // Con una vista guardada no se encuadra: la repone InteriorGrafos.
       const vista = vistas?.vistaLienzo(escena.documentoId);
-      if (hayPanoramica && !grande) {
+      if (hayPanoramica) {
         panoramica = vista ? usarPanoramica(vista.zoom, total, false) : true;
         if (!vista) encuadre++;
       }
@@ -162,6 +163,45 @@
   // Una sola función para todos los nodos: cambiarla no reconstruye la lista.
   const alRedimensionar = (r: Redimension) => onRedimensionar([r]);
 
+  let raiz: HTMLDivElement;
+  // RF-135 · Con menos zoom no cabría entero un modelo grande en un lienzo bajo.
+  const ZOOM_MINIMO = 0.001;
+  const ZOOM_MAXIMO = 4;
+  let ancho = $state(0);
+  let alto = $state(0);
+  const tamano = () => ({ ancho: raiz.clientWidth, alto: raiz.clientHeight });
+  const cajasNodos = () => estructura.nodos.map((e) => cajas.get(e.id)).filter((c): c is Caja => Boolean(c));
+
+  // RF-138 · Lo que está bajo el puntero se marca en el DOM ya montado: rehacer
+  // `nodes` y `edges` por cada paso del puntero no escala.
+  const extremos = $derived(
+    escena.relaciones.map((r) => ({ id: r.id, origen: estructura.nodo.get(r.origen) ?? r.origen, destino: estructura.nodo.get(r.destino) ?? r.destino })),
+  );
+  const PIEZAS = ".svelte-flow__node, .svelte-flow__edge";
+  let apuntado: string | undefined;
+  function quitarDestacado() {
+    apuntado = undefined;
+    for (const el of raiz?.querySelectorAll("[data-destacado]") ?? []) el.removeAttribute("data-destacado");
+  }
+  function alApuntar(e: PointerEvent) {
+    // Arrastrando, con la mano o al tacto no se destaca.
+    if (e.buttons !== 0 || mano || e.pointerType === "touch") return quitarDestacado();
+    const id = (e.target as Element).closest(PIEZAS)?.getAttribute("data-id") ?? undefined;
+    if (id === apuntado) return;
+    quitarDestacado();
+    const d = id ? destacar(id, extremos) : undefined;
+    if (!d) return;
+    apuntado = id;
+    for (const el of raiz.querySelectorAll(PIEZAS)) {
+      const marcados = el.classList.contains("svelte-flow__node") ? d.elementos : d.relaciones;
+      if (marcados.has(el.getAttribute("data-id")!)) el.setAttribute("data-destacado", "1");
+    }
+  }
+  $effect(() => {
+    void [escena, mano];
+    untrack(quitarDestacado);
+  });
+
   // La escena y el complemento mandan: cada cambio reconstruye los nodos.
   $effect(() => {
     if (panoramica) {
@@ -220,13 +260,9 @@
       }));
   });
 
-  // Encuadrar miles de nodos los dibujaría todos a la vez: un modelo grande se
-  // abre por su esquina superior izquierda.
-  const inicial = untrack(() => {
-    const p = grande ? limitesDe(ordenados.slice(0, 1).map((e) => cajas.get(e.id) ?? { id: e.id, ...e.geometria })) : null;
-    if (guardada) return guardada;
-    return p ? { x: 40 - p.x * 0.5, y: 40 - p.y * 0.5, zoom: 0.5 } : { x: 0, y: 0, zoom: 1 };
-  });
+  // RF-135 · Sin vista guardada se ve entero: lo encuadra InteriorGrafos con las
+  // cajas de todo el modelo, sin depender de qué nodos estén montados o medidos.
+  const inicial = untrack(() => guardada ?? { x: 0, y: 0, zoom: 1 });
   untrack(() => {
     zoomVista = inicial.zoom;
     nivelVista = nivelPorZoom(lenguaje, inicial.zoom);
@@ -299,17 +335,15 @@
   }
 </script>
 
-<div class="grafos" role="presentation" onkeydowncapture={alTeclear} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
+<div bind:this={raiz} bind:clientWidth={ancho} bind:clientHeight={alto} class="grafos" class:grafos--mano={mano} role="presentation" onkeydowncapture={alTeclear} onpointerover={alApuntar} onpointerdowncapture={quitarDestacado} onpointerleave={quitarDestacado} data-motor="xyflow" data-nodos={cargadosAhora.length} data-total={total}>
   <SvelteFlow
     bind:nodes
     bind:edges
     {nodeTypes}
     {...snap ? { snapGrid: snap } : {}}
-    minZoom={0.02}
-    maxZoom={4}
-    fitView={!grande && !hayPanoramica && !guardada}
+    minZoom={ZOOM_MINIMO}
+    maxZoom={ZOOM_MAXIMO}
     initialViewport={inicial}
-    fitViewOptions={{ duration: movimientoReducido ? 0 : 200 }}
     nodesConnectable={false}
     connectionMode={ConnectionMode.Loose}
     nodesDraggable={editable}
@@ -321,8 +355,10 @@
       panoramica = usarPanoramica(v.zoom, total, panoramica);
     }}
     deleteKey={null}
-    selectionOnDrag
-    panOnDrag={[1, 2]}
+    selectionOnDrag={!mano}
+    selectionKey={mano ? null : "Shift"}
+    panOnDrag={mano ? [0, 1, 2] : [1, 2]}
+    panActivationKey={null}
     multiSelectionKey={["Control", "Shift"]}
     onselectionchange={alCambiarSeleccion}
     onselectionstart={() => (enCaja = true)}
@@ -333,6 +369,7 @@
     onnodeclick={({ node, event }) => elegir(filaPulsada(node.id, event.target) ?? node.id, suma(event))}
     onedgeclick={({ edge, event }) => elegir(edge.id, suma(event))}
     onpaneclick={({ event }) => {
+      if (mano) return;
       const id = panoramica ? panoramicaRef?.bajo(event.clientX, event.clientY) : undefined;
       if (id) elegir(id, suma(event));
       else seleccion.limpiar();
@@ -344,7 +381,7 @@
     proOptions={{ hideAttribution: true }}
   >
     {#if cuadricula}<Background gap={cuadricula} />{/if}
-    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} {encuadre} {limitesTodo} />
+    <InteriorGrafos documentoId={escena.documentoId} {seleccion} {cajaDe} {minimapa} {movimientoReducido} medida={{ ancho, alto }} zoomMinimo={ZOOM_MINIMO} zoomMaximo={ZOOM_MAXIMO} {encuadre} {ajuste} {guardada} {limitesTodo} {cajasNodos} {tamano} raiz={() => raiz} />
     {#if panoramica}
       <Panoramica bind:this={panoramicaRef} nodos={nodosPanoramica} segmentos={segmentosPanoramica} seleccionados={seleccionadosPanoramica} nombre={t("lienzo.panoramica.nombre", { elementos: total })} indicador={t("lienzo.panoramica.indicador")} />
     {/if}
@@ -357,5 +394,24 @@
     width: 100%;
     height: 100%;
     position: relative;
+  }
+  /* RF-138 · Grosor y contorno discontinuo: no depende solo del color. */
+  .grafos :global(.svelte-flow__edge[data-destacado] .svelte-flow__edge-path) {
+    stroke: var(--focus);
+    stroke-width: 3;
+  }
+  .grafos :global(.svelte-flow__node[data-destacado]) {
+    outline: var(--focus-width) dashed var(--focus);
+    outline-offset: var(--space-1);
+  }
+  /* Con la mano, todo el gesto llega al fondo del lienzo: nada se arrastra ni se elige. */
+  .grafos--mano :global(:is(.svelte-flow__node, .svelte-flow__node *, .svelte-flow__edge, .svelte-flow__edge *, .svelte-flow__selection, .svelte-flow__selection-wrapper, .svelte-flow__resize-control)) {
+    pointer-events: none !important;
+  }
+  .grafos--mano :global(.svelte-flow__pane) {
+    cursor: grab;
+  }
+  .grafos--mano :global(.svelte-flow__pane:active) {
+    cursor: grabbing;
   }
 </style>

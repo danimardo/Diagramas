@@ -185,8 +185,8 @@ Numeración a partir de T064 para no chocar con otras ramas; no se renumera ning
 
 - [x] T085 Prueba primero (TST-002). RF-009 y CA-009: cuando se supera un límite del historial y solo quedan objetos protegidos, avisar en la banda de avisos sin borrarlos. Pruebas en Go y Vitest.
 - [x] T086 Prueba primero (TST-002). RF-088: en Preferencias › Almacenamiento, consumo del historial por proyecto y tipo, liberación de puntos automáticos con vista previa y límites editables, sin borrar borradores, puntos manuales ni copias; el aviso de límite enlaza allí. Pruebas en Go, Vitest, e2e y accesibilidad. Las cachés de CA-088 quedan en T093.
-- [ ] T093 RF-088 y CA-088, parte no cubierta por T086: consumo y limpieza de cachés de renderizado y miniaturas, y regeneración de índices, con sus topes (500 MB y 100 MB).
-  - **Sigue abierta (26-12-2026).** Hecho y probado: consumo (número de elementos) y vaciado, desde Preferencias › Almacenamiento, de los análisis de dibujo de DBML, BPMN y Mermaid y del índice de símbolos de la búsqueda, todos en memoria y reconstruidos bajo demanda, sin tocar originales, borradores, puntos ni copias. No existe en el código: caché de renderizado en disco, miniaturas ni índices persistentes propios; no se crean para poder limpiarlos. Por eso los topes de 500 MB y 100 MB no tienen sobre qué aplicarse y no se implementan. Pendiente de decisión del promotor: dar la tarea por cerrada así o conservar los topes para cuando existan esas cachés.
+- [x] T093 RF-088 y CA-088, parte no cubierta por T086: consumo y limpieza de cachés de renderizado y miniaturas, y regeneración de índices, con sus topes (500 MB y 100 MB).
+  - **Cerrada (decisión del promotor, 26-12-2026).** Demostrado: consumo (número de elementos) y vaciado, desde Preferencias › Almacenamiento, de los análisis de dibujo de DBML, BPMN y Mermaid y del índice de símbolos de la búsqueda, en memoria y reconstruidos bajo demanda, sin tocar originales, borradores, puntos ni copias (filas de T093 en [ejecucion.md](ejecucion.md)). No existen caché en disco, miniaturas ni índices persistentes: según la concreción de RF-088, los topes de 500 MB (dibujo) y 100 MB (miniaturas) se aplicarán cuando existan.
 
 
 ## Crear y ampliar proyectos (24-12-2026)
@@ -211,3 +211,6 @@ Numeración a partir de T087; no se renumera ninguna tarea anterior. Contrato en
 - [x] T095 Prueba primero (TST-002). RF-020b y CA-020b: casillas «Conceder lectura» y «Conceder escritura», desmarcadas, al convertir una carpeta; Go valida y aplica la concesión.
 - [x] T096 Prueba primero (TST-002). RF-081 y CA-081a: detectar en Go una carpeta de copias dentro de OneDrive, indicarlo en Propiedades y avisar la primera vez con acceso a cambiarla o cifrar.
 - [x] T097 Prueba primero (TST-002). RF-082 y CA-082a: «Incluir definiciones completas en las copias», desmarcada, para copias manuales y automáticas, con verificación y restauración.
+- [x] T098 Prueba primero (TST-002). RF-082 y CA-082b: copia manual y automática que excluye solo la referencia de ingeniería ilegible, con informe y aviso.
+- [x] T099 Prueba primero (TST-002). RF-014 y CA-014a: carpetas de cambios apartados en Preferencias › Almacenamiento, con «Abrir carpeta» y «Eliminar» validados en Go.
+- [x] T100 Prueba primero (TST-002). RF-081, RF-082 y CA-082c: conservar la última copia con la referencia mientras las copias la omitan.

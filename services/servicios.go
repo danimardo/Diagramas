@@ -66,6 +66,9 @@ type Dependencias struct {
 	// AplicarMenu reconstruye la barra de menú nativa con las etiquetas de la
 	// interfaz (001 T053). Nil en la server build, que no tiene menú nativo.
 	AplicarMenu func(menu.Etiquetas, menu.Habilitadas)
+	// AbrirCarpetaSistema muestra una carpeta en el gestor de archivos (002
+	// T099). Nil en la server build.
+	AbrirCarpetaSistema func(ruta string) error
 	// CerrarVentana cierra la ventana principal por el mismo camino que su
 	// botón de cierre, de modo que RF-007 sigue protegiendo los cambios.
 	CerrarVentana func()

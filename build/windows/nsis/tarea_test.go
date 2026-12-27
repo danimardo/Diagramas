@@ -2,6 +2,7 @@ package nsis
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -36,5 +37,30 @@ func TestTareaPreparaLosMotoresUnaVez(t *testing.T) {
 	// Al día o no, cada ejecución deja una línea.
 	if n := strings.Count(salida, "node construir.mjs") + strings.Count(salida, `"motores:js" is up to date`); n != 1 {
 		t.Fatalf("motores:js se ejecuta %d veces:\n%s", n, salida)
+	}
+}
+
+// El ejecutable instalado llevaba el icono genérico de Windows: faltaba generar
+// el recurso (.syso) antes de compilarlo.
+func TestTareaIncrustaElIconoAntesDeCompilar(t *testing.T) {
+	salida := ensayoInstalador(t)
+	recurso := strings.Index(salida, "generate syso")
+	compilacion := strings.Index(salida, `-o "`)
+	if recurso < 0 || compilacion < 0 || recurso > compilacion || !strings.Contains(salida, "icon.ico") {
+		t.Fatalf("el recurso con el icono no se genera antes de compilar:\n%s", salida)
+	}
+}
+
+func TestDatosDelEjecutableSinValoresDePlantilla(t *testing.T) {
+	for _, archivo := range []string{"../info.json", "../wails.exe.manifest"} {
+		contenido, err := os.ReadFile(archivo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, plantilla := range []string{"My Company", "My Product", "This is a comment", "A diagramas application", "com.example"} {
+			if strings.Contains(string(contenido), plantilla) {
+				t.Errorf("%s conserva «%s»", archivo, plantilla)
+			}
+		}
 	}
 }

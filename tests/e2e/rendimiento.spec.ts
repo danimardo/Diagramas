@@ -84,7 +84,8 @@ test("UI-TEST-052 · CA-072: con 5.000 tablas se busca una no dibujada, se muest
   await expect(campo).toBeFocused();
   await campo.fill("Table t4990");
   await campo.press("Enter");
-  await page.getByRole("button", { name: /Ir a .*Table t4990/ }).first().click();
+  // La búsqueda también ve copias de pruebas anteriores: se elige la del documento abierto.
+  await page.getByRole("button", { name: /Ir a ventas\.dbml: Table t4990/ }).click();
   await expect(nodo(page, "t4990")).toBeVisible();
   await expect(nodo(page, "t4990")).toBeInViewport();
   // A su alrededor, la zona pendiente se ve con patrón y texto.

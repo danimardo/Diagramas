@@ -22,6 +22,7 @@ const (
 	claveDesactivadas = "copias.desactivadas"
 	claveCarpeta      = "copias.carpeta"
 	claveContenido    = "copias.contenido"
+	claveIntegra      = "copias.integra"
 )
 
 // Programacion de las copias automáticas de un proyecto. Carpeta vacía es la
@@ -39,6 +40,8 @@ type Automatico struct {
 	// AlCopiar avisa de que va a copiar y devuelve cómo dar la copia por
 	// terminada; nil no avisa.
 	AlCopiar func() (fin func(), err error)
+	// AlCopiada recibe la copia escrita, con su informe; puede ser nil.
+	AlCopiada func(Copia)
 }
 
 // nombresReservados de Windows: no sirven como carpeta, ni con extensión.
@@ -139,7 +142,12 @@ func huellaContenido(origen string) (string, error) {
 		}
 		suma, err := huellaArchivo(r)
 		if err != nil {
-			return err
+			// Una referencia que no se puede leer no detiene la copia: queda
+			// fuera y se avisa (RF-082).
+			if !esReferencia(filepath.ToSlash(rel)) {
+				return err
+			}
+			suma = "sin-acceso"
 		}
 		_, err = fmt.Fprintf(h, "%q %s\n", filepath.ToSlash(rel), suma)
 		return err
@@ -196,6 +204,9 @@ func (c *Copias) Automatica(ctx context.Context, p Automatico) (bool, error) {
 	cp, err := c.Crear(ctx, Solicitud{Origen: p.Origen, Destino: carpeta})
 	if cp.Ruta == "" {
 		return false, err
+	}
+	if p.AlCopiada != nil {
+		p.AlCopiada(cp)
 	}
 	// La copia ya está escrita: un fallo posterior (retención) se informa
 	// sin repetirla.

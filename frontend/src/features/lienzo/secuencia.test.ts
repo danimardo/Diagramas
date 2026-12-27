@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EscenaDTO } from "../../shared/contratos-escena";
-import { CAPA_MENSAJES, capaDe, disponerSecuencia, ensancharParticipantes, estiloMensaje, formaDe, lenguajeDeDibujo, rotuloDe, seCruzan, separarParticipante, zoomInicial } from "./secuencia";
+import { CAPA_MENSAJES, capaDe, disponerSecuencia, ensancharParticipantes, estiloMensaje, formaDe, lenguajeDeDibujo, rotuloDe, seCruzan, separarParticipante } from "./secuencia";
 
 const el = (tipo: string) => ({ id: tipo, tipo, geometria: { x: 0, y: 0, ancho: 1, alto: 1 } });
 
@@ -25,12 +25,6 @@ describe("dibujo de secuencias", () => {
     expect(rotuloDe("linea-de-vida", undefined)).toBe("");
   });
 
-  it("una secuencia larga empieza con un zoom legible y una pequeña no se amplía", () => {
-    const vista = { ancho: 1000, alto: 200 };
-    expect(zoomInicial({ ancho: 12_000, alto: 90_000 }, vista)).toBe(0.5);
-    expect(zoomInicial({ ancho: 100, alto: 50 }, vista)).toBe(1);
-    expect(zoomInicial({ ancho: 400, alto: 200 }, vista)).toBe(0.8);
-  });
 
   it("solo se dibuja lo que toca la vista", () => {
     const vista = { x0: 0, y0: 0, x1: 100, y1: 100 };

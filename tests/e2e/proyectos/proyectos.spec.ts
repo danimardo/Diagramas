@@ -2,8 +2,10 @@
 // UI-TEST-009 y 013 y la segunda instancia (T039) se cubren en Go: la server
 // build no simula cortes, reinicios ni instancias (ver ejecucion.md).
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { abrir } from "../ayuda";
+import { join } from "node:path";
+import { abrir, datos } from "../ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol, renombrar, seleccionar, textoSeleccionado } from "./ayuda";
 
 test.beforeEach(async ({ page }) => {
@@ -84,6 +86,40 @@ test("UI-TEST-011: un reciente movido muestra el motivo con Quitar y Relocalizar
   const disponible = page.locator("[data-reciente='disponible']").filter({ hasText: "Movido" });
   await disponible.getByRole("button", { name: "Quitar Movido de recientes" }).click();
   await expect(page.locator("[data-reciente]").filter({ hasText: "Movido" })).toHaveCount(0);
+});
+
+test("PAR-025: un reciente disponible se reabre desde la lista y un archivo suelto movido explica que no está", async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  const nombre = `suelto-${id}.dbml`;
+  const ruta = join(datos(), `suelto-${id}.dbml`);
+  writeFileSync(ruta, "Table suelta {\n  id integer [pk]\n}\n");
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  await page.getByRole("button", { name: "Abrir archivo o paquete…" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Abrir archivo o paquete" });
+  await dialogo.getByLabel("Ruta absoluta").fill(ruta);
+  await dialogo.getByRole("button", { name: "Aceptar" }).click();
+  await expect(dialogo).toBeHidden();
+  const pestana = page.getByRole("tab", { name: new RegExp(`^${nombre}`) });
+  await expect(editor(page)).toContainText("Table suelta");
+  await page.getByRole("button", { name: new RegExp(`^Cerrar ${nombre}`) }).click();
+  await expect(pestana).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Bienvenida" }).click();
+  const fila = page.locator("[data-reciente]").filter({ hasText: nombre });
+  await expect(fila).toHaveAttribute("data-reciente", "disponible");
+  await fila.getByRole("button", { name: new RegExp(`^${nombre}`) }).click();
+  await expect(pestana).toHaveAttribute("aria-selected", "true");
+  await expect(editor(page)).toContainText("Table suelta");
+  await page.getByRole("button", { name: new RegExp(`^Cerrar ${nombre}`) }).click();
+  await expect(pestana).toHaveCount(0);
+
+  await renombrar(ruta, `${ruta}.movido`);
+  await page.reload();
+  await expect(fila).toHaveAttribute("data-reciente", "no-disponible");
+  await expect(fila).toContainText("No encontrado");
+  await expect(fila.getByRole("button", { name: "Relocalizar…" })).toBeVisible();
+  await fila.getByRole("button", { name: `Quitar ${nombre} de recientes` }).click();
+  await expect(fila).toHaveCount(0);
 });
 
 test("UI-TEST-007: cerrar con cambios pide decidir y mantener borradores no toca los originales", async ({ page }) => {

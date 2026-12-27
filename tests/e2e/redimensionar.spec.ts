@@ -163,10 +163,11 @@ function ajustes(documento: string): { a: { x?: number; ancho?: number }; b: { x
   return { a: de("participante:A"), b: de("participante:B") };
 }
 
-// Con la vista inicial (zoom 1 y margen 20), la escena empieza en (20, 20) del lienzo.
+// La secuencia se abre entera y centrada (005 RF-135): con esta, a zoom 1; el origen lo publica el motor.
 async function punto(lienzo: ReturnType<Page["locator"]>, x: number, y: number) {
   const caja = (await lienzo.boundingBox())!;
-  return { x: caja.x + 20 + x, y: caja.y + 20 + y };
+  const [vx, vy, zoom] = (await lienzo.getAttribute("data-vista"))!.split(",").map(Number) as [number, number, number];
+  return { x: caja.x + vx + x * zoom, y: caja.y + vy + y * zoom };
 }
 
 async function arrastrar(page: Page, desde: { x: number; y: number }, dx: number) {

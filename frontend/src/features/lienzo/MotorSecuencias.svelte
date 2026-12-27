@@ -6,19 +6,23 @@
   // participantes (010 T022): arrastrando la cabecera o su asa, o con las
   // flechas (Alt para la anchura), sin reordenar.
   import type Konva from "konva";
-  import { onDestroy, onMount } from "svelte";
-  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, zoomInicial, type Extension } from "./secuencia";
-  import { ajustarACuadricula, PASO_CUADRICULA } from "./geometria";
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
+  import { ajustarACuadricula, limitesDe, PASO_CUADRICULA } from "./geometria";
+  import { claveDeSecuencia, destacar } from "./destacado";
+  import { mismaVista, seVeBastante, vistaAjustada } from "./encuadre";
   import type { PropsMotor } from "./motor";
   import type { Caja } from "./geometria";
   import { usarMemoriaVistas } from "./vista";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
 
-  let { escena, cajas, estilos, fijados, seleccion, cuadricula, movimientoReducido, editable, onMover, onRedimensionar }: PropsMotor = $props();
+  let { escena, cajas, estilos, fijados, seleccion, cuadricula, mano, ajuste, movimientoReducido, editable, onMover, onRedimensionar }: PropsMotor = $props();
   const t = usarTraductor().t;
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
   let visto = "";
+  // RF-135 · La vista encuadrada lo sigue estando mientras la persona no la mueva.
+  let encuadrada: ReturnType<typeof vistaAjustada> | undefined;
 
   function recordar() {
     if (stage) vistas?.recordarLienzo(escena.documentoId, { x: stage.x(), y: stage.y(), zoom: stage.scaleX() });
@@ -26,19 +30,61 @@
   /** Repone la vista guardada del documento; false si no tiene. */
   function reponer(): boolean {
     visto = escena.documentoId;
+    encuadrada = undefined;
     const v = vistas?.vistaLienzo(visto);
     if (!v || !stage) return false;
     stage.scale({ x: v.zoom, y: v.zoom });
     stage.position({ x: v.x, y: v.y });
+    // RF-135 · Si se ve menos del 10 %, el diagrama entero; se recuerda para la próxima vez.
+    if (!seVeBastante(elementos(), v, { ancho: stage.width(), alto: stage.height() })) {
+      encuadrar();
+      recordar();
+    }
     return true;
+  }
+
+  /** Todo lo que se dibuja: las cajas y el recorrido de los mensajes. */
+  function extension(): Caja[] {
+    const out: Caja[] = [];
+    for (const e of escena.elementos) {
+      const c = cajas.get(e.id);
+      if (c) out.push(c);
+    }
+    for (const r of escena.relaciones) for (const p of r.puntos) out.push({ id: r.id, x: p.x, y: p.y, ancho: 1, alto: 1 });
+    return out;
+  }
+
+  /** Lo que cuenta como elemento para RF-135: cada caja y cada mensaje. */
+  function elementos(): Caja[] {
+    const out: Caja[] = [];
+    for (const e of escena.elementos) {
+      const c = cajas.get(e.id);
+      if (c) out.push(c);
+    }
+    for (const r of escena.relaciones) {
+      if (r.puntos.length === 0) continue;
+      const l = limitesDe(r.puntos.map((p) => ({ id: r.id, x: p.x, y: p.y, ancho: 1, alto: 1 })));
+      out.push({ id: r.id, ...l });
+    }
+    return out;
+  }
+
+  /** Vista vigente en el DOM, para las pruebas de extremo a extremo. */
+  function publicar() {
+    if (stage) contenedor.dataset["vista"] = `${stage.x()},${stage.y()},${stage.scaleX()}`;
   }
 
   let contenedor: HTMLDivElement;
   let K: typeof Konva | undefined;
   let stage: Konva.Stage | undefined;
   let capa: Konva.Layer | undefined;
+  // RF-138 · Lo destacado va en una capa aparte, sin redibujar la secuencia.
+  let capaDestacado: Konva.Layer | undefined;
   let observador: ResizeObserver | undefined;
   let listo = $state(false);
+  // El canvas no hereda CSS: los tokens se leen al dibujar y hay que repetirlo al cambiar de tema.
+  let apariencia = $state(0);
+  let tema: MutationObserver | undefined;
   let dibujados: { grupo: Konva.Group; ext: Extension }[] = [];
 
   function css(nombre: string, porOmision: string): string {
@@ -50,8 +96,46 @@
     return m?.[1] ? css(m[1], porOmision) : valor;
   }
 
+  function quitarDestacado() {
+    if (!contenedor?.dataset["destacados"]) return;
+    delete contenedor.dataset["destacados"];
+    capaDestacado?.destroyChildren();
+    capaDestacado?.batchDraw();
+  }
+
+  function alApuntar(objetivo: Konva.Node) {
+    let n: Konva.Node | null = objetivo;
+    while (n && !n.id()) n = n.getParent();
+    quitarDestacado();
+    if (!K || !capaDestacado || !n || mano) return;
+    const d = destacar(
+      claveDeSecuencia(n.id()),
+      escena.relaciones.map((r) => ({ id: r.id, origen: r.origen, destino: r.destino })),
+    );
+    if (!d) return;
+    const foco = css("--focus", "#2B5FA8");
+    const marcados: string[] = [];
+    for (const r of escena.relaciones) {
+      if (!d.relaciones.has(r.id)) continue;
+      const pts = puntosDe(r);
+      if (pts.length < 2) continue;
+      const { discontinuo } = estiloMensaje(r.estilo, pts);
+      capaDestacado.add(new K.Line({ points: pts.flatMap((p) => [p.x, p.y]), stroke: foco, strokeWidth: 3.5, ...(discontinuo ? { dash: [6, 4] } : {}) }));
+      marcados.push(r.id);
+    }
+    for (const e of escena.elementos) {
+      const c = e.tipo.startsWith("participante-") && d.elementos.has(claveDeSecuencia(e.id)) ? cajas.get(e.id) : undefined;
+      if (!c) continue;
+      capaDestacado.add(new K.Rect({ x: c.x - 4, y: c.y - 4, width: c.ancho + 8, height: c.alto + 8, stroke: foco, strokeWidth: 2, dash: [6, 3], cornerRadius: 4 }));
+      marcados.push(e.id);
+    }
+    contenedor.dataset["destacados"] = marcados.join(" ");
+    capaDestacado.batchDraw();
+  }
+
   function dibujar() {
     if (!K || !stage || !capa) return;
+    quitarDestacado();
     capa.destroyChildren();
     dibujados = [];
     const sel = new Set(seleccion.ids);
@@ -117,6 +201,8 @@
     if (pendientes) dibujarMensajes(sel, colorRel, foco);
     for (const { id, c } of asas) dibujarAsa(id, c, foco);
     recortar();
+    const l = limitesDe(extension());
+    contenedor.dataset["contenido"] = `${l.x},${l.y},${l.ancho},${l.alto}`;
     capa.batchDraw();
   }
 
@@ -168,6 +254,7 @@
   /** Oculta lo que queda fuera de la vista: el coste depende de lo visible, no del tamaño de la secuencia. */
   function recortar() {
     if (!stage) return;
+    publicar();
     const z = stage.scaleX();
     const m = 20 / z; // trazos, puntas y rótulos sobresalen de su caja
     const vista = { x0: -stage.x() / z - m, y0: -stage.y() / z - m, x1: (stage.width() - stage.x()) / z + m, y1: (stage.height() - stage.y()) / z + m };
@@ -177,6 +264,12 @@
     }
   }
 
+
+  function puntosDe(r: PropsMotor["escena"]["relaciones"][number]) {
+    const a = cajas.get(r.origen);
+    const b = cajas.get(r.destino);
+    return r.puntos.length >= 2 ? r.puntos : a && b ? [a, b].map((c) => ({ x: c.x + c.ancho / 2, y: c.y + c.alto / 2 })) : [];
+  }
 
   function dibujarMensajes(sel: ReadonlySet<string>, color: string, foco: string) {
     if (!K || !capa) return;
@@ -207,18 +300,24 @@
 
   function ajustar() {
     if (!stage) return;
+    const sigue = encuadrada && mismaVista({ x: stage.x(), y: stage.y(), zoom: stage.scaleX() }, encuadrada);
     stage.width(contenedor.clientWidth || 600);
     stage.height(contenedor.clientHeight || 400);
-    recortar();
+    if (sigue && contenedor.clientWidth) {
+      encuadrar();
+      recordar();
+    } else recortar();
     stage.batchDraw();
   }
 
+  /** RF-135 y RF-137 · Todo a la vista y centrado. */
   function encuadrar() {
     if (!stage) return;
-    const caja = escena.limites;
-    const z = zoomInicial(caja, { ancho: stage.width(), alto: stage.height() });
-    stage.scale({ x: z, y: z });
-    stage.position({ x: 20 - caja.x * z, y: 20 - caja.y * z });
+    const v = vistaAjustada(limitesDe(extension()), { ancho: stage.width(), alto: stage.height() });
+    stage.scale({ x: v.zoom, y: v.zoom });
+    stage.position({ x: v.x, y: v.y });
+    encuadrada = v;
+    recortar();
   }
 
   onMount(() => {
@@ -229,13 +328,20 @@
       stage = new K.Stage({ container: contenedor, width: contenedor.clientWidth || 600, height: contenedor.clientHeight || 400, draggable: true });
       capa = new K.Layer();
       stage.add(capa);
+      capaDestacado = new K.Layer({ listening: false });
+      stage.add(capaDestacado);
+      stage.on("mouseover", (ev) => {
+        if (ev.evt.buttons === 0) alApuntar(ev.target);
+      });
+      stage.on("mouseout mousedown", quitarDestacado);
       stage.on("wheel", (ev) => {
         ev.evt.preventDefault();
         if (!stage) return;
         const vieja = stage.scaleX();
         const p = stage.getPointerPosition();
         if (!p) return;
-        const nueva = Math.min(4, Math.max(0.05, ev.evt.deltaY < 0 ? vieja * 1.1 : vieja / 1.1));
+        // Un diagrama encuadrado puede quedar por debajo del mínimo de la rueda.
+        const nueva = Math.min(4, Math.max(Math.min(0.05, vieja), ev.evt.deltaY < 0 ? vieja * 1.1 : vieja / 1.1));
         const origen = { x: (p.x - stage.x()) / vieja, y: (p.y - stage.y()) / vieja };
         stage.scale({ x: nueva, y: nueva });
         stage.position({ x: p.x - origen.x * nueva, y: p.y - origen.y * nueva });
@@ -247,10 +353,13 @@
         recordar();
       });
       stage.on("click tap", (ev) => {
-        if (ev.target === stage) seleccion.limpiar();
+        if (ev.target === stage && !mano) seleccion.limpiar();
       });
       observador = new ResizeObserver(ajustar);
       observador.observe(contenedor);
+      // El cambio de tema altera los atributos de la raíz (como en Panoramica).
+      tema = new MutationObserver(() => apariencia++);
+      tema.observe(document.documentElement, { attributes: true });
       if (!reponer()) encuadrar();
       listo = true;
     });
@@ -260,13 +369,31 @@
   });
   onDestroy(() => {
     observador?.disconnect();
+    tema?.disconnect();
     stage?.destroy();
   });
 
   $effect(() => {
-    void [escena, cajas, estilos, seleccion.ids, fijados, editable, listo];
-    if (listo && visto !== escena.documentoId) reponer();
+    void [escena, cajas, estilos, seleccion.ids, fijados, editable, listo, apariencia];
+    if (listo && visto !== escena.documentoId && !untrack(reponer)) untrack(encuadrar);
     if (listo) dibujar();
+  });
+
+  // RF-136 · Sin escuchar la capa, el arrastre llega al escenario, que ya se desplaza.
+  $effect(() => {
+    const m = mano;
+    if (listo) capa?.listening(!m);
+    untrack(quitarDestacado);
+  });
+
+  let ajusteVisto = untrack(() => ajuste);
+  $effect(() => {
+    if (ajuste === ajusteVisto) return;
+    ajusteVisto = ajuste;
+    untrack(() => {
+      encuadrar();
+      recordar();
+    });
   });
 
   $effect(() => {
@@ -281,13 +408,19 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-<div class="secuencias" bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
+<div class="secuencias" class:secuencias--mano={mano} bind:this={contenedor} role="application" tabindex="0" aria-label={t("lienzo.secuencias")} data-motor="konva" data-listo={listo ? "1" : "0"} onkeydown={alTeclear} onpointerdown={() => contenedor.focus({ preventScroll: true })}></div>
 
 <style>
   .secuencias {
     width: 100%;
     height: 100%;
     background: var(--surface-sunken);
+  }
+  .secuencias--mano {
+    cursor: grab;
+  }
+  .secuencias--mano:active {
+    cursor: grabbing;
   }
   .secuencias:focus-visible {
     outline: var(--focus-width) solid var(--focus);

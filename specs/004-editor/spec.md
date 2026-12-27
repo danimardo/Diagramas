@@ -41,6 +41,8 @@ Introducir un error y corregirlo antes de recibir el primer diagnóstico. Compro
 
 - **RF-106**. Resaltar la sintaxis de cada lenguaje admitido, al menos palabras clave, identificadores, literales y comentarios, con colores del sistema de diseño ([RF-091](../001-infraestructura/spec.md)) y contraste suficiente en ambos temas. Mostrar los diagnósticos de [RF-101](../003-renderizado/spec.md) en su rango de fuente y retirarlos cuando la revisión vigente ya no los produce. La vista previa muestra solo la escena de la revisión vigente o la última válida marcada como obsoleta ([RF-102](../003-renderizado/spec.md)).
 - **CA-106 · EV-106**. Abrir un documento de cada lenguaje y comprobar que palabras clave y comentarios se distinguen en ambos temas con contraste de 4,5:1. Introducir un error, verlo subrayado en su rango y corregirlo: el aviso desaparece con la nueva revisión. Con un error sin corregir, la vista previa indica que está obsoleta.
+- **RF-106, BPMN textual** (PAR-009; decisión del promotor, 26-12-2026). Un `.bpmn` cuyo primer carácter significativo es «<» se resalta como XML; en otro caso, como la notación textual de Diagrams (PAR-007): `lane` y los tipos de nodo al principio de línea como palabras clave, flujos `->`, identificadores, etiquetas entre comillas y comentarios `#` y `//` de línea completa. El resaltado cambia al cambiar el formato del texto.
+- **CA-106a**. Abrir un `.bpmn` textual: palabras clave y comentarios se distinguen. Sustituir su texto por XML: se resalta como XML sin reabrirlo.
 
 ### Decisiones de preparación aplicables
 

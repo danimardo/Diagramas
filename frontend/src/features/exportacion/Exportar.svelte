@@ -36,7 +36,14 @@
   const FORMATOS = [...GRAFICOS, "sql"] as const;
   type Formato = (typeof FORMATOS)[number];
   const ETIQUETA: Record<Formato, string> = { png: "PNG", svg: "SVG", jpeg: "JPEG", webp: "WebP", pdf: "PDF", drawio: "Draw.io", sql: "SQL" };
-  const DIALECTOS = ["sqlite", "postgresql", "sqlserver", "mysql", "mariadb"];
+  // Los identificadores son los de Go (internal/interchange/sql); el texto visible es el nombre del producto.
+  const DIALECTOS = [
+    { id: "sqlite", nombre: "SQLite" },
+    { id: "postgres", nombre: "PostgreSQL" },
+    { id: "mssql", nombre: "SQL Server" },
+    { id: "mysql", nombre: "MySQL" },
+    { id: "mariadb", nombre: "MariaDB" },
+  ];
 
   const guardado = (clave: string, defecto: string) => {
     try {
@@ -61,7 +68,7 @@
   // RF-042a: completo por omisión (propuesta sin aprobar).
   const NIVELES = ["como", "titulos", "claves", "completo"] as const;
   let nivel = $state<(typeof NIVELES)[number]>("completo");
-  let dialecto = $state("postgresql");
+  let dialecto = $state("postgres");
   // Desmarcada cada vez que se abre el diálogo (014 RF-058).
   let incluirDefiniciones = $state(false);
   let ancho = $state("");
@@ -393,7 +400,7 @@
         <FormField label={t("ix.exportar.dialecto")}>
           {#snippet children(campo)}
             <Select id={campo.id} bind:value={dialecto}>
-              {#each DIALECTOS as d (d)}<option value={d}>{d}</option>{/each}
+              {#each DIALECTOS as d (d.id)}<option value={d.id}>{d.nombre}</option>{/each}
             </Select>
           {/snippet}
         </FormField>

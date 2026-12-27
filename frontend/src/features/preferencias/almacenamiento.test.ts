@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Proveedor from "../../aislado/Proveedor.svelte";
-import type { AlmacenamientoDTO, LimitesHistorialDTO } from "../../shared/contratos-espacio";
+import type { AlmacenamientoDTO, ApartadosDTO, LimitesHistorialDTO } from "../../shared/contratos-espacio";
 import { CATALOGOS } from "../../shared/i18n/index.svelte";
 import { FalloDominio } from "../../shared/puertos";
 import ArnesAlmacenamiento from "./ArnesAlmacenamiento.svelte";
@@ -21,7 +21,15 @@ const datos: AlmacenamientoDTO = {
   limites: { dias: 90, versiones: 100, megabytes: 1024 },
 };
 
-function montar() {
+const apartados: ApartadosDTO = {
+  puedeAbrir: true,
+  carpetas: [
+    { nombre: "a-20261201-090000", proyecto: "Ventas", fecha: "2026-12-01T09:00:00Z", bytes: 2048, ruta: "D:\\datos\\pendientes\\a-20261201-090000" },
+    { nombre: "b-20261101-090000", proyecto: "", fecha: "", bytes: 10, ruta: "D:\\datos\\pendientes\\b-20261101-090000" },
+  ],
+};
+
+function montar(lista: ApartadosDTO = apartados) {
   const almacenamiento = {
     consultar: vi.fn(async () => datos),
     previsualizarLiberacion: vi.fn(async () => ({ puntos: 2, bytes: 1024 })),
@@ -30,6 +38,9 @@ function montar() {
     guardarLimites: vi.fn(async (l: LimitesHistorialDTO) => ({ ...datos, limites: l })),
     caches: vi.fn(async () => ({ dibujos: 3, indices: 2 })),
     limpiarCaches: vi.fn(async () => ({ dibujos: 3, indices: 2 })),
+    apartados: vi.fn(async (): Promise<ApartadosDTO> => lista),
+    abrirApartado: vi.fn(async () => {}),
+    eliminarApartado: vi.fn(async () => {}),
   };
   render(Proveedor, { props: { componente: ArnesAlmacenamiento, props: { puertos: { almacenamiento } } } });
   return almacenamiento;
@@ -91,6 +102,39 @@ describe("Almacenamiento", () => {
     await waitFor(() => expect((boton(t["alm.limites.guardar"]) as HTMLButtonElement).disabled).toBe(false));
     await fireEvent.click(boton(t["alm.limites.guardar"]));
     expect((await screen.findByRole("alert")).textContent).toContain("entre 1 y 3650");
+  });
+});
+
+describe("cambios apartados (002 T099)", () => {
+  const de = (nombre: string) => ({ name: t["alm.apartados.eliminarDe"].replace("{nombre}", nombre) });
+
+  it("lista proyecto, fecha y tamaño y abre la carpeta", async () => {
+    const p = montar();
+    const abrir = await screen.findByRole("button", { name: t["alm.apartados.abrirDe"].replace("{nombre}", "Ventas") });
+    expect(screen.getByText("b-20261101-090000", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText(/2\s?kB/i, { selector: ".detalle" })).toBeTruthy();
+    await fireEvent.click(abrir);
+    await waitFor(() => expect(p.abrirApartado).toHaveBeenCalledWith("a-20261201-090000"));
+  });
+
+  it("elimina solo tras confirmar y cancelar no borra", async () => {
+    const p = montar();
+    await fireEvent.click(await screen.findByRole("button", de("Ventas")));
+    expect(p.eliminarApartado).not.toHaveBeenCalled();
+    await fireEvent.click(boton(t["comun.cancelar"]));
+    expect(screen.queryByRole("button", { name: t["alm.apartados.confirmar"] })).toBeNull();
+    await fireEvent.click(screen.getByRole("button", de("Ventas")));
+    p.apartados.mockResolvedValue({ puedeAbrir: true, carpetas: [] });
+    await fireEvent.click(boton(t["alm.apartados.confirmar"]));
+    await waitFor(() => expect(p.eliminarApartado).toHaveBeenCalledWith("a-20261201-090000"));
+    expect(await screen.findByText(t["alm.apartados.vacio"])).toBeTruthy();
+  });
+
+  it("sin gestor de archivos no ofrece abrir y enseña la ruta", async () => {
+    montar({ ...apartados, puedeAbrir: false });
+    const abrir = await screen.findByRole("button", { name: t["alm.apartados.abrirDe"].replace("{nombre}", "Ventas") });
+    expect((abrir as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("D:\\datos\\pendientes\\a-20261201-090000")).toBeTruthy();
   });
 });
 

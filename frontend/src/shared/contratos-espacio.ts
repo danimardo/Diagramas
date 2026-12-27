@@ -142,6 +142,17 @@ export type AlmacenamientoDTO = z.infer<typeof almacenamientoDTO>;
 export const liberacionDTO = z.strictObject({ puntos: z.number().int().nonnegative(), bytes: z.number().int() });
 export type LiberacionDTO = z.infer<typeof liberacionDTO>;
 // 002 T093 · Cachés de dibujo e índices de búsqueda en memoria.
+// Cambios apartados (RF-014).
+export const apartadoDTO = z.strictObject({
+  nombre: z.string().max(260),
+  proyecto: z.string().max(260),
+  fecha: z.string().max(64),
+  bytes: z.number().int().nonnegative(),
+  ruta: z.string().max(1024),
+});
+export type ApartadoDTO = z.infer<typeof apartadoDTO>;
+export const apartadosDTO = z.strictObject({ carpetas: apartadoDTO.array().nullable(), puedeAbrir: z.boolean() });
+export type ApartadosDTO = z.infer<typeof apartadosDTO>;
 export const cachesDTO = z.strictObject({ dibujos: z.number().int().nonnegative(), indices: z.number().int().nonnegative() });
 export type CachesDTO = z.infer<typeof cachesDTO>;
 
@@ -156,6 +167,8 @@ export const pendienteDTO = z.strictObject({
 });
 export type PendienteDTO = z.infer<typeof pendienteDTO>;
 
+export const omitidoDTO = z.strictObject({ ruta: z.string().max(1024), motivo: z.string().max(64) });
+export type OmitidoDTO = z.infer<typeof omitidoDTO>;
 export const copiaDTO = z.strictObject({
   id,
   proyectoId: id,
@@ -165,6 +178,8 @@ export const copiaDTO = z.strictObject({
   cifrada: z.boolean(),
   // Archivos vinculados que no entraron en la copia recién creada (CA-082).
   dependencias: z.number().int().nonnegative().optional(),
+  // Referencias de ingeniería que no entraron en la copia recién creada (RF-082).
+  omitidos: omitidoDTO.array().nullable().optional(),
 });
 export type CopiaDTO = z.infer<typeof copiaDTO>;
 // Copias automáticas (RF-081, RF-083). `carpeta` vacía es la carpeta por omisión.
@@ -182,6 +197,8 @@ export const falloCopiaEventoDTO = z.strictObject({ proyectoId: id, nombre: z.st
 export type FalloCopia = z.infer<typeof falloCopiaEventoDTO>;
 export const copiaNubeEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), activo: z.boolean() });
 export type CopiaNube = z.infer<typeof copiaNubeEventoDTO>;
+export const copiaOmitidosEventoDTO = z.strictObject({ proyectoId: id, nombre: z.string().max(260), archivos: omitidoDTO.array() });
+export type CopiaOmitidos = z.infer<typeof copiaOmitidosEventoDTO>;
 export const restauracionDTO = z.strictObject({ carpeta: z.string().max(1024), proyectoId: id, dependencias: z.number().int().nonnegative() });
 export type RestauracionDTO = z.infer<typeof restauracionDTO>;
 

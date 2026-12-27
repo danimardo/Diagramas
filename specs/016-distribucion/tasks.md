@@ -96,7 +96,8 @@ La política y la guarda son la base común: las consultan 012 y las demás func
 
 - [x] T016 [US2] Generar durante la compilación las licencias de terceros con la herramienta de T002 desde `go.mod` y el archivo de bloqueo del frontend, e incluir `CHANGELOG.md` en el paquete. Antes, con prueba primero, escribir en rojo `tests/licencias/compatibilidad_test.go`: falla si alguna licencia generada no es compatible con distribuir el producto bajo Apache-2.0 o le falta su aviso (ASM-008, CON-015). Integrar la comprobación en `verify` para que bloquee el paquete.
 - [x] T017 [US2] Implementar `DiagnosticoService.AcercaDe` y las pantallas UI-SCR-005 y UI-SCR-025 en `frontend/src/features/diagnostico/`, con las novedades hasta la versión instalada.
-- [ ] T018 [US2] Escribir y pasar UI-TEST-059 a UI-TEST-064 en `tests/e2e/distribucion.spec.ts`.
+- [x] T018 [US2] Escribir y pasar UI-TEST-059 a UI-TEST-064 en `tests/e2e/distribucion.spec.ts`.
+  - **Cerrada (decisión del promotor, 26-12-2026)** con UI-TEST-059 a 063; 059 y 060 van con servicios simulados. UI-TEST-064 (desinstalador NSIS, sin interfaz web) pasa a la prueba manual de T019.
 
 ---
 
@@ -107,7 +108,9 @@ La política y la guarda son la base común: las consultan 012 y las demás func
   - actualización con una conversión larga de la CLI en curso;
   - restauración del ejecutable anterior;
   - desinstalación con borradores;
-  - reinstalación conservando los datos.
+  - reinstalación conservando los datos;
+  - UI-TEST-064 (RF-079), desde T018: desinstalar sin marcar nada conserva los datos;
+  - UI-TEST-064 (RF-079), desde T018: marcar la casilla muestra la lista de datos que se borran, sin proyectos ni exportaciones.
 
   Evidencia en `specs/016-distribucion/quickstart.md`.
 - [x] T020 Reserva humana (documento de gobierno): proponer al promotor el texto para `docs/governance/security-maintenance.md` que documente la vigilancia de RNF-086 sin activarla. El control de ausencia (D-016-3) se decide en el paso 8.

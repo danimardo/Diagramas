@@ -140,6 +140,30 @@ export interface AparienciaEventoDTO {
 }
 
 /**
+ * ApartadoDTO es una carpeta apartada. Proyecto y Fecha vacíos: no se han
+ * podido leer.
+ */
+export interface ApartadoDTO {
+    "nombre": string;
+    "proyecto": string;
+    "fecha": string;
+    "bytes": number;
+    "ruta": string;
+}
+
+/**
+ * ApartadosDTO es la lista, la más reciente primero.
+ */
+export interface ApartadosDTO {
+    "carpetas": ApartadoDTO[] | null;
+
+    /**
+     * PuedeAbrir: el sistema permite mostrar la carpeta.
+     */
+    "puedeAbrir": boolean;
+}
+
+/**
  * AplicacionConjuntoDTO es el resultado, o la vista previa, de aplicar un
  * conjunto a la comparación. Pendientes: extremos ausentes o con otra
  * estructura, que no se aplican (CA-129).
@@ -1028,6 +1052,12 @@ export interface CopiaDTO {
      * creada (CA-082). Listar no las informa.
      */
     "dependencias"?: number;
+
+    /**
+     * Omitidos: referencias de ingeniería que no han entrado en la copia
+     * recién creada (RF-082). Listar no las informa.
+     */
+    "omitidos"?: OmitidoDTO[] | null;
 }
 
 /**
@@ -1046,6 +1076,15 @@ export interface CopiaNubeEventoDTO {
     "proyectoId": string;
     "nombre": string;
     "activo": boolean;
+}
+
+/**
+ * CopiaOmitidosEventoDTO es la carga de copia:omitidos.
+ */
+export interface CopiaOmitidosEventoDTO {
+    "proyectoId": string;
+    "nombre": string;
+    "archivos": OmitidoDTO[] | null;
 }
 
 /**
@@ -2923,6 +2962,13 @@ export interface RectDTO {
  */
 export interface RecuperacionPendienteEventoDTO {
     "proyectos": string[] | null;
+}
+
+/**
+ * RefApartadoDTO nombra una carpeta de la lista; nunca es una ruta.
+ */
+export interface RefApartadoDTO {
+    "nombre": string;
 }
 
 /**

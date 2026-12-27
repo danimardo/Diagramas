@@ -231,8 +231,11 @@ type Nucleo struct {
 	// Avisos de carpeta en OneDrive sin atender (con mu).
 	avisosNube      map[string]CopiaNubeEventoDTO
 	ultimoAvisoNube time.Time
-	copiando        atomic.Bool
-	tandas          sync.WaitGroup
+	// omitidosCopia: lo que le falta a la última copia de cada proyecto.
+	omitidosCopia       map[string]CopiaOmitidosEventoDTO
+	ultimoAvisoOmitidos time.Time
+	copiando            atomic.Bool
+	tandas              sync.WaitGroup
 }
 
 // NuevoNucleo crea el núcleo de 002.
@@ -245,7 +248,7 @@ func NuevoNucleo(op OpcionesNucleo) *Nucleo {
 	}
 	n := &Nucleo{op: op, proyectos: map[string]*proyectoAbierto{}, docProyecto: map[string]string{},
 		planes: map[string]*documents.Planificador{}, pendientes: map[string]instantanea{}, enRecuperacion: map[string]bool{}, lenguajes: map[string]diagrams.Lenguaje{},
-		proximaCopia: map[string]time.Time{}, fallosCopia: map[string]CopiaFalloEventoDTO{}, avisosNube: map[string]CopiaNubeEventoDTO{}}
+		proximaCopia: map[string]time.Time{}, fallosCopia: map[string]CopiaFalloEventoDTO{}, avisosNube: map[string]CopiaNubeEventoDTO{}, omitidosCopia: map[string]CopiaOmitidosEventoDTO{}}
 	n.docs = documents.NuevoAlmacen(documents.Opciones{Reloj: op.Reloj, Notificar: n.notificar})
 	n.hist = history.Nuevo(op.Base, op.Reloj, history.LimitesIniciales())
 	// Sin lectura de la base valen los iniciales; el almacén se avisa aparte.

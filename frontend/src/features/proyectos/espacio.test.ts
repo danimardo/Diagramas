@@ -83,6 +83,7 @@ function puertos(over: Partial<PuertosEspacio> = {}) {
       alLimiteHistorial: (cb) => ((oyentes.limite = cb as (d: unknown) => void), () => {}),
       alFalloCopia: (cb) => ((oyentes.falloCopia = cb as (d: unknown) => void), () => {}),
       alAvisoNube: (cb) => ((oyentes.avisoNube = cb as (d: unknown) => void), () => {}),
+      alOmitidosCopia: (cb) => ((oyentes.omitidosCopia = cb as (d: unknown) => void), () => {}),
       alRecuperacion: (cb) => ((oyentes.recuperacion = cb as (d: unknown) => void), () => {}),
       alAbrir: (cb) => ((oyentes.abrir = cb as (d: unknown) => void), () => {}),
       alCerrarVentana: (cb) => ((oyentes.cerrarVentana = cb as (d: unknown) => void), () => {}),
@@ -160,6 +161,18 @@ describe("espacio de trabajo", () => {
     expect(p.documentos.pasarAUTF8).toHaveBeenCalledWith(id);
     expect(p.documentos.guardar).toHaveBeenCalledTimes(2);
     expect(e.documentos[0]!.error).toBeUndefined();
+  });
+
+  it("002 T098: mantiene un aviso por proyecto de lo que no entra en la copia y lo retira", async () => {
+    const { p, emitir } = puertos();
+    const e = crearEspacio(p);
+    e.conectar();
+    const aviso = { proyectoId: "p1", nombre: "Ventas", archivos: [{ ruta: "ingenieria/a.json", motivo: "referencia-ilegible" }] };
+    emitir("omitidosCopia", aviso);
+    emitir("omitidosCopia", aviso);
+    expect(e.omitidosCopia).toEqual([aviso]);
+    emitir("omitidosCopia", { ...aviso, archivos: [] });
+    expect(e.omitidosCopia).toEqual([]);
   });
 
   it("los eventos actualizan estado y piden el texto de una revisión ajena", async () => {

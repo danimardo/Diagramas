@@ -3,9 +3,10 @@
 import { getContext, setContext } from "svelte";
 import type {
   AlmacenamientoDTO,
+  ApartadosDTO,
   CachesDTO,
   LiberacionDTO,
-  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube,
+  LimitesHistorialDTO, AjustesCopiaDTO, FalloCopia, CopiaNube, CopiaOmitidos,
   AbrirEvento,
   AccesoDTO,
   AccionConflicto,
@@ -86,6 +87,10 @@ export interface PuertosEspacio {
     guardarLimites(limites: LimitesHistorialDTO): Promise<AlmacenamientoDTO>;
     caches(): Promise<CachesDTO>;
     limpiarCaches(): Promise<CachesDTO>;
+    /** Carpetas de cambios apartados (RF-014); nada se borra solo. */
+    apartados(): Promise<ApartadosDTO>;
+    abrirApartado(nombre: string): Promise<void>;
+    eliminarApartado(nombre: string): Promise<void>;
   };
   recuperacion: {
     pendientes(): Promise<PendienteDTO[]>;
@@ -120,6 +125,8 @@ export interface PuertosEspacio {
     /** La copia automática falla (RF-081); `codigo` vacío retira el aviso. */
     alFalloCopia(cb: (e: FalloCopia) => void): Liberar;
     alAvisoNube(cb: (e: CopiaNube) => void): Liberar;
+    /** La última copia dejó fuera referencias (RF-082); sin archivos retira el aviso. */
+    alOmitidosCopia(cb: (e: CopiaOmitidos) => void): Liberar;
     alRecuperacion(cb: (e: { proyectos: string[] }) => void): Liberar;
     alAbrir(cb: (e: AbrirEvento) => void): Liberar;
     /** La ventana se quiso cerrar con cambios sin guardar. */

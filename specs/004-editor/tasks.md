@@ -113,3 +113,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Huecos de RF-050 (revisión del 23-12-2026)
 
 - [x] T062 Prueba primero (TST-002). Activar y desactivar las reglas de calidad desde Preferencias › Editor (UI-DEC-004), guardar la activación en el almacén de 001 por lenguaje y regla, y ocultar sus diagnósticos también en Problemas. Textos en los cuatro idiomas. Pruebas en Go, Vitest y e2e.
+
+## Decisiones del promotor (26-12-2026)
+
+- [x] T063 Prueba primero (TST-002). RF-106 y CA-106a (PAR-009): resaltar la notación textual de BPMN y distinguirla del XML.

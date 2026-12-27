@@ -3,7 +3,7 @@
 // de la fuente (R-006); aquí se guarda la copia de la vista y su revisión.
 import { FalloDominio } from "../../shared/puertos";
 import type { PuertosEspacio } from "../../shared/puertos-espacio";
-import type { CopiaNube, FalloCopia,
+import type { CopiaNube, CopiaOmitidos, FalloCopia,
   AccionConflicto,
   Cambio,
   DecisionCierre,
@@ -92,6 +92,7 @@ export function crearEspacio(p: PuertosEspacio) {
   let recuperacionPendiente = $state<string[]>([]);
   let fallosCopia = $state<FalloCopia[]>([]);
   let avisosNube = $state<CopiaNube[]>([]);
+  let omitidosCopia = $state<CopiaOmitidos[]>([]);
   let avisoApertura = $state(0);
   let ultimoError = $state<string | null>(null);
 
@@ -345,6 +346,10 @@ export function crearEspacio(p: PuertosEspacio) {
     get recientes() {
       return recientes;
     },
+    /** RF-082: proyectos cuya última copia automática está incompleta. */
+    get omitidosCopia() {
+      return omitidosCopia;
+    },
     get fallosCopia() {
       return fallosCopia;
     },
@@ -425,6 +430,13 @@ export function crearEspacio(p: PuertosEspacio) {
           if (e.activo && avisosNube.some((a) => a.proyectoId === e.proyectoId)) return;
           const resto = avisosNube.filter((a) => a.proyectoId !== e.proyectoId);
           avisosNube = e.activo ? [...resto, e] : resto;
+        }),
+        p.eventos.alOmitidosCopia((e) => {
+          // Go lo repite mientras dura: solo cambia si cambian los archivos.
+          const previo = omitidosCopia.find((a) => a.proyectoId === e.proyectoId);
+          if (previo && JSON.stringify(previo.archivos) === JSON.stringify(e.archivos)) return;
+          const resto = omitidosCopia.filter((a) => a.proyectoId !== e.proyectoId);
+          omitidosCopia = e.archivos.length ? [...resto, e] : resto;
         }),
         p.eventos.alRecuperacion((e) => (recuperacionPendiente = e.proyectos)),
         p.eventos.alCerrarVentana(() => cierreVentanaPedido++),

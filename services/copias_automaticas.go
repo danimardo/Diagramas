@@ -27,6 +27,17 @@ type CopiaNubeEventoDTO struct {
 	Activo     bool   `json:"activo"`
 }
 
+// EventoCopiaOmitidos avisa de que la copia automática de un proyecto ha
+// dejado fuera referencias de ingeniería (RF-082). Sin archivos retira el aviso.
+const EventoCopiaOmitidos = "copia:omitidos"
+
+// CopiaOmitidosEventoDTO es la carga de copia:omitidos.
+type CopiaOmitidosEventoDTO struct {
+	ProyectoID string       `json:"proyectoId"`
+	Nombre     string       `json:"nombre"`
+	Archivos   []OmitidoDTO `json:"archivos"`
+}
+
 // Cada cuánto se mira si toca la copia y cuánto se espera tras un fallo.
 const (
 	revisarCopias  = time.Minute
@@ -196,6 +207,7 @@ func (n *Nucleo) copiasPendientes(ahora time.Time) []backups.Automatico {
 func (n *Nucleo) copiarProgramadas(ctx context.Context, ahora time.Time) {
 	n.repetirFallosCopia(ahora)
 	n.repetirAvisosNube(ahora)
+	n.repetirOmitidos(ahora)
 	if !n.copiando.CompareAndSwap(false, true) {
 		return
 	}
@@ -209,6 +221,9 @@ func (n *Nucleo) copiarProgramadas(ctx context.Context, ahora time.Time) {
 		for _, p := range lista {
 			// Solo cuenta cuando de verdad copia (016 T041).
 			p.AlCopiar = func() (func(), error) { return n.iniciarTrabajo(policy.OpExportarCopia) }
+			p.AlCopiada = func(c backups.Copia) {
+				n.anotarOmitidos(CopiaOmitidosEventoDTO{ProyectoID: p.ID, Nombre: p.Nombre, Archivos: omitidosDTO(c.Informe)})
+			}
 			_, err := n.copias.Automatica(ctx, p)
 			n.anotarCopia(ctx, p, err)
 			n.revisarNube(ctx, p)
@@ -263,6 +278,46 @@ func (n *Nucleo) repetirFallosCopia(ahora time.Time) {
 	n.mu.Unlock()
 	for _, f := range r {
 		n.emitir(EventoCopiaFallo, f)
+	}
+}
+
+// anotarOmitidos recuerda lo que le falta a la última copia del proyecto y
+// emite los cambios; sin archivos retira el aviso.
+func (n *Nucleo) anotarOmitidos(a CopiaOmitidosEventoDTO) {
+	n.mu.Lock()
+	previo, habia := n.omitidosCopia[a.ProyectoID]
+	cambia := habia != (len(a.Archivos) > 0) || !slices.Equal(previo.Archivos, a.Archivos)
+	if len(a.Archivos) == 0 {
+		a.Archivos = []OmitidoDTO{}
+		delete(n.omitidosCopia, a.ProyectoID)
+	} else {
+		n.omitidosCopia[a.ProyectoID] = a
+		if cambia {
+			n.ultimoAvisoOmitidos = n.op.Reloj.Ahora()
+		}
+	}
+	n.mu.Unlock()
+	if cambia {
+		n.emitir(EventoCopiaOmitidos, a)
+	}
+}
+
+// repetirOmitidos vuelve a avisar: la ventana puede no estar escuchando
+// cuando se hizo la copia.
+func (n *Nucleo) repetirOmitidos(ahora time.Time) {
+	n.mu.Lock()
+	var r []CopiaOmitidosEventoDTO
+	if len(n.omitidosCopia) > 0 && ahora.Sub(n.ultimoAvisoOmitidos) >= intervaloAviso {
+		n.ultimoAvisoOmitidos = ahora
+		for id, a := range n.omitidosCopia {
+			if _, abierto := n.proyectos[id]; abierto {
+				r = append(r, a)
+			}
+		}
+	}
+	n.mu.Unlock()
+	for _, a := range r {
+		n.emitir(EventoCopiaOmitidos, a)
 	}
 }
 

@@ -51,6 +51,10 @@ export interface PropsMotor {
   /** Paso de la cuadrícula magnética, o null si está desactivada. */
   cuadricula: number | null;
   minimapa: boolean;
+  /** RF-136 · Arrastrar con el botón izquierdo desplaza la vista: ni mueve ni selecciona. */
+  mano: boolean;
+  /** RF-137 · Cada valor nuevo pide mostrar todo el diagrama. */
+  ajuste: number;
   /** Sin animación de zoom, encuadre ni reorganización (PAR-018). */
   movimientoReducido: boolean;
   /** false con la escena obsoleta o sin permiso de escritura. */

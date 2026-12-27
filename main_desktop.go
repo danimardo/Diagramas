@@ -76,6 +76,8 @@ func nuevoEntorno() (entorno, error) {
 			// 001 T053: la barra de menú nativa se levanta cuando la interfaz
 			// aporta las etiquetas traducidas y se rehace al cambiar de idioma.
 			d.CerrarVentana = func() { v.Close() }
+			// 002 T099: «Abrir carpeta» de los cambios apartados.
+			d.AbrirCarpetaSistema = func(ruta string) error { return app.Env.OpenFileManager(ruta, false) }
 			d.AplicarMenu = func(et menu.Etiquetas, hab menu.Habilitadas) {
 				v.SetMenu(construirMenuNativo(et, hab, func(a menu.Accion) { services.PulsarMenu(d, a) }))
 			}

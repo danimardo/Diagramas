@@ -289,6 +289,32 @@ func TestPDFIndividualMosaicoConMarcas(t *testing.T) {
 	}
 }
 
+// PAR-023 (001): al paginar en mosaico no se pierde ninguna etiqueta.
+func TestPDFMosaicoConservaLasEtiquetas(t *testing.T) {
+	pyMuPDF(t)
+	e := escenaPrueba()
+	e.Limites = diagrams.Rect{Ancho: 2400, Alto: 1800}
+	e.Elementos[2].Geometria.X, e.Elementos[2].Geometria.Y = 2200, 1700
+	e.Relaciones[0].Puntos = []diagrams.Punto{{X: 150, Y: 40}, {X: 2200, Y: 1730}}
+	op := export.OpcionesPorOmision()
+	op.Modo = export.ModoMosaico
+	g := export.NuevoGenerador(&proveedorPrueba{escena: e}, documentos(1), nil, export.Opciones{Pagina: op})
+	var b bytes.Buffer
+	if _, err := g.Generar(t.Context(), exporting.Entrada{Documento: "d00", Formato: "pdf", Destino: "x.pdf"}, &b); err != nil {
+		t.Fatal(err)
+	}
+	l := leerPDF(t, b.Bytes())
+	if paginas, err := strconv.Atoi(l[0]); err != nil || paginas < 2 {
+		t.Fatalf("páginas %s: el caso debe paginar", l[0])
+	}
+	texto := strings.Join(l[3:], "\n")
+	for _, el := range e.Elementos {
+		if !strings.Contains(texto, el.Etiqueta) {
+			t.Errorf("falta %q en el PDF paginado", el.Etiqueta)
+		}
+	}
+}
+
 func TestIndividualesPNGJPEGWebPSVG(t *testing.T) {
 	p := &proveedorPrueba{escena: escenaPrueba()}
 	g := export.NuevoGenerador(p, documentos(1), nil, export.Opciones{})

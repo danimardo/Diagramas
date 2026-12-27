@@ -19,6 +19,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -52,6 +53,18 @@ const (
 	maxInforme       = 16 << 20
 )
 
+// MotivoReferenciaIlegible: referencia de importación que no se ha podido
+// interpretar y queda fuera para no copiarla sin filtrar (RF-082).
+const MotivoReferenciaIlegible = "referencia-ilegible"
+
+// carpetaReferencias es donde viven las referencias de ingeniería inversa.
+const carpetaReferencias = "ingenieria/"
+
+func esReferencia(rel string) bool {
+	rel = strings.ToLower(rel)
+	return strings.HasPrefix(rel, carpetaReferencias) && strings.HasSuffix(rel, ".json")
+}
+
 // Entrada del informe. En dependencias, Ruta es el identificador del
 // documento vinculado que no se incluyó.
 type Entrada struct {
@@ -70,6 +83,18 @@ type Informe struct {
 	Excluidos    []Entrada `json:"excluidos"`
 	Inaccesibles []Entrada `json:"inaccesibles"`
 	Dependencias []Entrada `json:"dependencias"`
+}
+
+// Omitidas son las referencias de ingeniería que no han entrado en la copia:
+// las ilegibles y las que no se han podido leer (RF-082).
+func (i Informe) Omitidas() []Entrada {
+	var r []Entrada
+	for _, e := range slices.Concat(i.Excluidos, i.Inaccesibles) {
+		if e.Motivo == MotivoReferenciaIlegible || (e.Motivo == "sin-acceso" && esReferencia(e.Ruta)) {
+			r = append(r, e)
+		}
+	}
+	return r
 }
 
 // Copia registrada en este equipo.
@@ -322,13 +347,17 @@ func abrirParaCopiar(a archivo, filtro projects.Transformacion) (r io.ReadCloser
 	return f, false, nil, nil
 }
 
-// escribirZip escribe el paquete de la copia con el informe al final. Si el
-// filtro falla, la copia falla: nada sale sin filtrar.
+// escribirZip escribe el paquete de la copia con el informe al final. Una
+// referencia ilegible queda fuera y anotada; cualquier otro fallo del filtro
+// hace fallar la copia: nada sale sin filtrar.
 func escribirZip(w io.Writer, lista []archivo, inf *Informe, filtro projects.Transformacion) error {
 	z := zip.NewWriter(w)
 	for _, a := range lista {
 		f, omitir, errLectura, err := abrirParaCopiar(a, filtro)
 		switch {
+		case validation.Es(err, reverse.CodigoReferenciaIlegible):
+			inf.Excluidos = append(inf.Excluidos, Entrada{Ruta: a.rel, Motivo: MotivoReferenciaIlegible})
+			continue
 		case err != nil:
 			return err
 		case omitir:
@@ -477,13 +506,80 @@ func (c *Copias) Crear(ctx context.Context, s Solicitud) (Copia, error) {
 		cp.ID, pid, final, cp.Creada, huella, EstadoVerificada, cifrar); err != nil {
 		return cp, noDisponible(err)
 	}
-	return cp, c.retener(ctx, pid)
+	// Sin apuntar la copia íntegra no se retira ninguna.
+	if err = c.apuntarIntegra(ctx, s.Origen, cp); err != nil {
+		return cp, err
+	}
+	return cp, c.retener(ctx, pid, inf.Omitidas())
 }
 
-// retener conserva las Conservar copias más recientes del proyecto. Solo
-// borra archivos registrados cuyo contenido sigue siendo el que escribió la
+// copiaIntegra es la última copia que llevó todas las referencias y en buen
+// estado. Se apunta al crearla: una copia cifrada no se puede releer sin clave.
+type copiaIntegra struct {
+	Copia       string   `json:"copia"`
+	Referencias []string `json:"referencias"`
+}
+
+// apuntarIntegra anota cp si no omite nada y ninguna referencia que lleva
+// está estropeada (con las definiciones incluidas se copian tal cual).
+func (c *Copias) apuntarIntegra(ctx context.Context, origen string, cp Copia) error {
+	if len(cp.Informe.Omitidas()) > 0 {
+		return nil
+	}
+	raiz, err := os.OpenRoot(origen)
+	if err != nil {
+		return nil // sin poder comprobarla se conserva la anterior
+	}
+	defer func() { _ = raiz.Close() }() // lectura
+	ci := copiaIntegra{Copia: cp.ID}
+	for _, e := range cp.Informe.Incluidos {
+		if !esReferencia(e.Ruta) {
+			continue
+		}
+		leer := func() ([]byte, error) { return raiz.ReadFile(e.Ruta) }
+		if _, _, errRef := reverse.SinDefinicionesAlCompartir(e.Ruta, leer); errRef != nil {
+			return nil // no sirve como íntegra: se conserva la anterior
+		}
+		ci.Referencias = append(ci.Referencias, e.Ruta)
+	}
+	if len(ci.Referencias) == 0 {
+		return nil
+	}
+	datos, err := json.Marshal(ci)
+	if err != nil {
+		return noDisponible(err)
+	}
+	return c.fijarPreferencia(ctx, cp.ProyectoID, claveIntegra, string(datos))
+}
+
+// protegida es la copia que la retención no toca: la última íntegra, mientras
+// la copia recién hecha omita referencias que aquella sí llevó (RF-082).
+func (c *Copias) protegida(ctx context.Context, proyectoID string, omitidas []Entrada) (string, error) {
+	if len(omitidas) == 0 {
+		return "", nil
+	}
+	valor, hay, err := c.preferencia(ctx, proyectoID, claveIntegra)
+	var ci copiaIntegra
+	if err != nil || !hay || json.Unmarshal([]byte(valor), &ci) != nil {
+		return "", err
+	}
+	for _, e := range omitidas {
+		if slices.Contains(ci.Referencias, e.Ruta) {
+			return ci.Copia, nil
+		}
+	}
+	return "", nil
+}
+
+// retener conserva las Conservar copias más recientes del proyecto y, si las
+// últimas omiten referencias, una más: la última que las llevó. Solo borra
+// archivos registrados cuyo contenido sigue siendo el que escribió la
 // aplicación; si el usuario puso otra cosa en esa ruta, se olvida el registro.
-func (c *Copias) retener(ctx context.Context, proyectoID string) error {
+func (c *Copias) retener(ctx context.Context, proyectoID string, omitidas []Entrada) error {
+	guardar, err := c.protegida(ctx, proyectoID, omitidas)
+	if err != nil {
+		return err
+	}
 	filas, err := c.db.QueryContext(ctx, `SELECT id, destino, huella FROM copia WHERE proyecto_id = ? ORDER BY creada DESC, rowid DESC LIMIT -1 OFFSET ?`,
 		proyectoID, Conservar)
 	if err != nil {
@@ -503,6 +599,9 @@ func (c *Copias) retener(ctx context.Context, proyectoID string) error {
 		return noDisponible(err)
 	}
 	for _, v := range viejas {
+		if v.id == guardar {
+			continue
+		}
 		if err = borrarCopiaPropia(v.ruta, v.huella); err != nil {
 			continue // se reintenta en la siguiente copia
 		}

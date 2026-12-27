@@ -162,3 +162,88 @@ Discrepancias (la evidencia citada no cubre toda la comprobación de la fila, o 
 - **PAR-028.** Las pruebas cubren pestañas, activa, selección y borrador tras recargar la página, y el reinicio en Go. «Ventanas» (RF-006) no se cubre: queda en el recorrido nativo (002 T027).
 - **HALL-001.** `001/spec.md` e `intent.md` lo dan por abierto, aunque RF-001a (T043 y T044 de 001, marcadas) dejó todas las filas fuera de «Propuesta». Falta que el promotor lo declare resuelto o no.
 - **Recuento.** 001 T043 habla de 31 filas; el inventario tiene 38 (PAR-032 a PAR-038 se añadieron en T044).
+
+## Verificación del inventario PAR (26-12-2026)
+
+Rama `d30-paridad`, código de la aplicación en `736f3f8` y pruebas hasta `e810bb8`; Windows 11 Pro 26300, server build y Edge. Decisión del promotor del 26-12-2026: marcar «Verificada» solo lo que la ejecución demuestre por completo. **T019 sigue sin marcar**: quedan 5 filas. T020 no se toca. HALL-001 quedó cerrado por el promotor el 26-12-2026, sin diferencias. PAR-009 y PAR-016 se verificaron después, en la rama `d31-funciones`, al implementar lo que faltaba.
+
+| Comando | Resultado |
+|---|---|
+| `wails3 task build:server` y `playwright test` de `paridad`, `proyectos/proyectos`, `proyectos/guardado`, `vista-lienzo`, `editor`, `dbml`, `bpmn`, `seq`, `secuencias`, `intercambio` y `rendimiento` (puerto 34721) | 95 de 96. Falló una vez `vista-lienzo` «por encima del límite de carga por zonas»; aislada, 3 de 3 (intermitente). |
+| `playwright test e2e.lienzo\.spec` | 10 de 10. |
+| `playwright test -g "PAR-029" --repeat-each=3`, tras ajustar lo que captura | 3 de 3. |
+| `go test ./internal/languages/... ./internal/rendering ./internal/interchange/... ./internal/export ./internal/documents` y `./services -run "SesionRestaura\|Autoguardado\|Exportar\|Importa"`, con PyMuPDF en un entorno temporal fuera del repositorio | Correcto. |
+| `npx vitest run` de `editor`, `escena`, `lienzo`, `dbml` y `preferencias/ajustes` | 199 de 199. |
+
+Las pruebas marcadas `test.fail` en `paridad.spec.ts` (PAR-020 en PostgreSQL y SQL Server) cuentan como superadas en Playwright porque documentan un fallo conocido. Al corregirlo, hay que convertirlas en pruebas normales.
+
+**Límites.** Ninguna fila se probó sobre el paquete instalado ni en la ventana nativa. PAR-023 usa una escena sintética. PAR-022 comprueba el fondo configurado (transparente por omisión, RF-041), mientras la referencia usa el del tema.
+
+### Filas verificadas (33)
+
+| Fila | Pruebas que la demuestran |
+|---|---|
+| PAR-001 | e2e `paridad.spec.ts` «PAR-001» |
+| PAR-002 | e2e `paridad.spec.ts` «PAR-002» |
+| PAR-003 | e2e `paridad.spec.ts` «PAR-003 a PAR-006»; Go `TestEscenaDelModelo`, `TestOrdenDePasosYParticipantes` |
+| PAR-004 | e2e `paridad.spec.ts` «PAR-003 a PAR-006»; Go `TestActivacionesReconstruidas`, `TestEscenaDelModelo` |
+| PAR-005 | e2e `paridad.spec.ts` «PAR-003 a PAR-006»; Go `TestEscenaDelModelo`, `TestNotaYFragmento` |
+| PAR-006 | e2e `paridad.spec.ts` «PAR-003 a PAR-006»; Go `TestEscenaDistingueAltYLoop`; Vitest `secuencia.test.ts` |
+| PAR-007 | e2e `paridad.spec.ts` «PAR-007 y PAR-008»; Go `TestAnalizarPedido` |
+| PAR-008 | e2e `paridad.spec.ts` «PAR-007 y PAR-008»; Go `TestSemanticaDeReferencia`; `bpmn.spec.ts` UI-TEST-045 |
+| PAR-009 | e2e `paridad.spec.ts` «PAR-009» (dos pruebas); Vitest `resaltado.test.ts` |
+| PAR-010 | e2e `editor.spec.ts` UI-TEST-014 (claro y oscuro) |
+| PAR-011 | Go `TestVigencia*` (`internal/rendering`); Vitest `escena.test.ts` |
+| PAR-012 | e2e `vista-lienzo.spec.ts` UI-TEST-098 |
+| PAR-013 | e2e `paridad.spec.ts` «PAR-013» |
+| PAR-014 | e2e `vista-lienzo.spec.ts` UI-TEST-096 a 098 |
+| PAR-015 | e2e `lienzo.spec.ts` UI-TEST-034 |
+| PAR-016 | e2e `paridad.spec.ts` «PAR-016» (grafo y secuencia); teclado en `lienzo.spec.ts` UI-TEST-033 |
+| PAR-017 | e2e `paridad.spec.ts` «PAR-017» (clic); `lienzo.spec.ts` UI-TEST-033 (teclado) |
+| PAR-018 | e2e `paridad.spec.ts` «PAR-018» |
+| PAR-019 | e2e `paridad.spec.ts` «PAR-019»; Go `TestAnalizarSQLConDBMLCore` |
+| PAR-021 | e2e `paridad.spec.ts` «PAR-021»; Go `TestCompararSVGConNavegador` |
+| PAR-022 | e2e `paridad.spec.ts` «PAR-022» y `intercambio.spec.ts` UI-TEST-053; Go `TestPNGAlfaYProporciones` |
+| PAR-023 | Go `TestPDFMosaicoConservaLasEtiquetas`, `TestPDFIndividualMosaicoConMarcas` (con PyMuPDF); e2e `intercambio.spec.ts` UI-TEST-055 |
+| PAR-024 | e2e `proyectos.spec.ts` «PAR-024» |
+| PAR-025 | e2e `proyectos.spec.ts` «PAR-025» y UI-TEST-011 |
+| PAR-026 | e2e `guardado.spec.ts` «PAR-026» (tres pruebas); Go `autoguardado_test.go` y planificador de `internal/documents` |
+| PAR-027 | e2e `proyectos.spec.ts` «PAR-027» y UI-TEST-007 |
+| PAR-032 | Go `TestOptYParEnLasTresSintaxis`; e2e `paridad.spec.ts` «PAR-003 a PAR-006 y PAR-032» |
+| PAR-033 | e2e `paridad.spec.ts` «PAR-033 a PAR-035» |
+| PAR-034 | e2e `paridad.spec.ts` «PAR-033 a PAR-035» |
+| PAR-035 | e2e `paridad.spec.ts` «PAR-033 a PAR-035» |
+| PAR-036 | e2e `rendimiento.spec.ts` UI-TEST-052 |
+| PAR-037 | e2e `editor.spec.ts` «PAR-037»; Vitest `dbml-edicion.test.ts` |
+| PAR-038 | e2e `editor.spec.ts` «PAR-038»; Vitest `dbml-edicion.test.ts` |
+
+### Filas que siguen «Contrastada» (5)
+
+| Fila | Motivo |
+|---|---|
+| PAR-020 | Defecto: desde la interfaz fallan PostgreSQL (el predeterminado) y SQL Server; el diálogo envía `postgresql` y `sqlserver` y Go admite `postgres` y `mssql`. SQLite, MySQL y MariaDB pasan. |
+| PAR-028 | Manual y nativa: «ventanas» (RF-006). Pestañas, activa y selección pasan en la server build (UI-TEST-013). |
+| PAR-029 | Defecto: al alternar el tema la fuente no cambia, pero en oscuro los rótulos de fragmento de las secuencias (`alt`, `loop`, `opt`, `par`) no se leen. |
+| PAR-030 | Manual y nativa: abrir y editar con la red del equipo desconectada. La server build se sirve por red local y no lo demuestra. |
+| PAR-031 | Manual: monitor de red sobre el paquete instalado (017 T018). |
+
+## Reparación de PAR-020 y PAR-029 (26-12-2026)
+
+Rama `d30-integracion`, base `5cb38db`; Windows 11 Pro 26300, server build y Edge. Flujo `assess → fix → test` a mano (la extensión `bug` no está instalada). Con estas dos filas quedan **33 «Verificada» y 5 «Contrastada»** (PAR-009, PAR-016, PAR-028, PAR-030 y PAR-031). **T019 sigue sin marcar.**
+
+| Fila | Diagnóstico | Corrección |
+|---|---|---|
+| PAR-020 | `Exportar.svelte` enviaba `postgresql` y `sqlserver`; Go (011, DDL, CLI, migraciones y motor JS) usa `postgres` y `mssql`. Ese valor no se guarda en ningún sitio. El motor de una conexión sigue siendo `sqlserver` (013) y no cambia. | El diálogo envía `postgres` y `mssql` y muestra el nombre del producto. |
+| PAR-029 | El canvas de secuencias leía los tokens al dibujar y no se redibujaba al cambiar de tema: los rótulos sin relleno conservaban la tinta clara (contraste 1,1:1). | `MotorSecuencias.svelte` redibuja cuando cambian los atributos de la raíz. Las exportaciones usan su propio tema (`internal/export`) y no se tocan. |
+
+| Comando (puerto 34731) | Resultado |
+|---|---|
+| Rojo: `playwright test paridad.spec.ts -g "PAR-020\|PAR-029"` con las pruebas ya convertidas y el código anterior | 3 fallos: `postgres`, `mssql` y contraste en oscuro. |
+| Verde: `playwright test` de `paridad`, `intercambio`, `vista-lienzo`, `secuencias` y `lienzo` | 56 de 56. |
+| `npx vitest run src/features/exportacion src/features/lienzo`; `svelte-check`; `eslint` de esas carpetas | 91 de 91; sin errores ni avisos; correcto. |
+
+**Límites.** Sin prueba en ventana nativa ni sobre el paquete. El SQL de PostgreSQL y SQL Server se comprueba por sus claves, sin ejecutarlo en un servidor.
+
+**Intermitencia de `vista-lienzo` «por encima del límite de carga por zonas».** No se reprodujo la diferencia de escala tras «Ajustar». En 40 ejecuciones sueltas pasaron 39 y 1 falló al cerrar pestañas en la limpieza. En una tanda de 40 con trazas fallaron 16 al cerrar pestañas o al abrir (en cascada, con el equipo al 100 % de CPU por otros procesos), ninguno en la comparación de la escala. Otra tanda anterior de 40 tuvo 2 fallos cuyo detalle no se conservó. No se cambió nada.
+
+**Recuento tras integrar (26-12-2026).** 35 «Verificada» y 3 «Contrastada» (PAR-028, PAR-030 y PAR-031, pendientes de prueba manual o nativa). No queda ningún `test.fail` en `paridad.spec.ts`. Sustituye a los recuentos parciales anteriores.

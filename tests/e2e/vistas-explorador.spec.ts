@@ -118,6 +118,8 @@ test("UI-TEST-083: una vista se renombra y se borra desde el explorador solo con
 
   // Confirmar: desaparece, el foco pasa a la otra vista y las tablas siguen en pantalla.
   await page.keyboard.press("Delete");
+  // El diálogo pone el foco en «Cancelar» un instante después de abrirse: antes de eso, se lo quitaría a «Borrar».
+  await expect(borrar.getByRole("button", { name: "Cancelar" }).last()).toBeFocused();
   await borrar.getByRole("button", { name: "Borrar la vista" }).focus();
   await page.keyboard.press("Enter");
   await expect(borrar).toBeHidden();

@@ -12,7 +12,7 @@ export function propuesta(parcial: Partial<PropuestaImportacionDTO> = {}): Propu
   return {
     propuestaId: "prop-1",
     origen: "sql",
-    dialecto: "postgresql",
+    dialecto: "postgres",
     objetos: [
       { id: "t:clientes", tipo: "tabla", etiqueta: "clientes", seleccionado: true, perdidas: [] },
       { id: "t:pedidos", tipo: "tabla", etiqueta: "pedidos", seleccionado: true, perdidas: ["trigger"] },
@@ -43,7 +43,7 @@ export function crearDoblesIntercambio(): DoblesIntercambio {
   const exportar = vi.fn(async () => ({ tareaId: "t1" }));
   const dimensiones = vi.fn(async () => ({ ancho: 800, alto: 600, memoriaMb: 4, avisos: [] as { codigo: string; parametros: Record<string, string> | undefined }[] }));
   const analizar = vi.fn(async (_ruta: string, dialecto?: string) => {
-    if (!dialecto) throw new FalloDominio({ codigo: "IMP-DIALECTO-AMBIGUO", parametros: { candidatos: "postgresql,mysql" } });
+    if (!dialecto) throw new FalloDominio({ codigo: "IMP-DIALECTO-AMBIGUO", parametros: { candidatos: "postgres,mysql" } });
     return propuesta({ dialecto });
   });
   const confirmar = vi.fn(async () => ({ id: "doc-nuevo", nombre: "importado.dbml", tipo: "dbml", revision: 1, texto: "", estado: "limpio", soloLectura: false }) as never);

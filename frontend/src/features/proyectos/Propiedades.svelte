@@ -3,9 +3,10 @@
   import { onMount } from "svelte";
   import { Alert, Button, Checkbox } from "../../design-system";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import type { CopiaDTO, ProyectoDTO } from "../../shared/contratos-espacio";
+  import type { CopiaDTO, OmitidoDTO, ProyectoDTO } from "../../shared/contratos-espacio";
   import { FalloDominio } from "../../shared/puertos";
   import { usarPuertosEspacio } from "../../shared/puertos-espacio";
+  import ArchivosOmitidos from "./ArchivosOmitidos.svelte";
   import CopiasAutomaticas from "./CopiasAutomaticas.svelte";
   import DialogoCopia, { type DatosCopia } from "./DialogoCopia.svelte";
   import DialogoRuta from "./DialogoRuta.svelte";
@@ -22,6 +23,7 @@
   let mensaje = $state<string | null>(null);
   let aviso = $state<string | null>(null);
   let error = $state<string | null>(null);
+  let omitidos = $state<OmitidoDTO[]>([]);
   let pedirDestino = $state(false);
   let restaurando = $state<CopiaDTO | null>(null);
   let pedirRestaurar = $state(false);
@@ -42,6 +44,7 @@
 
   async function hacer(f: () => Promise<unknown>, ok: string) {
     mensaje = aviso = error = null;
+    omitidos = [];
     try {
       await f();
       mensaje = ok;
@@ -66,6 +69,7 @@
     await hacer(async () => {
       const c = await p.copias.crear(proyecto.id, destino, contrasena !== "", contrasena, incluirVinculados);
       dependencias = c.dependencias ?? 0;
+      omitidos = c.omitidos ?? [];
     }, t("guardado.guardado"));
     if (dependencias) aviso = t("propiedades.dependencias", { n: dependencias });
   }
@@ -96,6 +100,7 @@
   <div role="status">
     {#if mensaje}<Alert tone="success">{mensaje}</Alert>{/if}
     {#if aviso}<Alert tone="warning">{aviso}</Alert>{/if}
+    {#if omitidos.length}<Alert tone="warning" title={t("copia.omitidos.titulo", { nombre: proyecto.nombre })}><ArchivosOmitidos archivos={omitidos} /></Alert>{/if}
     {#if error}<Alert tone="danger">{error}</Alert>{/if}
   </div>
   <h2 class="subtitulo">{t("propiedades.formato")}</h2>

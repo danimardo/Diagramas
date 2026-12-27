@@ -74,6 +74,8 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 
 - **RF-014**. Comprobar conflictos y permisos antes de escribir. Ofrecer guardar disponibles, resolver o cancelar. Informar el resultado real por documento y retener borradores de fallos.
 - **CA-014 · EV-014**. Con ocho disponibles, un conflicto y un permiso denegado, cancelar no escribe. Guardar disponibles no marca los otros dos como guardados. Respetar grupos de PREG-089.
+- **RF-014, cambios apartados (decisión del promotor, 26-12-2026).** Se mantiene la recuperación de cambios no empaquetados. Preferencias › Almacenamiento lista las carpetas de `<datos>/pendientes` con proyecto, fecha y tamaño, y ofrece «Abrir carpeta» y «Eliminar», esta siempre con confirmación. Nada se borra automáticamente. Go valida que solo se abre o se borra una carpeta situada directamente dentro de `pendientes`, sin seguir enlaces.
+- **CA-014a**. Con una carpeta apartada, verla en la lista, abrirla y eliminarla tras confirmar; cancelar no borra. Un nombre con ruta, `..` o un enlace se rechaza sin tocar su destino.
 
 ### DEC-036 · Espacio multiproyecto
 
@@ -139,9 +141,13 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 ### DEC-103 · Contenido de copia
 
 - **RF-082**. Incluir documentos internos, diagramas, estilos y configuración visual. Archivos vinculados y definiciones SQL completas requieren inclusión explícita por proyecto. Excluir secretos, confianza y diagnósticos. «Diagnósticos» son los registros y paquetes de diagnóstico de CAMBIO-004. La última simulación de RF-063k es contenido del proyecto y se incluye.
-- **RF-082, concreción (decisión del promotor, 26-12-2026).** Propiedades del proyecto ofrece «Incluir definiciones completas en las copias», desmarcada por omisión, que rige las copias manuales y automáticas. Sin marcar, las referencias `ingenieria/*.json` se copian con la estructura y sin las definiciones SQL completas; una referencia que no se puede interpretar impide la copia en lugar de copiarse sin filtrar. La elección se guarda solo en este equipo.
+- **RF-082, concreción (decisión del promotor, 26-12-2026).** Propiedades del proyecto ofrece «Incluir definiciones completas en las copias», desmarcada por omisión, que rige las copias manuales y automáticas. Sin marcar, las referencias `ingenieria/*.json` se copian con la estructura y sin las definiciones SQL completas; una referencia ilegible nunca se copia sin filtrar (véase la concreción siguiente). La elección se guarda solo en este equipo.
+- **RF-082, referencia ilegible (decisión del promotor, 26-12-2026).** Con la casilla desmarcada, si un archivo de referencia de ingeniería es ilegible, la copia, manual o automática, se hace con todo lo demás, excluye solo ese archivo y lo dice en el informe de la copia y en un aviso que nombra el archivo y el motivo. La conversión entre carpeta y paquete no cambia: sigue impidiéndose.
+- **RF-081 y RF-082, retención (decisión del promotor, 26-12-2026).** Mientras una referencia de ingeniería sea ilegible y las copias la omitan, la retención conserva, además de las diez últimas, la última copia del proyecto que la incluyó completa (una copia más), hasta que una copia posterior no omita nada. Como en el resto de la retención, solo copias creadas por la aplicación.
 - **CA-082 · EV-082**. Revisar manifiesto de incluidos, excluidos e inaccesibles. Avisar si la restauración depende de recursos externos.
 - **CA-082a**. Con una importación que conserva definiciones, crear una copia manual y una automática sin marcar la casilla: ninguna contiene las definiciones, ambas verifican y se restauran. Marcada, las contienen.
+- **CA-082b**. Con una referencia de ingeniería ilegible y la casilla desmarcada, crear una copia manual y una automática: ambas verifican y se restauran sin ese archivo y con todo lo demás, su informe lo da por excluido y se avisa de cuál y por qué. Convertir el proyecto a paquete sigue rechazándose.
+- **CA-082c**. Con una copia que incluye la referencia, estropearla y crear más de diez copias: quedan las diez últimas y esa. Reparar la referencia y crear otra copia: esa copia de más se borra.
 - **CA-081a**. Con la carpeta de destino dentro de OneDrive, Propiedades lo indica y el aviso aparece hasta que la persona lo atiende, una sola vez por proyecto; fuera de OneDrive no aparece.
 
 ### DEC-104 · Cifrado
@@ -152,6 +158,7 @@ Abrir un proyecto en otra máquina sin su almacén local. Verificar que conserva
 ### DEC-109 · Almacenamiento
 
 - **RF-088**. Mostrar consumo y espacio recuperable. Ofrecer limpieza selectiva y límites configurables. Caché de renderizado 500 MB, miniaturas 100 MB, temporales hasta terminar la operación e índices reconstruibles bajo demanda. Respetar PREG-009, 078 y 081.
+- **RF-088, topes de caché (decisión del promotor, 26-12-2026).** Los topes de 500 MB (caché de renderizado, dibujo) y 100 MB (miniaturas) se aplican cuando exista caché en disco o miniaturas. Mientras todo esté en memoria, basta mostrar su consumo y permitir vaciarlo.
 - **CA-088 · EV-088**. Limpiar cachés y regenerar índices sin eliminar originales, borradores sin guardar, puntos protegidos ni copias fuera de su retención.
 
 ### DEC-111 · Interrupción

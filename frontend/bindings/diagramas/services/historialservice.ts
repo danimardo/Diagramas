@@ -15,6 +15,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * AbrirApartado muestra la carpeta en el gestor de archivos del sistema.
+ */
+export function AbrirApartado(x: $models.RefApartadoDTO): $CancellablePromise<void> {
+    return $Call.ByID(310729469, x);
+}
+
+/**
  * Almacenamiento devuelve el consumo del historial y sus límites.
  */
 export function Almacenamiento(): $CancellablePromise<$models.AlmacenamientoDTO> {
@@ -29,10 +36,25 @@ export function Caches(): $CancellablePromise<$models.CachesDTO> {
 }
 
 /**
+ * CambiosApartados lista las carpetas apartadas.
+ */
+export function CambiosApartados(): $CancellablePromise<$models.ApartadosDTO> {
+    return $Call.ByID(3492238878);
+}
+
+/**
  * CrearPunto guarda un punto manual con el texto vigente.
  */
 export function CrearPunto(c: $models.CrearPuntoDTO): $CancellablePromise<$models.PuntoDTO> {
     return $Call.ByID(1592157968, c);
+}
+
+/**
+ * EliminarApartado borra la carpeta y su contenido, sin seguir enlaces. La
+ * confirmación la pide la interfaz.
+ */
+export function EliminarApartado(x: $models.RefApartadoDTO): $CancellablePromise<void> {
+    return $Call.ByID(4152394968, x);
 }
 
 /**
