@@ -250,12 +250,15 @@
     color: var(--text-primary);
     font-weight: 600;
   }
-  /* 006 RF-054b · Tarjeta de tabla. La cabecera (con los bordes) mide 32 unidades y cada
-     fila 24: la geometría que calcula Go. */
+  /* 006 RF-054b · Tarjeta de tabla. La cabecera (con el borde) mide 32 unidades y cada
+     fila 24: la geometría que calcula Go. Son unidades de la escena, así que van en px
+     y no crecen con el tamaño de la interfaz; para eso está el zoom. */
   .nodo--tarjeta {
     border: 1px solid var(--borde, var(--border));
-    border-top: var(--indicator-thickness) solid var(--acento, var(--border-strong));
+    border-top: 3px solid var(--acento, var(--border-strong));
     border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 18px;
   }
   .nodo--tarjeta.nodo--sel {
     outline: var(--focus-width) solid var(--focus);
@@ -270,7 +273,8 @@
   .nodo--tarjeta .nodo__cab {
     position: relative;
     box-sizing: border-box;
-    height: calc(var(--space-8) - var(--space-1));
+    height: 29px;
+    padding-block: 0;
     align-items: center;
     justify-content: center;
     background: var(--cabecera, color-mix(in srgb, var(--acento, var(--border-strong)) 15%, var(--surface-raised)));
@@ -289,7 +293,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    height: var(--space-6);
+    height: 24px;
     padding: 0 var(--space-2);
     border-top: 1px solid var(--border-subtle, var(--border));
     white-space: nowrap;
@@ -349,7 +353,7 @@
     max-width: 55%;
     margin-inline-start: var(--space-1);
     color: var(--text-secondary);
-    font-size: var(--text-caption-size);
+    font-size: 12px;
   }
   .nodo__tipo-nombre {
     overflow: hidden;

@@ -5,6 +5,7 @@ package export
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"sync"
 
@@ -34,8 +35,9 @@ var iconos = map[string]string{
 var iconosLeidos sync.Map // nombre → []svg.Figura en un cuadro de 24
 
 func figurasIcono(nombre string) ([]svg.Figura, error) {
-	if v, ok := iconosLeidos.Load(nombre); ok {
-		return v.([]svg.Figura), nil
+	v, _ := iconosLeidos.Load(nombre)
+	if f, ok := v.([]svg.Figura); ok {
+		return f, nil
 	}
 	d, err := svg.Leer(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`+
 		strings.ReplaceAll(iconos[nombre], "currentColor", "#000000")+`</svg>`, svg.TopesPorOmision)
@@ -252,8 +254,8 @@ func fila(el diagrams.Elemento, t Tema, separador svg.Color) []svg.Figura {
 		nombre string
 		color  svg.Color
 	}{{c.PK, "key-round", t.Clave}, {c.FK, "link", t.categoria(0)}, {c.Unico, "fingerprint", t.categoria(4)}, {c.Indice, "zap", t.categoria(6)}}
-	for i := len(marcas) - 1; i >= 0; i-- {
-		if m := marcas[i]; m.si {
+	for _, m := range slices.Backward(marcas) {
+		if m.si {
 			out = append(out, icono(m.nombre, fin-ladoIcono, y-ladoIcono/2, ladoIcono, m.color)...)
 			fin -= ladoIcono + 4
 		}

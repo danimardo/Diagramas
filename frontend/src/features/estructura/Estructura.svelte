@@ -457,7 +457,6 @@
   .est__marca[data-marca="unico"] { color: var(--cat-4); }
   .est__marca[data-marca="indice"] { color: var(--cat-6); }
   .est__tipo {
-    min-width: 0;
     max-width: 50%;
     margin-inline-start: auto;
     overflow: hidden;
@@ -465,6 +464,8 @@
     color: var(--text-secondary);
     font-size: var(--text-caption-size);
     font-weight: 400;
+    flex: 0 100 auto;
+    min-width: 4ch;
   }
   .est__arbol {
     box-sizing: border-box;
