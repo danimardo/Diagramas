@@ -59,6 +59,14 @@ Decisiones del promotor: RF-135 a RF-137. La barra del lienzo añade, tras «Min
 | UI-TEST-098 | RF-137 | Alejado del contenido, «Ajustar a la ventana» y Ctrl+0 muestran todo sin cambiar fuente ni posiciones. |
 | UI-TEST-099 | RF-138 | Pasar el puntero por una tabla, una relación o un participante destaca con grosor y contorno sus relaciones y extremos, sin cambiar la selección; con la mano o arrastrando no destaca nada. |
 
+## Estructura agrupada de DBML (RF-105a)
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-123 | RF-105a | Los encabezados de grupo y área muestran color y recuento; cada tabla, sus relaciones; al abrirla, campos y relaciones. Todo con teclado. |
+| UI-TEST-124 | RF-105a | Filtrar por tabla y por campo deja solo lo que coincide; borrar el filtro restaura el árbol. |
+
+
 ## Componentes
 
 Lienzo con cuadrícula, contorno de selección, asas de redimensionado, alfiler de fijado, minimapa, menú de reorganización, menú de alineación, selector de color con tokens y validación de contraste, lista de propiedades con origen, división de paneles y menú de distribuciones.

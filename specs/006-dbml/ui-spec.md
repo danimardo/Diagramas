@@ -106,6 +106,17 @@ Comportamiento aprobado por el promotor el 22-12-2026 (RF-055h). Las decisiones 
 | UI-TEST-088 | RF-055h | En un documento de solo lectura, las operaciones de la columna aparecen deshabilitadas con su motivo. |
 | UI-TEST-089 | RF-055h, RF-049 | Renombrar una columna referenciada muestra la referencia en las diferencias y la actualiza sin avisar de tablas afectadas; un nombre de columna repetido se explica como duplicado. |
 
+## UI-DEC-035 · Tarjeta de tabla con icono de familia
+
+Aprobado por el promotor el 27-12-2026 (estilo B de la maqueta de tablas). Cabecera tintada con borde superior de color y nombre centrado; filas con icono de familia a la izquierda, nombre, marcas y tipo a la derecha. Iconos Lucide: número `hash`, texto `type`, fecha y hora `clock`, sí o no `toggle-left`, enumeración `list`, JSON `braces`, binario `binary`, identificador `id-card`, otro `circle-dashed`; clave primaria `key-round`, foránea `link`, único `fingerprint`, índice `zap`; zona de grupo `layers`. Se pintan como máscaras CSS compartidas, no como un SVG por celda. La elección de iconos de binario, identificador y otro es **sin aprobar**.
+
+| ID | Requisito | Criterio |
+|---|---|---|
+| UI-TEST-120 | RF-054b, RF-054d | Las filas muestran icono de familia, marcas, tipo y «?» según el nivel, con nombre accesible completo. |
+| UI-TEST-121 | RF-054e | Las tablas toman el color de la fuente, del grupo o del área; un ajuste manual manda; la zona de un grupo lleva su nombre y color. |
+| UI-TEST-122 | RF-054f | Nombres largos se abrevian sin cortar filas y se leen completos al pasar el puntero. |
+
+
 ## Aprobaciones
 
 Aprobadas por el promotor en el chat el 19-12-2026 («si»), junto con los cambios de contrato del lote 1.

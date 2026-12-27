@@ -27,6 +27,8 @@ Exportar una escena válida y otra con errores. Comparar la salida individual y 
 
 ### DEC-054 · Consolidado con errores
 
+- **RF-042b** (promotor, 27-12-2026). SVG, PNG, WebP, JPEG y PDF dibujan las tablas y los grupos DBML como en pantalla (RF-054b y RF-054e de 006), en el tema de exportación y también en mosaico. El nivel «claves» muestra las filas PK y FK sin tipo y «titulos» solo la cabecera. **Sin aprobar:** el tema monocromático usa blanco y grises; como hasta ahora, la exportación no aplica ajustes manuales ni posiciones guardadas.
+
 - **RF-033**. Identificar el documento incompleto, resumir incidencias y sustituir cada gráfico fallido por una sección explicativa. Devolver error. Con --strict conservar la salida previa ante cualquier fallo. El alcance de --strict y los estados de resultado se definen en [RF-118](../012-cli/spec.md).
 - **CA-033 · EV-033**. Con tres errores en 50 diagramas, comprobar 47 gráficos y tres avisos salvo autorización de PREG-053. Con --strict no sustituir el destino.
 

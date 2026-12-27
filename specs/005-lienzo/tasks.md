@@ -117,3 +117,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T025 Prueba primero (TST-002). RF-135: centrar la vista repuesta que muestra menos del 10 % de los elementos, en grafos y secuencias (UI-TEST-096).
 - [x] T026 Prueba primero (TST-002). RF-138 (PAR-016): destacar al pasar el puntero las relaciones y sus extremos, en grafos y secuencias (UI-TEST-099).
+
+## Estructura agrupada (promotor, 27-12-2026)
+
+- [ ] T040 RF-105a: agrupación por grupo o área, campos con icono y marcas, y filtro (UI-TEST-123 y UI-TEST-124).
