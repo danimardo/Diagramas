@@ -1,13 +1,14 @@
 // 005 · T012: divisiones, movimiento de vistas, maximizar y distribuciones
 // guardadas (RF-017). La interfaz y las ventanas nativas se comprueban aparte.
 import { describe, expect, it } from "vitest";
-import { Disposicion, ladoDe, leerGuardadas, MAX_DISTRIBUCIONES, type Division } from "./disposicion.svelte";
+import { ANCHO_MINIMO, Disposicion, ladoDe, leerElegida, leerGuardadas, MAX_DISTRIBUCIONES, type Division } from "./disposicion.svelte";
 
 describe("Disposicion", () => {
-  it("empieza con el código arriba y el lienzo debajo, como en 003", () => {
+  it("RF-150 · empieza con el código a la izquierda y el lienzo a la derecha, al 50 %", () => {
     const d = new Disposicion();
     expect(d.raiz.tipo).toBe("division");
-    expect((d.raiz as Division).direccion).toBe("vertical");
+    expect((d.raiz as Division).direccion).toBe("horizontal");
+    expect((d.raiz as Division).ratio).toBe(0.5);
     expect(d.paneles.map((p) => p.vistas)).toEqual([["codigo"], ["lienzo"]]);
   });
 
@@ -83,19 +84,19 @@ describe("Disposicion", () => {
 
   it("guarda, aplica, sustituye por nombre y borra distribuciones; restablecer vuelve a la inicial", () => {
     const d = new Disposicion();
-    d.dividir("horizontal");
-    expect(d.guardar("  lado a lado ")).toBe(true);
-    d.restablecer();
-    expect((d.raiz as Division).direccion).toBe("vertical");
-    expect(d.aplicar("lado a lado")).toBe(true);
-    expect((d.raiz as Division).direccion).toBe("horizontal");
-    expect(d.aplicar("no existe")).toBe(false);
     d.dividir("vertical");
-    d.guardar("lado a lado");
-    expect(d.guardadas).toHaveLength(1);
-    d.aplicar("lado a lado");
+    expect(d.guardar("  uno sobre otro ")).toBe(true);
+    d.restablecer();
+    expect((d.raiz as Division).direccion).toBe("horizontal");
+    expect(d.aplicar("uno sobre otro")).toBe(true);
     expect((d.raiz as Division).direccion).toBe("vertical");
-    d.borrar("lado a lado");
+    expect(d.aplicar("no existe")).toBe(false);
+    d.dividir("horizontal");
+    d.guardar("uno sobre otro");
+    expect(d.guardadas).toHaveLength(1);
+    d.aplicar("uno sobre otro");
+    expect((d.raiz as Division).direccion).toBe("horizontal");
+    d.borrar("uno sobre otro");
     expect(d.guardadas).toEqual([]);
   });
 
@@ -122,16 +123,50 @@ describe("Disposicion", () => {
   });
 });
 
-// La barra flotante del área está arriba a la derecha: con el lienzo en esa
-// esquina pasa a ocupar su propia fila para no tapar sus controles.
-describe("panel de la esquina superior derecha", () => {
-  it("es el código en la inicial y el lienzo al dividir a la derecha o maximizarlo", () => {
+// RF-150 · Sin elección propia manda el ancho de la ventana; con ella, la persona.
+describe("RF-150 · división inicial y distribución elegida", () => {
+  it("por debajo del mínimo del contrato visual queda en pestañas y vuelve a dividirse al ensanchar", () => {
     const d = new Disposicion();
-    expect(d.esquina?.activa).toBe("codigo");
-    d.dividir("horizontal");
-    expect(d.esquina?.activa).toBe("lienzo");
+    d.fijarAncho(ANCHO_MINIMO - 1);
+    expect(d.paneles.map((p) => p.vistas)).toEqual([["codigo", "lienzo"]]);
+    d.fijarAncho(ANCHO_MINIMO);
+    expect((d.raiz as Division).direccion).toBe("horizontal");
+  });
+
+  it("una distribución elegida no cambia con el ancho y se recuerda en otra sesión", () => {
+    const d = new Disposicion();
+    expect(d.unir()).toBe(true);
+    d.fijarAncho(2000);
+    expect(d.raiz.tipo).toBe("panel");
+    const otra = new Disposicion(leerGuardadas(d.serializar()), leerElegida(d.serializar()));
+    otra.fijarAncho(2000);
+    expect(otra.raiz.tipo).toBe("panel");
+  });
+
+  it("sin haber elegido no se guarda ninguna, y restablecer olvida la elección", () => {
+    const d = new Disposicion();
+    d.alternarMaximizado();
+    d.activar(d.panelDe("lienzo")!.id, "lienzo");
+    expect(leerElegida(d.serializar())).toBeNull();
+    d.dividir("vertical");
+    expect(leerElegida(d.serializar())).not.toBeNull();
     d.restablecer();
-    d.maximizado = d.panelDe("lienzo")!.id;
-    expect(d.esquina?.activa).toBe("lienzo");
+    expect(leerElegida(d.serializar())).toBeNull();
+    expect((d.raiz as Division).direccion).toBe("horizontal");
+  });
+
+  it("volver de la otra ventana repone la división inicial si nunca eligió", () => {
+    const d = new Disposicion();
+    d.sacarAVentana("lienzo");
+    d.traerDeVentana("lienzo");
+    expect(d.paneles.map((p) => p.vistas)).toEqual([["codigo"], ["lienzo"]]);
+    expect(leerElegida(d.serializar())).toBeNull();
+  });
+
+  it("una elección ilegible, sin una de las vistas o de otra versión se ignora", () => {
+    expect(leerElegida(null)).toBeNull();
+    expect(leerElegida("{no")).toBeNull();
+    expect(leerElegida(JSON.stringify({ version: 2, actual: { tipo: "panel", id: "p", vistas: ["codigo", "lienzo"], activa: "codigo" } }))).toBeNull();
+    expect(leerElegida(JSON.stringify({ version: 1, actual: { tipo: "panel", id: "p", vistas: ["codigo"], activa: "codigo" } }))).toBeNull();
   });
 });

@@ -13,9 +13,8 @@
     onVentanaNueva?: (() => void) | undefined;
     /** El sistema no pudo abrir la ventana. */
     fallo?: boolean;
-    onGuardado: () => void;
   }
-  let { disposicion, onVentanaNueva, fallo = false, onGuardado }: Props = $props();
+  let { disposicion, onVentanaNueva, fallo = false }: Props = $props();
   const t = usarTraductor().t;
   let nombrando = $state(false);
   let nombre = $state("");
@@ -44,7 +43,6 @@
     if (disposicion.guardar(nombre)) {
       nombrando = false;
       nombre = "";
-      onGuardado();
     }
   }
 </script>
