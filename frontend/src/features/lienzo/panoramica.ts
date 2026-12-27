@@ -20,7 +20,12 @@ export function usarPanoramica(zoom: number, nodos: number, activa: boolean): bo
 export interface NodoPanoramico extends Caja {
   /** Carril o grupo: se dibuja detrás y solo con contorno. */
   contenedor: boolean;
+  /** Color CSS de la tabla (006 RF-054f): franja del alto de la cabecera. */
+  color?: string | undefined;
 }
+
+/** Alto de la cabecera de una tabla en unidades de la escena. */
+const CABECERA = 32;
 
 export interface VistaLienzo {
   x: number;
@@ -134,6 +139,18 @@ export function dibujarPanoramica(
         ctx.strokeRect(x, y, w, h);
       }
     }
+  }
+
+  // Franjas de color de las tablas, encima de sus cajas.
+  for (const n of nodos) {
+    if (!n.color || n.contenedor) continue;
+    const x = n.x * zoom + v.x;
+    const y = n.y * zoom + v.y;
+    const w = Math.max(n.ancho * zoom, 1);
+    const h = Math.max(Math.min(CABECERA, n.alto) * zoom, 1);
+    if (x + w < 0 || y + h < 0 || x > tam.ancho || y > tam.alto) continue;
+    ctx.fillStyle = n.color;
+    ctx.fillRect(x, y, w, h);
   }
 
   // Selección encima, con más grosor.

@@ -2,46 +2,50 @@
 // (RF-054). Los textos son marcas del lenguaje (PK, FK, NOT NULL…), iguales en
 // todos los idiomas; los nombres vienen de la fuente.
 import type { TablaDetalleDTO } from "../../shared/contratos-modelo";
-import type { ContextoDescripcion, Descripcion } from "../lienzo/extensiones";
+import type { CampoNodo, ContextoDescripcion, Descripcion } from "../lienzo/extensiones";
 import type { ElementoEscena } from "../lienzo/motor";
 
 type Detalle = TablaDetalleDTO | undefined;
 
-const marca = (h: ElementoEscena, pk?: boolean) => (pk || h.estilo === "columna-pk" ? "PK " : h.estilo === "columna-fk" ? "FK " : "");
+const esPk = (h: ElementoEscena) => h.campo?.pk ?? h.estilo === "columna-pk";
+const esFk = (h: ElementoEscena) => h.campo?.fk ?? h.estilo === "columna-fk";
 
+/** La tarjeta de una tabla (RF-054b) con lo que enseña cada nivel (RF-054d). */
 export function describirTabla(el: ElementoEscena, hijos: readonly ElementoEscena[], ctx?: ContextoDescripcion): Descripcion {
   const nivel = ctx?.nivel ?? "completo";
-  const titulo = el.etiqueta ?? el.id;
-  if (nivel === "esquematico") return { titulo };
+  const base: Descripcion = { titulo: el.etiqueta ?? el.id, tarjeta: true };
+  if (nivel === "esquematico") return base;
   const detalle = ctx?.extra as Detalle;
   const columnas = new Map((detalle?.columnas ?? []).map((c) => [c.id, c]));
-  if (nivel === "relaciones") {
-    const claves = hijos.filter((h) => h.estilo === "columna-pk" || h.estilo === "columna-fk");
-    return { titulo, lineas: claves.map((h) => `${marca(h)}${h.etiqueta ?? h.id}`), ids: claves.map((h) => h.id) };
-  }
-  const nombre = (h: ElementoEscena) => h.etiqueta ?? h.id;
-  const ids = hijos.map((h) => h.id);
-  if (nivel === "compacto" || !detalle) {
-    return { titulo, lineas: hijos.map((h) => `${marca(h, columnas.get(h.id)?.pk)}${nombre(h)}`), ids };
-  }
+  const completo = nivel === "completo" || nivel === "detallado";
   const detallado = nivel === "detallado";
-  const lineas = hijos.map((h) => {
-    const c = columnas.get(h.id);
-    if (!c) return `${marca(h)}${nombre(h)}`;
-    let l = `${marca(h, c.pk)}${nombre(h)} ${c.tipo} ${c.nulable ? "NULL" : "NOT NULL"}${c.unica ? " UNIQUE" : ""}`;
-    if (detallado) {
-      if (c.incremento) l += " AUTOINCREMENT";
-      if (c.predeterminado !== undefined && c.predeterminado !== "") l += ` = ${c.predeterminado}`;
-      if (c.nota) l += ` — ${c.nota}`;
+  const visibles = nivel === "relaciones" ? hijos.filter((h) => esPk(h) || esFk(h)) : hijos;
+  const campos = visibles.map((h) => {
+    const d = columnas.get(h.id);
+    const f: CampoNodo = { id: h.id, nombre: h.etiqueta ?? h.id, familia: h.campo?.familia ?? "otro" };
+    if (esPk(h)) f.pk = true;
+    if (esFk(h)) f.fk = true;
+    if (!completo) return f;
+    const tipo = h.campo?.tipo ?? d?.tipo;
+    if (tipo) f.tipo = tipo;
+    if (h.campo?.nulable ?? d?.nulable) f.nulable = true;
+    if (h.campo?.unico ?? d?.unica) f.unico = true;
+    if (h.campo?.indice) f.indice = true;
+    if (detallado && d) {
+      const extra = [
+        d.incremento ? "AUTOINCREMENT" : "",
+        d.predeterminado !== undefined && d.predeterminado !== "" ? `= ${d.predeterminado}` : "",
+        d.nota ? `— ${d.nota}` : "",
+      ].filter(Boolean);
+      if (extra.length > 0) f.extra = extra.join(" ");
     }
-    return l;
+    return f;
   });
-  if (detallado) {
-    for (const i of detalle.indices) lineas.push(`${i.pk ? "PK" : i.unico ? "UQ" : "IX"} ${i.nombre} (${i.columnas.join(", ")})`.replace("  ", " "));
-    // Las líneas de índices, al final, no tienen identificador.
-    return detalle.nota ? { titulo, subtitulo: detalle.nota, lineas, ids } : { titulo, lineas, ids };
-  }
-  return { titulo, lineas, ids };
+  const out: Descripcion = { ...base, campos };
+  if (!detallado || !detalle) return out;
+  // Una línea por índice, sin identificador: no se selecciona.
+  const lineas = detalle.indices.map((i) => `${i.pk ? "PK" : i.unico ? "UQ" : "IX"} ${i.nombre} (${i.columnas.join(", ")})`.replace("  ", " "));
+  return { ...out, lineas, ...(detalle.nota ? { subtitulo: detalle.nota } : {}) };
 }
 
 export function describirEnumeracion(el: ElementoEscena, hijos: readonly ElementoEscena[], ctx?: ContextoDescripcion): Descripcion {

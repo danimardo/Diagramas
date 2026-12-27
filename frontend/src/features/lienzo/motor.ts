@@ -18,6 +18,10 @@ export interface EstiloElemento {
   borde?: string;
   texto?: string;
   grosor?: number;
+  /** Color que un ajuste manual o una regla ponen a la tabla: manda sobre el automático (006 RF-054e). */
+  acento?: string;
+  /** Relleno puesto a mano o por una regla: también tiñe la cabecera. */
+  rellenoPropio?: string;
 }
 
 /** Adornos de un nodo que añade una funcionalidad (006: nivel de detalle, previsualización, indicador). */

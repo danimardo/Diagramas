@@ -21,6 +21,11 @@ export function estiloDe(valores: readonly ValorResueltoDTO[]): EstiloElemento {
       if (Number.isFinite(n) && n > 0 && n <= 16) e.grosor = n;
     }
   }
+  const propio = (p: string) => valores.find((v) => v.propiedad === p && v.origen !== "tema" && v.origen !== "tipo")?.valor;
+  const [borde, relleno] = [propio("borde"), propio("relleno")];
+  const acento = borde ?? relleno;
+  if (acento !== undefined) e.acento = aCss(acento);
+  if (relleno !== undefined) e.rellenoPropio = aCss(relleno);
   return e;
 }
 

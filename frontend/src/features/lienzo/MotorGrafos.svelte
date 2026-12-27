@@ -15,6 +15,7 @@
   import { usarMemoriaVistas } from "./vista";
   import Panoramica from "./Panoramica.svelte";
   import { conservarMedidas } from "./medidas";
+  import { colorCss } from "./campo";
   import { MIN_ELEMENTOS_PANORAMICA, segmentosDe, usarPanoramica, type NodoPanoramico } from "./panoramica";
   import AvisoCarga from "../rendimiento/AvisoCarga.svelte";
   import { CargaProgresiva, UMBRAL_CARGA } from "../rendimiento/carga.svelte";
@@ -114,7 +115,7 @@
     const out: NodoPanoramico[] = [];
     for (const e of estructura.nodos) {
       const c = cajas.get(e.id);
-      if (c) out.push({ ...c, contenedor: Boolean(tipoNodo(lenguaje, e.tipo).contenedor) });
+      if (c) out.push({ ...c, contenedor: Boolean(tipoNodo(lenguaje, e.tipo).contenedor), color: estilos.get(e.id)?.acento ?? colorCss(e.color, e.colorOscuro) });
     }
     return out;
   });

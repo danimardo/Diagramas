@@ -142,33 +142,49 @@ describe("niveles de detalle (T010, D-006-1)", () => {
     indices: [{ nombre: "ix_c", columnas: ["a_id", "estado"], unico: false, pk: false }],
   };
   const c = escenaCiclo().elementos.find((x) => x.id === "tabla:public.c")!;
-  const hijos = escenaCiclo().elementos.filter((x) => x.padre === "tabla:public.c");
-  const lineas = (nivel: string, ...extra: [unknown?]) => describir("dbml", c, hijos, { nivel, extra: extra.length > 0 ? extra[0] : detalle }).lineas ?? [];
+  const fila = (id: string, familia: "numero" | "enumeracion", tipo: string, m: Record<string, boolean> = {}) => ({
+    ...escenaCiclo().elementos.find((x) => x.id === id)!,
+    campo: { familia, tipo, ...m },
+  });
+  const hijos = [
+    fila("columna:public.c.id", "numero", "integer", { pk: true }),
+    fila("columna:public.c.a_id", "numero", "integer", { fk: true, nulable: true, indice: true }),
+    fila("columna:public.c.estado", "enumeracion", "estado", { unico: true, indice: true }),
+  ];
+  const ver = (nivel: string, ...extra: [unknown?]) => describir("dbml", c, hijos, { nivel, extra: extra.length > 0 ? extra[0] : detalle });
+  /** Cada fila como texto: marcas, nombre, tipo y «?», tal como se ven. */
+  const filas = (nivel: string, ...extra: [unknown?]) =>
+    (ver(nivel, ...extra).campos ?? []).map((f) =>
+      [f.pk && "PK", f.fk && "FK", f.unico && "UQ", f.indice && "IX", f.nombre, f.tipo && `${f.tipo}${f.nulable ? "?" : ""}`, f.extra].filter(Boolean).join(" "),
+    );
 
-  it("esquemático: solo el nombre; relaciones: solo PK y FK", () => {
-    expect(describir("dbml", c, hijos, { nivel: "esquematico" }).titulo).toBe("c");
-    expect(lineas("esquematico")).toEqual([]);
-    expect(lineas("relaciones", undefined)).toEqual(["PK id", "FK a_id"]);
+  it("esquemático: solo el nombre; relaciones: solo PK y FK, sin tipo", () => {
+    expect(ver("esquematico").titulo).toBe("c");
+    expect(ver("esquematico").campos).toBeUndefined();
+    expect(filas("relaciones")).toEqual(["PK id", "FK a_id"]);
   });
 
-  it("compacto: todas las columnas sin tipos", () => {
-    expect(lineas("compacto", undefined)).toEqual(["PK id", "FK a_id", "estado"]);
+  it("compacto: todas las columnas sin tipos, con la familia de su icono", () => {
+    expect(filas("compacto")).toEqual(["PK id", "FK a_id", "estado"]);
+    expect(ver("compacto").campos?.map((f) => f.familia)).toEqual(["numero", "numero", "enumeracion"]);
   });
 
   it("completo: tipos, nulabilidad, claves y restricciones", () => {
-    expect(lineas("completo")).toEqual(["PK id integer NOT NULL", "FK a_id integer NULL", "estado estado NOT NULL UNIQUE"]);
+    expect(filas("completo")).toEqual(["PK id integer", "FK IX a_id integer?", "UQ IX estado estado"]);
+    expect(ver("completo").campos?.map((f) => f.id)).toEqual(hijos.map((h) => h.id));
   });
 
   it("detallado: añade índices, valores predeterminados y comentarios", () => {
-    const l = lineas("detallado");
-    expect(l[1]).toBe("FK a_id integer NULL = 0");
-    expect(l[2]).toBe("estado estado NOT NULL UNIQUE — Ciclo de vida");
-    expect(l).toContain("IX ix_c (a_id, estado)");
-    expect(describir("dbml", c, hijos, { nivel: "detallado", extra: detalle }).subtitulo).toBe("Cobros");
+    const l = filas("detallado");
+    expect(l[0]).toBe("PK id integer AUTOINCREMENT");
+    expect(l[1]).toBe("FK IX a_id integer? = 0");
+    expect(l[2]).toBe("UQ IX estado estado — Ciclo de vida");
+    expect(ver("detallado").lineas).toEqual(["IX ix_c (a_id, estado)"]);
+    expect(ver("detallado").subtitulo).toBe("Cobros");
   });
 
-  it("sin detalle del modelo, completo cae a los nombres con su marca de clave", () => {
-    expect(lineas("completo", undefined)).toEqual(["PK id", "FK a_id", "estado"]);
+  it("sin detalle del modelo, completo conserva tipos y marcas de la escena", () => {
+    expect(filas("completo", undefined)).toEqual(["PK id integer", "FK IX a_id integer?", "UQ IX estado estado"]);
   });
 });
 

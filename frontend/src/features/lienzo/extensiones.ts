@@ -7,6 +7,7 @@
 //  - Niveles de detalle por zoom (RF-054 de 006, RNF-072 de 017).
 //  - Selección: ver `seleccion.svelte.ts` (`Seleccion.suscribir`), que 009 y
 //    010 usan para convertir la selección en operaciones de edición.
+import type { FamiliaCampo } from "../../shared/contratos-escena";
 import type { ElementoEscena } from "./motor";
 
 export type Lenguaje = "dbml" | "mermaid" | "secuencias" | "bpmn";
@@ -19,6 +20,24 @@ export interface Descripcion {
   lineas?: readonly string[];
   /** Elemento de cada línea, en el mismo orden, si la línea se puede seleccionar (006 RF-055h). */
   ids?: readonly string[];
+  /** Se dibuja como tarjeta de tabla: cabecera de color y una fila por campo (006 RF-054b). */
+  tarjeta?: boolean;
+  campos?: readonly CampoNodo[];
+}
+
+/** Fila de una tarjeta. Sin `tipo` no se habla de nulos. */
+export interface CampoNodo {
+  id: string;
+  nombre: string;
+  familia: FamiliaCampo;
+  tipo?: string;
+  nulable?: boolean;
+  pk?: boolean;
+  fk?: boolean;
+  unico?: boolean;
+  indice?: boolean;
+  /** Valor predeterminado, autoincremento y comentario (nivel detallado). */
+  extra?: string;
 }
 
 export type FormaNodo = "rectangulo" | "redondeada" | "circulo" | "rombo";
