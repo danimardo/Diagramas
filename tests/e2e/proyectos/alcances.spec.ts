@@ -3,7 +3,7 @@
 // ventana» y «Guardar como» viven en el menú nativo, que la server build no
 // tiene: sus acciones se prueban en Go y Vitest.
 import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { abrir, datos } from "../ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor, proyectoEnArbol } from "./ayuda";
@@ -55,7 +55,8 @@ test("RF-020 y RF-010: el primer guardado pide ubicación y queda como versión;
   await dialogo.getByLabel("Ruta absoluta").fill(destino);
   await dialogo.getByRole("button", { name: "Aceptar" }).click();
   await expect(dialogo).toBeHidden();
-  await expect.poll(() => readFileSync(destino, "utf8")).toBe("Table nueva {}\n");
+  // El archivo aún no existe: una lectura que lanza cortaría el sondeo.
+  await expect.poll(() => (existsSync(destino) ? readFileSync(destino, "utf8") : null)).toBe("Table nueva {}\n");
   await expect(page.getByText(/No se pudo guardar/)).toBeHidden();
 
   await page.getByRole("button", { name: "Historial", exact: true }).click();
