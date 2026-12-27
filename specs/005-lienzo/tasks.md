@@ -129,3 +129,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Estructura agrupada (promotor, 27-12-2026)
 
 - [x] T045 RF-105a: agrupación por grupo o área, campos con icono y marcas, y filtro (UI-TEST-123 y UI-TEST-124).
+
+## Interrogaciones explicativas (promotor, 27-12-2026)
+
+- [ ] T046 Prueba primero (TST-002). RF-155: interrogaciones en la cinta, los paneles, conexiones y migraciones, preferencias y exportación, en es, en, pt y fr, y globos en los botones de icono que faltaban (UI-TEST-155).

@@ -88,6 +88,11 @@ Tooltip propio con nombre, atajo y una frase (y el motivo si el botón está apa
 | UI-TEST-152 | RF-152 | La cinta agrupa las acciones, se recorre con flechas con una sola parada de tabulación, se pliega y lo recuerda, y a 1024 px no desborda. |
 | UI-TEST-153 | RF-153 | El globo aparece al pasar el puntero y con el teclado, se alcanza con el puntero, se cierra con Escape y en un botón apagado dice el motivo sin actuar. |
 | UI-TEST-154 | RF-154 | La interrogación abre y cierra su explicación con teclado. |
+| UI-TEST-155 | RF-155 | La cinta tiene una interrogación por grupo que la necesita y una sola plegada, dentro de la única parada de tabulación; en los paneles se abren con teclado y en un diálogo Escape no lo cierra. |
+
+## UI-DEC-043 · Colocación de las interrogaciones (promotor, 27-12-2026, punto 4)
+
+Desplegada, la cinta pone la interrogación junto al rótulo del grupo (Vista guardada, Mostrar y Organizar); plegada o sola por falta de ancho, una junto al botón de plegar. En paneles y diálogos va junto al título o al control que explica. Una explicación con varios asuntos los separa con su nombre. **Sin aprobar**: los textos, qué grupos la llevan y las colocaciones concretas.
 
 ## Estructura agrupada de DBML (RF-105a)
 
