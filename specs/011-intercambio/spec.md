@@ -143,6 +143,8 @@ Aprobado por el promotor. Precisa RF-034, RF-036 y RF-053 sin renumerarlos.
 - **RF-036 (identidad de la plantilla)**. En la pestaña Publicación se personalizan el logotipo del proyecto, los colores con comprobación de contraste, la tipografía entre las ya incluidas, el encabezado, el pie, el título, la descripción y el autor escrito. No hay editor visual. El logotipo es una entrada no confiable: solo PNG o JPEG, con tope de tamaño y de dimensiones, y con ruta dentro del proyecto. SVG no se admite.
 - **RF-053 (gráfico parcial)**. Sin gráfico vigente, los formatos de imagen siguen deshabilitados. Un gráfico parcial se exporta con la marca visible «Incompleto» en la propia salida. La marca sigue el idioma de la interfaz (decisión del promotor del 26-12-2026): «Incompleto» en español y portugués, «Incomplete» en inglés e «Incomplet» en francés. La CLI usa su idioma configurado si existe y, si no, español.
 
+- **RF-042e** (promotor, 27-12-2026: «igual que en pantalla»). SVG, PNG, WebP, JPEG y PDF dibujan los diagramas de flujo, clases, entidad-relación, estados y secuencia de Mermaid desde la escena, como la pantalla (009 RF-115a a e, 007 RF-112a), con el complemento del documento; sustituye para estas familias a lo dicho en RF-042c sobre el SVG del motor. BPMN dibuja las formas y colores de 008 RF-113a. Las demás familias de Mermaid conservan el SVG de su motor. Límites: lo que la escena no representa tampoco se ve en pantalla (formato Markdown de las etiquetas, iconos e imágenes dentro de nodos y las formas no listadas en RF-115a).
+
 ## Criterios de éxito compartidos
 
 - **OUT-007**. Las exportaciones admitidas conservan el contenido y la legibilidad del diagrama.

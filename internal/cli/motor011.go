@@ -19,6 +19,7 @@ import (
 	"diagramas/internal/exporting"
 	"diagramas/internal/exporting/svg"
 	"diagramas/internal/identidad"
+	"diagramas/internal/languages/mermaid"
 	"diagramas/internal/validation"
 )
 
@@ -293,7 +294,7 @@ func (p *proveedor011) Contenido(ctx context.Context, d export.Documento) (expor
 		c.Codigo = CodigoMotorNoConectado
 		return c, nil
 	}
-	if doc.Tipo == "mermaid" {
+	if doc.Tipo == "mermaid" && !mermaid.ExportaDesdeEscena(c.Fuente) {
 		mm, ok := p.m.(MermaidSVG)
 		if !ok {
 			c.Codigo = CodigoMotorNoConectado

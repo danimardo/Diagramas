@@ -17,7 +17,7 @@ func TestIconosIgualQueElCatalogo(t *testing.T) {
 	for _, m := range regexp.MustCompile(`(?m)^\s*"?([\w-]+)"?: ("(?:[^"\\]|\\.)*"|'[^']*')`).FindAllStringSubmatch(string(datos), -1) {
 		catalogo[m[1]] = strings.ReplaceAll(m[2][1:len(m[2])-1], `\"`, `"`)
 	}
-	if len(iconos) != 14 {
+	if len(iconos) != 22 {
 		t.Fatalf("iconos: %d", len(iconos))
 	}
 	for nombre, trazo := range iconos {

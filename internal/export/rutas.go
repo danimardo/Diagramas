@@ -242,8 +242,7 @@ const GrosorRelacion = 1.25
 
 // capaDeGrafo pone las zonas detrás de las relaciones y el resto delante.
 func capaDeGrafo(e diagrams.Elemento) int {
-	switch e.Tipo {
-	case "grupo", "participante-bpmn", "carril":
+	if e.Tipo == "grupo" || contenedorBPMN[e.Tipo] || e.Forma == diagrams.FormaZona || e.Forma == diagrams.FormaRegion {
 		return 0
 	}
 	return 1
@@ -259,7 +258,7 @@ func nodosDe(e diagrams.Escena) map[diagrams.ID]diagrams.ID {
 	out := make(map[diagrams.ID]diagrams.ID, len(e.Elementos))
 	for _, el := range e.Elementos {
 		out[el.ID] = el.ID
-		if p, ok := porID[el.Padre]; ok && dentroDe(p.Tipo) {
+		if p, ok := porID[el.Padre]; ok && esTarjeta(p) {
 			out[el.ID] = p.ID
 		}
 	}
@@ -310,6 +309,12 @@ func trazoDeRelacion(r diagrams.Relacion, secuencia bool) []float64 {
 			return []float64{6, 4}
 		}
 		return nil
+	}
+	switch r.Trazo {
+	case "discontinuo":
+		return []float64{10, 6}
+	case "punteado":
+		return []float64{2, 5}
 	}
 	switch r.Tipo {
 	case "logica":
@@ -377,8 +382,8 @@ func LimitesDibujados(e diagrams.Escena) diagrams.Rect {
 				sumar(s.Puntos[2].X, s.Puntos[2].Y)
 			}
 		}
-		if r.Cardinalidad != "" {
-			w := anchoRotulo(r.Cardinalidad)
+		if s := textoDeRelacion(r); s != "" {
+			w := anchoRotulo(s)
 			sumar(c.X-w/2, c.Y-altoRotulo/2)
 			sumar(c.X+w/2, c.Y+altoRotulo/2)
 		}
@@ -392,7 +397,7 @@ func LimitesDibujados(e diagrams.Escena) diagrams.Rect {
 // conLimites amplía los límites de un diagrama DBML para que su recorrido no
 // quede cortado.
 func conLimites(e diagrams.Escena) diagrams.Escena {
-	if !slices.ContainsFunc(e.Relaciones, func(r diagrams.Relacion) bool { return strings.HasPrefix(r.Estilo, "relacion-") }) {
+	if !conAspecto(e) && !slices.ContainsFunc(e.Relaciones, func(r diagrams.Relacion) bool { return strings.HasPrefix(r.Estilo, "relacion-") }) {
 		return e
 	}
 	a, b := e.Limites, LimitesDibujados(e)

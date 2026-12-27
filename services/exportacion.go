@@ -550,7 +550,7 @@ func (s *ExportacionService) construir(ctx context.Context, p *proyectoAbierto, 
 		defer s.n.cerrar(docID)
 	}
 	c := export.Contenido{Fuente: inst.Texto}
-	if inst.Tipo == "mermaid" && s.mermaid != nil {
+	if inst.Tipo == "mermaid" && s.mermaid != nil && !mermaid.ExportaDesdeEscena(inst.Texto) {
 		cx, cancelar := context.WithTimeout(ctx, tiempoMermaid)
 		defer cancelar()
 		d, ds, err := s.mermaid.Dibujar(cx, inst.Texto)

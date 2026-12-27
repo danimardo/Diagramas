@@ -170,6 +170,21 @@ func DibujoDeEscenaEstilos(e diagrams.Escena, tema Tema, estilos map[diagrams.ID
 			switch {
 			case el.Campo != nil:
 				continue
+			case el.Forma == diagrams.FormaTarjeta:
+				figs = append(figs, tarjeta(el, campos[el.ID], tema, estilos[el.ID])...)
+				continue
+			case el.Forma == diagrams.FormaRegion:
+				figs = append(figs, region(el.Geometria, tema))
+				continue
+			case el.Color != "" && (el.Forma == diagrams.FormaZona || (!secuencia && el.Forma == "" && contenedorBPMN[el.Tipo])):
+				figs = append(figs, zona(el, tema, efectivo(el, tema, estilos[el.ID]))...)
+				continue
+			case !secuencia && (el.Forma != "" || (el.Color != "" && el.Tipo != "tabla" && el.Tipo != "enumeracion" && el.Tipo != "grupo")):
+				figs = append(figs, nodoConForma(el, tema, efectivo(el, tema, estilos[el.ID]))...)
+				continue
+			case secuencia && el.Color != "":
+				figs = append(figs, elementoDeSecuencia(el, tema, estilos[el.ID])...)
+				continue
 			case el.Tipo == "tabla" && el.Color != "":
 				figs = append(figs, tarjeta(el, campos[el.ID], tema, estilos[el.ID])...)
 				continue
@@ -245,21 +260,41 @@ func DibujoDeEscenaEstilos(e diagrams.Escena, tema Tema, estilos map[diagrams.ID
 	pintar(elementos[:delante])
 	var rotulos []svg.Figura
 	nodos, cajas := nodosDe(e), cajasDe(e)
+	aspecto := !secuencia && conAspecto(e)
+	coloreada := slices.ContainsFunc(e.Elementos, func(x diagrams.Elemento) bool { return x.Color != "" })
 	for _, r := range e.Relaciones {
+		if aspecto {
+			r.Puntos = nil
+		}
 		segs, centro, ok := trazadoDe(r, nodos, cajas)
 		if !ok {
 			continue
 		}
 		c, grosor := teja, 1.25
+		if secuencia && coloreada {
+			// Con participantes de color, los mensajes van como en pantalla.
+			c = tema.Linea
+		}
 		if !secuencia {
 			c, grosor = tema.Linea, GrosorRelacion
+			if v, ok := tema.valor(r.Color); ok {
+				c = v
+			}
+			if r.Grueso {
+				grosor = 3
+			}
 		}
 		f := svg.Figura{Trazado: segs, Trazo: &c, Grosor: grosor, Extremo: "butt", Union: "round", Discontinuo: trazoDeRelacion(r, secuencia)}
 		figs = append(figs, f)
 		if secuencia {
-			figs = append(figs, puntasDe(r.Estilo, r.Puntos, teja)...)
-		} else if r.Cardinalidad != "" {
-			rotulos = append(rotulos, rotulo(r.Cardinalidad, centro, tema)...)
+			figs = append(figs, puntasDe(r.Estilo, r.Puntos, c)...)
+		} else {
+			deInicio, inicio, deFin, fin := extremos(segs)
+			figs = append(figs, puntaDeGrafo(r.PuntaOrigen, deInicio, inicio, c, tema.lienzo())...)
+			figs = append(figs, puntaDeGrafo(r.PuntaDestino, deFin, fin, c, tema.lienzo())...)
+			if s := textoDeRelacion(r); s != "" {
+				rotulos = append(rotulos, rotulo(s, centro, tema)...)
+			}
 		}
 	}
 	// Las etiquetas van sobre las líneas y bajo las tablas, como en pantalla.

@@ -29,6 +29,14 @@ var iconos = map[string]string{
 	"link":          `<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>`,
 	"fingerprint":   `<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>`,
 	"zap":           `<path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>`,
+	"play":          `<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>`,
+	"square":        `<rect width="18" height="18" x="3" y="3" rx="2"/>`,
+	"user-round":    `<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>`,
+	"database":      `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>`,
+	"inbox":         `<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>`,
+	"box":           `<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>`,
+	"shield":        `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>`,
+	"refresh-cw":    `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`,
 	"layers":        `<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>`,
 }
 
@@ -72,7 +80,7 @@ var iconoFamilia = map[string]struct {
 }{
 	"numero": {"hash", 0}, "texto": {"type", 1}, "fecha": {"clock", 4}, "logico": {"toggle-left", 2},
 	"enumeracion": {"list", 6}, "json": {"braces", 5}, "binario": {"binary", 7}, "identificador": {"id-card", 3},
-	"otro": {"circle-dashed", -1},
+	"otro": {"circle-dashed", -1}, "metodo": {"play", 6},
 }
 
 func mezcla(c, fondo svg.Color, peso float64) svg.Color {
@@ -191,10 +199,18 @@ func zona(el diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figura {
 	}
 	relleno, borde := mezcla(c, fondo, 0.07), mezcla(c, fondo, 0.45)
 	g := el.Geometria
+	if v, ok := t.valor(e.Relleno); ok {
+		relleno = v
+	}
 	nombre, _ := abreviar(el.Etiqueta, "Inter", true, tamNombre, g.Ancho-36)
 	out := []svg.Figura{caja(redondeado(g, radioTarjeta, radioTarjeta), &relleno, &borde)}
-	out = append(out, icono("layers", g.X+10, g.Y+10, ladoIcono, c)...)
-	return append(out, texto(nombre, g.X+28, g.Y+20, tamNombre, true, svg.Inicio, c))
+	// Los contenedores BPMN no llevan icono, como en pantalla.
+	x := g.X + 8
+	if !contenedorBPMN[el.Tipo] {
+		out = append(out, icono("layers", g.X+10, g.Y+10, ladoIcono, c)...)
+		x = g.X + 28
+	}
+	return append(out, texto(nombre, x, g.Y+20, tamNombre, true, svg.Inicio, c))
 }
 
 // tarjeta es una tabla: cabecera tintada con borde superior de color y nombre
@@ -234,6 +250,11 @@ func cabe(fila, tarjeta diagrams.Rect) bool { return fila.Y+fila.Alto <= tarjeta
 // (con su icono) y borde.
 func marco(el diagrams.Elemento, t Tema, e EstiloNodo, simbolo string, filas func(Tema, svg.Color) []svg.Figura) []svg.Figura {
 	g := el.Geometria
+	e = efectivo(el, t, e)
+	altoCabecera := altoCab
+	if el.Estereotipo != "" {
+		altoCabecera += 12
+	}
 	acento := t.acento(el.Color, el.ColorOscuro)
 	if c, ok := t.valor(e.Acento); ok {
 		acento = c
@@ -244,8 +265,14 @@ func marco(el diagrams.Elemento, t Tema, e EstiloNodo, simbolo string, filas fun
 	if c, ok := t.valor(e.Borde); ok {
 		t.Borde = c
 	}
+	if c, ok := t.tinta(e); ok {
+		t.Texto, t.Tinta = c, &c
+	}
 	if c, ok := t.valor(e.Texto); ok {
 		t.Texto = c
+		if el.Declarado != nil && e.Texto == el.Declarado.Texto {
+			t.Tinta = &c
+		}
 	}
 	relleno, borde, tinta := t.Relleno, t.Borde, t.Texto
 	cabecera := mezcla(acento, relleno, 0.15)
@@ -253,9 +280,9 @@ func marco(el diagrams.Elemento, t Tema, e EstiloNodo, simbolo string, filas fun
 		cabecera = c
 	}
 	separador := mezcla(borde, relleno, 0.55) // --border-subtle
-	cab := diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: math.Min(altoCab, g.Alto)}
+	cab := diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: math.Min(altoCabecera, g.Alto)}
 	abajo := 0.0
-	if g.Alto <= altoCab {
+	if g.Alto <= altoCabecera {
 		abajo = radioTarjeta
 	}
 	out := []svg.Figura{
@@ -271,7 +298,15 @@ func marco(el diagrams.Elemento, t Tema, e EstiloNodo, simbolo string, filas fun
 	if simbolo != "" {
 		out = append(out, icono(simbolo, g.X+(g.Ancho-ancho-hueco)/2, g.Y+16-ladoIcono/2, ladoIcono, acento)...)
 	}
-	out = append(out, texto(nombre, g.X+g.Ancho/2+hueco/2, g.Y+21, tamNombre, true, svg.Medio, tinta))
+	base := g.Y + 21
+	if el.Estereotipo != "" {
+		s, _ := abreviar(el.Estereotipo, "Inter", false, tamTipo, g.Ancho-16)
+		rotulo := texto(s, g.X+g.Ancho/2, g.Y+17, tamTipo, false, svg.Medio, t.suave())
+		rotulo.Texto.Cursiva = true
+		out = append(out, rotulo)
+		base += 12
+	}
+	out = append(out, texto(nombre, g.X+g.Ancho/2+hueco/2, base, tamNombre, true, svg.Medio, tinta))
 	out = append(out, filas(t, separador)...)
 	return append(out, caja(redondeado(g, radioTarjeta, radioTarjeta), nil, &borde))
 }
@@ -284,6 +319,12 @@ func fila(el diagrams.Elemento, t Tema, separador svg.Color) []svg.Figura {
 		f = iconoFamilia["otro"]
 	}
 	tono := t.categoria(f.categoria)
+	if f.categoria < 0 {
+		tono = t.suave()
+	}
+	if t.Tinta != nil {
+		tono = *t.Tinta
+	}
 	fondoIcono := mezcla(tono, t.Relleno, 0.13)
 	out := []svg.Figura{
 		caja(rectangulo(diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: 1}), &separador, nil),
@@ -313,14 +354,44 @@ func fila(el diagrams.Elemento, t Tema, separador svg.Color) []svg.Figura {
 	}{{c.PK, "key-round", t.Clave}, {c.FK, "link", t.categoria(0)}, {c.Unico, "fingerprint", t.categoria(4)}, {c.Indice, "zap", t.categoria(6)}}
 	for _, m := range slices.Backward(marcas) {
 		if m.si {
+			if t.Tinta != nil {
+				m.color = *t.Tinta
+			}
 			out = append(out, icono(m.nombre, fin-ladoIcono, y-ladoIcono/2, ladoIcono, m.color)...)
 			fin -= ladoIcono + 4
 		}
 	}
 	x := g.X + 31
-	nombre, _ := abreviar(el.Etiqueta, "Inter", c.PK, tamNombre, math.Max(fin-x-4, 0))
-	return append(out, texto(nombre, x, y+4, tamNombre, c.PK, svg.Inicio, t.Texto))
+	if c.Visibilidad != "" {
+		s := c.Visibilidad
+		if s == "-" {
+			s = "−"
+		}
+		out = append(out, texto(s, x, y+4, tamNombre, false, svg.Inicio, t.suave()))
+		x += 12
+	}
+	nombre, ancho := abreviar(el.Etiqueta, "Inter", c.PK, tamNombre, math.Max(fin-x-4, 0))
+	rotulo := texto(nombre, x, y+4, tamNombre, c.PK, svg.Inicio, t.Texto)
+	rotulo.Texto.Cursiva = c.Abstracto
+	out = append(out, rotulo)
+	if c.Estatico {
+		linea := t.Texto
+		out = append(out, caja(rectangulo(diagrams.Rect{X: x, Y: y + 6, Ancho: ancho, Alto: 1}), &linea, nil))
+	}
+	// El comentario, si queda sitio.
+	if libre := fin - x - ancho - 12; c.Extra != "" && libre > 24 {
+		extra, _ := abreviar(c.Extra, "Inter", false, tamTipo, libre)
+		comentario := texto(extra, x+ancho+8, y+4, tamTipo, false, svg.Inicio, t.suave())
+		comentario.Texto.Cursiva = true
+		out = append(out, comentario)
+	}
+	return out
 }
 
 // suave es el tono del tipo de un campo.
-func (t Tema) suave() svg.Color { return mezcla(t.Texto, t.Relleno, 0.75) }
+func (t Tema) suave() svg.Color {
+	if t.Tinta != nil {
+		return *t.Tinta
+	}
+	return mezcla(t.Texto, t.Relleno, 0.75)
+}

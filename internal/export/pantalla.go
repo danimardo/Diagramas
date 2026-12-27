@@ -45,7 +45,9 @@ type Visual struct {
 // traduce la pantalla (features/lienzo/estilo.ts). Vacío: el del tema.
 type EstiloNodo struct {
 	Relleno, Borde, Texto, Acento, Cabecera string
-	Grosor                                  float64
+	// TintaClara y TintaOscura se leen sobre un fondo propio (005 RF-154a).
+	TintaClara, TintaOscura string
+	Grosor                  float64
 }
 
 type estiloArchivo struct {
@@ -138,9 +140,6 @@ func (v *Visual) AnadirEstilosProyecto(datos []byte) error {
 
 func valida(v *float64) bool { return v != nil && !math.IsNaN(*v) && math.Abs(*v) <= 1e7 }
 
-// dentroDe indica que el padre dibuja a sus hijos (filas de una tarjeta).
-func dentroDe(tipo string) bool { return tipo == "tabla" || tipo == "enumeracion" || tipo == "vista" }
-
 func estiloDe(vs []styles.ValorResuelto) (EstiloNodo, bool) {
 	var e EstiloNodo
 	propio := map[string]string{}
@@ -155,6 +154,7 @@ func estiloDe(vs []styles.ValorResuelto) (EstiloNodo, bool) {
 	if e.Acento == "" {
 		e.Acento = e.Relleno
 	}
+	e.TintaClara, e.TintaOscura, _ = styles.Tinta(vs)
 	if n, err := strconv.ParseFloat(propio["grosor"], 64); err == nil && n > 0 && n <= styles.GrosorMaximo {
 		e.Grosor = n
 	}
@@ -177,7 +177,7 @@ func AplicarVisual(e diagrams.Escena, v *Visual) (diagrams.Escena, map[diagrams.
 	movidos := map[diagrams.ID]bool{}
 	for i := range e.Elementos {
 		el := &e.Elementos[i]
-		if p, ok := porID[el.Padre]; ok && dentroDe(p.Tipo) {
+		if p, ok := porID[el.Padre]; ok && esTarjeta(p) {
 			continue
 		}
 		x := v.Elementos[string(el.ID)]
@@ -210,7 +210,7 @@ func AplicarVisual(e diagrams.Escena, v *Visual) (diagrams.Escena, map[diagrams.
 	for i := range e.Elementos {
 		el := &e.Elementos[i]
 		p, ok := porID[el.Padre]
-		if !ok || !dentroDe(p.Tipo) {
+		if !ok || !esTarjeta(p) {
 			continue
 		}
 		k := slices.IndexFunc(e.Elementos, func(x diagrams.Elemento) bool { return x.ID == p.ID })

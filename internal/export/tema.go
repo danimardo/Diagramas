@@ -29,6 +29,9 @@ type Tema struct {
 	// la marca de clave primaria. El monocromático no tiene ninguna.
 	Categorias []svg.Color
 	Clave      svg.Color
+	// Tinta, dentro de una tarjeta con fondo propio, sustituye a los colores de
+	// textos, iconos y marcas (005 RF-154a).
+	Tinta *svg.Color
 }
 
 // categoriasDe lee las categorías del tema de los tokens (DS-004).
