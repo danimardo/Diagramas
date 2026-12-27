@@ -89,3 +89,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Aspecto por tipo de diagrama (promotor, 27-12-2026)
 
 - [x] T018 Prueba primero (TST-002). RF-113a: color de eventos, compuertas y tareas y un tono por carril, sin cambiar símbolos.
+- [x] T019 Prueba primero (TST-002). RF-113b a RF-113e: rótulos fuera de eventos y compuertas, bandas de participante y carril, símbolos del estándar, recorridos del BPMN DI y la misma escena al exportar.

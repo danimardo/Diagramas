@@ -1,7 +1,7 @@
 // 009 RF-115a y b · Puntas de las relaciones: cada tipo y color es un marcador
 // SVG propio (`context-stroke` no está en todos los navegadores de escritorio).
 
-export const TIPOS_PUNTA = ["flecha", "triangulo", "rombo", "rombo-hueco", "circulo", "cruz"] as const;
+export const TIPOS_PUNTA = ["flecha", "triangulo", "rombo", "rombo-hueco", "circulo", "cruz", "flecha-abierta", "defecto"] as const;
 
 export interface Punta {
   id: string;

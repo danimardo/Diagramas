@@ -133,6 +133,10 @@ type Modelo struct {
 	// Formas y Aristas de BPMN DI por identificador del elemento.
 	Formas  map[string]diagrams.Rect
 	Aristas map[string][]diagrams.Punto
+	// Rotulos son los límites de BPMNLabel y Verticales, las formas con
+	// isHorizontal="false" (RF-113b y c).
+	Rotulos    map[string]diagrams.Rect
+	Verticales map[string]bool
 }
 
 // Colaboracion con sus participantes y flujos de mensaje.
@@ -201,7 +205,14 @@ type ElementoBPMN struct {
 	Adjunto string
 	// Definicion del evento (por ejemplo TimerEventDefinition).
 	Definicion string
-	Rango      diagrams.Rango
+	// Lanza indica un evento que emite su definición (fin e intermedio de
+	// lanzamiento).
+	Lanza bool
+	// Texto de una anotación.
+	Texto string
+	// Invisible: un dataObject es un dato del proceso; se dibuja su referencia.
+	Invisible bool
+	Rango     diagrams.Rango
 }
 
 // Flujo de secuencia, de mensaje o asociación. Origen o Destino vacíos
@@ -215,7 +226,11 @@ type Flujo struct {
 	Condicion  *Condicion
 	Ejecutable bool
 	Padre      string
-	Rango      diagrams.Rango
+	// Defecto: su origen lo declara como flujo por defecto. Punta: abierta en
+	// asociaciones con dirección y en asociaciones de datos.
+	Defecto  bool
+	Dirigido bool
+	Rango    diagrams.Rango
 }
 
 // Condicion de un flujo, conservada como texto.

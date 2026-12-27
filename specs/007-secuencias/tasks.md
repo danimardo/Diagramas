@@ -116,3 +116,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Aspecto por tipo de diagrama (promotor, 27-12-2026)
 
 - [x] T024 Prueba primero (TST-002). RF-112a: color por participante, icono según su clase y fondo suave en bloques y notas.
+- [x] T025 Prueba primero (TST-002). RF-112b: palabra del bloque en su pestaña de esquina y condición aparte en tono suave, en pantalla y exportada.

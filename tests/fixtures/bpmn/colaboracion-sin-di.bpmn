@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definiciones" targetNamespace="http://diagramas.local/fixtures">
+  <bpmn:collaboration id="Colaboracion">
+    <bpmn:participant id="Tienda" name="Tienda de productos artesanales" processRef="Proceso" />
+    <bpmn:participant id="Cliente" name="Cliente" />
+    <bpmn:messageFlow id="M1" name="pedido" sourceRef="Cliente" targetRef="Inicio" />
+    <bpmn:messageFlow id="M2" name="confirmación de envío" sourceRef="Fin" targetRef="Cliente" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proceso" isExecutable="false">
+    <bpmn:laneSet id="Carriles">
+      <bpmn:lane id="Ventas" name="Atención al cliente y ventas"><bpmn:flowNodeRef>Inicio</bpmn:flowNodeRef><bpmn:flowNodeRef>Revisar</bpmn:flowNodeRef><bpmn:flowNodeRef>Plazo</bpmn:flowNodeRef><bpmn:flowNodeRef>Caduca</bpmn:flowNodeRef><bpmn:flowNodeRef>Caducado</bpmn:flowNodeRef><bpmn:flowNodeRef>Hay</bpmn:flowNodeRef><bpmn:flowNodeRef>Avisar</bpmn:flowNodeRef><bpmn:flowNodeRef>Confirmar</bpmn:flowNodeRef><bpmn:flowNodeRef>Rechazado</bpmn:flowNodeRef><bpmn:flowNodeRef>Descuento</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Almacen" name="Almacén"><bpmn:flowNodeRef>Partir</bpmn:flowNodeRef><bpmn:flowNodeRef>Reservar</bpmn:flowNodeRef><bpmn:flowNodeRef>Embalar</bpmn:flowNodeRef><bpmn:flowNodeRef>Unir</bpmn:flowNodeRef><bpmn:flowNodeRef>Envio</bpmn:flowNodeRef><bpmn:flowNodeRef>Espera</bpmn:flowNodeRef><bpmn:flowNodeRef>Fin</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Inicio" name="Pedido recibido"><bpmn:messageEventDefinition id="DefInicio"/></bpmn:startEvent>
+    <bpmn:userTask id="Revisar" name="Revisar el pedido y comprobar los datos de contacto" />
+    <bpmn:boundaryEvent id="Plazo" name="2 días" attachedToRef="Revisar"><bpmn:timerEventDefinition id="DefPlazo"/></bpmn:boundaryEvent>
+    <bpmn:scriptTask id="Caduca" name="Marcar como caducado" />
+    <bpmn:endEvent id="Caducado" name="Caducado" />
+    <bpmn:exclusiveGateway id="Hay" name="¿Hay existencias suficientes?" default="F4" />
+    <bpmn:sendTask id="Avisar" name="Avisar de la falta de existencias" default="F6" />
+    <bpmn:receiveTask id="Confirmar" name="Esperar la respuesta" />
+    <bpmn:endEvent id="Rechazado" name="Pedido rechazado"><bpmn:errorEventDefinition id="DefError"/></bpmn:endEvent>
+    <bpmn:businessRuleTask id="Descuento" name="Calcular el descuento" />
+    <bpmn:parallelGateway id="Partir" />
+    <bpmn:serviceTask id="Reservar" name="Reservar las existencias en el almacén central" />
+    <bpmn:manualTask id="Embalar" name="Embalar" />
+    <bpmn:parallelGateway id="Unir" />
+    <bpmn:subProcess id="Envio" name="Preparar el envío" />
+    <bpmn:intermediateCatchEvent id="Espera" name="Esperar 24 horas"><bpmn:timerEventDefinition id="DefEspera"/></bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="Fin" name="Pedido enviado"><bpmn:messageEventDefinition id="DefFin"/></bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="Inicio" targetRef="Revisar"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F2" sourceRef="Revisar" targetRef="Hay"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F3" name="sí" sourceRef="Hay" targetRef="Partir"><bpmn:conditionExpression>condicion</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F4" name="no" sourceRef="Hay" targetRef="Avisar"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F5" name="urgente" sourceRef="Avisar" targetRef="Confirmar"><bpmn:conditionExpression>condicion</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F6" sourceRef="Avisar" targetRef="Caducado"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F7" sourceRef="Confirmar" targetRef="Rechazado"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F8" sourceRef="Plazo" targetRef="Caduca"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F9" sourceRef="Caduca" targetRef="Caducado"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F10" sourceRef="Partir" targetRef="Reservar"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F11" sourceRef="Partir" targetRef="Embalar"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F12" sourceRef="Reservar" targetRef="Unir"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F13" sourceRef="Embalar" targetRef="Unir"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F14" sourceRef="Unir" targetRef="Envio"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F15" sourceRef="Envio" targetRef="Espera"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F16" sourceRef="Espera" targetRef="Fin"></bpmn:sequenceFlow>
+    <bpmn:dataObjectReference id="Factura" name="Factura" dataObjectRef="Datos" />
+    <bpmn:dataObject id="Datos" />
+    <bpmn:textAnnotation id="Nota"><bpmn:text>Revisar el plazo cada día</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="A1" sourceRef="Descuento" targetRef="Factura" />
+    <bpmn:association id="A2" sourceRef="Caduca" targetRef="Nota" />
+  </bpmn:process>
+</bpmn:definitions>

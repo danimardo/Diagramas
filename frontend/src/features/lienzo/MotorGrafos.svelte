@@ -6,13 +6,17 @@
   import "@xyflow/svelte/dist/style.css";
   import { setContext, untrack } from "svelte";
   import { usarTraductor } from "../../shared/i18n/index.svelte";
-  import { dasharray, esContenedor, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
+  import type { ClaveTexto } from "../../shared/i18n/index.svelte";
+  import { dasharray, describir as describirElemento, esContenedor, nivelPorZoom, seDibujaDentro, tipoNodo, trazoDe } from "./extensiones";
   import { destacar } from "./destacado";
   import { acompanarContenedores, ajustarACuadricula, desplazar, ladosDeRelacion, limitesDe, PASO_CUADRICULA, redimensionar, type Caja, type Redimension } from "./geometria";
   import InteriorGrafos from "./InteriorGrafos.svelte";
   import type { FormaNodo } from "./extensiones";
   import { CONTEXTO_NIVEL, type ElementoEscena, type NivelCompartido, type PropsMotor } from "./motor";
+  import NodoBpmn from "./NodoBpmn.svelte";
   import NodoElemento from "./NodoElemento.svelte";
+  import Recorrido from "./Recorrido.svelte";
+  import { puntoDeLado, separaciones } from "./recorridos";
   import Puntas from "./Puntas.svelte";
   import { idPunta, puntasDe } from "./puntas";
   import { usarMemoriaVistas } from "./vista";
@@ -30,7 +34,8 @@
   const t = usarTraductor().t;
   /** Mano pura (Espacio): nada se arrastra ni se elige. */
   const mano = $derived(arrastre === "mano");
-  const nodeTypes = { elemento: NodoElemento, zona: NodoZona };
+  const nodeTypes = { elemento: NodoElemento, bpmn: NodoBpmn, zona: NodoZona };
+  const edgeTypes = { recorrido: Recorrido };
   // 002 RF-006 · Zoom y desplazamiento guardados de cada documento.
   const vistas = usarMemoriaVistas();
   const guardada = untrack(() => vistas?.vistaLienzo(escena.documentoId));
@@ -222,17 +227,24 @@
       const contenedor = esContenedor(lenguaje, e);
       const forma = (e.forma as FormaNodo | undefined) ?? tipo.forma;
       const dec = decoraciones?.nodos.get(e.id);
+      // 008 RF-113d · El tipo de un símbolo BPMN va en su nombre accesible.
+      let nombre = e.etiqueta ?? e.id;
+      if (lenguaje === "bpmn") {
+        const d = describirElemento(lenguaje, e);
+        const clase = e.marcador && e.marcador !== "plegado" ? `${d.subtitulo ?? e.tipo} ${t(`bpmn.marcador.${e.marcador}` as ClaveTexto)}` : (d.subtitulo ?? e.tipo);
+        nombre = contenedor && e.etiqueta ? e.etiqueta : [e.etiqueta, clase].filter(Boolean).join(", ");
+      }
       const n: Node = {
         id: e.id,
-        type: "elemento",
+        type: lenguaje === "bpmn" ? "bpmn" : "elemento",
         position: { x: c?.x ?? e.geometria.x, y: c?.y ?? e.geometria.y },
         width: c?.ancho ?? e.geometria.ancho,
         height: c?.alto ?? e.geometria.alto,
         selected: sel.has(e.id),
         draggable: editable && !fijados.has(e.id),
         zIndex: contenedor ? -1 : 1,
-        ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre: e.etiqueta ?? e.id }) : (e.etiqueta ?? e.id),
-        data: { marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor, forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
+        ariaLabel: dec?.previsualizacion ? t("lienzo.previsualizacionNombre", { nombre }) : nombre,
+        data: { nombre, marcadas: estructura.hijos.get(e.id)?.filter((h) => sel.has(h.id)).map((h) => h.id), elemento: e, hijos: estructura.hijos.get(e.id) ?? [], decoracion: dec, estilo: estilos.get(e.id) ?? {}, fijado: fijados.has(e.id), contenedor, forma, proporcional: conProporcion(e.tipo), lenguaje, alRedimensionar: conAsas && !fijados.has(e.id) ? alRedimensionar : undefined },
       };
       return n;
     })];
@@ -245,6 +257,25 @@
     }
     const sel = new Set(seleccion.ids);
     const dibujados = carga.completa ? null : new Set(cargadosAhora.map((e) => e.id));
+    const porId = new Map(escena.elementos.map((e) => [e.id, e]));
+    // 008 RF-113e · Los puntos del archivo valen si ningún extremo se ha movido.
+    const quieto = (id: string) => {
+      const [c, g] = [cajas.get(id), porId.get(id)?.geometria];
+      return Boolean(c && g && Math.abs(c.x - g.x) < 0.5 && Math.abs(c.y - g.y) < 0.5 && Math.abs(c.ancho - g.ancho) < 0.5 && Math.abs(c.alto - g.alto) < 0.5);
+    };
+    const conPuntos = (r: (typeof escena.relaciones)[number], o: string, d: string) => lenguaje === "bpmn" && r.puntos.length >= 2 && quieto(o) && quieto(d);
+    // 005 RF-154b · Las que comparten nodos se apartan entre sí.
+    const separadas = separaciones(
+      escena.relaciones.flatMap((r) => {
+        const [o, d] = [estructura.nodo.get(r.origen), estructura.nodo.get(r.destino)];
+        return o && d && !conPuntos(r, o, d) ? [{ id: r.id, origen: o, destino: d }] : [];
+      }),
+      cajas,
+      (id) => {
+        const e = porId.get(id);
+        return e ? ((e.forma as FormaNodo | undefined) ?? tipoNodo(lenguaje, e.tipo).forma) : undefined;
+      },
+    );
     edges = escena.relaciones
       .map((r) => ({ r, o: estructura.nodo.get(r.origen), d: estructura.nodo.get(r.destino) }))
       .filter((x): x is { r: typeof x.r; o: string; d: string } => Boolean(x.o && x.d && (!dibujados || (dibujados.has(x.o) && dibujados.has(x.d)))))
@@ -255,6 +286,9 @@
       .map(({ r, o, d, lados }) => {
         const trazo = r.trazo ?? trazoDe(lenguaje, r.tipo);
         const texto = [r.etiqueta, r.cardinalidad].filter(Boolean).join("  ");
+        const puntos = conPuntos(r, o, d) ? r.puntos : undefined;
+        const separacion = separadas.get(r.id);
+        const anclas = puntos ? [puntoDeLado(cajas.get(o)!, lados[0]), puntoDeLado(cajas.get(d)!, lados[1])] : undefined;
         const estilo = [dasharray(trazo) && `stroke-dasharray: ${dasharray(trazo)}`, r.grueso && "stroke-width: 3", r.color && `stroke: ${r.color}`].filter(Boolean).join("; ");
         return {
         id: r.id,
@@ -262,12 +296,12 @@
         target: d,
         sourceHandle: lados[0],
         targetHandle: lados[1],
-        type: "smoothstep",
+        type: puntos || separacion ? "recorrido" : "smoothstep",
         selected: sel.has(r.id),
         ...(estilo ? { style: estilo } : {}),
         ...(r.puntaOrigen ? { markerStart: idPunta(r.puntaOrigen, r.color) } : {}),
         ...(r.puntaDestino ? { markerEnd: idPunta(r.puntaDestino, r.color) } : {}),
-        data: { trazo },
+        data: { trazo, puntos, anclas, separacion, rotulo: r.rotulo ?? undefined },
         ...(texto ? { label: texto } : {}),
         ariaLabel: texto ? `${r.tipo} ${texto}` : r.tipo,
         animated: false,
@@ -355,6 +389,7 @@
     bind:nodes
     bind:edges
     {nodeTypes}
+    {edgeTypes}
     {...snap ? { snapGrid: snap } : {}}
     minZoom={ZOOM_MINIMO}
     maxZoom={ZOOM_MAXIMO}

@@ -1482,6 +1482,14 @@ export interface ElementoDTO {
     "icono"?: string;
     "estereotipo"?: string;
     "declarado"?: ColoresDTO | null;
+
+    /**
+     * 008 RF-113b a d.
+     */
+    "marcador"?: string;
+    "lanza"?: boolean;
+    "rotulo"?: RectDTO | null;
+    "vertical"?: boolean;
 }
 
 /**
@@ -3155,6 +3163,7 @@ export interface RelacionDTO {
     "puntaOrigen"?: string;
     "puntaDestino"?: string;
     "color"?: string;
+    "rotulo"?: RectDTO | null;
 }
 
 /**

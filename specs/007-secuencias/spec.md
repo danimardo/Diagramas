@@ -63,6 +63,7 @@ El criterio de base y los resultados siguientes delimitan el comportamiento de e
 ### Aspecto de las secuencias (promotor, 27-12-2026)
 
 - **RF-112a**. Cada participante tiene un color estable en su cabecera, su línea de vida y sus activaciones: añadir participantes al final no cambia los anteriores. Lleva icono solo si la fuente declara su clase (`actor`, `database`, `queue` y demás); el nombre y el icono bastan sin color. Los bloques (`alt`, `loop`, `opt`, `par` y demás) y las notas tienen fondo suave. Vale para Mermaid, PlantUML y las secuencias propias, en pantalla y al exportar. Los ajustes manuales de RF-044 de 005 mandan.
+- **RF-112b** (promotor, 27-12-2026; maqueta `otros tipos`). La palabra de un bloque (`alt`, `loop`, `opt`, `par` y las demás) va en una pestaña en su esquina superior izquierda y la condición, aparte, en tono suave; las condiciones de sus ramas, en el mismo tono. La pantalla y la exportación coinciden.
 
 ## Criterios de éxito compartidos
 

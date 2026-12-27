@@ -228,6 +228,13 @@ type Elemento struct {
 	// Declarado son los colores escritos en la fuente para este elemento; los
 	// de la persona mandan sobre ellos.
 	Declarado *Colores
+	// 008 RF-113b a d · Marcador de un evento o de un subproceso plegado, si el
+	// evento lo lanza, caja del rótulo escrito fuera del símbolo y si el
+	// participante o el carril son verticales.
+	Marcador string
+	Lanza    bool
+	Rotulo   *Rect
+	Vertical bool
 }
 
 // Colores escritos en la fuente, como #RRGGBB; vacío, el del tema.
@@ -301,6 +308,8 @@ type Relacion struct {
 	PuntaDestino string
 	// Color escrito en la fuente para el trazo (`linkStyle`).
 	Color string
+	// Rotulo es la caja de la etiqueta que declara la fuente (008 RF-113e).
+	Rotulo *Rect
 }
 
 // Escena producida por un motor (RF-100).

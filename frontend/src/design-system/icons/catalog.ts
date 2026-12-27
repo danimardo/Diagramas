@@ -113,6 +113,20 @@ export const ICONOS = {
 	"pin-off": "<path d=\"M12 17v5\"/><path d=\"M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89\"/><path d=\"m2 2 20 20\"/><path d=\"M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11\"/>",
 	"eraser": "<path d=\"M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21\"/><path d=\"m5.082 11.09 8.828 8.828\"/>",
 	"columns-2": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M12 3v18\"/>",
+	// 008 RF-113d · Trazos propios: marcadores de eventos BPMN y tipos de tarea.
+	"mail-lleno": "<path d=\"M2 9l10 6.5L22 9v10H2z\" fill=\"currentColor\"/><path d=\"M3 5h18l-9 6z\" fill=\"currentColor\"/>",
+	"table": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"1\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/><path d=\"M9 9v11\"/>",
+	"scroll-text": "<path d=\"M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z\"/><path d=\"M9 8h6\"/><path d=\"M9 12h6\"/><path d=\"M9 16h4\"/>",
+	"bpmn-mensaje": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\"/><path d=\"M2 5l10 8 10-8\"/>",
+	"bpmn-temporizador": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 5v7h5\"/>",
+	"bpmn-error": "<path d=\"M4 20l5-15 6 8 5-9-5 15-6-8z\"/>",
+	"bpmn-senal": "<path d=\"M12 3l10 17H2z\"/>",
+	"bpmn-escalada": "<path d=\"M12 3l8 18-8-7-8 7z\"/>",
+	"bpmn-condicion": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\"/><path d=\"M7 8h10\"/><path d=\"M7 12h10\"/><path d=\"M7 16h10\"/>",
+	"bpmn-enlace": "<path d=\"M3 9h10V4l8 8-8 8v-5H3z\"/>",
+	"bpmn-compensacion": "<path d=\"M12 6l-9 6 9 6z\"/><path d=\"M21 6l-9 6 9 6z\"/>",
+	"bpmn-terminar": "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"currentColor\"/>",
+	"bpmn-cancelacion": "<path d=\"M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z\"/>",
 } as const satisfies Record<string, string>;
 
 export type NombreIcono = keyof typeof ICONOS;

@@ -192,6 +192,10 @@ func AplicarVisual(e diagrams.Escena, v *Visual) (diagrams.Escena, map[diagrams.
 			g.Alto = *x.Alto
 		}
 		movidos[el.ID] = g != el.Geometria
+		// El rótulo de fuera acompaña a su símbolo (008 RF-113b).
+		if a := el.Geometria; el.Rotulo != nil && movidos[el.ID] {
+			el.Rotulo = new(diagrams.Rect{X: el.Rotulo.X + g.X + g.Ancho/2 - a.X - a.Ancho/2, Y: el.Rotulo.Y + g.Y + g.Alto/2 - a.Y - a.Alto/2, Ancho: el.Rotulo.Ancho, Alto: el.Rotulo.Alto})
+		}
 		el.Geometria = g
 
 		_, nombre, _ := strings.Cut(string(el.ID), ":")
@@ -223,7 +227,7 @@ func AplicarVisual(e diagrams.Escena, v *Visual) (diagrams.Escena, map[diagrams.
 	for i := range e.Relaciones {
 		r := &e.Relaciones[i]
 		if movidos[nodos[r.Origen]] || movidos[nodos[r.Destino]] {
-			r.Puntos = nil
+			r.Puntos, r.Rotulo = nil, nil
 		}
 	}
 	e.Limites = LimitesDibujados(e)

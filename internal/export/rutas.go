@@ -77,7 +77,7 @@ func sentido(l Lado) diagrams.Punto {
 
 // puntosCodo son los vértices del recorrido ortogonal y el centro de la
 // etiqueta.
-func puntosCodo(origen diagrams.Punto, lo Lado, destino diagrams.Punto, ld Lado) ([]diagrams.Punto, diagrams.Punto) {
+func puntosCodo(origen diagrams.Punto, lo Lado, destino diagrams.Punto, ld Lado, desvio, maximo float64) ([]diagrams.Punto, diagrams.Punto) {
 	so, sd := sentido(lo), sentido(ld)
 	og := diagrams.Punto{X: origen.X + so.X*separacionCodo, Y: origen.Y + so.Y*separacionCodo}
 	dg := diagrams.Punto{X: destino.X + sd.X*separacionCodo, Y: destino.Y + sd.Y*separacionCodo}
@@ -103,6 +103,23 @@ func puntosCodo(origen diagrams.Punto, lo Lado, destino diagrams.Punto, ld Lado)
 
 	if de(so, eje)*de(sd, eje) == -1 {
 		centro = diagrams.Punto{X: og.X + (dg.X-og.X)*0.5, Y: og.Y + (dg.Y-og.Y)*0.5}
+		// 005 RF-154b: el tramo central de las paralelas tampoco coincide.
+		if v := (destino.X - origen.X) * (destino.Y - origen.Y); v != 0 && desvio != 0 {
+			libre := math.Abs(destino.X-origen.X) / 2
+			if eje == 1 {
+				libre = math.Abs(destino.Y-origen.Y) / 2
+			}
+			libre = math.Max(libre-separacionCodo-1, 0)
+			d := desvio * math.Min(1, libre/maximo)
+			if v < 0 {
+				d = -d
+			}
+			if eje == 0 {
+				centro.X -= d
+			} else {
+				centro.Y -= d
+			}
+		}
 		vertical := []diagrams.Punto{{X: centro.X, Y: og.Y}, {X: centro.X, Y: dg.Y}}
 		horizontal := []diagrams.Punto{{X: og.X, Y: centro.Y}, {X: dg.X, Y: centro.Y}}
 		primero, segundo := vertical, horizontal
@@ -193,7 +210,12 @@ func entre(a, b, c diagrams.Punto) bool {
 // Recorrido es el trazado ortogonal con esquinas suaves entre dos puntos de
 // unión y el centro de su etiqueta.
 func Recorrido(origen diagrams.Punto, lo Lado, destino diagrams.Punto, ld Lado) ([]svg.Segmento, diagrams.Punto) {
-	ps, centro := puntosCodo(origen, lo, destino, ld)
+	return recorridoDesviado(origen, lo, destino, ld, 0, 0)
+}
+
+// recorridoDesviado es Recorrido con el tramo central apartado `desvio`.
+func recorridoDesviado(origen diagrams.Punto, lo Lado, destino diagrams.Punto, ld Lado, desvio, maximo float64) ([]svg.Segmento, diagrams.Punto) {
+	ps, centro := puntosCodo(origen, lo, destino, ld, desvio, maximo)
 	pt := func(x, y float64) svg.Punto { return svg.Punto{X: x, Y: y} }
 	mover := func(o svg.Orden, p svg.Punto) svg.Segmento { return svg.Segmento{Orden: o, Puntos: [3]svg.Punto{p}} }
 	segs := []svg.Segmento{mover(svg.Mover, pt(ps[0].X, ps[0].Y))}
@@ -240,6 +262,101 @@ func Recorrido(origen diagrams.Punto, lo Lado, destino diagrams.Punto, ld Lado) 
 // GrosorRelacion es el grosor de las relaciones, el mismo que en pantalla.
 const GrosorRelacion = 1.25
 
+const (
+	// separacionMaxima entre dos relaciones de los mismos nodos, y entre sus
+	// etiquetas (frontend/src/features/lienzo/recorridos.ts).
+	separacionMaxima  = 24.0
+	separacionRotulos = 18.0
+)
+
+// separacion aparta una relación de las demás que unen los mismos nodos.
+type separacion struct {
+	desvio, rotulo float64
+	// maximo es el mayor desvío de su grupo.
+	maximo                 float64
+	entraOrigen, entraDest float64
+}
+
+// entrada es lo que hay que meter un extremo apartado para que toque el
+// contorno de un rombo o de un círculo.
+func entrada(el diagrams.Elemento, horizontal bool, desvio float64) float64 {
+	g := el.Geometria
+	lado, fondo := g.Alto, g.Ancho
+	if !horizontal {
+		lado, fondo = g.Ancho, g.Alto
+	}
+	if lado <= 0 {
+		return 0
+	}
+	p := math.Min(math.Abs(2*desvio/lado), 1)
+	switch {
+	case el.Forma == diagrams.FormaRombo || strings.HasPrefix(el.Tipo, "compuerta-"):
+		return p * fondo / 2
+	case el.Forma == diagrams.FormaCirculo || el.Forma == diagrams.FormaDobleCirculo || strings.HasPrefix(el.Tipo, "evento-"):
+		return (1 - math.Sqrt(1-p*p)) * fondo / 2
+	}
+	return 0
+}
+
+// separaciones reparte en paralelo las relaciones que comparten sus dos nodos,
+// en el orden de la escena (005 RF-154b). Las que traen sus puntos no se tocan.
+func separaciones(e diagrams.Escena, nodos map[diagrams.ID]diagrams.ID, cajas map[diagrams.ID]diagrams.Rect) map[diagrams.ID]separacion {
+	grupos := map[[2]diagrams.ID][]diagrams.Relacion{}
+	for _, r := range e.Relaciones {
+		if len(r.Puntos) >= 2 && !strings.HasPrefix(r.Estilo, "relacion-") {
+			continue
+		}
+		a, b := nodos[r.Origen], nodos[r.Destino]
+		if a > b {
+			a, b = b, a
+		}
+		grupos[[2]diagrams.ID{a, b}] = append(grupos[[2]diagrams.ID{a, b}], r)
+	}
+	porID := map[diagrams.ID]diagrams.Elemento{}
+	for _, el := range e.Elementos {
+		porID[el.ID] = el
+	}
+	out := map[diagrams.ID]separacion{}
+	for _, g := range grupos {
+		if len(g) < 2 {
+			continue
+		}
+		for i, r := range g {
+			o, d := porID[nodos[r.Origen]], porID[nodos[r.Destino]]
+			a, b := cajas[o.ID], cajas[d.ID]
+			o.Geometria, d.Geometria = a, b
+			lo, _ := ladosDeRelacion(a, b)
+			horizontal := lo == Izquierda || lo == Derecha
+			lado := math.Min(a.Alto, b.Alto)
+			if !horizontal {
+				lado = math.Min(a.Ancho, b.Ancho)
+			}
+			hueco := math.Min(separacionMaxima, math.Max(lado-12, 0)/float64(len(g)-1))
+			k := float64(i) - float64(len(g)-1)/2
+			s := separacion{desvio: k * hueco, rotulo: k * separacionRotulos, maximo: hueco * float64(len(g)-1) / 2}
+			if horizontal {
+				s.rotulo = k * math.Max(separacionRotulos-hueco, 0)
+			}
+			s.entraOrigen, s.entraDest = entrada(o, horizontal, s.desvio), entrada(d, horizontal, s.desvio)
+			out[r.ID] = s
+		}
+	}
+	return out
+}
+
+// apartado es el punto de unión de un lado, apartado y metido en el contorno.
+func apartado(g diagrams.Rect, l Lado, desvio, entra float64) diagrams.Punto {
+	p, v := puntoDeLado(g, l), sentido(l)
+	if l == Izquierda || l == Derecha {
+		p.Y += desvio
+	} else {
+		p.X += desvio
+	}
+	p.X -= v.X * entra
+	p.Y -= v.Y * entra
+	return p
+}
+
 // capaDeGrafo pone las zonas detrás de las relaciones y el resto delante.
 func capaDeGrafo(e diagrams.Elemento) int {
 	if e.Tipo == "grupo" || contenedorBPMN[e.Tipo] || e.Forma == diagrams.FormaZona || e.Forma == diagrams.FormaRegion {
@@ -275,13 +392,15 @@ func cajasDe(e diagrams.Escena) map[diagrams.ID]diagrams.Rect {
 
 // trazadoDe es el recorrido de una relación: el de la pantalla para DBML y
 // para lo que se ha movido; el del motor en los demás casos.
-func trazadoDe(r diagrams.Relacion, nodos map[diagrams.ID]diagrams.ID, cajas map[diagrams.ID]diagrams.Rect) ([]svg.Segmento, diagrams.Punto, bool) {
+func trazadoDe(r diagrams.Relacion, nodos map[diagrams.ID]diagrams.ID, cajas map[diagrams.ID]diagrams.Rect, sep map[diagrams.ID]separacion) ([]svg.Segmento, diagrams.Punto, bool) {
 	if len(r.Puntos) == 0 || strings.HasPrefix(r.Estilo, "relacion-") {
 		a, ok := cajas[nodos[r.Origen]]
 		b, okb := cajas[nodos[r.Destino]]
 		if ok && okb {
 			lo, ld := ladosDeRelacion(a, b)
-			segs, c := Recorrido(puntoDeLado(a, lo), lo, puntoDeLado(b, ld), ld)
+			s := sep[r.ID]
+			segs, c := recorridoDesviado(apartado(a, lo, s.desvio, s.entraOrigen), lo, apartado(b, ld, s.desvio, s.entraDest), ld, s.desvio, s.maximo)
+			c.Y += s.rotulo
 			return segs, c, true
 		}
 	}
@@ -362,7 +481,12 @@ func LimitesDibujados(e diagrams.Escena) diagrams.Rect {
 		x0, y0, x1, y1 = math.Min(x0, x), math.Min(y0, y), math.Max(x1, x), math.Max(y1, y)
 	}
 	nodos, cajas := nodosDe(e), cajasDe(e)
+	sep := separaciones(e, nodos, cajas)
 	for _, el := range e.Elementos {
+		if x := el.Rotulo; x != nil {
+			sumar(x.X, x.Y)
+			sumar(x.X+x.Ancho, x.Y+x.Alto)
+		}
 		if nodos[el.ID] == el.ID {
 			g := el.Geometria
 			sumar(g.X, g.Y)
@@ -370,7 +494,11 @@ func LimitesDibujados(e diagrams.Escena) diagrams.Rect {
 		}
 	}
 	for _, r := range e.Relaciones {
-		segs, c, ok := trazadoDe(r, nodos, cajas)
+		if x := r.Rotulo; x != nil {
+			sumar(x.X, x.Y)
+			sumar(x.X+x.Ancho, x.Y+x.Alto)
+		}
+		segs, c, ok := trazadoDe(r, nodos, cajas, sep)
 		if !ok {
 			continue
 		}
@@ -397,7 +525,7 @@ func LimitesDibujados(e diagrams.Escena) diagrams.Rect {
 // conLimites amplía los límites de un diagrama DBML para que su recorrido no
 // quede cortado.
 func conLimites(e diagrams.Escena) diagrams.Escena {
-	if !conAspecto(e) && !slices.ContainsFunc(e.Relaciones, func(r diagrams.Relacion) bool { return strings.HasPrefix(r.Estilo, "relacion-") }) {
+	if !conAspecto(e) && !esBPMN(e) && !slices.ContainsFunc(e.Relaciones, func(r diagrams.Relacion) bool { return strings.HasPrefix(r.Estilo, "relacion-") }) {
 		return e
 	}
 	a, b := e.Limites, LimitesDibujados(e)

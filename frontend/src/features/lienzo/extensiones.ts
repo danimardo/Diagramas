@@ -133,6 +133,8 @@ function describirTarjeta(el: ElementoEscena, hijos: readonly ElementoEscena[], 
 
 /** Las zonas (009 RF-115a y c) son contenedores, como los que registre cada lenguaje. */
 export function esContenedor(lenguaje: Lenguaje | undefined, el: ElementoEscena): boolean {
+  // 008 RF-113d · Un subproceso plegado es una actividad más.
+  if (el.marcador === "plegado") return false;
   return el.forma === "zona" || el.forma === "region" || Boolean(tipoNodo(lenguaje, el.tipo).contenedor);
 }
 

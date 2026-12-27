@@ -115,6 +115,7 @@ Valen para todos los tipos de diagrama. Ninguna cambia la fuente ni las posicion
 ### Texto legible sobre un fondo elegido (promotor, 27-12-2026)
 
 - **RF-154a**. Si la persona, una regla o la fuente ponen un color de fondo a un elemento y no el del texto, el nombre, los campos, los tipos, los iconos y las marcas pasan a negro o blanco, el que más contraste dé sobre ese fondo (al menos 4,5:1), en claro y oscuro, en pantalla y al exportar. Si la persona fijó el color del texto, se respeta.
+- **RF-154b** (promotor, 27-12-2026). Varias relaciones entre los mismos dos elementos, en cualquier sentido, se dibujan en paralelo y con sus etiquetas separadas, en un orden estable, en pantalla y al exportar (diagramas de flujo, estados, clases, entidad-relación y DBML).
 
 ## Criterios de éxito compartidos
 

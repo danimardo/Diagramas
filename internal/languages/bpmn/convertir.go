@@ -175,6 +175,7 @@ func Convertir(salida []byte, doc *xmlsafe.Documento) (*Modelo, []diagrams.Diagn
 		return nil, nil, err
 	}
 	c.marcar()
+	c.detalles()
 	c.avisos(s.Avisos)
 	c.ramas()
 	return c.m, c.diags, nil
@@ -480,4 +481,9 @@ func (c *conversion) ramas() {
 			revisar(&c.m.Colaboraciones[ci].Flujos[k])
 		}
 	}
+}
+
+func numeroFinito(s string) (float64, bool) {
+	v, err := strconv.ParseFloat(s, 64)
+	return v, err == nil && !math.IsNaN(v) && !math.IsInf(v, 0) && math.Abs(v) <= 1e7
 }

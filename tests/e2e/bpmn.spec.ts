@@ -53,7 +53,10 @@ test("UI-TEST-045: dos carriles, eventos y compuertas se distinguen por forma y 
   await expect(nodo(page, "Pedido recibido").locator(".nodo")).toHaveAttribute("data-forma", "circulo");
   await expect(nodo(page, "¿Hay existencias?").locator(".nodo")).toHaveAttribute("data-forma", "rombo");
   await expect(nodo(page, "Enviado").locator(".nodo")).toHaveAttribute("data-forma", "circulo");
-  await expect(nodo(page, "Pedido recibido")).toHaveAttribute("aria-label", "Pedido recibido");
+  await expect(nodo(page, "Pedido recibido")).toHaveAttribute("aria-label", "Pedido recibido, Evento de inicio");
+  // RF-113b y RF-113c: el nombre del evento va fuera y el del carril, en su banda.
+  await expect(nodo(page, "Pedido recibido").locator(".bpmn__rotulo")).toHaveText("Pedido recibido");
+  await expect(nodo(page, "Ventas").locator(".bpmn__banda")).toHaveText("Ventas");
   // El inspector anuncia el tipo con texto.
   await nodo(page, "¿Hay existencias?").locator(".nodo__cab").click();
   await expect(inspector(page).getByTestId("tipo-bpmn")).toHaveText("Tipo: Compuerta exclusiva");

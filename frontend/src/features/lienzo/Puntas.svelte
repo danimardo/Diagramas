@@ -9,6 +9,10 @@
       <marker id={p.id} viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
         {#if p.tipo === "flecha"}
           <path d="M2,2L11,6L2,10Z" style:fill={p.color} />
+        {:else if p.tipo === "flecha-abierta"}
+          <path d="M2,2L11,6L2,10" style:fill="none" style:stroke={p.color} />
+        {:else if p.tipo === "defecto"}
+          <path d="M7,11L2,1" style:fill="none" style:stroke={p.color} />
         {:else if p.tipo === "triangulo"}
           <path d="M2,1L11,6L2,11Z" style:fill="var(--canvas)" style:stroke={p.color} />
         {:else if p.tipo === "rombo" || p.tipo === "rombo-hueco"}

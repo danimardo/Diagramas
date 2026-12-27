@@ -76,5 +76,9 @@ Rama `d35-tipos`, base de4d6c8. Windows 11; build de servidor con el Go real (no
 |---|---|---|---|---|
 | 27-12-2026 | T024 (rojo) | `go test ./internal/languages/sequence -run Color` | FAIL: participantes sin color ni icono |  |
 | 27-12-2026 | T024 (verde) | `go test ./...`; `golangci-lint run ./internal/... ./services/...`; `npx vitest run`; `svelte-check`; `eslint`; `wails3 task build:server` y la e2e completa | Go y lint sin fallos; `svelte-check` y `eslint` limpios; Vitest 705 de 710 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); e2e 210 de 213: `estilos.spec.ts:69` falla porque espera el nivel «completo» y el diálogo abre en «como se ve» (cambio de 2f3a80a, anterior a esta rama); `redimensionar` T023 y UI-TEST-096 pasaron al repetirlos | Capturas en claro y oscuro, en pantalla y exportadas, miradas. Sin ventana nativa, sin lector de pantalla y sin axe-core en esta pasada. |
+| 27-12-2026 | T025 (rojo) | `npx vitest run src/features/lienzo/secuencia.test.ts` | FAIL: 2 de 12 (`partesDeFragmento` no existía) | El cambio en el texto esperado de la exportación Go se vio solo en verde. |
+| 27-12-2026 | T025 (verde) | `go test ./...`; `golangci-lint run ./internal/... ./services/...`; `npx vitest run`; `svelte-check`; `eslint src`; `wails3 task build:server` y la e2e completa | Go y lint sin fallos; `svelte-check` y `eslint` limpios; Vitest 712 de 717 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); e2e 212 de 213: falló UI-TEST-096 y pasó al repetirlo (12 de 12) | Base 4c62995, Windows 11. Capturas en claro y oscuro, en pantalla y exportadas, miradas. Sin ventana nativa, lector de pantalla ni axe-core en esta pasada. |
 
 **Límites.** La sintaxis propia (`.seq`) solo declara `actor` y `participant`: no hay icono de base de datos ni de cola en ella. Los tonos se repiten a partir de ocho participantes.
+
+**Límites de T025.** El bloque `ref` y el resaltado no llevan pestaña.

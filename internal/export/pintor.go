@@ -150,6 +150,11 @@ func DibujoDeEscenaEstilos(e diagrams.Escena, tema Tema, estilos map[diagrams.ID
 			delante = len(elementos)
 		}
 	}
+	// 008 RF-113c a e: un proceso BPMN tiene sus propios símbolos.
+	if !secuencia && esBPMN(e) {
+		d.Figuras = Colocar(dibujoBPMN(e, tema, estilos), desde)
+		return d
+	}
 	var figs []svg.Figura
 	// 011 RF-042b: las tablas y los grupos que traen color (DBML) son tarjetas
 	// y zonas; los demás lenguajes conservan su dibujo.
@@ -235,6 +240,13 @@ func DibujoDeEscenaEstilos(e diagrams.Escena, tema Tema, estilos map[diagrams.ID
 				}
 				figs = append(figs, f)
 			}
+			if palabra, condicion, ok := partesDeFragmento(el.Tipo, el.Etiqueta); ok && secuencia {
+				figs = append(figs, pestana(palabra, condicion, g, relleno, trazo, trazo, tintaNodo, tema, grosor, false)...)
+				continue
+			}
+			if secuencia && el.Tipo == "rama" && propio.Texto == "" {
+				tintaNodo = tema.suave()
+			}
 			etiqueta := el.Etiqueta
 			if secuencia {
 				etiqueta = rotuloDe(el.Tipo, etiqueta)
@@ -261,12 +273,20 @@ func DibujoDeEscenaEstilos(e diagrams.Escena, tema Tema, estilos map[diagrams.ID
 	var rotulos []svg.Figura
 	nodos, cajas := nodosDe(e), cajasDe(e)
 	aspecto := !secuencia && conAspecto(e)
+	sinPuntos := e.Relaciones
+	if aspecto {
+		sinPuntos = slices.Clone(e.Relaciones)
+		for i := range sinPuntos {
+			sinPuntos[i].Puntos = nil
+		}
+	}
+	sep := separaciones(diagrams.Escena{Elementos: e.Elementos, Relaciones: sinPuntos}, nodos, cajas)
 	coloreada := slices.ContainsFunc(e.Elementos, func(x diagrams.Elemento) bool { return x.Color != "" })
 	for _, r := range e.Relaciones {
 		if aspecto {
 			r.Puntos = nil
 		}
-		segs, centro, ok := trazadoDe(r, nodos, cajas)
+		segs, centro, ok := trazadoDe(r, nodos, cajas, sep)
 		if !ok {
 			continue
 		}

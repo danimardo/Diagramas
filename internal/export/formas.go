@@ -30,19 +30,6 @@ func conAspecto(e diagrams.Escena) bool {
 
 var contenedorBPMN = map[string]bool{"participante": true, "proceso": true, "carril": true, "subproceso": true}
 
-// formaBPMN es la forma con la que el lienzo dibuja cada tipo BPMN.
-func formaBPMN(tipo string) string {
-	switch {
-	case strings.HasPrefix(tipo, "evento-"):
-		return diagrams.FormaCirculo
-	case strings.HasPrefix(tipo, "compuerta-"):
-		return diagrams.FormaRombo
-	case strings.HasPrefix(tipo, "tarea"), tipo == "actividad-llamada":
-		return diagrams.FormaRedondeada
-	}
-	return diagrams.FormaRectangulo
-}
-
 // efectivo añade a lo de la persona los colores escritos en la fuente: manda la
 // persona.
 func efectivo(el diagrams.Elemento, t Tema, e EstiloNodo) EstiloNodo {
@@ -195,12 +182,12 @@ func centrado(etiqueta, simbolo string, g diagrams.Rect, tam float64, c, colorIc
 	return append(out, texto(s, g.X+g.Ancho/2+hueco/2, g.Y+g.Alto/2+4, tam, false, svg.Medio, c))
 }
 
-// nodoConForma dibuja un nodo de flujo, estado o BPMN.
+// nodoConForma dibuja un nodo de flujo o de estado.
 func nodoConForma(el diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figura {
 	g := el.Geometria
 	forma := el.Forma
 	if forma == "" {
-		forma = formaBPMN(el.Tipo)
+		forma = diagrams.FormaRectangulo
 	}
 	switch forma {
 	case diagrams.FormaInicio:
@@ -312,6 +299,10 @@ func elementoDeSecuencia(el diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figur
 		}
 	}
 	out := []svg.Figura{f}
+	if palabra, condicion, ok := partesDeFragmento(el.Tipo, el.Etiqueta); ok {
+		propio := e.Texto != "" || e.TintaClara != ""
+		return append(out, pestana(palabra, condicion, g, relleno, c, borde, tintaNodo, t, grosor, propio)...)
+	}
 	rotulo := rotuloDe(el.Tipo, el.Etiqueta)
 	switch {
 	case rotulo == "":
@@ -320,6 +311,32 @@ func elementoDeSecuencia(el diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figur
 		return append(out, texto(rotulo, g.X+8, g.Y+17, tamNombre, false, svg.Inicio, tintaNodo))
 	}
 	return append(out, centrado(rotulo, el.Icono, g, tamNombre, tintaNodo, colorIcono)...)
+}
+
+// pestana es la palabra de un bloque en su esquina y la condición, aparte
+// (007 RF-112b).
+func pestana(palabra, condicion string, g diagrams.Rect, base, acento, borde, tinta svg.Color, t Tema, grosor float64, propio bool) []svg.Figura {
+	ancho := 8 * float64(len(palabra))
+	if f, _, err := ElegirFuente("Inter", true, false); err == nil {
+		ancho = f.Ancho(palabra, tamNombre)
+	}
+	ancho += 20
+	p := func(x, y float64) svg.Punto { return svg.Punto{X: g.X + x, Y: g.Y + y} }
+	fondo := t.tintado(acento, t.Relleno, 0.2)
+	if len(t.Categorias) != 8 {
+		fondo = base
+	}
+	marco := caja(cerrada(p(0, 0), p(ancho, 0), p(ancho, 13), p(ancho-7, 20), p(0, 20)), &fondo, &borde)
+	marco.Grosor = grosor
+	out := []svg.Figura{marco, texto(palabra, g.X+8, g.Y+15, tamNombre, true, svg.Inicio, tinta)}
+	if condicion != "" {
+		suave := t.suave()
+		if propio {
+			suave = tinta
+		}
+		out = append(out, texto(condicion, g.X+ancho+8, g.Y+15, tamNombre, false, svg.Inicio, suave))
+	}
+	return out
 }
 
 // punta dibuja la punta de una relación de grafo en `hasta`, mirando desde
@@ -347,6 +364,10 @@ func puntaDeGrafo(tipo string, desde, hasta svg.Punto, color, fondo svg.Color) [
 	case "circulo":
 		c := p(4.5, 0)
 		return []svg.Figura{figura(elipse(diagrams.Rect{X: c.X - 4, Y: c.Y - 4, Ancho: 8, Alto: 8}), &fondo)}
+	case "flecha-abierta":
+		return []svg.Figura{figura(ruta(p(9, 4.5), p(0, 0), p(9, -4.5)), nil)}
+	case "defecto":
+		return []svg.Figura{figura(ruta(p(4, 5), p(9, -5)), nil)}
 	case "cruz":
 		return []svg.Figura{figura(ruta(p(8, 4), p(1, -4)), nil), figura(ruta(p(8, -4), p(1, 4)), nil)}
 	}

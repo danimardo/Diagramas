@@ -36,11 +36,11 @@ func TestSecuenciaCapasRotulosYPuntas(t *testing.T) {
 			}
 		case p.X == 10 && p.Y == 10:
 			participante = i
-		case (p.X == 2 || p.X == 5) && f.Relleno != nil:
+		case (p.X == 2 || p.X == 5) && f.Relleno != nil && f.Trazado[2].Puntos[0].Y-p.Y > 20: // la pestaña (RF-112b) sí va rellena
 			t.Errorf("el contenedor en x=%g tiene relleno y tapa lo que contiene", p.X)
 		}
 	}
-	if want := []string{"Grupo", "alt [x > 0]", "A", "hola"}; !slices.Equal(textos, want) {
+	if want := []string{"Grupo", "alt", "[x > 0]", "A", "hola"}; !slices.Equal(textos, want) {
 		t.Errorf("textos %q, quiere %q", textos, want)
 	}
 	if mensaje < 0 || participante < mensaje {

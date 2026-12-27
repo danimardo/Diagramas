@@ -103,6 +103,11 @@ type ElementoDTO struct {
 	Icono       string      `json:"icono,omitempty"`
 	Estereotipo string      `json:"estereotipo,omitempty"`
 	Declarado   *ColoresDTO `json:"declarado,omitempty"`
+	// 008 RF-113b a d.
+	Marcador string   `json:"marcador,omitempty"`
+	Lanza    bool     `json:"lanza,omitempty"`
+	Rotulo   *RectDTO `json:"rotulo,omitempty"`
+	Vertical bool     `json:"vertical,omitempty"`
 }
 
 // ColoresDTO son los colores escritos en la fuente.
@@ -144,6 +149,7 @@ type RelacionDTO struct {
 	PuntaOrigen  string           `json:"puntaOrigen,omitempty"`
 	PuntaDestino string           `json:"puntaDestino,omitempty"`
 	Color        string           `json:"color,omitempty"`
+	Rotulo       *RectDTO         `json:"rotulo,omitempty"`
 }
 
 // EscenaDTO es la escena vigente u obsoleta de una revisión.
@@ -185,6 +191,15 @@ func rangoDTO(r *diagrams.Rango) *RangoDTO {
 
 func rectDTO(r diagrams.Rect) RectDTO { return RectDTO{X: r.X, Y: r.Y, Ancho: r.Ancho, Alto: r.Alto} }
 
+// cajaDTO es la geometría opcional de un rótulo.
+func cajaDTO(r *diagrams.Rect) *RectDTO {
+	if r == nil {
+		return nil
+	}
+	x := rectDTO(*r)
+	return &x
+}
+
 func escenaDTO(e *diagrams.Escena) *EscenaDTO {
 	if e == nil {
 		return nil
@@ -205,12 +220,15 @@ func escenaDTO(e *diagrams.Escena) *EscenaDTO {
 			c := ColoresDTO(*el.Declarado)
 			x.Declarado = &c
 		}
+		x.Marcador, x.Lanza, x.Vertical = el.Marcador, el.Lanza, el.Vertical
+		x.Rotulo = cajaDTO(el.Rotulo)
 		out.Elementos = append(out.Elementos, x)
 	}
 	for _, r := range e.Relaciones {
 		x := RelacionDTO{ID: string(r.ID), Tipo: r.Tipo, Origen: string(r.Origen), Destino: string(r.Destino),
 			Estilo: r.Estilo, Cardinalidad: r.Cardinalidad, Rango: rangoDTO(r.Rango), Puntos: make([]PuntoEscenaDTO, 0, len(r.Puntos)),
 			Etiqueta: r.Etiqueta, Trazo: r.Trazo, Grueso: r.Grueso, PuntaOrigen: r.PuntaOrigen, PuntaDestino: r.PuntaDestino, Color: r.Color}
+		x.Rotulo = cajaDTO(r.Rotulo)
 		for _, p := range r.Puntos {
 			x.Puntos = append(x.Puntos, PuntoEscenaDTO{X: p.X, Y: p.Y})
 		}

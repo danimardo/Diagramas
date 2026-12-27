@@ -7,7 +7,7 @@
   // flechas (Alt para la anchura), sin reordenar.
   import type Konva from "konva";
   import { onDestroy, onMount, untrack } from "svelte";
-  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
+  import { CAPA_MENSAJES, capaDe, ensancharParticipantes, estiloMensaje, formaDe, partesDeFragmento, rotuloDe, seCruzan, separarParticipante, type Extension } from "./secuencia";
   import { ajustarACuadricula, limitesDe, PASO_CUADRICULA } from "./geometria";
   import { claveDeSecuencia, destacar } from "./destacado";
   import { enteros, type Punto } from "./recuadro";
@@ -155,6 +155,7 @@
     const colorRel = css("--border-strong", css("--border", "#6A6E76"));
     const foco = css("--focus", "#2B5FA8");
     const colorTexto = css("--text-primary", "#111");
+    const suave = css("--text-secondary", colorTexto);
     const colorBorde = css("--border", "#999");
     const fondo = css("--surface-raised", "#fff");
     const orden = escena.elementos.map((e, i) => ({ e, i, capa: capaDe(e.tipo) })).sort((a, b) => a.capa - b.capa || a.i - b.i);
@@ -205,13 +206,25 @@
           g.add(new K.Path({ data, x: inicio, y: (c.alto - 14) / 2, scale: { x: 14 / 24, y: 14 / 24 }, stroke: (textoPropio ?? est?.tinta) ? tinta : trazo, strokeWidth: 2, lineCap: "round", lineJoin: "round", listening: false }));
         }
         g.add(nombre);
+      } else if (partesDeFragmento(e.tipo, e.etiqueta)) {
+        // 007 RF-112b · La palabra, en su pestaña de esquina; la condición, aparte.
+        const { operador, condicion } = partesDeFragmento(e.tipo, e.etiqueta)!;
+        const palabra = new K.Text({ text: operador, x: 8, y: 4, fill: tinta, fontSize: 13, fontStyle: "bold" });
+        const ancho = palabra.width() + 20;
+        const contorno = [0, 0, ancho, 0, ancho, 13, ancho - 7, 20, 0, 20];
+        g.add(new K.Line({ points: contorno, closed: true, fill: fondo }));
+        if (tono) g.add(new K.Line({ points: contorno, closed: true, fill: tono, opacity: 0.2, listening: false }));
+        g.add(new K.Line({ points: contorno, closed: true, stroke: trazo, strokeWidth: grosor, listening: false }));
+        g.add(palabra);
+        if (condicion) g.add(new K.Text({ text: condicion, x: ancho + 8, y: 4, fill: textoPropio ?? est?.tinta ? tinta : suave, fontSize: 13 }));
       } else if (rotulo) {
         const centrado = forma === "bloque" || forma === "texto";
         g.add(
           new K.Text({
             text: rotulo,
             ...(centrado ? { width: c.ancho, height: c.alto, align: "center", verticalAlign: "middle" } : { x: 8, y: 5 }),
-            fill: tinta,
+            // 007 RF-112b · La condición de una rama, en tono suave.
+            fill: e.tipo === "rama" && !(textoPropio ?? est?.tinta) ? suave : tinta,
             fontSize: 13,
             // En un contenedor sin relleno, el rótulo es lo que se pulsa.
             listening: !centrado,

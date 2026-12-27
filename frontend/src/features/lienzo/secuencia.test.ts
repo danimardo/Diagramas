@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EscenaDTO } from "../../shared/contratos-escena";
-import { CAPA_MENSAJES, capaDe, disponerSecuencia, ensancharParticipantes, estiloMensaje, formaDe, lenguajeDeDibujo, rotuloDe, seCruzan, separarParticipante } from "./secuencia";
+import { CAPA_MENSAJES, capaDe, disponerSecuencia, ensancharParticipantes, estiloMensaje, formaDe, lenguajeDeDibujo, partesDeFragmento, rotuloDe, seCruzan, separarParticipante } from "./secuencia";
 
 const el = (tipo: string) => ({ id: tipo, tipo, geometria: { x: 0, y: 0, ancho: 1, alto: 1 } });
 
@@ -118,5 +118,17 @@ describe("separación y anchura de participantes (010 T022)", () => {
     expect(ensancharParticipantes(base(), ["participante:b"], 20, new Set())).toEqual([{ id: "participante:b", x: 210, y: 16, ancho: 150, alto: 36 }]);
     expect(ensancharParticipantes(base(), ["participante:b"], -500, new Set())).toEqual([{ id: "participante:b", x: 273, y: 16, ancho: 24, alto: 36 }]);
     expect(ensancharParticipantes(base(), ["activacion:b:1"], 20, new Set())).toEqual([]);
+  });
+});
+
+// 007 RF-112b · La palabra del bloque va en su pestaña y la condición, aparte.
+describe("pestaña de un bloque", () => {
+  it("separa el operador de la condición", () => {
+    expect(partesDeFragmento("fragmento-alt", "hay stock")).toEqual({ operador: "alt", condicion: "[hay stock]" });
+    expect(partesDeFragmento("fragmento-par", undefined)).toEqual({ operador: "par", condicion: "" });
+  });
+  it("no pone pestaña a lo que no es un bloque con palabra", () => {
+    expect(partesDeFragmento("fragmento-resaltado", undefined)).toBeUndefined();
+    expect(partesDeFragmento("caja", "Grupo")).toBeUndefined();
   });
 });

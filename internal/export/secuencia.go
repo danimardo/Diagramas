@@ -39,6 +39,18 @@ func capaDe(tipo string) int {
 	return capaMensajes + 1
 }
 
+// partesDeFragmento son la palabra y la condición de un bloque con pestaña.
+func partesDeFragmento(tipo, etiqueta string) (string, string, bool) {
+	op, ok := strings.CutPrefix(tipo, "fragmento-")
+	if !ok || op == "resaltado" || op == "ref" {
+		return "", "", false
+	}
+	if etiqueta != "" {
+		etiqueta = "[" + etiqueta + "]"
+	}
+	return op, etiqueta, true
+}
+
 func rotuloDe(tipo, etiqueta string) string {
 	if tipo == "rama" && etiqueta != "" {
 		return "[" + etiqueta + "]"
