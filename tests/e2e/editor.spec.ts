@@ -7,7 +7,7 @@
 // provocan con dobles en el componente (diagnosticos.test.ts, Editor.test.ts):
 // la server build solo emite errores. El anuncio de Narrador es reserva humana.
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { abrir, fijarSistema } from "./ayuda";
 import { abrirCarpeta, abrirDocumento, cerrarTodo, conceder, copiaProyecto, editor } from "./proyectos/ayuda";
 
@@ -122,7 +122,7 @@ test("UI-TEST-017/018: la actividad Buscar agrupa resultados, avisa de una expre
   await campo.fill("clientes");
   await campo.press("Enter");
   await expect(page.getByText(/coincidencias? en \d+ documentos?/)).toBeVisible({ timeout: 15_000 });
-  const resultado = page.getByRole("button", { name: /Ir a ventas\.dbml/ }).last();
+  const resultado = page.getByRole("button", { name: /Ir a ventas\.dbml — Proyecto:/ }).last();
   await resultado.click();
   await expect(editor(page)).toBeFocused();
 });
@@ -276,7 +276,7 @@ test("UI-TEST-017: Buscar enfoca el código y resalta el elemento en el lienzo; 
   await campo.fill("pedidos");
   await campo.press("Enter");
   await expect(page.getByText(/coincidencias? en \d+ documentos?/)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: /Ir a ventas\.dbml/ }).first().click();
+  await page.getByRole("button", { name: /Ir a ventas\.dbml — BuscarLienzo:/ }).first().click();
   await expect(editor(page)).toBeFocused();
   await expect(page.locator(".svelte-flow__node.selected").filter({ hasText: "pedidos" })).toBeVisible({ timeout: 10_000 });
   // Cambiar de actividad y volver conserva la consulta y los resultados.
@@ -284,6 +284,23 @@ test("UI-TEST-017: Buscar enfoca el código y resalta el elemento en el lienzo; 
   await page.getByRole("button", { name: "Buscar", exact: true }).first().click();
   await expect(page.getByRole("searchbox", { name: "Texto a buscar" })).toHaveValue("pedidos");
   await expect(page.getByText(/coincidencias? en \d+ documentos?/)).toBeVisible();
+});
+
+test("UI-TEST-017: un resultado de un documento sin abrir, de otro proyecto, se ve con su nombre y se abre", async ({ page }) => {
+  // La marca es única: el servidor conserva los proyectos de pruebas anteriores.
+  const marca = `marca${Date.now()}`;
+  const otro = copiaProyecto("SinAbrir");
+  writeFileSync(otro.documento, `Table ${marca} {\n  id integer [pk]\n}\n`);
+  await abrirCarpeta(page, otro.carpeta);
+  await abrirEditable(page, "Delante");
+  await page.keyboard.press("Control+Shift+f");
+  const campo = page.getByRole("searchbox", { name: "Texto a buscar" });
+  await campo.fill(marca);
+  await campo.press("Enter");
+  await expect(page.locator(".buscar__titulo")).toHaveText("ventas.dbml — SinAbrir (1)", { timeout: 15_000 });
+  await page.getByRole("button", { name: `Ir a ventas.dbml — SinAbrir: Table ${marca} {` }).click();
+  await expect(page.getByText("DOC-NO-ENCONTRADO")).toHaveCount(0);
+  await expect(editor(page)).toContainText(marca);
 });
 
 test("UI-TEST-019: un error corregido antes del primer diagnóstico no reaparece ni mueve el cursor", async ({ page }) => {

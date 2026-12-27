@@ -387,8 +387,7 @@
   }
 
   function nombreDeGrupo(g: GrupoBusqueda): string {
-    const d = espacio.documento(g.documentoId);
-    return d ? espacio.etiqueta(d) : g.documentoId;
+    return g.nombreProyecto ? `${g.nombreDocumento} — ${g.nombreProyecto}` : g.nombreDocumento;
   }
 
   /** 017 · El lienzo muestra el elemento del resultado aunque no esté dibujado (UI-TEST-052). */
@@ -412,7 +411,7 @@
     else if (espacio.documento(g.documentoId)) {
       espacio.activo = g.documentoId;
       pestanaActiva = claveDoc(g.documentoId);
-    } else void espacio.abrirDocumento({ documentoId: g.documentoId });
+    } else void espacio.abrirDocumento({ proyectoId: g.proyecto, documentoId: g.documentoId });
   }
 
   async function abrirBusqueda() {

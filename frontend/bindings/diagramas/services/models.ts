@@ -1861,6 +1861,13 @@ export interface GrafoLinajeDTO {
 export interface GrupoBusquedaDTO {
     "proyecto": string;
     "documentoId": string;
+
+    /**
+     * Nombres visibles: el documento puede no tener pestaña. NombreProyecto
+     * queda vacío en un documento suelto.
+     */
+    "nombreProyecto": string;
+    "nombreDocumento": string;
     "coincidencias": CoincidenciaDTO[] | null;
 }
 

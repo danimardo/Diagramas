@@ -63,9 +63,13 @@ type CoincidenciaDTO struct {
 
 // GrupoBusquedaDTO reúne las coincidencias de un documento de un proyecto.
 type GrupoBusquedaDTO struct {
-	Proyecto      string            `json:"proyecto"`
-	DocumentoID   string            `json:"documentoId"`
-	Coincidencias []CoincidenciaDTO `json:"coincidencias"`
+	Proyecto    string `json:"proyecto"`
+	DocumentoID string `json:"documentoId"`
+	// Nombres visibles: el documento puede no tener pestaña. NombreProyecto
+	// queda vacío en un documento suelto.
+	NombreProyecto  string            `json:"nombreProyecto"`
+	NombreDocumento string            `json:"nombreDocumento"`
+	Coincidencias   []CoincidenciaDTO `json:"coincidencias"`
 }
 
 // ResultadoBusquedaDTO es el estado de una búsqueda: aceptada no es terminada.
@@ -80,6 +84,7 @@ type ResultadoBusquedaDTO struct {
 type BusquedaService struct {
 	b   *search.Buscador
 	reg *languages.Registro
+	n   *Nucleo
 }
 
 // NuevoBusqueda crea el servicio. Los adaptadores de 006 a 009 se registran en
@@ -105,7 +110,7 @@ func NuevoBusqueda(d *Dependencias) *BusquedaService {
 	if d != nil {
 		d.buscador = b
 	}
-	return &BusquedaService{b: b, reg: reg}
+	return &BusquedaService{b: b, reg: reg, n: n}
 }
 
 // Buscar valida la consulta y arranca la búsqueda; una búsqueda nueva cancela
@@ -134,6 +139,7 @@ func (s *BusquedaService) Resultado(x OperacionDTO) (ResultadoBusquedaDTO, error
 		Grupos: make([]GrupoBusquedaDTO, 0, len(r.Grupos))}
 	for _, g := range r.Grupos {
 		gd := GrupoBusquedaDTO{Proyecto: g.Proyecto, DocumentoID: g.DocumentoID, Coincidencias: make([]CoincidenciaDTO, 0, len(g.Coincidencias))}
+		gd.NombreProyecto, gd.NombreDocumento = s.n.nombresDeGrupo(g.Proyecto, g.DocumentoID)
 		for _, c := range g.Coincidencias {
 			gd.Coincidencias = append(gd.Coincidencias, CoincidenciaDTO{Rango: RangoDTO{Desde: c.Rango.Desde, Hasta: c.Rango.Hasta},
 				Contexto: c.Contexto, ElementoID: c.ElementoID})
@@ -257,6 +263,28 @@ func (n *Nucleo) documentosDeBusqueda(a search.Ambito, documentoID string) ([]se
 		res[i] = e.d
 	}
 	return res, nil
+}
+
+// nombresDeGrupo da el nombre del proyecto y el del documento de un resultado.
+func (n *Nucleo) nombresDeGrupo(proyectoID, documentoID string) (proyecto, documento string) {
+	if n == nil {
+		return "", ""
+	}
+	if inst, err := n.docs.Instantanea(documentoID); err == nil {
+		documento = inst.Nombre
+	}
+	p, err := n.proyecto(proyectoID)
+	if err != nil {
+		return "", documento
+	}
+	if documento == "" {
+		for _, d := range p.m.Documentos {
+			if d.ID == documentoID {
+				documento = filepath.Base(filepath.FromSlash(d.Ruta))
+			}
+		}
+	}
+	return p.m.Proyecto.Nombre, documento
 }
 
 func (n *Nucleo) idProyectoDe(docID string) string {
