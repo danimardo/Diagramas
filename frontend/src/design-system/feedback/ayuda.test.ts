@@ -98,3 +98,17 @@ describe("RF-154 · Toggletip", () => {
     expect(b).toHaveAttribute("aria-expanded", "false");
   });
 });
+
+describe("RF-153 · el globo no tapa un menú abierto", () => {
+  it("con un menú abierto en otro sitio no aparece", async () => {
+    render(EscenarioAyuda);
+    const menu = document.body.appendChild(document.createElement("div"));
+    menu.setAttribute("role", "menu");
+    menu.dataset["abierto"] = "";
+    const b = boton("Ajustar");
+    await fireEvent.pointerOver(b);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(abierto(globoDe(b))).toBe(false);
+    menu.remove();
+  });
+});

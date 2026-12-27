@@ -49,8 +49,14 @@
     if (cerrarAbierto === cerrar) cerrarAbierto = undefined;
     abierto = false;
   }
+  /** El globo nunca tapa un menú abierto ni el desplegable de su propio botón. */
+  function estorba(): boolean {
+    if (envoltura?.querySelector("[aria-expanded='true']")) return true;
+    return [...document.querySelectorAll("[role='menu'][data-abierto]")].some((m) => !m.contains(envoltura ?? null));
+  }
   function abrir() {
     parar();
+    if (estorba()) return;
     if (cerrarAbierto !== cerrar) cerrarAbierto?.();
     cerrarAbierto = cerrar;
     abierto = true;
