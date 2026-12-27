@@ -134,8 +134,26 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 		}
 	}
 	var figs []svg.Figura
+	// 011 RF-042b: las tablas y los grupos que traen color (DBML) son tarjetas
+	// y zonas; los demás lenguajes conservan su dibujo.
+	campos := map[diagrams.ID][]diagrams.Elemento{}
+	for _, el := range e.Elementos {
+		if el.Campo != nil {
+			campos[el.Padre] = append(campos[el.Padre], el)
+		}
+	}
 	pintar := func(els []diagrams.Elemento) {
 		for _, el := range els {
+			switch {
+			case el.Campo != nil:
+				continue
+			case el.Tipo == "tabla" && el.Color != "":
+				figs = append(figs, tarjeta(el, campos[el.ID], tema)...)
+				continue
+			case el.Tipo == "grupo" && el.Color != "":
+				figs = append(figs, zona(el, tema)...)
+				continue
+			}
 			g := el.Geometria
 			trazo := borde
 			soloTexto := secuencia && el.Tipo == "etiqueta-mensaje"

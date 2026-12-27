@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"diagramas/internal/exporting/svg"
+	"diagramas/internal/styles"
 	"diagramas/internal/validation"
 )
 
@@ -22,6 +23,23 @@ type Tema struct {
 	Relacion svg.Color
 	// Fondo: nil es transparente en las imágenes (en el PDF, blanco).
 	Fondo *svg.Color
+	// Categorias son las ocho de las tablas (011 RF-042b) y Clave el color de
+	// la marca de clave primaria. El monocromático no tiene ninguna.
+	Categorias []svg.Color
+	Clave      svg.Color
+}
+
+// categoriasDe lee las categorías del tema de los tokens (DS-004).
+func categoriasDe(tema string) []svg.Color {
+	tk, err := styles.CargarTokens()
+	if err != nil {
+		return nil
+	}
+	var out []svg.Color
+	for _, c := range tk.Temas[tema].Categorias {
+		out = append(out, hx(c))
+	}
+	return out
 }
 
 // Color desde #rrggbb.
@@ -46,12 +64,12 @@ func hx(s string) svg.Color { c, _ := ColorHex(s); return c }
 func TemaPorNombre(n string) (Tema, error) {
 	switch n {
 	case "", "claro":
-		return Tema{Nombre: "claro", Texto: hx("#1f2937"), Borde: hx("#64748b"), Relleno: hx("#f8fafc"), Cabecera: hx("#e2e8f0"), Relacion: hx("#c25b3f")}, nil
+		return Tema{Nombre: "claro", Texto: hx("#1f2937"), Borde: hx("#64748b"), Relleno: hx("#f8fafc"), Cabecera: hx("#e2e8f0"), Relacion: hx("#c25b3f"), Categorias: categoriasDe("claro"), Clave: hx("#875700")}, nil
 	case "oscuro":
 		f := hx("#0f172a")
-		return Tema{Nombre: "oscuro", Texto: hx("#e2e8f0"), Borde: hx("#94a3b8"), Relleno: hx("#1e293b"), Cabecera: hx("#334155"), Relacion: hx("#f0876a"), Fondo: &f}, nil
+		return Tema{Nombre: "oscuro", Texto: hx("#e2e8f0"), Borde: hx("#94a3b8"), Relleno: hx("#1e293b"), Cabecera: hx("#334155"), Relacion: hx("#f0876a"), Fondo: &f, Categorias: categoriasDe("oscuro"), Clave: hx("#e3b45c")}, nil
 	case "monocromatico":
-		return Tema{Nombre: "monocromatico", Texto: hx("#000000"), Borde: hx("#000000"), Relleno: hx("#ffffff"), Cabecera: hx("#d4d4d4"), Relacion: hx("#000000")}, nil
+		return Tema{Nombre: "monocromatico", Texto: hx("#000000"), Borde: hx("#000000"), Relleno: hx("#ffffff"), Cabecera: hx("#d4d4d4"), Relacion: hx("#000000"), Clave: hx("#000000")}, nil
 	}
 	return Tema{}, validation.Nuevo(CodigoTemaNoValido, map[string]string{"tema": Comentario(n)})
 }

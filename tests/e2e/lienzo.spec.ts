@@ -259,7 +259,9 @@ test("UI-TEST-033: en Estructura, solo con teclado, se recorren 50 tablas, se ll
   // En la última (t49): abrir y bajar a su relación.
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  // La relación va antes que las columnas de la tabla (006 RF-055h).
+  // Primero las columnas y después las relaciones (005 RF-105a): Fin llega a la última.
+  await expect(enfocada).toHaveAccessibleName(/^columna /);
+  await page.keyboard.press("End");
   const relacion = arbol.getByRole("treeitem", { level: 2, name: /→/ });
   await expect(relacion).toBeFocused();
   await expect(relacion).toHaveAccessibleName(/padre_id → .*id, muchos a uno$/);
