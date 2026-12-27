@@ -345,6 +345,8 @@ type ExportacionService struct {
 	n       *Nucleo
 	mermaid *mermaid.Analizador
 	dbml    *dbml.Analizador
+	// visuales es el complemento de la sesión, compartido con el lienzo.
+	visuales *almacenVisual
 	// sistema es la etiqueta de idioma de Windows, para la preferencia «sistema».
 	sistema func() string
 
@@ -355,7 +357,7 @@ type ExportacionService struct {
 
 // NuevoExportacion crea el servicio.
 func NuevoExportacion(d *Dependencias) *ExportacionService {
-	s := &ExportacionService{n: nucleo(d), planes: map[string]*planGuardado{}, ahora: time.Now}
+	s := &ExportacionService{n: nucleo(d), planes: map[string]*planGuardado{}, visuales: d.visualDe(), ahora: time.Now}
 	if d != nil {
 		s.mermaid, s.dbml, s.sistema = d.Mermaid, d.ModeloDBML, d.IdiomaSistema
 	}
@@ -519,6 +521,9 @@ func (pv *proveedorProyecto) Contenido(ctx context.Context, d export.Documento) 
 	if err == nil {
 		err = pv.s.aplicarDetalle(ctx, d, &c, pv.detalle)
 	}
+	if err == nil {
+		pv.s.anadirLogicas(pv.p, d, &c)
+	}
 	if err != nil {
 		return c, err
 	}
@@ -568,6 +573,7 @@ func (s *ExportacionService) construir(ctx context.Context, p *proyectoAbierto, 
 		return c, nil
 	}
 	c.Escena = e
+	c.Visual, c.Aviso = s.visual(p, inst) //nolint:contextcheck // lectura local, como el resto del lienzo
 	c.ConErrores = s.n.escenas.CodigoError(inst.ID, inst.Revision)
 	return c, nil
 }
@@ -1177,6 +1183,8 @@ func detalleDe(nivel string) (string, error) {
 		return "", nil
 	case "titulos":
 		return diagrams.DetalleResumen, nil
+	case "compacto":
+		return dbml.DetalleCompacto, nil
 	case "claves":
 		return dbml.DetalleClaves, nil
 	}
@@ -1202,6 +1210,7 @@ func (s *ExportacionService) aplicarDetalle(ctx context.Context, d export.Docume
 	}
 	e := dbml.Escena(m, detalle)
 	e.DocumentoID, e.Revision, e.Motor, e.Estado = c.Escena.DocumentoID, c.Escena.Revision, c.Escena.Motor, c.Escena.Estado
+	e = export.ConNivel(*c.Escena, e)
 	c.Escena = &e
 	return nil
 }

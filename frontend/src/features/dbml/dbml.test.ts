@@ -192,7 +192,7 @@ describe("enumeraciones y notas (PAR-034, PAR-035)", () => {
   it("la enumeración lista sus valores y la nota muestra su contenido", () => {
     const e = escenaCiclo();
     const en = e.elementos.find((x) => x.tipo === "enumeracion")!;
-    expect(describir("dbml", en, e.elementos.filter((x) => x.padre === en.id), { nivel: "completo" })).toEqual({ titulo: "estado", subtitulo: "enum", lineas: ["nuevo"] });
+    expect(describir("dbml", en, e.elementos.filter((x) => x.padre === en.id), { nivel: "completo" })).toMatchObject({ titulo: "estado", subtitulo: "enum", tarjeta: true, icono: "list", campos: [{ nombre: "nuevo" }] });
     const nota = e.elementos.find((x) => x.tipo === "nota")!;
     expect(describir("dbml", nota, [], { nivel: "esquematico" })).toEqual({ titulo: "Revisar" });
   });

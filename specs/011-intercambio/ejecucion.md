@@ -144,3 +144,18 @@ Base 823ebf1. UI-TEST-054 fallaba a veces (1 de 30): `Dimensiones`, al abrir «E
 | 27-12-2026 | T050 (verde) | `go test ./...`; `golangci-lint run ./...`; PNG y SVG de un modelo inventado de 25 tablas, con y sin grupos, mirados | PASS | No hubo que cambiar patrones de referencia. El PDF se generó pero no se miró; las pruebas de PDF que usan PyMuPDF se omiten en este equipo. |
 
 **Límites.** La exportación no muestra predeterminado, autoincremento ni comentario por fila, ni aplica ajustes manuales o posiciones guardadas. En el equipo, `diagramas-cli export` de un DBML responde `REN-MOTOR-FALLO` también con la base 1987995.
+
+## La exportación como en pantalla (27-12-2026, rama `d34-exporta`, base a2059d9)
+
+Windows 11. Server build con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T051 (rojo) | `go test ./internal/export`; `go test ./services -run ExportacionUsaElComplemento`; `go test ./internal/cli -run MotorUsaElComplemento` | No compila (`Recorrido`, `LeerVisual`); FAIL: sin color manual ni posición movida; sin uso del complemento | Fallo esperado. Los recorridos de referencia salen de `@xyflow/system` (`testdata/recorridos.mjs`). |
+| 27-12-2026 | T051 (rojo) | `go test ./internal/export` | FAIL: etiquetas dibujadas sobre las tablas; colores base distintos de `tokens.css` | Vistos al comparar capturas y PNG. |
+| 27-12-2026 | T051 (verde) | `go test ./...`; `golangci-lint run ./...`; `npx vitest run`; `svelte-check`; `eslint`; `wails3 task build:server` y Playwright | Go y `golangci-lint` sin fallos; `svelte-check` y `eslint` limpios; Vitest 680 de 685 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); Playwright `dbml paridad intercambio distribucion lienzo mermaid actualizar`: 81 de 82 y, tras actualizar en UI-TEST-058 los colores esperados, 16 de 16 en `intercambio` y `dbml-relaciones` | `diagramas-cli export` real con el complemento junto al documento: PNG mirado. |
+| 27-12-2026 | T051 | Comparación de un modelo inventado de 15 tablas (posiciones movidas, color manual, un grupo, una enumeración): captura, PNG, SVG y PDF en claro, PNG en oscuro | Coinciden; las rutas de la pantalla y del SVG son las mismas coordenadas | El PDF se miró con PyMuPDF en un entorno temporal. |
+
+`diagramas-cli export` con `REN-MOTOR-FALLO` era del entorno: faltaban los paquetes de `wails3 task motores:js` y Node junto al ejecutable o en `DIAGRAMAS_NODE`. Con ambos, exporta.
+
+**Límites.** No se dibujan las relaciones sugeridas ni las vistas base de 014, y no se aplica la composición de una vista guardada (sin aprobar, RF-042c). La CLI no lee las relaciones lógicas. Sin ventana nativa.

@@ -92,8 +92,9 @@ func (t Tema) acento(color, oscuro string) svg.Color {
 		if c, ok := ColorHex(color); ok {
 			return c
 		}
+		return t.suave() // «neutro»: el texto secundario de la pantalla
 	}
-	return t.Borde // «neutro» y el tema monocromático
+	return t.Borde // el tema monocromático
 }
 
 func (t Tema) categoria(i int) svg.Color {
@@ -179,12 +180,15 @@ func caja(t []svg.Segmento, relleno, trazo *svg.Color) svg.Figura {
 }
 
 // zona es el fondo de un TableGroup: tinte suave, borde y nombre de su color.
-func zona(el diagrams.Elemento, t Tema) []svg.Figura {
+func zona(el diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figura {
 	fondo := svg.Color{R: 1, G: 1, B: 1, A: 1}
 	if t.Fondo != nil {
 		fondo = *t.Fondo
 	}
 	c := t.acento(el.Color, el.ColorOscuro)
+	if propio, ok := t.valor(e.Acento); ok {
+		c = propio
+	}
 	relleno, borde := mezcla(c, fondo, 0.07), mezcla(c, fondo, 0.45)
 	g := el.Geometria
 	nombre, _ := abreviar(el.Etiqueta, "Inter", true, tamNombre, g.Ancho-36)
@@ -195,12 +199,60 @@ func zona(el diagrams.Elemento, t Tema) []svg.Figura {
 
 // tarjeta es una tabla: cabecera tintada con borde superior de color y nombre
 // centrado, y una fila por campo con icono de familia, nombre, marcas y tipo.
-func tarjeta(el diagrams.Elemento, campos []diagrams.Elemento, t Tema) []svg.Figura {
+func tarjeta(el diagrams.Elemento, campos []diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figura {
+	return marco(el, t, e, "", func(estilo Tema, separador svg.Color) (out []svg.Figura) {
+		for _, k := range campos {
+			if cabe(k.Geometria, el.Geometria) {
+				out = append(out, fila(k, estilo, separador)...)
+			}
+		}
+		return out
+	})
+}
+
+// enumeracion es una tarjeta con icono de lista y un valor por fila (006
+// RF-054g).
+func enumeracion(el diagrams.Elemento, valores []diagrams.Elemento, t Tema, e EstiloNodo) []svg.Figura {
+	return marco(el, t, e, "list", func(estilo Tema, separador svg.Color) (out []svg.Figura) {
+		for _, v := range valores {
+			g := v.Geometria
+			if !cabe(g, el.Geometria) {
+				continue
+			}
+			nombre, _ := abreviar(v.Etiqueta, "Inter", false, tamNombre, g.Ancho-16)
+			out = append(out, caja(rectangulo(diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: 1}), &separador, nil),
+				texto(nombre, g.X+9, g.Y+g.Alto/2+4, tamNombre, false, svg.Inicio, estilo.Texto))
+		}
+		return out
+	})
+}
+
+// cabe: la pantalla recorta lo que no entra en la tarjeta.
+func cabe(fila, tarjeta diagrams.Rect) bool { return fila.Y+fila.Alto <= tarjeta.Y+tarjeta.Alto+0.5 }
+
+// marco es la tarjeta sin sus filas: fondo, cabecera, banda de color, nombre
+// (con su icono) y borde.
+func marco(el diagrams.Elemento, t Tema, e EstiloNodo, simbolo string, filas func(Tema, svg.Color) []svg.Figura) []svg.Figura {
 	g := el.Geometria
 	acento := t.acento(el.Color, el.ColorOscuro)
+	if c, ok := t.valor(e.Acento); ok {
+		acento = c
+	}
+	if c, ok := t.valor(e.Relleno); ok {
+		t.Relleno = c
+	}
+	if c, ok := t.valor(e.Borde); ok {
+		t.Borde = c
+	}
+	if c, ok := t.valor(e.Texto); ok {
+		t.Texto = c
+	}
 	relleno, borde, tinta := t.Relleno, t.Borde, t.Texto
 	cabecera := mezcla(acento, relleno, 0.15)
-	separador := mezcla(borde, relleno, 0.3)
+	if c, ok := t.valor(e.Cabecera); ok {
+		cabecera = c
+	}
+	separador := mezcla(borde, relleno, 0.55) // --border-subtle
 	cab := diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: math.Min(altoCab, g.Alto)}
 	abajo := 0.0
 	if g.Alto <= altoCab {
@@ -211,11 +263,16 @@ func tarjeta(el diagrams.Elemento, campos []diagrams.Elemento, t Tema) []svg.Fig
 		caja(redondeado(cab, radioTarjeta, abajo), &cabecera, nil),
 		caja(redondeado(diagrams.Rect{X: g.X, Y: g.Y, Ancho: g.Ancho, Alto: 3}, 1.5, 0), &acento, nil),
 	}
-	nombre, _ := abreviar(el.Etiqueta, "Inter", true, tamNombre, g.Ancho-16)
-	out = append(out, texto(nombre, g.X+g.Ancho/2, g.Y+21, tamNombre, true, svg.Medio, tinta))
-	for _, k := range campos {
-		out = append(out, fila(k, t, separador)...)
+	hueco := 0.0 // lo que ocupa el icono de la cabecera
+	if simbolo != "" {
+		hueco = ladoIcono + 8
 	}
+	nombre, ancho := abreviar(el.Etiqueta, "Inter", true, tamNombre, g.Ancho-16-hueco)
+	if simbolo != "" {
+		out = append(out, icono(simbolo, g.X+(g.Ancho-ancho-hueco)/2, g.Y+16-ladoIcono/2, ladoIcono, acento)...)
+	}
+	out = append(out, texto(nombre, g.X+g.Ancho/2+hueco/2, g.Y+21, tamNombre, true, svg.Medio, tinta))
+	out = append(out, filas(t, separador)...)
 	return append(out, caja(redondeado(g, radioTarjeta, radioTarjeta), nil, &borde))
 }
 

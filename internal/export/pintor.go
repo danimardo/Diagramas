@@ -119,12 +119,29 @@ func DibujoDeEscena(e diagrams.Escena) *svg.Dibujo {
 
 // DibujoDeEscenaTema es DibujoDeEscena con los colores del tema.
 func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
+	return DibujoDeEscenaEstilos(e, tema, nil)
+}
+
+// DibujoDeEscenaEstilos dibuja además los estilos propios de cada nodo (011
+// RF-042c).
+func DibujoDeEscenaEstilos(e diagrams.Escena, tema Tema, estilos map[diagrams.ID]EstiloNodo) *svg.Dibujo {
 	tinta, borde, relleno, cabecera, teja := tema.Texto, tema.Borde, tema.Relleno, tema.Cabecera, tema.Relacion
+	e = conLimites(e)
 	l := e.Limites
 	d := &svg.Dibujo{Ancho: math.Max(l.Ancho, 1), Alto: math.Max(l.Alto, 1)}
 	desde := svg.Matriz{1, 0, 0, 1, -l.X, -l.Y}
 	secuencia := esSecuencia(e)
 	elementos, delante := e.Elementos, len(e.Elementos)
+	if !secuencia {
+		// Como en pantalla: las zonas detrás, las relaciones en medio y los
+		// nodos delante (011 RF-042d).
+		elementos = slices.Clone(e.Elementos)
+		slices.SortStableFunc(elementos, func(a, b diagrams.Elemento) int { return capaDeGrafo(a) - capaDeGrafo(b) })
+		delante = slices.IndexFunc(elementos, func(x diagrams.Elemento) bool { return capaDeGrafo(x) > 0 })
+		if delante < 0 {
+			delante = len(elementos)
+		}
+	}
 	if secuencia {
 		elementos = slices.Clone(e.Elementos)
 		slices.SortStableFunc(elementos, func(a, b diagrams.Elemento) int { return capaDe(a.Tipo) - capaDe(b.Tipo) })
@@ -136,10 +153,16 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 	var figs []svg.Figura
 	// 011 RF-042b: las tablas y los grupos que traen color (DBML) son tarjetas
 	// y zonas; los demás lenguajes conservan su dibujo.
-	campos := map[diagrams.ID][]diagrams.Elemento{}
+	campos, valores := map[diagrams.ID][]diagrams.Elemento{}, map[diagrams.ID][]diagrams.Elemento{}
+	conColor := map[diagrams.ID]bool{}
 	for _, el := range e.Elementos {
-		if el.Campo != nil {
+		switch {
+		case el.Campo != nil:
 			campos[el.Padre] = append(campos[el.Padre], el)
+		case el.Tipo == "valor-enumeracion":
+			valores[el.Padre] = append(valores[el.Padre], el)
+		case el.Tipo == "enumeracion" && el.Color != "":
+			conColor[el.ID] = true
 		}
 	}
 	pintar := func(els []diagrams.Elemento) {
@@ -148,14 +171,29 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 			case el.Campo != nil:
 				continue
 			case el.Tipo == "tabla" && el.Color != "":
-				figs = append(figs, tarjeta(el, campos[el.ID], tema)...)
+				figs = append(figs, tarjeta(el, campos[el.ID], tema, estilos[el.ID])...)
+				continue
+			case el.Tipo == "enumeracion" && el.Color != "":
+				figs = append(figs, enumeracion(el, valores[el.ID], tema, estilos[el.ID])...)
+				continue
+			case el.Tipo == "valor-enumeracion" && conColor[el.Padre]:
 				continue
 			case el.Tipo == "grupo" && el.Color != "":
-				figs = append(figs, zona(el, tema)...)
+				figs = append(figs, zona(el, tema, estilos[el.ID])...)
 				continue
 			}
 			g := el.Geometria
-			trazo := borde
+			trazo, tintaNodo, grosor := borde, tinta, 1.0
+			propio := estilos[el.ID]
+			if c, ok := tema.valor(propio.Borde); ok {
+				trazo = c
+			}
+			if c, ok := tema.valor(propio.Texto); ok {
+				tintaNodo = c
+			}
+			if propio.Grosor > 0 {
+				grosor = propio.Grosor
+			}
 			soloTexto := secuencia && el.Tipo == "etiqueta-mensaje"
 			switch {
 			case soloTexto:
@@ -164,7 +202,10 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 				if el.Tipo == "tabla" || strings.HasPrefix(el.Tipo, "participante") {
 					fondo = cabecera
 				}
-				f := svg.Figura{Trazado: rectangulo(g), Relleno: &fondo, Trazo: &trazo, Grosor: 1, Extremo: "butt", Union: "miter"}
+				if c, ok := tema.valor(propio.Relleno); ok {
+					fondo = c
+				}
+				f := svg.Figura{Trazado: rectangulo(g), Relleno: &fondo, Trazo: &trazo, Grosor: grosor, Extremo: "butt", Union: "miter"}
 				if secuencia && esContenedor(el.Tipo) {
 					f.Relleno = nil
 				}
@@ -186,7 +227,7 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 			if etiqueta == "" {
 				continue
 			}
-			fam, peso, ink := "Inter", false, tinta
+			fam, peso, ink := "Inter", false, tintaNodo
 			if el.Tipo == "columna" {
 				fam = "JetBrains Mono"
 			}
@@ -202,28 +243,27 @@ func DibujoDeEscenaTema(e diagrams.Escena, tema Tema) *svg.Dibujo {
 		}
 	}
 	pintar(elementos[:delante])
+	var rotulos []svg.Figura
+	nodos, cajas := nodosDe(e), cajasDe(e)
 	for _, r := range e.Relaciones {
-		if len(r.Puntos) < 2 {
+		segs, centro, ok := trazadoDe(r, nodos, cajas)
+		if !ok {
 			continue
 		}
-		var segs []svg.Segmento
-		for k, p := range r.Puntos {
-			o := svg.Linea
-			if k == 0 {
-				o = svg.Mover
-			}
-			segs = append(segs, svg.Segmento{Orden: o, Puntos: [3]svg.Punto{{X: p.X, Y: p.Y}}})
+		c, grosor := teja, 1.25
+		if !secuencia {
+			c, grosor = tema.Linea, GrosorRelacion
 		}
-		c := teja
-		f := svg.Figura{Trazado: segs, Trazo: &c, Grosor: 1.25, Extremo: "butt", Union: "round"}
-		if secuencia && strings.HasPrefix(r.Estilo, "discontinuo") {
-			f.Discontinuo = []float64{6, 4}
-		}
+		f := svg.Figura{Trazado: segs, Trazo: &c, Grosor: grosor, Extremo: "butt", Union: "round", Discontinuo: trazoDeRelacion(r, secuencia)}
 		figs = append(figs, f)
 		if secuencia {
 			figs = append(figs, puntasDe(r.Estilo, r.Puntos, teja)...)
+		} else if r.Cardinalidad != "" {
+			rotulos = append(rotulos, rotulo(r.Cardinalidad, centro, tema)...)
 		}
 	}
+	// Las etiquetas van sobre las líneas y bajo las tablas, como en pantalla.
+	figs = append(figs, rotulos...)
 	pintar(elementos[delante:])
 	d.Figuras = Colocar(figs, desde)
 	return d

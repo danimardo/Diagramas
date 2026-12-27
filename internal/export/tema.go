@@ -21,6 +21,8 @@ type Tema struct {
 	Relleno  svg.Color
 	Cabecera svg.Color
 	Relacion svg.Color
+	// Linea es el color de las relaciones: el de la pantalla (DS-002).
+	Linea svg.Color
 	// Fondo: nil es transparente en las imágenes (en el PDF, blanco).
 	Fondo *svg.Color
 	// Categorias son las ocho de las tablas (011 RF-042b) y Clave el color de
@@ -40,6 +42,34 @@ func categoriasDe(tema string) []svg.Color {
 		out = append(out, hx(c))
 	}
 	return out
+}
+
+func lineaDe(tema string) svg.Color {
+	tk, err := styles.CargarTokens()
+	if err != nil {
+		return svg.Color{A: 1}
+	}
+	return hx(tk.Temas[tema].Relacion)
+}
+
+// valor traduce un valor de estilo («token:…» o «#…») al color del tema. El
+// monocromático no cambia de color.
+func (t Tema) valor(v string) (svg.Color, bool) {
+	if v == "" || t.Nombre == "monocromatico" {
+		return svg.Color{}, false
+	}
+	if token, ok := strings.CutPrefix(v, styles.PrefijoToken); ok {
+		if n, ok := strings.CutPrefix(token, "cat-"); ok && len(n) == 1 && n[0] >= '0' && n[0] <= '7' && len(t.Categorias) == 8 {
+			return t.Categorias[n[0]-'0'], true
+		}
+		c, ok := map[string]svg.Color{"surface-raised": t.Relleno, "border": t.Borde, "text-primary": t.Texto}[token]
+		return c, ok
+	}
+	h := strings.TrimPrefix(v, "#")
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	return ColorHex(h)
 }
 
 // Color desde #rrggbb.
@@ -62,14 +92,16 @@ func hx(s string) svg.Color { c, _ := ColorHex(s); return c }
 // quien llama a «claro» u «oscuro» y el segundo no tiene dónde definirse en
 // el perfil de la primera versión.
 func TemaPorNombre(n string) (Tema, error) {
+	// Claro y oscuro usan los colores de tokens.css del sistema de diseño
+	// (011 RF-042b); una prueba impide que diverjan.
 	switch n {
 	case "", "claro":
-		return Tema{Nombre: "claro", Texto: hx("#1f2937"), Borde: hx("#64748b"), Relleno: hx("#f8fafc"), Cabecera: hx("#e2e8f0"), Relacion: hx("#c25b3f"), Categorias: categoriasDe("claro"), Clave: hx("#875700")}, nil
+		return Tema{Nombre: "claro", Texto: hx("#1d1e22"), Borde: hx("#d8d4cd"), Relleno: hx("#ffffff"), Cabecera: hx("#eeece8"), Relacion: hx("#c25b3f"), Linea: lineaDe("claro"), Categorias: categoriasDe("claro"), Clave: hx("#875700")}, nil
 	case "oscuro":
-		f := hx("#0f172a")
-		return Tema{Nombre: "oscuro", Texto: hx("#e2e8f0"), Borde: hx("#94a3b8"), Relleno: hx("#1e293b"), Cabecera: hx("#334155"), Relacion: hx("#f0876a"), Fondo: &f, Categorias: categoriasDe("oscuro"), Clave: hx("#e3b45c")}, nil
+		f := hx("#15171a")
+		return Tema{Nombre: "oscuro", Texto: hx("#ecebe8"), Borde: hx("#3a3e45"), Relleno: hx("#1a1d21"), Cabecera: hx("#23262b"), Relacion: hx("#f0876a"), Linea: lineaDe("oscuro"), Fondo: &f, Categorias: categoriasDe("oscuro"), Clave: hx("#e3b45c")}, nil
 	case "monocromatico":
-		return Tema{Nombre: "monocromatico", Texto: hx("#000000"), Borde: hx("#000000"), Relleno: hx("#ffffff"), Cabecera: hx("#d4d4d4"), Relacion: hx("#000000"), Clave: hx("#000000")}, nil
+		return Tema{Nombre: "monocromatico", Texto: hx("#000000"), Borde: hx("#000000"), Relleno: hx("#ffffff"), Cabecera: hx("#d4d4d4"), Relacion: hx("#000000"), Linea: hx("#000000"), Clave: hx("#000000")}, nil
 	}
 	return Tema{}, validation.Nuevo(CodigoTemaNoValido, map[string]string{"tema": Comentario(n)})
 }
