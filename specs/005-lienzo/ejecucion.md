@@ -54,3 +54,10 @@ Base 574fe37, server build (no nativa).
 - **Assess.** En `MotorSecuencias`, el efecto de `seleccion.revelar` dependía de `cajas`: cada escena nueva volvía a centrar el último elemento mostrado.
 - **Fix.** El efecto solo depende de la petición, como en `MotorGrafos`.
 - **Test.** Rojo: e2e «RF-105: tras ir a un elemento de una secuencia…» en `vista-lienzo.spec.ts` (la vista volvía al elemento). Verde: `vista-lienzo` y `secuencias` (17 de 17), `svelte-check` y `eslint`. Vitest: 666 en verde y los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`.
+
+## Estructura agrupada de DBML (27-12-2026, rama `d33-tablas`, base 1987995)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T040 (rojo) | `npx vitest run src/features/estructura` | FAIL: 4 pruebas nuevas | |
+| 27-12-2026 | T040 (verde) | el mismo; `svelte-check --fail-on-warnings`; `eslint`; e2e UI-TEST-033 | PASS | El orden pasa a columnas y después relaciones (RF-105a): se adaptaron la prueba de RF-055h y UI-TEST-033. Sin lector de pantalla. |

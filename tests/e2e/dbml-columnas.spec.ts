@@ -293,7 +293,8 @@ test("UI-TEST-121 y UI-TEST-122: colores por grupo, área y fuente, y nombres la
   await expect(color("stock_a")).toHaveAttribute("data-color", (await zona.getAttribute("data-color"))!);
 
   const larga = fila(page, "venta_pedidos", "una_columna_con_un_nombre_larguisimo_que_no_cabe_en_la_tarjeta");
-  await expect(larga).toHaveAttribute("title", /^una_columna_con_un_nombre_larguisimo_que_no_cabe_en_la_tarjeta, varchar\(120\)/);
+  // El tipo depende del nivel que toque según el zoom; el nombre completo, no.
+  await expect(larga).toHaveAttribute("title", /^una_columna_con_un_nombre_larguisimo_que_no_cabe_en_la_tarjeta, .*texto/);
   expect(await larga.evaluate((f) => (f as HTMLElement).offsetHeight)).toBe(24);
   expect(await larga.locator(".nodo__nombre").evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(true);
 });

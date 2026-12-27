@@ -110,6 +110,8 @@ Comportamiento aprobado por el promotor el 22-12-2026 (RF-055h). Las decisiones 
 
 Aprobado por el promotor el 27-12-2026 (estilo B de la maqueta de tablas). Cabecera tintada con borde superior de color y nombre centrado; filas con icono de familia a la izquierda, nombre, marcas y tipo a la derecha. Iconos Lucide: número `hash`, texto `type`, fecha y hora `clock`, sí o no `toggle-left`, enumeración `list`, JSON `braces`, binario `binary`, identificador `id-card`, otro `circle-dashed`; clave primaria `key-round`, foránea `link`, único `fingerprint`, índice `zap`; zona de grupo `layers`. Se pintan como máscaras CSS compartidas, no como un SVG por celda. La elección de iconos de binario, identificador y otro es **sin aprobar**.
 
+**Sin aprobar:** las medidas de la tarjeta (cabecera 32, fila 24, texto 13 y 12) son unidades de la escena y no crecen con el tamaño de la interfaz; se agrandan con el zoom.
+
 | ID | Requisito | Criterio |
 |---|---|---|
 | UI-TEST-120 | RF-054b, RF-054d | Las filas muestran icono de familia, marcas, tipo y «?» según el nivel, con nombre accesible completo. |

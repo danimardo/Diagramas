@@ -120,4 +120,4 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 ## Estructura agrupada (promotor, 27-12-2026)
 
-- [ ] T040 RF-105a: agrupación por grupo o área, campos con icono y marcas, y filtro (UI-TEST-123 y UI-TEST-124).
+- [x] T040 RF-105a: agrupación por grupo o área, campos con icono y marcas, y filtro (UI-TEST-123 y UI-TEST-124).

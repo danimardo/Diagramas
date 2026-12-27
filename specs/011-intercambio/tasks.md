@@ -194,4 +194,4 @@ Resuelve las decisiones de T035 (marca en el gráfico parcial; sin gráfico, im�
 
 ## Aspecto de las tablas DBML (promotor, 27-12-2026)
 
-- [ ] T050 Prueba primero (TST-002). RF-042b: exportación con el aspecto de tarjeta, iconos, zonas y temas.
+- [x] T050 Prueba primero (TST-002). RF-042b: exportación con el aspecto de tarjeta, iconos, zonas y temas.

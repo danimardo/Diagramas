@@ -135,3 +135,12 @@ Base 823ebf1. UI-TEST-054 fallaba a veces (1 de 30): `Dimensiones`, al abrir «E
 |---|---|---|---|---|
 | 26-12-2026 | T042 (rojo) | `go test -count=1 ./internal/export -run Idioma`; `go test -count=1 ./services -run IdiomaDeLaInterfaz` | FAIL: con `en` y `fr` salía «Incompleto»; el servicio no pasaba idioma | El campo `Idioma` y el método `opciones` existían vacíos para compilar. |
 | 26-12-2026 | T042 (verde) | `go test -count=1 ./internal/export/ ./internal/exporting/... ./internal/cli/ ./cmd/... ./services`; `golangci-lint run ./internal/export/... ./services/...`; `vitest run src/features/exportacion src/shared`; `svelte-check --fail-on-warnings`; `wails3 task build:server`; `playwright test intercambio actualizar-modelo` (puerto 34421) | ok; e2e 13 de 13 | Windows 11. El e2e comprueba la marca en español; los otros idiomas, en las pruebas de Go. La CLI no tiene ajuste de idioma: escribe en español. |
+
+## Tablas DBML como tarjetas (27-12-2026, rama `d33-tablas`, base 1987995)
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T050 (rojo) | `go test ./internal/export` con el pintor anterior | FAIL: `TestTarjetaDeTabla` y `TestColoresDeTarjetaPorTema` | `TestTarjetaMonocroma` e `TestIconosIgualQueElCatalogo` no fallaban. |
+| 27-12-2026 | T050 (verde) | `go test ./...`; `golangci-lint run ./...`; PNG y SVG de un modelo inventado de 25 tablas, con y sin grupos, mirados | PASS | No hubo que cambiar patrones de referencia. El PDF se generó pero no se miró; las pruebas de PDF que usan PyMuPDF se omiten en este equipo. |
+
+**Límites.** La exportación no muestra predeterminado, autoincremento ni comentario por fila, ni aplica ajustes manuales o posiciones guardadas. En el equipo, `diagramas-cli export` de un DBML responde `REN-MOTOR-FALLO` también con la base 1987995.
