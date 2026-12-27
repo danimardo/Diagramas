@@ -13,6 +13,7 @@ type escenaJS struct {
 	Limites    []float64    `json:"limites"`
 	Elementos  []elementoJS `json:"elementos"`
 	Relaciones []relacionJS `json:"relaciones"`
+	Estilos    []estiloJS   `json:"estilos"`
 }
 
 type elementoJS struct {
@@ -23,6 +24,9 @@ type elementoJS struct {
 	Etiqueta string    `json:"etiqueta"`
 	Caja     []float64 `json:"caja"`
 	Rango    []int     `json:"rango"`
+	Clases   []string  `json:"clases"`
+	Forma    string    `json:"forma"`
+	Partes   []parteJS `json:"partes"`
 }
 
 type relacionJS struct {
@@ -33,6 +37,16 @@ type relacionJS struct {
 	Destino string      `json:"destino"`
 	Puntos  [][]float64 `json:"puntos"`
 	Rango   []int       `json:"rango"`
+
+	Etiqueta        string   `json:"etiqueta"`
+	Terminales      []string `json:"terminales"`
+	Trazo           string   `json:"trazo"`
+	Grueso          bool     `json:"grueso"`
+	PuntaOrigen     string   `json:"puntaOrigen"`
+	PuntaDestino    string   `json:"puntaDestino"`
+	CardinalOrigen  string   `json:"cardinalOrigen"`
+	CardinalDestino string   `json:"cardinalDestino"`
+	Color           string   `json:"color"`
 }
 
 // tipoAST devuelve el tipo del identificador del AST (`n` de `n:A`,
