@@ -142,7 +142,12 @@
     untrack(() => {
       const c = cajaDe(r.id);
       // Sin zoom, @xyflow salta al máximo: se conserva el actual si se lee bien.
-      if (c) void flujo.setCenter(c.x + c.ancho / 2, c.y + c.alto / 2, { duration: duracion, zoom: Math.max(flujo.getViewport().zoom, 0.5) });
+      if (!c) return;
+      // Ir a un elemento es mover la vista: deja de estar encuadrada (RF-135),
+      // o el cambio de tamaño del lienzo desharía el acercamiento.
+      encuadrada = undefined;
+      animando = false;
+      void flujo.setCenter(c.x + c.ancho / 2, c.y + c.alto / 2, { duration: duracion, zoom: Math.max(flujo.getViewport().zoom, 0.5) });
     });
   });
 </script>
