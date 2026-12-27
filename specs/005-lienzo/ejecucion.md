@@ -83,3 +83,14 @@ e2e adaptadas por el cambio de comportamiento, sin relajar lo que comprueban sal
 |---|---|---|---|---|
 | 27-12-2026 | T045 (rojo) | `npx vitest run src/features/estructura` | FAIL: 4 pruebas nuevas | |
 | 27-12-2026 | T045 (verde) | el mismo; `svelte-check --fail-on-warnings`; `eslint`; e2e UI-TEST-033 | PASS | El orden pasa a columnas y después relaciones (RF-105a): se adaptaron la prueba de RF-055h y UI-TEST-033. Sin lector de pantalla. |
+
+## Aspecto por tipo de diagrama (27-12-2026)
+
+Rama `d35-tipos`, base de4d6c8. Windows 11; build de servidor con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T046 (rojo) | `go test ./internal/styles`; `go test ./services -run Tinta` | No compilaba (`Legible`, `Repartir`) | La prueba del servicio y las de Vitest (`aspecto.test.ts`) se vieron solo en verde. |
+| 27-12-2026 | T046 (verde) | `go test ./...`; `golangci-lint run ./internal/... ./services/...`; `npx vitest run`; `svelte-check`; `eslint`; `wails3 task build:server` y la e2e completa | Go y lint sin fallos; `svelte-check` y `eslint` limpios; Vitest 705 de 710 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); e2e 210 de 213: `estilos.spec.ts:69` falla porque espera el nivel «completo» y el diálogo abre en «como se ve» (cambio de 2f3a80a, anterior a esta rama); `redimensionar` T023 y UI-TEST-096 pasaron al repetirlos | Fallo visto en captura y corregido: el texto del tema anulaba la tinta. |
+
+**Límites.** La tinta es negro o blanco y sustituye a los colores de iconos y marcas. Con un color de texto fijado por la persona no se aplica.

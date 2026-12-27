@@ -196,3 +196,7 @@ Resuelve las decisiones de T035 (marca en el gráfico parcial; sin gráfico, im�
 
 - [x] T050 Prueba primero (TST-002). RF-042b: exportación con el aspecto de tarjeta, iconos, zonas y temas.
 - [x] T051 Prueba primero (TST-002). RF-042a, RF-042c y RF-042d: la exportación usa el complemento, el nivel visto y los recorridos y colores de la pantalla.
+
+## Aspecto por tipo de diagrama (promotor, 27-12-2026)
+
+- [x] T052 Prueba primero (TST-002). RF-042e: exportación desde la misma escena que la pantalla.

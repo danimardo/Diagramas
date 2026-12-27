@@ -112,3 +112,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 ## Paridad añadida por el promotor (19-12-2026)
 
 - [x] T023 Prueba primero (TST-002). Verificar PAR-032: los fragmentos `opt` y `par` se distinguen en la escena y se conservan al reabrir, con un caso en el corpus de secuencias de cada sintaxis que los admita (RF-108, RF-109).
+
+## Aspecto por tipo de diagrama (promotor, 27-12-2026)
+
+- [x] T024 Prueba primero (TST-002). RF-112a: color por participante, icono según su clase y fondo suave en bloques y notas.

@@ -80,3 +80,7 @@ Decididas por delegación del promotor el 19-12-2026 a partir del [informe](../r
 
 - [x] T014 En T001: comprobar con `npm view mermaid dist-tags` que 13.0.0 es estable. Si no lo es, elegir la estable más reciente, revisar con Context7 la configuración (`createMermaid`, `deterministic`, `fontTables`) y registrarlo en `docs/versiones.md`. Recontar las familias contra el paquete real (R1-08, R1-32).
 - [x] T015 En T002: las tablas de métricas se generan en desarrollo y se fijan con su hash; dependen de 001 T002 y T031. Configurar `htmlLabels: false` para que el SVG no use `foreignObject` (R1-25, R2-29). *Hecha (20-12-2026): mermaid 13 retiró `htmlLabels` (aviso `CONFIG_REMOVED_KEY`); sin el complemento de etiquetas HTML el núcleo solo dibuja texto SVG, así que la clave no se pasa y la ausencia de `foreignObject` se comprueba en las pruebas (ver `ejecucion.md`).*
+
+## Aspecto por tipo de diagrama (promotor, 27-12-2026)
+
+- [x] T032 Prueba primero (TST-002). RF-115a a e: aspecto de flujo, clases, entidad-relación y estados.

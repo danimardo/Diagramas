@@ -159,3 +159,14 @@ Windows 11. Server build con el Go real (no nativa).
 `diagramas-cli export` con `REN-MOTOR-FALLO` era del entorno: faltaban los paquetes de `wails3 task motores:js` y Node junto al ejecutable o en `DIAGRAMAS_NODE`. Con ambos, exporta.
 
 **Límites.** No se dibujan las relaciones sugeridas ni las vistas base de 014, y no se aplica la composición de una vista guardada (sin aprobar, RF-042c). La CLI no lee las relaciones lógicas. Sin ventana nativa.
+
+## Aspecto por tipo de diagrama (27-12-2026)
+
+Rama `d35-tipos`, base de4d6c8. Windows 11; build de servidor con el Go real (no nativa).
+
+| Fecha | Tareas | Comando | Resultado | Notas |
+|---|---|---|---|---|
+| 27-12-2026 | T052 (rojo) | `go test ./internal/export -run 'ExportaElAspecto|ExportaColores'` | FAIL: falta el estereotipo y los colores de secuencia |  |
+| 27-12-2026 | T052 (verde) | `go test ./...`; `golangci-lint run ./internal/... ./services/...`; `npx vitest run`; `svelte-check`; `eslint`; `wails3 task build:server` y la e2e completa; `diagramas-cli export` en PNG, SVG y PDF | Go y lint sin fallos; `svelte-check` y `eslint` limpios; Vitest 705 de 710 (los 5 fallos conocidos de `tests/watchers/exclusiones.test.ts`); e2e 210 de 213: `estilos.spec.ts:69` falla porque espera el nivel «completo» y el diálogo abre en «como se ve» (cambio de 2f3a80a, anterior a esta rama); `redimensionar` T023 y UI-TEST-096 pasaron al repetirlos; 10 de 10 documentos exportados en cada formato | PNG mirados en claro y oscuro; el SVG y el PDF no se miraron. |
+
+**Límites.** Los rótulos largos se abrevian en lugar de partirse en líneas. El tema monocromático no lleva colores.
