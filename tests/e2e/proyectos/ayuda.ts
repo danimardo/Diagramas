@@ -106,6 +106,9 @@ export async function cerrarTodo(page: Page): Promise<void> {
   const cerrar = page.locator(".ds-doctab__cerrar");
   for (let n = await cerrar.count(); n > 0; n = await cerrar.count()) {
     const nombre = (await cerrar.first().getAttribute("aria-label"))!;
+    // Puede haber dos documentos con el mismo nombre: solo se cierra uno.
+    const iguales = cerrar.and(page.getByRole("button", { name: nombre, exact: true }));
+    const antes = await iguales.count();
     await cerrar.first().click();
     const dialogo = page.getByRole("dialog", { name: "Hay cambios sin guardar" });
     if (await dialogo.isVisible().catch(() => false)) {
@@ -114,7 +117,7 @@ export async function cerrarTodo(page: Page): Promise<void> {
       await expect(dialogo).toBeHidden();
     }
     // Al cerrar el último documento vuelve Inicio: el número de pestañas puede no bajar.
-    await expect(page.locator(".ds-doctab__cerrar").and(page.getByRole("button", { name: nombre, exact: true }))).toHaveCount(0);
+    await expect(iguales).toHaveCount(antes - 1);
   }
   await page.waitForTimeout(700);
 }
