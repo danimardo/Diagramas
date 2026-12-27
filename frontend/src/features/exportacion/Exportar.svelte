@@ -320,16 +320,16 @@
       {/if}
       <fieldset class="formatos">
         <legend>{t("ix.exportar.formato")}</legend>
-        <Explica de="formatos" />
         {#each FORMATOS as f (f)}
           <label class="opcion" class:opcion--bloqueada={bloqueado(f)}>
             <input type="radio" name="ix-formato" value={f} checked={formato === f} disabled={bloqueado(f)} onchange={() => (elegido = f)} />
             {ETIQUETA[f]}
           </label>
         {/each}
+        <Explica de="formatos" />
       </fieldset>
       {#if imagen}
-        <div class="con-ayuda">
+        <div class="con-ayuda con-ayuda--campo">
           <FormField label={t("ix.exportar.escala")}>
             {#snippet children(campo)}
               <Select id={campo.id} bind:value={escala} disabled={tamanoExplicito}>
@@ -381,7 +381,7 @@
         {/if}
       {/if}
       {#if esGrafico && formato !== "drawio"}
-        <div class="con-ayuda">
+        <div class="con-ayuda con-ayuda--campo">
           <FormField label={t("ix.exportar.tema")}>
             {#snippet children(campo)}
               <Select id={campo.id} bind:value={tema}>
@@ -466,7 +466,14 @@
     font-weight: 600;
     margin: 0 0 var(--space-3);
   }
+  /* La interrogación, en la línea del título del grupo: dentro de <legend> alargaría su nombre. */
+  .formatos :global(.ds-toggletip) {
+    position: absolute;
+    top: calc(-1 * var(--space-6));
+    right: 0;
+  }
   .formatos {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);

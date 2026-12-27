@@ -493,7 +493,7 @@
     font-size: var(--text-caption-size);
   }
   /* Plegada: una fila de iconos, sin rótulos. */
-  [data-compacta="1"] .cinta__rotulo {
+  [data-compacta="1"] .cinta__pie {
     display: none;
   }
   [data-compacta="1"] .cinta__columna,
@@ -517,6 +517,9 @@
     display: inline-flex;
     align-items: flex-end;
     margin-left: auto;
+  }
+  .cinta__plegar :global(.ds-toggletip) {
+    align-self: center;
   }
   .cinta__flotante {
     box-sizing: border-box;
